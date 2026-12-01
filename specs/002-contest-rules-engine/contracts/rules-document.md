@@ -90,7 +90,7 @@ Built-in defaults: research R5. Built-in dimensions usable in `countOncePer`: `e
 ## Entity
 
 `{ "of": <field or dimension>, "label": string, "labelPlural"?: string, "validSet"?: ValidSet, "displayAs"?: "code"|"name" }`
-**ValidSet**: `{ "list": name }` | `{ "countryFile": { "continent"?: C|C[], "includeWaeOnly"?: bool (default true) } }` | `{ "maidenhead": { "fields": ["IO","JO"], "level": 4 } }` | `{ "builtin": "prefixInitials" }` (A–Z without Q, plus 2–9 = 33) | `{ "values": [...] }`.
+**ValidSet**: `{ "list": name }` | `{ "countryFile": { "continent"?: C|C[], "includeWaeOnly"?: bool (default true) } }` | `{ "maidenhead": { "fields": ["IO","JO"], "level": 4 } }` | `{ "builtin": "prefixInitials" }` (A–Z without Q, plus 1–9 = 34; engine 0.3.0) | `{ "values": [...] }`.
 
 ## Points
 

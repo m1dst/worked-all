@@ -54,8 +54,8 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     collectShort = `${labelPlural} on the ${vs.list} list (${cc.validSet?.size})`;
     collectLong = `${labelPlural}: the ${cc.validSet?.size} on the ${vs.list} list`;
   } else if (vs && 'builtin' in vs) {
-    collectShort = `the 33 prefix initials`;
-    collectLong = `${labelPlural}: the 33 prefix initials, A to Z except Q, and 2 to 9`;
+    collectShort = `the 34 prefix initials`;
+    collectLong = `${labelPlural}: the 34 prefix initials, A to Z except Q, and 1 to 9`;
   } else if (vs && 'maidenhead' in vs) {
     collectShort = `${labelPlural} in ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))}`;
     collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))}`;

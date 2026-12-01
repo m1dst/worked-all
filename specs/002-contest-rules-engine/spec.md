@@ -123,7 +123,7 @@ with hand-computed expected standings, leaderboards and awards. All must match.
 **Acceptance Scenarios**:
 
 1. **Given** the Members 2022 preset, **When** an entrant works the same member on 2m FM and 2m SSB on the same day, and again on 2m FM the next day, **Then** they earn 3 credits (per member, per mode group, per band group, per day).
-2. **Given** the Prefixes 2019 preset, **When** an entrant works PA0ABC, PY2XYZ and P29AB, **Then** they earn 1 credit (prefix initial "P"), and the rules page lists the 33 valid initials.
+2. **Given** the Prefixes 2019 preset, **When** an entrant works PA0ABC, PY2XYZ and P29AB, **Then** they earn 1 credit (prefix initial "P"), and the rules page lists the 34 valid initials (A–Z except Q, and 1–9; 1 added by club decision on 2026-12-01).
 3. **Given** the UK/EI Locators 2018 preset, **When** an entrant works IO91 on 40m in Period 1 and IO91 on 2m in Period 2, **Then** they earn one credit in each period's table. A 2m contact in Period 1 earns nothing, because Period 1 is LF-only.
 4. **Given** the Counties 2015 preset with "one award per entrant", **When** the same entrant tops both the whole-year and the Period 1 table in their power category, **Then** they receive only the first award in award order, and the next eligible entrant receives the other.
 5. **Given** the Europe 2021 preset, **When** an entrant makes contacts via a repeater, **Then** they count only towards the "Assisted" award family, not CW/Phone or MGM.

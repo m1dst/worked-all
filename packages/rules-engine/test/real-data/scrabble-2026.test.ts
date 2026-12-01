@@ -10,8 +10,8 @@
  *   3. /MM and /AM stations are in no country, and location designators (EA8/…, …/3) decide it;
  *   4. the current cty.dat, not the older one the Scrabble system used (D11): Komi and Perm
  *      (R8X/R9X, R8F/R9F/R9G) are now European Russia, and a few old exact-call entries are gone;
- *   5. Prefixes 2019 counts the 33 initials of its valid set (A–Z without Q, 2–9; contract
- *      rules-document.md), so 1A (Sovereign Military Order of Malta) earns nothing.
+ *   5. Prefixes 2019 counts the 34 initials of its valid set (A–Z without Q, 1–9; contract
+ *      rules-document.md).
  * After that, totals must match exactly. Anything else is a real discrepancy and fails.
  *
  * The data is private and never committed. The test is skipped unless both exist locally:
@@ -98,7 +98,7 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
       if (r.continent === 'EU' && !q.c.split('/').includes('G8SRC')) add('wae-2027/overall', q.w, `${r.pp}|${q.b}|${q.m}`);
       if (q.g) add('was-2023/overall', q.w, q.g);
       if (q.k) add('wam-2022/overall', q.w, q.k);
-      if (q.p && /^[A-PR-Z2-9]$/.test(q.p)) add(`wap-2019/${q.m === 'DATA' ? 'mgm' : 'cw-phone-100w'}`, q.w, q.p);
+      if (q.p && /^[A-PR-Z1-9]$/.test(q.p)) add(`wap-2019/${q.m === 'DATA' ? 'mgm' : 'cw-phone-100w'}`, q.w, q.p);
     }
     return Object.fromEntries(Object.entries(sets).map(([b, byWho]) => [b, Object.fromEntries(Object.entries(byWho).map(([w, s]) => [w, s.size]))]));
   }

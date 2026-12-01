@@ -5,7 +5,7 @@ _Collect the first character of as many callsign prefixes as you can._
 ## At a glance
 
 - Dates: 1 March 2019 to 30 November 2019 (UTC)
-- Collect: the 33 prefix initials
+- Collect: the 34 prefix initials
 - Score: 1 point for each new prefix initial
 - Upload your log by the end of 4 December 2019
 - Entry: your callsign is on the members list
@@ -26,7 +26,7 @@ Upload your log by the end of 4 December 2019. You can upload as often as you li
 
 ## What counts
 
-You collect prefix initials: the 33 prefix initials, A to Z except Q, and 2 to 9.
+You collect prefix initials: the 34 prefix initials, A to Z except Q, and 1 to 9.
 
 Each contact counts for the first character of its CQ WPX prefix: PA0ABC, PY2XYZ and P29AB all count as P.
 

@@ -15,6 +15,18 @@ Anything not listed is internal. "Same behaviour" means War Machines' existing t
 | `web` | `createRouter`, `ApiClient` (error envelope), `<KeyDialog>`, `<RememberKey>`, `rememberedKey` storage helpers, `createAdifParseWorker()` | `apps/web/src/lib/{router,api,remembered-key}.ts*`, `components/{KeyDialog,RememberKey}.tsx`, `features/upload/parser.worker.ts` | v0.3 |
 | `testing` | `syntheticCtyFile(spec)`, ADIF builders, D1 test schema loader, `fakeFetch` | new | v0.1+ |
 
+## Deliberate behaviour changes from War Machines (`ham`)
+
+Approved by the club on 2026-12-01 after the Scrabble 2026 real-data replay (002 T087). When War
+Machines migrates (US2), its tests covering these cases are updated, not the kit:
+
+- **Special-event callsigns are valid.** A base callsign may have up to 8 characters after its
+  numeral (13 in all), so LY100RADIO, DA2026SKI, SP1956POZ, TM101WARD and YO1BRANCUSI are
+  accepted, as is a digit-led prefix followed only by letters (the UN's 4UNR). War Machines
+  rejected these (148 QSOs in one year of club logs).
+- **"RR73" is not a locator.** FT8 loggers sometimes save the sign-off as GRIDSQUARE (760 QSOs in
+  the same logs); `normalizeQso` treats it as missing.
+
 ## Stays in War Machines (product-specific)
 
 `packages/game-engine/*`; `packages/shared/src/api.ts` (game API contracts); game error codes

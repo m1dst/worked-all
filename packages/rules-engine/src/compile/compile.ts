@@ -101,7 +101,8 @@ const epoch = (iso: string) => {
   return Math.floor(ms / 1000);
 };
 
-const PREFIX_INITIALS = [...'ABCDEFGHIJKLMNOPRSTUVWXYZ', ...'23456789'];
+/** No ITU prefix starts with Q or 0; 1 covers 1A (Sovereign Military Order of Malta) and 1S. */
+const PREFIX_INITIALS = [...'ABCDEFGHIJKLMNOPRSTUVWXYZ', ...'123456789'];
 
 export function compileContest(contest: Contest, ref: RefData): CompiledContest {
   const policy = contest.referenceData;

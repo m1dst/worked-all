@@ -56,6 +56,6 @@ describe('groupMultiplier', () => {
     expect(rulesViewToMarkdown(renderRules(cc))).toContain('Country multiplier: once you have 3 or more credits for the same country in the same month, their points are multiplied by 10.');
   });
   it('the engine version reflects the new primitive (constitution III)', () => {
-    expect(ENGINE_VERSION).toBe('0.2.0');
+    expect(ENGINE_VERSION >= '0.2.0').toBe(true);
   });
 });

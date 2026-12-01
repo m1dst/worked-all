@@ -60,7 +60,8 @@ function parseCsv(text: string): Record<string, string>[] {
 const rows = parseCsv(readFileSync(csvPath, 'utf8'));
 
 // --- Oracle rules (independent of the engine) ---------------------------------------------------
-const VALID_CALL = /^[A-Z0-9]{1,4}[0-9][A-Z0-9]{0,4}[A-Z]$/;
+// A licence callsign, including special-event calls (LY100RADIO) and digit-led ones (4UNR): club decision 2026-12-01.
+const VALID_CALL = /^(?:[A-Z0-9]{1,4}[0-9][A-Z0-9]{0,7}[A-Z]|[0-9][A-Z]{2,5})$/;
 /** Base callsign: the longest `/`-separated part that looks like a licence callsign. */
 const base = (call: string) => call.toUpperCase().split('/').filter((p) => VALID_CALL.test(p)).sort((a, b) => b.length - a.length)[0] ?? null;
 const usableMode = (m: string) => /^[A-Z0-9][A-Z0-9-]{0,19}$/.test(m.toUpperCase());
@@ -120,7 +121,8 @@ for (const r of rows) {
   // Worked All Europe: a European country (by the Scrabble system's continent), per band per mode group.
   if (r.Continent === 'EU' && worked !== 'G8SRC') add('wae/overall', who, `${r.CountryName}|${band}|${mg}`);
   // Squares: the first four characters of a valid locator.
-  const grid = r.GridSquare!.toUpperCase();
+  // An FT8 sign-off saved as the locator is not one (club decision, 2026-12-01).
+  const grid = r.GridSquare!.toUpperCase() === 'RR73' ? '' : r.GridSquare!.toUpperCase();
   if (LOCATOR.test(grid)) add('was/overall', who, grid.slice(0, 4));
   const memberKey = memberBases.has(worked) ? `${worked}|${wamMode(mode)}|${wamBand(band)}|${date}` : undefined;
   qsos.push({ w: who, c: call, b: band, m: mg, d: date, ...(r.Prefix ? { p: r.Prefix[0]! } : {}), ...(LOCATOR.test(grid) ? { g: grid.slice(0, 4) } : {}), ...(memberKey ? { k: memberKey } : {}) });
