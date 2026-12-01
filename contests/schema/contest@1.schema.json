@@ -1,0 +1,4020 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://worked-all.invalid/schema/contest@1.schema.json",
+  "title": "Worked All contest (worked-all/contest@1)",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "schema": {
+      "const": "worked-all/contest@1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "tagline": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "period": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z"
+        },
+        "uploadsCloseAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z"
+              },
+              "uploadsCloseAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z"
+              },
+              "contacts": {
+                "type": "object",
+                "properties": {
+                  "bands": {
+                    "anyOf": [
+                      {
+                        "const": "all"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8
+                        },
+                        "minItems": 1
+                      }
+                    ]
+                  },
+                  "modes": {
+                    "anyOf": [
+                      {
+                        "const": "all"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "minItems": 1
+                      }
+                    ]
+                  },
+                  "propagation": {
+                    "type": "object",
+                    "properties": {
+                      "exclude": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        }
+                      },
+                      "only": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "station": {
+                    "type": "object",
+                    "properties": {
+                      "operatorCredit": {
+                        "type": "boolean"
+                      },
+                      "excludeStations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 20
+                        }
+                      }
+                    },
+                    "required": [
+                      "operatorCredit"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "where": {
+                    "$ref": "#/$defs/predicate"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "uploadsCloseAt"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "entrants": {
+          "anyOf": [
+            {
+              "const": "anyone"
+            },
+            {
+              "$ref": "#/$defs/entrantPredicate"
+            }
+          ]
+        },
+        "swl": {
+          "type": "boolean"
+        },
+        "groups": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48
+            }
+          },
+          "required": [
+            "label",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "minItems": 2,
+                "maxItems": 12
+              },
+              "lock": {
+                "enum": [
+                  "never",
+                  "on-first-upload"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "options",
+              "lock"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "membershipAt": {
+          "enum": [
+            "qso",
+            "now"
+          ]
+        }
+      },
+      "required": [
+        "entrants",
+        "swl"
+      ],
+      "additionalProperties": false
+    },
+    "contacts": {
+      "type": "object",
+      "properties": {
+        "bands": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "modes": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "propagation": {
+          "type": "object",
+          "properties": {
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              }
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "station": {
+          "type": "object",
+          "properties": {
+            "operatorCredit": {
+              "type": "boolean"
+            },
+            "excludeStations": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 20
+              }
+            }
+          },
+          "required": [
+            "operatorCredit"
+          ],
+          "additionalProperties": false
+        },
+        "where": {
+          "$ref": "#/$defs/predicate"
+        }
+      },
+      "required": [
+        "bands",
+        "modes"
+      ],
+      "additionalProperties": false
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "map": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "of": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "description": "A field, a classification, or \"entity\""
+          },
+          "else": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "map",
+          "else"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "entity": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "A field, a classification, or \"entity\""
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "labelPlural": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "validSet": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "list": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                }
+              },
+              "required": [
+                "list"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "countryFile": {
+                  "type": "object",
+                  "properties": {
+                    "continent": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "AF",
+                            "AN",
+                            "AS",
+                            "EU",
+                            "NA",
+                            "OC",
+                            "SA"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "AF",
+                              "AN",
+                              "AS",
+                              "EU",
+                              "NA",
+                              "OC",
+                              "SA"
+                            ]
+                          },
+                          "minItems": 1
+                        }
+                      ]
+                    },
+                    "includeWaeOnly": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "countryFile"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "maidenhead": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Ra-r]{2}$"
+                      },
+                      "minItems": 1
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 6,
+                      "description": "2 (fields), 4 (squares) or 6 (subsquares)"
+                    }
+                  },
+                  "required": [
+                    "fields",
+                    "level"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "maidenhead"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "builtin": {
+                  "enum": [
+                    "prefixInitials"
+                  ]
+                }
+              },
+              "required": [
+                "builtin"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 5000
+                }
+              },
+              "required": [
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "displayAs": {
+          "enum": [
+            "code",
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "of",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "countOncePer": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48,
+        "description": "A field, a classification, or \"entity\""
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "points": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fn": {
+                  "const": "distanceKm"
+                }
+              },
+              "required": [
+                "fn"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fn": {
+                  "const": "distanceBands"
+                },
+                "km": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40000
+                }
+              },
+              "required": [
+                "fn",
+                "km"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "multipliers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "$ref": "#/$defs/predicate"
+              },
+              "times": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 10
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "when",
+              "times",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        },
+        "stack": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "aggregate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "sum"
+            },
+            "times": {
+              "type": "object",
+              "properties": {
+                "distinct": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "A field, a classification, or \"entity\""
+                }
+              },
+              "required": [
+                "distinct"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "best"
+            },
+            "per": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "A field, a classification, or \"entity\""
+              },
+              "minItems": 1
+            },
+            "take": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "times": {
+              "type": "object",
+              "properties": {
+                "distinct": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "A field, a classification, or \"entity\""
+                }
+              },
+              "required": [
+                "distinct"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "per",
+            "take"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "count"
+            },
+            "of": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "A field, a classification, or \"entity\""
+            },
+            "times": {
+              "type": "object",
+              "properties": {
+                "distinct": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "A field, a classification, or \"entity\""
+                }
+              },
+              "required": [
+                "distinct"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "of"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "bonuses": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "completeSet"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "per": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "A field, a classification, or \"entity\""
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "kind",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "firstToComplete"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "kind",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "workedList"
+              },
+              "list": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "per": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "A field, a classification, or \"entity\""
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "kind",
+              "list",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 20
+    },
+    "customFields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "appliesWhen": {
+            "$ref": "#/$defs/predicate"
+          },
+          "validSet": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "list": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48
+                  }
+                },
+                "required": [
+                  "list"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "countryFile": {
+                    "type": "object",
+                    "properties": {
+                      "continent": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "AF",
+                              "AN",
+                              "AS",
+                              "EU",
+                              "NA",
+                              "OC",
+                              "SA"
+                            ]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "AF",
+                                "AN",
+                                "AS",
+                                "EU",
+                                "NA",
+                                "OC",
+                                "SA"
+                              ]
+                            },
+                            "minItems": 1
+                          }
+                        ]
+                      },
+                      "includeWaeOnly": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "countryFile"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "maidenhead": {
+                    "type": "object",
+                    "properties": {
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Ra-r]{2}$"
+                        },
+                        "minItems": 1
+                      },
+                      "level": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 6,
+                        "description": "2 (fields), 4 (squares) or 6 (subsquares)"
+                      }
+                    },
+                    "required": [
+                      "fields",
+                      "level"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "maidenhead"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "builtin": {
+                    "enum": [
+                      "prefixInitials"
+                    ]
+                  }
+                },
+                "required": [
+                  "builtin"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 5000
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "validSet",
+          "required"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10
+    },
+    "referenceData": {
+      "type": "object",
+      "properties": {
+        "countryFile": {
+          "enum": [
+            "follow",
+            "pinned"
+          ]
+        },
+        "countryFileVersion": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "lists": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "follow",
+              "pinned"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "leaderboards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "entrants": {
+            "$ref": "#/$defs/entrantPredicate"
+          },
+          "contacts": {
+            "type": "object",
+            "properties": {
+              "bands": {
+                "anyOf": [
+                  {
+                    "const": "all"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "modes": {
+                "anyOf": [
+                  {
+                    "const": "all"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "propagation": {
+                "type": "object",
+                "properties": {
+                  "exclude": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12
+                    }
+                  },
+                  "only": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "station": {
+                "type": "object",
+                "properties": {
+                  "operatorCredit": {
+                    "type": "boolean"
+                  },
+                  "excludeStations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 20
+                    }
+                  }
+                },
+                "required": [
+                  "operatorCredit"
+                ],
+                "additionalProperties": false
+              },
+              "where": {
+                "$ref": "#/$defs/predicate"
+              }
+            },
+            "additionalProperties": false
+          },
+          "countOncePer": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "A field, a classification, or \"entity\""
+            },
+            "minItems": 1,
+            "maxItems": 8
+          },
+          "aggregate": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "sum"
+                  },
+                  "times": {
+                    "type": "object",
+                    "properties": {
+                      "distinct": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "A field, a classification, or \"entity\""
+                      }
+                    },
+                    "required": [
+                      "distinct"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "best"
+                  },
+                  "per": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48,
+                      "description": "A field, a classification, or \"entity\""
+                    },
+                    "minItems": 1
+                  },
+                  "take": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "times": {
+                    "type": "object",
+                    "properties": {
+                      "distinct": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "A field, a classification, or \"entity\""
+                      }
+                    },
+                    "required": [
+                      "distinct"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "per",
+                  "take"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "count"
+                  },
+                  "of": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "A field, a classification, or \"entity\""
+                  },
+                  "times": {
+                    "type": "object",
+                    "properties": {
+                      "distinct": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "A field, a classification, or \"entity\""
+                      }
+                    },
+                    "required": [
+                      "distinct"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "of"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "breakdown": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "A field, a classification, or \"entity\""
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20
+    },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "leaderboard": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$"
+          },
+          "places": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "minimumScore": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "leaderboard",
+          "places"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "awardPolicy": {
+      "type": "object",
+      "properties": {
+        "oneAwardPerEntrant": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "oneAwardPerEntrant"
+      ],
+      "additionalProperties": false
+    },
+    "ranking": {
+      "type": "object",
+      "properties": {
+        "tieBreak": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "score:desc",
+              "entities:desc",
+              "reachedAt:asc",
+              "firstUploadAt:asc"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "tieBreak"
+      ],
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "aim": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 30
+        },
+        "interpretations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 30
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "period",
+    "entry",
+    "contacts",
+    "entity",
+    "countOncePer",
+    "points",
+    "aggregate",
+    "leaderboards"
+  ],
+  "additionalProperties": false,
+  "description": "A Worked All contest (worked-all/contest@1).",
+  "$defs": {
+    "predicate": {
+      "description": "A condition: { \"<field>\": { \"<operator>\": value } }, or { \"all\": [...] }, { \"any\": [...] }, { \"not\": {...} }.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/predicate"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/predicate"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/predicate"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "call": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked callsign"
+            },
+            "baseCall": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's base callsign"
+            },
+            "prefix": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked callsign's CQ WPX prefix"
+            },
+            "prefixInitial": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the first character of the worked callsign's prefix"
+            },
+            "country": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's country"
+            },
+            "countryName": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's country name"
+            },
+            "dxcc": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's DXCC entity number"
+            },
+            "continent": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's continent"
+            },
+            "cqZone": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's CQ zone"
+            },
+            "ituZone": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's ITU zone"
+            },
+            "waeOnly": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "whether the country counts only on the CQ/WAE list"
+            },
+            "isPortable": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "whether the worked station signed /P"
+            },
+            "isMobile": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "whether the worked station signed /M"
+            },
+            "isMember": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "whether the worked station is a club member"
+            },
+            "grid": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's locator"
+            },
+            "grid2": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's Maidenhead field"
+            },
+            "grid4": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's Maidenhead square"
+            },
+            "grid6": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the worked station's Maidenhead subsquare"
+            },
+            "distanceKm": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the distance (km)"
+            },
+            "distanceApprox": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "whether the distance was estimated from country centres"
+            },
+            "potaRef": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the POTA park reference"
+            },
+            "sotaRef": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the SOTA summit reference"
+            },
+            "wwffRef": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the WWFF reference"
+            },
+            "iota": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the IOTA reference"
+            },
+            "sig": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the special-interest group"
+            },
+            "sigInfo": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the special-interest reference"
+            },
+            "state": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the state or province"
+            },
+            "cnty": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the county (ADIF CNTY)"
+            },
+            "band": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the band"
+            },
+            "mode": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the mode"
+            },
+            "propMode": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the propagation mode"
+            },
+            "satName": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the satellite"
+            },
+            "txPower": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the transmit power (W)"
+            },
+            "date": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the date (UTC)"
+            },
+            "month": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the month"
+            },
+            "day": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the day of the month"
+            },
+            "weekday": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the day of the week"
+            },
+            "hour": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the hour (UTC)"
+            },
+            "minute": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the minute"
+            },
+            "weekOfYear": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the ISO week number"
+            },
+            "nthWeekdayOfMonth": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "which occurrence of that weekday in the month it is"
+            },
+            "segment": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the contest period"
+            },
+            "stationCall": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the station callsign used"
+            },
+            "operator": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the operator"
+            },
+            "myGrid": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "your own locator"
+            },
+            "stationSource": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "how the contact was matched to you"
+            }
+          },
+          "patternProperties": {
+            "^(custom|declaration)[.][a-z0-9][a-z0-9-]*$": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false
+            },
+            "^[A-Za-z][A-Za-z0-9]*$": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "entrantPredicate": {
+      "description": "A condition: { \"<field>\": { \"<operator>\": value } }, or { \"all\": [...] }, { \"any\": [...] }, { \"not\": {...} }.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/entrantPredicate"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/entrantPredicate"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/entrantPredicate"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "callsign": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the entrant's callsign"
+            },
+            "group": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "the entrant's club or group"
+            },
+            "swl": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "whether the entrant is a short-wave listener"
+            }
+          },
+          "patternProperties": {
+            "^(custom|declaration)[.][a-z0-9][a-z0-9-]*$": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false
+            },
+            "^[A-Za-z][A-Za-z0-9]*$": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "patterns": {
+      "enum": [
+        "specialEventCall",
+        "portable",
+        "mobile",
+        "maritimeMobile",
+        "regionalSecondaryLocator"
+      ]
+    }
+  }
+}

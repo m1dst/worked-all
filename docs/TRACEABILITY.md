@@ -25,7 +25,10 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 
 | Requirement | Test file(s) | Status |
 |---|---|---|
-| FR-001–FR-004 (documents, validation) | — | planned (US2) |
+| FR-001 schema version | `test/validator/cases.json` (wrong schema version) | covered |
+| FR-002 structural and semantic validation with located messages | `test/validator/validator.test.ts`, `test/validator/cases.json` | covered |
+| FR-003 warnings | `test/validator/cases.json` (warning cases) | covered |
+| FR-004 no executable content; named patterns only | `test/validator/validator.test.ts` (determinism and safety), `test/unit/operators.test.ts` | covered |
 | FR-005 rules hash | `test/unit/merge-reduce.test.ts` | covered |
 | FR-010 contact filter | `test/unit/map.test.ts` | covered |
 | FR-011 fields | `test/unit/enrich.test.ts` | covered |
@@ -43,7 +46,7 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-041 same results in every runtime | — | planned (T002, T077) |
 | FR-050–FR-052 leaderboards, ranking, awards | — | planned (US6) |
 | FR-060 explanations | `test/unit/map.test.ts` (reason codes) | partial (messages in US5) |
-| FR-061 rules text | — | planned (US3) |
+| FR-061 rules text | `test/unit/rules-text.test.ts`, `test/golden/rules-text.test.ts`, `test/unit/registry-coverage.test.ts` | covered (en-GB; golden for wae-core) |
 | FR-070–FR-072 presets | `test/golden/wae-core.test.ts` (core fixture) | partial (presets in US4) |
 | SC-002 incremental equality | `test/property/partition.test.ts` | covered |
 | SC-001, SC-003–SC-008 | — | planned |

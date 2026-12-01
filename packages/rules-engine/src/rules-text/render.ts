@@ -1,0 +1,211 @@
+/**
+ * renderRules (FR-061, research R8): the whole rules page, generated from the compiled contest.
+ * Organiser prose (aim, notes, interpretations) is inserted; everything else is derived, so the
+ * page cannot disagree with the scoring.
+ */
+import type { CompiledContest } from '../compile/compile.js';
+import { groupLabel } from '../registry/dimensions.js';
+import type { ChangeEntry } from '../types.js';
+import { describeEntrantPredicate, describePredicate, subjectOf } from './describe.js';
+import { workedExample } from './example.js';
+import { capitalise, DIMENSION_WORDS, formatDate, formatDeadline, formatEndInclusive, formatStart, joinAnd, plural, PROPAGATION } from './phrases.js';
+import type { Block, RulesSection, RulesView } from './view.js';
+
+const CONTINENT_NAMES: Record<string, string> = { AF: 'Africa', AN: 'Antarctica', AS: 'Asia', EU: 'Europe', NA: 'North America', OC: 'Oceania', SA: 'South America' };
+const TIE_BREAKS: Record<string, (plural: string) => string> = {
+  'entities:desc': (p) => `more ${p}`,
+  'reachedAt:asc': () => 'reaching the final score first',
+  'firstUploadAt:asc': () => 'uploading a log first',
+};
+
+const p = (text: string): Block => ({ kind: 'paragraph', text });
+const joinOr = (items: string[]) => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`);
+const dimWord = (d: string, cc: CompiledContest) => DIMENSION_WORDS[d] ?? subjectOf(d, cc).replace(/^the /, '');
+
+export interface RenderOptions {
+  locale?: 'en-GB';
+  changelog?: ChangeEntry[];
+}
+
+export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): RulesView {
+  const c = cc.contest;
+  const label = c.entity.label;
+  const labelPlural = c.entity.labelPlural ?? `${label}s`;
+  const board = cc.boards[0]!;
+  const keyWords = board.keyDims.filter((d) => d !== 'entity').map((d) => dimWord(d, cc));
+  const hasEntity = board.keyDims.includes('entity');
+
+  // What is collected, in one phrase and in full.
+  const vs = c.entity.validSet;
+  let collectShort = `any ${label}`;
+  let collectLong: string;
+  if (vs && 'countryFile' in vs) {
+    const conts = vs.countryFile.continent === undefined ? [] : Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent];
+    const where = conts.length ? ` in ${joinAnd(conts.map((x) => CONTINENT_NAMES[x] ?? x))}` : '';
+    const includeWae = vs.countryFile.includeWaeOnly !== false;
+    const wae = cc.ref.countryTable.entities.filter((e) => e.waeOnly && (!conts.length || conts.includes(e.continent))).map((e) => e.name);
+    collectShort = `${labelPlural}${where} (${cc.validSet?.size} to find)`;
+    collectLong =
+      `${labelPlural}${where}: every ${label} the AD1C country file places ${where ? 'there' : 'anywhere'} (${cc.validSet?.size} as of version ${cc.ref.countryVersion})` +
+      (wae.length ? (includeWae ? `, including entities on the CQ/WAE list only, such as ${joinAnd(wae.slice(0, 3))}` : ', not counting entities on the CQ/WAE list only') : '');
+  } else if (vs && 'list' in vs) {
+    collectShort = `${labelPlural} on the ${vs.list} list (${cc.validSet?.size})`;
+    collectLong = `${labelPlural}: the ${cc.validSet?.size} on the ${vs.list} list`;
+  } else if (vs && 'builtin' in vs) {
+    collectShort = `the 33 prefix initials`;
+    collectLong = `${labelPlural}: the 33 prefix initials, A to Z except Q, and 2 to 9`;
+  } else if (vs && 'maidenhead' in vs) {
+    collectShort = `${labelPlural} in ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))}`;
+    collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))}`;
+  } else if (vs && 'values' in vs) {
+    collectShort = `${vs.values.length} ${labelPlural}`;
+    collectLong = vs.values.length <= 20 ? `${labelPlural}: ${joinAnd(vs.values.map(String))}` : `${labelPlural}: ${vs.values.length} listed`;
+  } else collectLong = `${labelPlural}: any ${label} counts`;
+
+  const value = c.points.value;
+  const pointsPhrase = typeof value === 'number' ? plural(value, 'point') : value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
+  const onceSentence = hasEntity ? (keyWords.length ? `Each ${label} counts once per ${joinAnd(keyWords)}.` : `Each ${label} counts once.`) : `Each different ${joinAnd(keyWords)} counts once.`;
+
+  const sections: RulesSection[] = [];
+
+  // At a glance.
+  const entryShort = c.entry.entrants === 'anyone' ? 'anyone' : describeEntrantPredicate(c.entry.entrants, cc);
+  sections.push({
+    id: 'at-a-glance',
+    heading: 'At a glance',
+    blocks: [
+      {
+        kind: 'list',
+        items: [
+          `Dates: ${formatStart(cc.period.start)} to ${formatEndInclusive(cc.period.end)} (UTC)`,
+          `Collect: ${collectShort}`,
+          `Score: ${pointsPhrase} for each new ${hasEntity ? label : 'credit'}${keyWords.length ? `, once per ${joinAnd(keyWords)}` : ''}`,
+          `Upload your log by the ${formatDeadline(cc.period.uploadsCloseAt)}`,
+          `Entry: ${entryShort}${c.entry.swl ? ' (short-wave listeners welcome)' : ''}`,
+        ],
+      },
+    ],
+  });
+
+  // Who can enter.
+  const who: Block[] = [p(c.entry.entrants === 'anyone' ? 'Anyone may enter.' : `You can enter if ${describeEntrantPredicate(c.entry.entrants, cc)}.`)];
+  who.push(p(c.entry.swl ? 'Short-wave listeners may enter too, logging the stations they hear.' : "Short-wave listeners can't enter this contest."));
+  if (c.entry.groups) who.push(p(`Entrants are grouped by ${c.entry.groups.label.toLowerCase()}.`));
+  for (const d of c.entry.declarations ?? [])
+    who.push(p(`When you first upload, you choose your ${d.label.toLowerCase()}: ${joinOr(d.options)}. ${d.lock === 'on-first-upload' ? "You can't change it afterwards." : 'You can change it at any time.'}`));
+  sections.push({ id: 'who-can-enter', heading: 'Who can enter', blocks: who });
+
+  // When.
+  const when: Block[] = [p(`Contacts count from ${formatStart(cc.period.start)} to ${formatEndInclusive(cc.period.end)}. All times are UTC.`)];
+  if (c.period.segments?.length) {
+    when.push({
+      kind: 'table',
+      caption: 'Periods',
+      head: ['Period', 'Dates', 'Bands', 'Uploads by'],
+      rows: cc.segments.map((s, i) => {
+        const src = c.period.segments![i]!;
+        const bands = src.contacts?.bands && src.contacts.bands !== 'all' ? joinAnd(src.contacts.bands) : 'Any band';
+        const close = src.uploadsCloseAt ? Math.floor(Date.parse(src.uploadsCloseAt) / 1000) : cc.period.uploadsCloseAt;
+        return [s.title, `${formatStart(s.start)} to ${formatEndInclusive(s.end)}`, bands, formatDeadline(close)];
+      }),
+    });
+  }
+  when.push(p(`Upload your log by the ${formatDeadline(cc.period.uploadsCloseAt)}. You can upload as often as you like; each upload adds to what you have already sent.`));
+  sections.push({ id: 'when', heading: 'When', blocks: when });
+
+  // What counts.
+  const what: Block[] = [p(`You collect ${collectLong}.`)];
+  if (cc.entityIsCountry) what.push(p("Each contact's country comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns."));
+  const f = c.contacts;
+  what.push(p(f.bands === 'all' ? 'Any band counts.' : `Only these bands count: ${joinAnd(f.bands)}.`));
+  what.push(p(f.modes === 'all' ? 'Any mode counts.' : `Only these modes count: ${joinAnd(f.modes)}.`));
+  if (f.propagation?.exclude?.length) what.push(p(`Contacts made via ${joinOr(f.propagation.exclude.map((x) => PROPAGATION[x] ?? x))} don't count.`));
+  if (f.propagation?.only?.length) what.push(p(`Only contacts made via ${joinOr(f.propagation.only.map((x) => PROPAGATION[x] ?? x))} count.`));
+  if (f.station) {
+    what.push(
+      p(
+        f.station.operatorCredit
+          ? "If you operate another station, such as a club or contest callsign, those contacts count for you when your callsign is in the log's OPERATOR field."
+          : 'Contacts count only when made using your own callsign.',
+      ),
+    );
+    if (f.station.excludeStations?.length) what.push(p(`Contacts made using ${joinAnd(f.station.excludeStations)} don't count.`));
+  }
+  if (f.where) what.push(p(`A contact only counts if ${describePredicate(f.where, cc)}.`));
+  for (const cf of c.customFields ?? []) what.push(p(`For each contact you also give its ${cf.label.toLowerCase()}${cf.required ? '' : ' where you know it'}.`));
+  const used = new Set(cc.boards.flatMap((b) => [...b.keyDims, ...b.breakdown]));
+  for (const [dimName, caption, other] of [
+    ['modeGroup', 'Mode groups', 'every other mode'],
+    ['bandGroup', 'Band groups', 'every other band'],
+  ] as const) {
+    const d = cc.dimensions[dimName];
+    if (!used.has(dimName) || !d) continue;
+    what.push({ kind: 'table', caption, head: [capitalise(d.label), 'Includes'], rows: [...Object.entries(d.map).map(([g, members]) => [groupLabel(g), members.join(', ')]), [groupLabel(d.else), other]] });
+  }
+  sections.push({ id: 'what-counts', heading: 'What counts', blocks: what });
+
+  // How you score.
+  const how: Block[] = [p(`${onceSentence.slice(0, -1)}, scoring ${pointsPhrase} each time.`)];
+  for (const m of c.points.multipliers ?? []) how.push(p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
+  if ((c.points.multipliers?.length ?? 0) > 1) how.push(p(c.points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
+  how.push(p('Your score is the total of your points.'));
+  how.push(p(`If you work the same ${label} again${keyWords.length ? ` on the same ${joinAnd(keyWords)}` : ''}, it doesn't score again: your earliest contact counts.`));
+  const example = workedExample(cc);
+  if (example) how.push(example);
+  sections.push({ id: 'how-you-score', heading: 'How you score', blocks: how });
+
+  // Leaderboards and awards.
+  const lb: Block[] = [];
+  const boardItems = cc.boards
+    .filter((b) => !b.hidden)
+    .map((b) => {
+      const src = c.leaderboards.find((x) => x.id === b.id)!;
+      const parts: string[] = [src.entrants ? `entrants where ${describeEntrantPredicate(src.entrants, cc)}` : 'every entrant'];
+      if (src.contacts?.bands && src.contacts.bands !== 'all') parts.push(`counting ${joinAnd(src.contacts.bands)} only`);
+      if (src.contacts?.modes && src.contacts.modes !== 'all') parts.push(`counting ${joinAnd(src.contacts.modes)} only`);
+      if (src.contacts?.propagation?.only?.length) parts.push(`counting only contacts via ${joinOr(src.contacts.propagation.only.map((x) => PROPAGATION[x] ?? x))}`);
+      if (src.contacts?.where) parts.push(`counting only contacts where ${describePredicate(src.contacts.where, cc)}`);
+      if (b.segment) parts.push(`${b.segment.title} only`);
+      const shown = b.breakdown.length ? `, with points shown by ${joinAnd(b.breakdown.map((d) => dimWord(d, cc)))}` : '';
+      return `${b.title}: ${parts.join('; ')}${shown}`;
+    });
+  lb.push(p(cc.boards.length === 1 ? 'There is one leaderboard:' : 'There are these leaderboards:'), { kind: 'list', items: boardItems });
+  const awards = c.awards ?? [];
+  if (awards.length) {
+    lb.push(p('Awards:'), {
+      kind: 'list',
+      items: awards.map((a) => {
+        const title = c.leaderboards.find((x) => x.id === a.leaderboard)?.title ?? a.leaderboard;
+        const min = (a.minimumScore ?? 1) > 1 ? `, with at least ${plural(a.minimumScore!, 'point')}` : '';
+        return `${a.title}: ${a.places === 1 ? 'first place' : `the top ${a.places}`} on ${title}${min}`;
+      }),
+    });
+    lb.push(
+      p(
+        c.awardPolicy?.oneAwardPerEntrant
+          ? 'Nobody can win more than one award. If you would win two, you receive the one listed first here, and the other goes to the next entrant in line.'
+          : 'You can win more than one award.',
+      ),
+    );
+  }
+  const ties = (c.ranking?.tieBreak ?? ['score:desc', 'reachedAt:asc']).filter((t) => t !== 'score:desc').map((t) => TIE_BREAKS[t]?.(labelPlural) ?? t);
+  lb.push(p(`${ties.length ? `If scores are equal, the tie is broken by ${joinAnd(ties)}. ` : ''}Anyone still level shares the place.`));
+  sections.push({ id: 'leaderboards-and-awards', heading: 'Leaderboards and awards', blocks: lb });
+
+  // Aim and notes (organiser prose).
+  const notes: Block[] = [];
+  if (c.text?.aim) notes.push(p(c.text.aim));
+  if (c.text?.notes?.length) notes.push({ kind: 'list', items: c.text.notes });
+  if (c.text?.interpretations?.length) notes.push(p('How the original rules are interpreted:'), { kind: 'list', items: c.text.interpretations });
+  if (notes.length) sections.push({ id: 'aim-and-notes', heading: 'Aim and notes', blocks: notes });
+
+  // Changes (constitution V), only when there are some.
+  if (opts.changelog?.length) {
+    const sorted = [...opts.changelog].sort((a, b) => a.at - b.at);
+    sections.push({ id: 'changes', heading: 'Changes', blocks: [{ kind: 'table', caption: 'Changes since publication', head: ['Date', 'Change'], rows: sorted.map((e) => [formatDate(e.at), e.summary]) }] });
+  }
+
+  const view: RulesView = { title: c.title, sections };
+  if (c.tagline) view.tagline = c.tagline;
+  return view;
+}

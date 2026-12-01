@@ -95,7 +95,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
   const need = (name: string): void => {
     if (name === 'entity') return need(contest.entity.of);
     if (needs.has(name)) return;
-    const dim = dimensions[name];
+    const dim = Object.hasOwn(dimensions, name) ? dimensions[name] : undefined;
     if (dim) {
       needs.add(name);
       need(dim.of);
@@ -106,7 +106,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
       needs.add(name);
       return;
     }
-    if (!FIELDS[name]) throw new Error(`Unknown field "${name}"`);
+    if (!Object.hasOwn(FIELDS, name)) throw new Error(`Unknown field "${name}"`);
     needs.add(name);
     if (name === 'prefixInitial') need('prefix');
     if (name === 'isMember') need('baseCall');
@@ -239,7 +239,7 @@ export function compilePredicate(p: Predicate, env: OperatorEnv, need: (name: st
   for (const [fieldName, condition] of Object.entries(p as Record<string, Record<string, unknown>>)) {
     need(fieldName);
     for (const [opName, operand] of Object.entries(condition)) {
-      const op = OPERATORS[opName];
+      const op = Object.hasOwn(OPERATORS, opName) ? OPERATORS[opName] : undefined;
       if (!op) throw new Error(`Unknown operator "${opName}"`);
       const t = op.compile(operand, env);
       tests.push((eq) => t(eq.values[fieldName], eq.qsoAt));
@@ -273,7 +273,7 @@ export function compileEntrantPredicate(p: Predicate, ref: RefData): EntrantTest
         tests.push(opName === 'inList' ? member : (e) => !member(e));
         continue;
       }
-      const op = OPERATORS[opName];
+      const op = Object.hasOwn(OPERATORS, opName) ? OPERATORS[opName] : undefined;
       if (!op) throw new Error(`Unknown operator "${opName}"`);
       const t = op.compile(operand, makeOperatorEnv(ref, 'now'));
       tests.push((e) => t(get(e), 0));

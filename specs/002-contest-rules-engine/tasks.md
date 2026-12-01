@@ -91,16 +91,16 @@ Europe 2021) needs US7.
 
 ### Tests
 
-- [ ] T027 [P] [US2] `packages/rules-engine/test/validator/` suite: one JSON file per broken document plus `expected.json` of `{code, path, severity}`: unknown property; wrong `schema`; unknown field, operator or pattern (with suggestions from edit distance ≤ 2); award → missing leaderboard ("award \"winner\" refers to leaderboard \"overal\", which doesn't exist (did you mean \"overall\"?)"); `end ≤ start`; `uploadsCloseAt < end`; overlapping segments; segment outside the period; empty valid set; unknown list; dimension without `else`; `countOncePer` with an unknown dimension; limits exceeded (> 256 KB, > 20 leaderboards, > 50 awards, nesting > 8, > 50 list references); `id` not matching `[a-z0-9][a-z0-9-]{1,47}`; `title` > 80; `tagline` > 160; declaration with < 2 or > 12 options; award `places` outside 1–10; multiplier `times` outside 2–10
-- [ ] T028 [P] [US2] Warnings in the same suite `packages/rules-engine/test/validator/`: `countOncePer` without `entity`; two identical leaderboards; an award that can never be won; segment gaps
-- [ ] T029 [P] [US2] `packages/rules-engine/test/validator/determinism.test.ts`: validating the same document twice gives identical results, and a document containing strings like `"constructor"`, `"__proto__"` or `"eval(...)"` is treated as data only (spec US2 AS4)
+- [X] T027 [P] [US2] `packages/rules-engine/test/validator/` suite: one JSON file per broken document plus `expected.json` of `{code, path, severity}`: unknown property; wrong `schema`; unknown field, operator or pattern (with suggestions from edit distance ≤ 2); award → missing leaderboard ("award \"winner\" refers to leaderboard \"overal\", which doesn't exist (did you mean \"overall\"?)"); `end ≤ start`; `uploadsCloseAt < end`; overlapping segments; segment outside the period; empty valid set; unknown list; dimension without `else`; `countOncePer` with an unknown dimension; limits exceeded (> 256 KB, > 20 leaderboards, > 50 awards, nesting > 8, > 50 list references); `id` not matching `[a-z0-9][a-z0-9-]{1,47}`; `title` > 80; `tagline` > 160; declaration with < 2 or > 12 options; award `places` outside 1–10; multiplier `times` outside 2–10
+- [X] T028 [P] [US2] Warnings in the same suite `packages/rules-engine/test/validator/`: `countOncePer` without `entity`; two identical leaderboards; an award that can never be won; segment gaps
+- [X] T029 [P] [US2] `packages/rules-engine/test/validator/determinism.test.ts`: validating the same document twice gives identical results, and a document containing strings like `"constructor"`, `"__proto__"` or `"eval(...)"` is treated as data only (spec US2 AS4)
 
 ### Implementation
 
-- [ ] T030 [US2] Implement structural validation (types, required and unknown properties, limits) in `packages/rules-engine/src/validate/structure.ts`, driven by the registry
-- [ ] T031 [US2] Implement semantic validation (references, dates, segments, valid sets, dimensions, warnings, suggestions) in `packages/rules-engine/src/validate/semantic.ts`, and `validateContest` in `packages/rules-engine/src/validate/index.ts` returning `{ok, contest|errors, warnings}` with JSON Pointer paths
-- [ ] T032 [US2] Implement `contestJsonSchema()` in `packages/rules-engine/src/schema/json-schema.ts`, generated from the registry; script `scripts/gen-schema.ts` writes `contests/schema/contest@1.schema.json`; a test fails if the committed file is stale
-- [ ] T033 [US2] Add `scripts/contest.ts validate <files…>` (exit 1 on any error) and `"$schema"` support so VS Code autocompletes presets
+- [X] T030 [US2] Implement structural validation (types, required and unknown properties, limits) in `packages/rules-engine/src/validate/structure.ts`, driven by the registry
+- [X] T031 [US2] Implement semantic validation (references, dates, segments, valid sets, dimensions, warnings, suggestions) in `packages/rules-engine/src/validate/semantic.ts`, and `validateContest` in `packages/rules-engine/src/validate/index.ts` returning `{ok, contest|errors, warnings}` with JSON Pointer paths
+- [X] T032 [US2] Implement `contestJsonSchema()` in `packages/rules-engine/src/schema/json-schema.ts`, generated from the registry; script `scripts/gen-schema.ts` writes `contests/schema/contest@1.schema.json`; a test fails if the committed file is stale
+- [X] T033 [US2] Add `scripts/contest.ts validate <files…>` (exit 1 on any error) and `"$schema"` support so VS Code autocompletes presets
 
 ---
 
@@ -111,14 +111,14 @@ Europe 2021) needs US7.
 
 ### Tests
 
-- [ ] T034 [P] [US3] `packages/rules-engine/test/unit/rules-text.test.ts`: section order *At a glance · Who can enter · When · What counts · How you score · Leaderboards and awards · Aim and notes · Changes* (research R8); the predicate `{"weekday":{"eq":"FRI"},"hour":{"eq":17}}` renders "on a Friday between 17:00 and 17:59 UTC"; the mode-group table lists DMR under Voice; a three-segment document renders a periods table with dates, bands and deadlines; the worked example has two credits and one duplicate (as the home-page mockup); with a two-entry changelog the Changes section lists them in date order, and with no changelog it is absent
-- [ ] T035 [P] [US3] `packages/rules-engine/test/golden/rules-text.test.ts`: `contests/presets/__fixtures__/wae-core/rules.expected.md`; and a mutation check: changing `countOncePer` changes the "How you score" section
+- [X] T034 [P] [US3] `packages/rules-engine/test/unit/rules-text.test.ts`: section order *At a glance · Who can enter · When · What counts · How you score · Leaderboards and awards · Aim and notes · Changes* (research R8); the predicate `{"weekday":{"eq":"FRI"},"hour":{"eq":17}}` renders "on a Friday between 17:00 and 17:59 UTC"; the mode-group table lists DMR under Voice; a three-segment document renders a periods table with dates, bands and deadlines; the worked example has two credits and one duplicate (as the home-page mockup); with a two-entry changelog the Changes section lists them in date order, and with no changelog it is absent
+- [X] T035 [P] [US3] `packages/rules-engine/test/golden/rules-text.test.ts`: `contests/presets/__fixtures__/wae-core/rules.expected.md`; and a mutation check: changing `countOncePer` changes the "How you score" section
 
 ### Implementation
 
-- [ ] T036 [US3] Implement `describe()` phrases (en-GB) for every registry item in their registry files, and `packages/rules-engine/src/rules-text/phrases.ts` for dates ("1 January 2027"), lists, and plurals
-- [ ] T037 [US3] Implement `renderRules` in `packages/rules-engine/src/rules-text/render.ts` (RulesView per data-model) and the worked-example synthesiser in `packages/rules-engine/src/rules-text/example.ts`
-- [ ] T038 [US3] Implement `rulesViewToMarkdown` in `packages/rules-engine/src/rules-text/markdown.ts`, and `scripts/contest.ts rules <file>`
+- [X] T036 [US3] Implement `describe()` phrases (en-GB) for every registry item in their registry files, and `packages/rules-engine/src/rules-text/phrases.ts` for dates ("1 January 2027"), lists, and plurals
+- [X] T037 [US3] Implement `renderRules` in `packages/rules-engine/src/rules-text/render.ts` (RulesView per data-model) and the worked-example synthesiser in `packages/rules-engine/src/rules-text/example.ts`
+- [X] T038 [US3] Implement `rulesViewToMarkdown` in `packages/rules-engine/src/rules-text/markdown.ts`, and `scripts/contest.ts rules <file>`
 
 ---
 

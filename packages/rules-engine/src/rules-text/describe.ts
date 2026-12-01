@@ -1,0 +1,116 @@
+/**
+ * Conditions in English (FR-061, spec US3 AS2). Uses the same registry descriptions as everything
+ * else, plus natural phrasing for time conditions ("on a Friday between 17:00 and 17:59 UTC").
+ */
+import type { CompiledContest } from '../compile/compile.js';
+import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
+import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
+import { OPERATORS } from '../registry/operators.js';
+import { isRecord, own } from '../validate/issues.js';
+import { MONTHS, ordinal, WEEKDAY_NAMES } from './phrases.js';
+
+const pad = (n: unknown) => String(n).padStart(2, '0');
+
+/** "the band", "the mode group", "your county" … */
+export function subjectOf(field: string, cc?: CompiledContest): string {
+  const f = own(FIELDS, field);
+  if (f) return f.label;
+  const dim = cc ? own(cc.dimensions, field) : own(DEFAULT_DIMENSIONS, field);
+  if (dim) return `the ${dim.label}`;
+  if (field.startsWith(CUSTOM_PREFIX)) {
+    const id = field.slice(CUSTOM_PREFIX.length);
+    const custom = cc?.contest.customFields?.find((c) => c.id === id);
+    return `the ${custom?.label.toLowerCase() ?? id}`;
+  }
+  return field;
+}
+
+function timePhrase(conds: Record<string, Record<string, unknown>>): { phrase: string; used: Set<string> } {
+  const used = new Set<string>();
+  const eqOf = (f: string) => {
+    const c = conds[f];
+    return isRecord(c) && Object.keys(c).length === 1 && Object.hasOwn(c, 'eq') ? c.eq : undefined;
+  };
+  const parts: string[] = [];
+  const month = eqOf('month');
+  if (typeof month === 'number' && month >= 1 && month <= 12) {
+    parts.push(`in ${MONTHS[month - 1]}`);
+    used.add('month');
+  }
+  const date = eqOf('date');
+  if (typeof date === 'string') {
+    const [y, m, d] = date.split('-').map(Number);
+    if (y && m && d) {
+      parts.push(`on ${d} ${MONTHS[m - 1]} ${y}`);
+      used.add('date');
+    }
+  }
+  const weekday = eqOf('weekday');
+  if (typeof weekday === 'string' && WEEKDAY_NAMES[weekday]) {
+    parts.push(`on a ${WEEKDAY_NAMES[weekday]}`);
+    used.add('weekday');
+  }
+  const day = eqOf('day');
+  if (typeof day === 'number') {
+    parts.push(`on the ${ordinal(day)}`);
+    used.add('day');
+  }
+  const hour = eqOf('hour');
+  const minute = eqOf('minute');
+  if (typeof hour === 'number' && typeof minute === 'number') {
+    parts.push(`at ${pad(hour)}:${pad(minute)} UTC`);
+    used.add('hour').add('minute');
+  } else if (typeof hour === 'number') {
+    parts.push(`between ${pad(hour)}:00 and ${pad(hour)}:59 UTC`);
+    used.add('hour');
+  }
+  return { phrase: parts.join(' '), used };
+}
+
+/** A QSO condition in English. Unknown names are shown as they are (the validator rejects them first). */
+export function describePredicate(p: unknown, cc?: CompiledContest): string {
+  if (!isRecord(p)) return String(p);
+  if (Array.isArray(p.all)) return p.all.map((x) => describePredicate(x, cc)).join(' and ');
+  if (Array.isArray(p.any)) return p.any.map((x) => describePredicate(x, cc)).join(', or ');
+  if (isRecord(p.not)) return `it is not the case that ${describePredicate(p.not, cc)}`;
+  const conds = p as Record<string, Record<string, unknown>>;
+  const { phrase, used } = timePhrase(conds);
+  const others: string[] = [];
+  for (const [field, cond] of Object.entries(conds)) {
+    if (used.has(field) || !isRecord(cond)) continue;
+    for (const [opName, operand] of Object.entries(cond)) {
+      const op = own(OPERATORS, opName);
+      others.push(op ? op.describe(subjectOf(field, cc), operand) : `${subjectOf(field, cc)} ${opName} ${String(operand)}`);
+    }
+  }
+  return [others.join(' and '), phrase].filter(Boolean).join(', ');
+}
+
+/** An entrant condition in English ("your callsign is on the members list"). */
+export function describeEntrantPredicate(p: unknown, cc?: CompiledContest): string {
+  if (!isRecord(p)) return String(p);
+  if (Array.isArray(p.all)) return p.all.map((x) => describeEntrantPredicate(x, cc)).join(' and ');
+  if (Array.isArray(p.any)) return p.any.map((x) => describeEntrantPredicate(x, cc)).join(' or ');
+  if (isRecord(p.not)) return `it is not the case that ${describeEntrantPredicate(p.not, cc)}`;
+  const parts: string[] = [];
+  for (const [field, cond] of Object.entries(p as Record<string, Record<string, unknown>>)) {
+    if (!isRecord(cond)) continue;
+    for (const [opName, operand] of Object.entries(cond)) {
+      if (field === 'swl' && opName === 'eq') {
+        parts.push(operand === true ? 'you are a short-wave listener' : 'you are a licensed amateur');
+        continue;
+      }
+      const subject =
+        field === 'callsign'
+          ? 'your callsign'
+          : field === 'group'
+            ? `your ${cc?.contest.entry.groups?.label.toLowerCase() ?? 'group'}`
+            : field.startsWith('declaration.')
+              ? `your ${cc?.contest.entry.declarations?.find((d) => d.id === field.slice(12))?.label.toLowerCase() ?? field.slice(12)}`
+              : field;
+      const op = own(OPERATORS, opName);
+      parts.push(op ? op.describe(subject, operand) : `${subject} ${opName} ${String(operand)}`);
+    }
+  }
+  return parts.join(' and ');
+}

@@ -1,0 +1,87 @@
+{
+  "$comment": "002 T027/T028: each case mutates the wae-core contest with JSON-Pointer ops and lists EVERY issue expected (severity, code, path). `lists` names the lists known to the validator.",
+  "cases": [
+    { "name": "unknown property", "ops": [{ "op": "set", "path": "/colour", "value": "blue" }], "issues": [["error", "UNKNOWN_PROPERTY", "/colour"]] },
+    { "name": "wrong schema version", "ops": [{ "op": "set", "path": "/schema", "value": "worked-all/contest@2" }], "issues": [["error", "SCHEMA_VERSION", "/schema"]] },
+    { "name": "missing required property", "ops": [{ "op": "remove", "path": "/entity" }], "issues": [["error", "MISSING_PROPERTY", "/entity"]] },
+    { "name": "wrong type", "ops": [{ "op": "set", "path": "/countOncePer", "value": "entity" }], "issues": [["error", "WRONG_TYPE", "/countOncePer"]] },
+    { "name": "id pattern", "ops": [{ "op": "set", "path": "/id", "value": "WAE 2027" }], "issues": [["error", "PATTERN", "/id"]] },
+    { "name": "title too long", "ops": [{ "op": "set", "path": "/title", "value": "Worked All Europe 2027 and all the other places too, with a very long title indeed!!" }], "issues": [["error", "TOO_LONG", "/title"]] },
+    { "name": "unknown field (with suggestion)", "ops": [{ "op": "set", "path": "/contacts/where", "value": { "contnent": { "eq": "EU" } } }], "issues": [["error", "UNKNOWN_FIELD", "/contacts/where/contnent"]], "suggestion": "continent" },
+    { "name": "unknown operator", "ops": [{ "op": "set", "path": "/contacts/where", "value": { "continent": { "equals": "EU" } } }], "issues": [["error", "UNKNOWN_OPERATOR", "/contacts/where/continent/equals"]], "suggestion": "eq" },
+    { "name": "regex instead of a named pattern", "ops": [{ "op": "set", "path": "/contacts/where", "value": { "call": { "matches": "^G.*" } } }], "issues": [["error", "BAD_OPERAND", "/contacts/where/call/matches"]] },
+    { "name": "operator not valid for the field type", "ops": [{ "op": "set", "path": "/contacts/where", "value": { "isMember": { "gte": 1 } } }], "issues": [["error", "BAD_OPERAND", "/contacts/where/isMember/gte"]] },
+    {
+      "name": "award refers to a missing leaderboard",
+      "ops": [{ "op": "set", "path": "/awards", "value": [{ "id": "winner", "title": "Overall Winner", "leaderboard": "overal", "places": 1 }] }],
+      "issues": [["error", "UNKNOWN_LEADERBOARD", "/awards/0/leaderboard"]],
+      "message": "award \"winner\" refers to leaderboard \"overal\", which doesn't exist (did you mean \"overall\"?)"
+    },
+    { "name": "end before start", "ops": [{ "op": "set", "path": "/period/end", "value": "2026-12-01T00:00:00Z" }], "issues": [["error", "DATE_ORDER", "/period/end"]] },
+    { "name": "uploads close before the end", "ops": [{ "op": "set", "path": "/period/uploadsCloseAt", "value": "2027-11-01T00:00:00Z" }], "issues": [["error", "DATE_ORDER", "/period/uploadsCloseAt"]] },
+    { "name": "invalid time", "ops": [{ "op": "set", "path": "/period/start", "value": "1 January 2027" }], "issues": [["error", "BAD_TIME", "/period/start"]] },
+    {
+      "name": "overlapping segments",
+      "ops": [{ "op": "set", "path": "/period/segments", "value": [
+        { "id": "p1", "title": "Period 1", "start": "2027-01-01T00:00:00Z", "end": "2027-05-01T00:00:00Z" },
+        { "id": "p2", "title": "Period 2", "start": "2027-03-01T00:00:00Z", "end": "2027-07-01T00:00:00Z" }
+      ] }],
+      "issues": [["error", "SEGMENT_OVERLAP", "/period/segments/1"]]
+    },
+    {
+      "name": "segment outside the period",
+      "ops": [{ "op": "set", "path": "/period/segments", "value": [{ "id": "p1", "title": "Period 1", "start": "2026-12-01T00:00:00Z", "end": "2027-02-01T00:00:00Z" }] }],
+      "issues": [["error", "SEGMENT_OUTSIDE", "/period/segments/0"]]
+    },
+    {
+      "name": "duplicate leaderboard id",
+      "ops": [{ "op": "set", "path": "/leaderboards", "value": [{ "id": "overall", "title": "Overall" }, { "id": "overall", "title": "Again", "breakdown": ["band"] }] }],
+      "issues": [["error", "DUPLICATE_ID", "/leaderboards/1/id"]]
+    },
+    { "name": "board refers to an unknown segment", "ops": [{ "op": "set", "path": "/leaderboards/0/segment", "value": "p9" }], "issues": [["error", "UNKNOWN_SEGMENT", "/leaderboards/0/segment"]] },
+    { "name": "empty valid set", "ops": [{ "op": "set", "path": "/entity/validSet", "value": { "values": [] } }], "issues": [["error", "EMPTY_VALID_SET", "/entity/validSet/values"]] },
+    { "name": "unknown list", "lists": ["members"], "ops": [{ "op": "set", "path": "/entity/validSet", "value": { "list": "nolist" } }], "issues": [["error", "UNKNOWN_LIST", "/entity/validSet/list"]] },
+    { "name": "known list", "lists": ["members"], "ops": [{ "op": "set", "path": "/contacts/where", "value": { "baseCall": { "inList": "members" } } }], "issues": [] },
+    { "name": "dimension without else", "ops": [{ "op": "set", "path": "/dimensions", "value": { "modeGroup": { "map": { "VOICE": ["SSB"] } } } }], "issues": [["error", "MISSING_PROPERTY", "/dimensions/modeGroup/else"]] },
+    { "name": "countOncePer with an unknown dimension", "ops": [{ "op": "set", "path": "/countOncePer", "value": ["entity", "colour"] }], "issues": [["error", "UNKNOWN_DIMENSION", "/countOncePer/1"]] },
+    { "name": "entity of an unknown field", "ops": [{ "op": "set", "path": "/entity/of", "value": "colour" }], "issues": [["error", "UNKNOWN_FIELD", "/entity/of"]] },
+    { "name": "custom field not declared", "ops": [{ "op": "set", "path": "/entity/of", "value": "custom.county" }], "issues": [["error", "UNKNOWN_FIELD", "/entity/of"]] },
+    {
+      "name": "declaration with too few options",
+      "ops": [{ "op": "set", "path": "/entry/declarations", "value": [{ "id": "power", "label": "Power", "options": ["10W"], "lock": "on-first-upload" }] }],
+      "issues": [["error", "OUT_OF_RANGE", "/entry/declarations/0/options"]]
+    },
+    {
+      "name": "award places out of range",
+      "ops": [{ "op": "set", "path": "/awards", "value": [{ "id": "a", "title": "A", "leaderboard": "overall", "places": 0 }, { "id": "b", "title": "B", "leaderboard": "overall", "places": 11 }] }],
+      "issues": [["error", "OUT_OF_RANGE", "/awards/0/places"], ["error", "OUT_OF_RANGE", "/awards/1/places"]]
+    },
+    {
+      "name": "multiplier out of range",
+      "ops": [{ "op": "set", "path": "/points/multipliers", "value": [{ "when": { "weekday": { "eq": "FRI" } }, "times": 1, "label": "x1" }] }],
+      "issues": [["error", "OUT_OF_RANGE", "/points/multipliers/0/times"]]
+    },
+    { "name": "entrant predicate on an unknown entrant field", "ops": [{ "op": "set", "path": "/entry/entrants", "value": { "colour": { "eq": "red" } } }], "issues": [["error", "UNKNOWN_FIELD", "/entry/entrants/colour"]] },
+    { "name": "entrant declaration not declared", "ops": [{ "op": "set", "path": "/leaderboards/0/entrants", "value": { "declaration.power": { "eq": "10W" } } }], "issues": [["error", "UNKNOWN_FIELD", "/leaderboards/0/entrants/declaration.power"]] },
+
+    { "name": "warning: countOncePer without entity", "ops": [{ "op": "set", "path": "/countOncePer", "value": ["band"] }], "issues": [["warning", "COUNT_ONCE_WITHOUT_ENTITY", "/countOncePer"]] },
+    {
+      "name": "warning: identical leaderboards",
+      "ops": [{ "op": "set", "path": "/leaderboards", "value": [{ "id": "overall", "title": "Overall" }, { "id": "everyone", "title": "Everyone" }] }],
+      "issues": [["warning", "DUPLICATE_LEADERBOARD", "/leaderboards/1"]]
+    },
+    {
+      "name": "warning: award can never be won",
+      "ops": [{ "op": "set", "path": "/points/value", "value": 0 }, { "op": "set", "path": "/awards", "value": [{ "id": "winner", "title": "Winner", "leaderboard": "overall", "places": 1 }] }],
+      "issues": [["warning", "AWARD_UNWINNABLE", "/awards/0"]]
+    },
+    {
+      "name": "warning: gap between segments",
+      "ops": [{ "op": "set", "path": "/period/segments", "value": [
+        { "id": "p1", "title": "Period 1", "start": "2027-01-01T00:00:00Z", "end": "2027-04-01T00:00:00Z" },
+        { "id": "p2", "title": "Period 2", "start": "2027-05-01T00:00:00Z", "end": "2027-08-01T00:00:00Z" }
+      ] }],
+      "issues": [["warning", "SEGMENT_GAP", "/period/segments/1"]]
+    }
+  ]
+}

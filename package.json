@@ -5,8 +5,12 @@
   "description": "Worked All: configure, score and celebrate amateur radio club \"Worked All\" award schemes. Runs on Cloudflare's Free plan.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
-  "workspaces": ["packages/*"],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -14,7 +18,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "contest": "tsx scripts/contest.ts"
+    "contest": "tsx scripts/contest.ts",
+    "gen:schema": "tsx scripts/gen-schema.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"
@@ -31,5 +36,7 @@
     "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   },
-  "allowScripts": { "esbuild@0.28.2": true }
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
 }

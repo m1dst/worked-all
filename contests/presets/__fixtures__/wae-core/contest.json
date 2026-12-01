@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../schema/contest@1.schema.json",
   "schema": "worked-all/contest@1",
   "id": "wae-core",
   "title": "Worked All Europe (core fixture)",

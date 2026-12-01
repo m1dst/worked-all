@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
 import { baseCallsign, isoUtc, normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
-import { compileContest, enrichQso, evaluateQso, reduceBoard, winnerKey, winnersOf } from '../packages/rules-engine/src/index.js';
+import { compileContest, enrichQso, evaluateQso, reduceBoard, renderRules, rulesViewToMarkdown, validateContest, winnerKey, winnersOf } from '../packages/rules-engine/src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, RefData } from '../packages/rules-engine/src/index.js';
 
 const SYNTHETIC_CTY = 'contests/presets/__fixtures__/_shared/cty-test.dat';
@@ -41,7 +41,9 @@ function score(argv: string[]): void {
   const logPath = arg(argv, 'log');
   const call = arg(argv, 'entrant')?.toUpperCase();
   if (!rulesPath || !logPath || !call) fail('usage: npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]');
-  const contest = JSON.parse(readFileSync(rulesPath, 'utf8')) as Contest;
+  const checked = validateContest(JSON.parse(readFileSync(rulesPath, 'utf8')));
+  if (!checked.ok) fail(`${rulesPath} is not valid; run: npm run contest -- validate ${rulesPath}`);
+  const contest: Contest = checked.contest;
   const ref = loadRef(arg(argv, 'cty'));
   const cc = compileContest(contest, ref);
   const entrant: EntrantContext = { entrantId: call, callsign: baseCallsign(call) ?? call, aliases: [], swl: false, group: null, declarations: {}, lists: [], firstUploadAt: null };
@@ -89,11 +91,56 @@ function score(argv: string[]): void {
   }
 }
 
+/** validate <files…>: exit 1 if any file has an error (002 T033). */
+function validate(files: string[]): void {
+  if (files.length === 0) fail('usage: npm run contest -- validate <rules.json>…');
+  let failed = 0;
+  for (const file of files) {
+    let doc: unknown;
+    try {
+      doc = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (e) {
+      console.log(`✗ ${file}\n    not valid JSON: ${(e as Error).message}`);
+      failed++;
+      continue;
+    }
+    const r = validateContest(doc);
+    const issues = [...(r.ok ? [] : r.errors), ...r.warnings];
+    console.log(`${r.ok ? '✓' : '✗'} ${file}`);
+    for (const i of issues) console.log(`    ${i.severity === 'error' ? 'error  ' : 'warning'} ${i.path}: ${i.message}`);
+    if (!r.ok) failed++;
+  }
+  if (failed) {
+    console.log(`\n${failed} of ${files.length} file${files.length === 1 ? '' : 's'} failed validation`);
+    process.exit(1);
+  }
+}
+
+/** rules <file>: print the generated rules page as Markdown (002 T038). */
+function rules(argv: string[]): void {
+  const [file] = argv;
+  if (!file) fail('usage: npm run contest -- rules <rules.json> [--cty <cty.dat>]');
+  const checked = validateContest(JSON.parse(readFileSync(file, 'utf8')));
+  if (!checked.ok) fail(`${file} is not valid; run: npm run contest -- validate ${file}`);
+  process.stdout.write(rulesViewToMarkdown(renderRules(compileContest(checked.contest, loadRef(arg(argv, 'cty'))))));
+}
+
+const USAGE = `usage:
+  npm run contest -- validate <rules.json>…
+  npm run contest -- rules <rules.json> [--cty <cty.dat>]
+  npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]`;
+
 const [command, ...rest] = process.argv.slice(2);
 switch (command) {
+  case 'validate':
+    validate(rest);
+    break;
+  case 'rules':
+    rules(rest);
+    break;
   case 'score':
     score(rest);
     break;
   default:
-    fail('usage: npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]');
+    fail(USAGE);
 }

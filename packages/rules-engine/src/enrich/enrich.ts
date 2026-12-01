@@ -19,15 +19,15 @@ export function enrichQso(cc: CompiledContest, eq: EngineQso): EnrichedQso {
   const t = eq.qso.qsoAt;
 
   const get = (name: string): Scalar | undefined => {
-    if (name in values) return values[name];
+    if (Object.hasOwn(values, name)) return values[name];
     values[name] = undefined; // guards against accidental cycles
     let v: Scalar | undefined;
-    const dim = cc.dimensions[name];
+    const dim = Object.hasOwn(cc.dimensions, name) ? cc.dimensions[name] : undefined;
     if (dim) v = classify(dim, get(dim.of));
     else if (name.startsWith(CUSTOM_PREFIX)) {
       const raw = eq.custom?.[name.slice(CUSTOM_PREFIX.length)]?.trim();
       v = raw ? raw.toUpperCase() : undefined;
-    } else v = FIELDS[name]?.derive(ctx);
+    } else v = Object.hasOwn(FIELDS, name) ? FIELDS[name]!.derive(ctx) : undefined;
     values[name] = v;
     return v;
   };

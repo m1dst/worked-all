@@ -1,0 +1,153 @@
+/**
+ * The shape of `worked-all/contest@1`, described once. The structural validator walks it and the
+ * published JSON Schema is generated from it (research R1), so they cannot drift apart.
+ * Predicates are validated semantically against the registry (validate/semantic.ts).
+ */
+export type Spec =
+  | { t: 'string'; min?: number; max?: number; pattern?: RegExp; patternText?: string; enum?: readonly string[]; time?: true; code?: string; description?: string }
+  | { t: 'integer' | 'number'; min?: number; max?: number; description?: string }
+  | { t: 'boolean'; description?: string }
+  | { t: 'const'; value: string; code?: string }
+  | { t: 'scalar' }
+  | { t: 'array'; items: Spec; min?: number; max?: number; code?: string; description?: string }
+  | { t: 'object'; props: Record<string, Spec>; required?: readonly string[]; description?: string }
+  | { t: 'map'; values: Spec; description?: string }
+  | { t: 'either'; options: readonly Spec[]; description?: string }
+  | { t: 'keyed'; variants: Record<string, Spec>; description?: string }
+  | { t: 'tagged'; tag: string; variants: Record<string, Spec & { t: 'object' }> }
+  | { t: 'predicate'; context: 'qso' | 'entrant'; description?: string };
+
+const str = (o: Omit<Extract<Spec, { t: 'string' }>, 't'> = {}): Spec => ({ t: 'string', ...o });
+const int = (min?: number, max?: number): Spec => ({ t: 'integer', ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) });
+const arr = (items: Spec, o: Omit<Extract<Spec, { t: 'array' }>, 't' | 'items'> = {}): Spec => ({ t: 'array', items, ...o });
+const obj = (props: Record<string, Spec>, required: readonly string[] = [], description?: string): Spec & { t: 'object' } => ({
+  t: 'object',
+  props,
+  required,
+  ...(description ? { description } : {}),
+});
+
+const ID = str({ pattern: /^[a-z0-9][a-z0-9-]{0,47}$/, patternText: '^[a-z0-9][a-z0-9-]{0,47}$' });
+const TIME = str({ time: true, description: 'RFC 3339 UTC time, e.g. 2027-01-01T00:00:00Z' });
+const NAME = str({ min: 1, max: 80 });
+const DIMENSION = str({ min: 1, max: 48, description: 'A field, a classification, or "entity"' });
+const QSO_PREDICATE: Spec = { t: 'predicate', context: 'qso' };
+const ENTRANT_PREDICATE: Spec = { t: 'predicate', context: 'entrant' };
+
+const CONTACTS_PROPS: Record<string, Spec> = {
+  bands: { t: 'either', options: [{ t: 'const', value: 'all' }, arr(str({ min: 1, max: 8 }), { min: 1 })] },
+  modes: { t: 'either', options: [{ t: 'const', value: 'all' }, arr(str({ min: 1, max: 20 }), { min: 1 })] },
+  propagation: obj({ exclude: arr(str({ min: 1, max: 12 })), only: arr(str({ min: 1, max: 12 })) }),
+  station: obj({ operatorCredit: { t: 'boolean' }, excludeStations: arr(str({ min: 3, max: 20 })) }, ['operatorCredit']),
+  where: QSO_PREDICATE,
+};
+
+const VALID_SET: Spec = {
+  t: 'keyed',
+  variants: {
+    list: str({ min: 1, max: 48 }),
+    countryFile: obj({ continent: { t: 'either', options: [str({ enum: ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA'] }), arr(str({ enum: ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA'] }), { min: 1 })] }, includeWaeOnly: { t: 'boolean' } }),
+    maidenhead: obj({ fields: arr(str({ pattern: /^[A-R]{2}$/i, patternText: '^[A-Ra-r]{2}$' }), { min: 1 }), level: { t: 'integer', min: 2, max: 6, description: '2 (fields), 4 (squares) or 6 (subsquares)' } }, ['fields', 'level']),
+    builtin: str({ enum: ['prefixInitials'] }),
+    values: arr({ t: 'scalar' }, { min: 1, max: 5000, code: 'EMPTY_VALID_SET' }),
+  },
+};
+
+const DISTINCT_TIMES = obj({ distinct: DIMENSION }, ['distinct']);
+
+const AGGREGATE: Spec = {
+  t: 'tagged',
+  tag: 'kind',
+  variants: {
+    sum: obj({ kind: { t: 'const', value: 'sum' }, times: DISTINCT_TIMES }, ['kind']),
+    best: obj({ kind: { t: 'const', value: 'best' }, per: arr(DIMENSION, { min: 1 }), take: int(1, 1000), times: DISTINCT_TIMES }, ['kind', 'per', 'take']),
+    count: obj({ kind: { t: 'const', value: 'count' }, of: DIMENSION, times: DISTINCT_TIMES }, ['kind', 'of']),
+  },
+};
+
+const BONUS: Spec = {
+  t: 'tagged',
+  tag: 'kind',
+  variants: {
+    completeSet: obj({ kind: { t: 'const', value: 'completeSet' }, points: int(1, 100000), per: DIMENSION, label: NAME }, ['kind', 'points', 'label']),
+    firstToComplete: obj({ kind: { t: 'const', value: 'firstToComplete' }, points: int(1, 100000), label: NAME }, ['kind', 'points', 'label']),
+    workedList: obj({ kind: { t: 'const', value: 'workedList' }, list: str({ min: 1, max: 48 }), points: int(1, 100000), per: DIMENSION, label: NAME }, ['kind', 'list', 'points', 'label']),
+  },
+};
+
+export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
+  {
+    $schema: str({ max: 200 }),
+    schema: { t: 'const', value: 'worked-all/contest@1', code: 'SCHEMA_VERSION' },
+    id: ID,
+    title: NAME,
+    tagline: str({ max: 160 }),
+    period: obj(
+      {
+        start: TIME,
+        end: TIME,
+        uploadsCloseAt: TIME,
+        segments: arr(obj({ id: ID, title: NAME, start: TIME, end: TIME, uploadsCloseAt: TIME, contacts: obj(CONTACTS_PROPS) }, ['id', 'title', 'start', 'end']), { max: 24 }),
+      },
+      ['start', 'end', 'uploadsCloseAt'],
+    ),
+    entry: obj(
+      {
+        entrants: { t: 'either', options: [{ t: 'const', value: 'anyone' }, ENTRANT_PREDICATE] },
+        swl: { t: 'boolean' },
+        groups: obj({ label: NAME, from: str({ min: 1, max: 48 }) }, ['label', 'from']),
+        declarations: arr(obj({ id: ID, label: NAME, options: arr(str({ min: 1, max: 40 }), { min: 2, max: 12 }), lock: str({ enum: ['never', 'on-first-upload'] }) }, ['id', 'label', 'options', 'lock']), { max: 10 }),
+        membershipAt: str({ enum: ['qso', 'now'] }),
+      },
+      ['entrants', 'swl'],
+    ),
+    contacts: obj(CONTACTS_PROPS, ['bands', 'modes']),
+    dimensions: { t: 'map', values: obj({ map: { t: 'map', values: arr({ t: 'scalar' }, { min: 1 }) }, of: DIMENSION, else: str({ min: 1, max: 40 }) }, ['map', 'else']) },
+    entity: obj({ of: DIMENSION, label: str({ min: 1, max: 40 }), labelPlural: str({ min: 1, max: 40 }), validSet: VALID_SET, displayAs: str({ enum: ['code', 'name'] }) }, ['of', 'label']),
+    countOncePer: arr(DIMENSION, { min: 1, max: 8 }),
+    points: obj(
+      {
+        value: {
+          t: 'either',
+          options: [
+            int(0, 100000),
+            obj({ fn: { t: 'const', value: 'distanceKm' } }, ['fn']),
+            obj({ fn: { t: 'const', value: 'distanceBands' }, km: int(1, 40000) }, ['fn', 'km']),
+          ],
+        },
+        multipliers: arr(obj({ when: QSO_PREDICATE, times: int(2, 10), label: NAME }, ['when', 'times', 'label']), { max: 50 }),
+        stack: { t: 'boolean' },
+      },
+      ['value'],
+    ),
+    aggregate: AGGREGATE,
+    bonuses: arr(BONUS, { max: 20 }),
+    customFields: arr(obj({ id: ID, label: NAME, appliesWhen: QSO_PREDICATE, validSet: VALID_SET, required: { t: 'boolean' } }, ['id', 'label', 'validSet', 'required']), { max: 10 }),
+    referenceData: obj({ countryFile: str({ enum: ['follow', 'pinned'] }), countryFileVersion: str({ pattern: /^\d{4}-\d{2}-\d{2}$/, patternText: '^\\d{4}-\\d{2}-\\d{2}$' }), lists: { t: 'map', values: str({ enum: ['follow', 'pinned'] }) } }),
+    leaderboards: arr(
+      obj(
+        {
+          id: ID,
+          title: NAME,
+          entrants: ENTRANT_PREDICATE,
+          contacts: obj(CONTACTS_PROPS),
+          countOncePer: arr(DIMENSION, { min: 1, max: 8 }),
+          aggregate: AGGREGATE,
+          segment: ID,
+          breakdown: arr(DIMENSION, { min: 1, max: 2 }),
+          hidden: { t: 'boolean' },
+        },
+        ['id', 'title'],
+      ),
+      { min: 1, max: 20, code: 'TOO_MANY' },
+    ),
+    awards: arr(obj({ id: ID, title: NAME, leaderboard: ID, places: int(1, 10), minimumScore: int(0) }, ['id', 'title', 'leaderboard', 'places']), { max: 50, code: 'TOO_MANY' }),
+    awardPolicy: obj({ oneAwardPerEntrant: { t: 'boolean' } }, ['oneAwardPerEntrant']),
+    ranking: obj({ tieBreak: arr(str({ enum: ['score:desc', 'entities:desc', 'reachedAt:asc', 'firstUploadAt:asc'] }), { min: 1, max: 4 }) }, ['tieBreak']),
+    text: obj({ aim: str({ max: 4000 }), notes: arr(str({ max: 2000 }), { max: 30 }), interpretations: arr(str({ max: 2000 }), { max: 30 }) }),
+  },
+  ['schema', 'id', 'title', 'period', 'entry', 'contacts', 'entity', 'countOncePer', 'points', 'aggregate', 'leaderboards'],
+  'A Worked All contest (worked-all/contest@1).',
+);
+
+export const LIMITS = { bytes: 256 * 1024, predicateDepth: 8, listRefs: 50 } as const;

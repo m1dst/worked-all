@@ -1,0 +1,267 @@
+/**
+ * Semantic validation (002 T031): predicates against the registry, and every cross-reference,
+ * date rule and warning in contracts/rules-document.md. Every lookup is an own-property lookup,
+ * so names such as "constructor" or "__proto__" are just unknown names (spec US2 AS4).
+ */
+import { canonicalJson } from '@sdarc/radio-kit/ham';
+import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
+import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
+import { OPERATORS } from '../registry/operators.js';
+import type { ValueType } from '../registry/registry.js';
+import { LIMITS } from '../schema/spec.js';
+import { didYouMean, isRecord, own, ptr, suggest, type Issues } from './issues.js';
+
+export interface ValidateOptions {
+  /** Names of the lists the installation has. When given, references to other lists are errors. */
+  lists?: readonly string[];
+}
+
+const COMBINATORS = ['all', 'any', 'not'];
+const ENTRANT_FIELDS: Record<string, ValueType> = { callsign: 'string', group: 'string', swl: 'boolean' };
+
+export class SemanticContext {
+  readonly listRefs = new Set<string>();
+  readonly dimensions: Set<string>;
+  readonly customIds: Set<string>;
+  readonly declarationIds: Set<string>;
+  private deepReported = false;
+
+  constructor(
+    readonly doc: Record<string, unknown>,
+    readonly issues: Issues,
+    readonly options: ValidateOptions,
+  ) {
+    const dims = isRecord(doc.dimensions) ? Object.keys(doc.dimensions) : [];
+    this.dimensions = new Set([...Object.keys(DEFAULT_DIMENSIONS), ...dims]);
+    this.customIds = new Set(Array.isArray(doc.customFields) ? doc.customFields.flatMap((c) => (isRecord(c) && typeof c.id === 'string' ? [c.id] : [])) : []);
+    const entry = isRecord(doc.entry) ? doc.entry : {};
+    this.declarationIds = new Set(Array.isArray(entry.declarations) ? entry.declarations.flatMap((d) => (isRecord(d) && typeof d.id === 'string' ? [d.id] : [])) : []);
+  }
+
+  /** Type of a QSO field, classification or custom field; undefined when unknown. */
+  qsoFieldType(name: string): ValueType | undefined {
+    const f = own(FIELDS, name);
+    if (f) return f.type;
+    if (this.dimensions.has(name)) return 'string';
+    if (name.startsWith(CUSTOM_PREFIX) && this.customIds.has(name.slice(CUSTOM_PREFIX.length))) return 'string';
+    return undefined;
+  }
+
+  entrantFieldType(name: string): ValueType | undefined {
+    const t = own(ENTRANT_FIELDS, name);
+    if (t) return t;
+    if (name.startsWith('declaration.') && this.declarationIds.has(name.slice(12))) return 'string';
+    return undefined;
+  }
+
+  qsoFieldNames(): string[] {
+    return [...Object.keys(FIELDS), ...this.dimensions, ...[...this.customIds].map((c) => CUSTOM_PREFIX + c)];
+  }
+
+  checkList(name: string, path: string): void {
+    this.listRefs.add(name);
+    if (this.options.lists && !this.options.lists.includes(name)) {
+      const s = suggest(name, this.options.lists);
+      this.issues.error('UNKNOWN_LIST', path, `there is no list called "${name}"${didYouMean(s)}`, s);
+    }
+  }
+
+  checkPredicate = (p: unknown, path: string, context: 'qso' | 'entrant', depth = 1): void => {
+    if (depth > LIMITS.predicateDepth) {
+      if (!this.deepReported) this.issues.error('PREDICATE_TOO_DEEP', path, `conditions may be nested at most ${LIMITS.predicateDepth} deep`);
+      this.deepReported = true;
+      return;
+    }
+    if (!isRecord(p)) return this.issues.error('WRONG_TYPE', path, 'a condition must be an object such as { "band": { "eq": "20m" } }');
+    const keys = Object.keys(p);
+    if (keys.length === 0) return this.issues.error('WRONG_TYPE', path, 'a condition must not be empty');
+    const combinator = keys.find((k) => COMBINATORS.includes(k));
+    if (combinator) {
+      if (keys.length !== 1) return this.issues.error('WRONG_TYPE', path, `"${combinator}" must be the only key in its object`);
+      const inner = p[combinator];
+      if (combinator === 'not') return this.checkPredicate(inner, ptr(path, 'not'), context, depth + 1);
+      if (!Array.isArray(inner) || inner.length === 0) return this.issues.error('WRONG_TYPE', ptr(path, combinator), `"${combinator}" must be a non-empty list of conditions`);
+      inner.forEach((x, i) => this.checkPredicate(x, ptr(ptr(path, combinator), i), context, depth + 1));
+      return;
+    }
+    for (const field of keys) {
+      const fpath = ptr(path, field);
+      const type = context === 'qso' ? this.qsoFieldType(field) : this.entrantFieldType(field);
+      if (type === undefined) {
+        const names = context === 'qso' ? this.qsoFieldNames() : [...Object.keys(ENTRANT_FIELDS), ...[...this.declarationIds].map((d) => `declaration.${d}`)];
+        const s = suggest(field, names);
+        this.issues.error('UNKNOWN_FIELD', fpath, `"${field}" isn't a ${context === 'qso' ? 'field' : 'entrant field'} rules can use${didYouMean(s)}`, s);
+        continue;
+      }
+      const cond = p[field];
+      if (!isRecord(cond) || Object.keys(cond).length === 0) {
+        this.issues.error('WRONG_TYPE', fpath, `the condition on "${field}" must be an object such as { "eq": … }`);
+        continue;
+      }
+      for (const opName of Object.keys(cond)) {
+        const opath = ptr(fpath, opName);
+        const op = own(OPERATORS, opName);
+        if (!op) {
+          const s = suggest(opName, Object.keys(OPERATORS));
+          this.issues.error('UNKNOWN_OPERATOR', opath, `"${opName}" isn't a comparison rules can use${didYouMean(s)}`, s);
+          continue;
+        }
+        if (!op.accepts.includes(type)) {
+          this.issues.error('BAD_OPERAND', opath, `"${opName}" can't be used with "${field}", which is ${type === 'boolean' ? 'true or false' : `a ${type}`}`);
+          continue;
+        }
+        const problem = op.checkOperand(cond[opName], type);
+        if (problem) {
+          this.issues.error('BAD_OPERAND', opath, `the value for "${opName}" ${problem}`);
+          continue;
+        }
+        if (opName === 'inList' || opName === 'notInList') this.checkList(cond[opName] as string, opath);
+      }
+    }
+  };
+}
+
+const toTime = (v: unknown) => (typeof v === 'string' ? Date.parse(v) : NaN);
+
+export function checkSemantics(ctx: SemanticContext): void {
+  const { doc, issues } = ctx;
+  const known = (d: string) => d === 'entity' || ctx.qsoFieldType(d) !== undefined;
+  const checkDims = (list: unknown, path: string) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((d, i) => {
+      if (typeof d === 'string' && !known(d)) {
+        const s = suggest(d, ['entity', ...ctx.qsoFieldNames()]);
+        issues.error('UNKNOWN_DIMENSION', ptr(path, i), `"${d}" isn't a field or classification${didYouMean(s)}`, s);
+      }
+    });
+  };
+  const checkDim = (d: unknown, path: string) => {
+    if (typeof d === 'string' && !known(d)) {
+      const s = suggest(d, ['entity', ...ctx.qsoFieldNames()]);
+      issues.error('UNKNOWN_DIMENSION', path, `"${d}" isn't a field or classification${didYouMean(s)}`, s);
+    }
+  };
+  const checkAggregate = (a: unknown, path: string) => {
+    if (!isRecord(a)) return;
+    if (a.kind === 'best') checkDims(a.per, ptr(path, 'per'));
+    if (a.kind === 'count') checkDim(a.of, ptr(path, 'of'));
+    if (isRecord(a.times)) checkDim(a.times.distinct, ptr(ptr(path, 'times'), 'distinct'));
+  };
+  const checkValidSet = (vs: unknown, path: string) => {
+    if (isRecord(vs) && typeof vs.list === 'string') ctx.checkList(vs.list, ptr(path, 'list'));
+  };
+
+  // Period and segments.
+  const period = isRecord(doc.period) ? doc.period : {};
+  const start = toTime(period.start);
+  const end = toTime(period.end);
+  const close = toTime(period.uploadsCloseAt);
+  if (end <= start) issues.error('DATE_ORDER', '/period/end', 'the end must be after the start');
+  if (close < end) issues.error('DATE_ORDER', '/period/uploadsCloseAt', 'uploads must close at or after the end of the contest');
+  const segIds = new Set<string>();
+  if (Array.isArray(period.segments)) {
+    const segs = period.segments.map((s, i) => ({ i, s: isRecord(s) ? s : {}, start: toTime(isRecord(s) ? s.start : undefined), end: toTime(isRecord(s) ? s.end : undefined) }));
+    for (const { i, s, start: a, end: b } of segs) {
+      const path = `/period/segments/${i}`;
+      if (typeof s.id === 'string') {
+        if (segIds.has(s.id)) issues.error('DUPLICATE_ID', `${path}/id`, `another period is already called "${s.id}"`);
+        segIds.add(s.id);
+      }
+      if (b <= a) issues.error('DATE_ORDER', `${path}/end`, 'the end must be after the start');
+      else if (a < start || b > end) issues.error('SEGMENT_OUTSIDE', path, 'this period must lie within the contest dates');
+    }
+    const ordered = segs.filter((x) => Number.isFinite(x.start) && Number.isFinite(x.end)).sort((x, y) => x.start - y.start || x.i - y.i);
+    for (let k = 1; k < ordered.length; k++) {
+      const prev = ordered[k - 1]!;
+      const cur = ordered[k]!;
+      if (cur.start < prev.end) issues.error('SEGMENT_OVERLAP', `/period/segments/${cur.i}`, `this period overlaps period ${prev.i + 1}`);
+      else if (cur.start > prev.end) issues.warn('SEGMENT_GAP', `/period/segments/${cur.i}`, `there is a gap before this period: contacts in the gap count only on whole-contest tables`);
+    }
+  }
+
+  // Entity, credit dimensions, aggregate, points, bonuses, custom fields.
+  const entity = isRecord(doc.entity) ? doc.entity : {};
+  if (typeof entity.of === 'string' && ctx.qsoFieldType(entity.of) === undefined) {
+    const s = suggest(entity.of, ctx.qsoFieldNames());
+    issues.error('UNKNOWN_FIELD', '/entity/of', `"${entity.of}" isn't a field rules can collect${didYouMean(s)}`, s);
+  }
+  checkValidSet(entity.validSet, '/entity/validSet');
+  checkDims(doc.countOncePer, '/countOncePer');
+  if (Array.isArray(doc.countOncePer) && !doc.countOncePer.includes('entity'))
+    issues.warn('COUNT_ONCE_WITHOUT_ENTITY', '/countOncePer', `"countOncePer" doesn't include "entity", so working a new ${typeof entity.label === 'string' ? entity.label : 'thing'} won't earn a new credit on its own`);
+  checkAggregate(doc.aggregate, '/aggregate');
+  if (Array.isArray(doc.bonuses))
+    doc.bonuses.forEach((b, i) => {
+      if (!isRecord(b)) return;
+      if (b.kind === 'completeSet' && !entity.validSet) issues.error('MISSING_VALID_SET', `/bonuses/${i}`, 'a "completeSet" bonus needs "entity.validSet" to know what the complete set is');
+      if (b.kind === 'workedList' && typeof b.list === 'string') ctx.checkList(b.list, `/bonuses/${i}/list`);
+      checkDim(b.per, `/bonuses/${i}/per`);
+    });
+  if (Array.isArray(doc.customFields)) {
+    const seen = new Set<string>();
+    doc.customFields.forEach((c, i) => {
+      if (!isRecord(c)) return;
+      if (typeof c.id === 'string') {
+        if (seen.has(c.id)) issues.error('DUPLICATE_ID', `/customFields/${i}/id`, `another custom field is already called "${c.id}"`);
+        seen.add(c.id);
+      }
+      checkValidSet(c.validSet, `/customFields/${i}/validSet`);
+    });
+  }
+  const entry = isRecord(doc.entry) ? doc.entry : {};
+  if (Array.isArray(entry.declarations)) {
+    const seen = new Set<string>();
+    entry.declarations.forEach((d, i) => {
+      if (isRecord(d) && typeof d.id === 'string') {
+        if (seen.has(d.id)) issues.error('DUPLICATE_ID', `/entry/declarations/${i}/id`, `another declaration is already called "${d.id}"`);
+        seen.add(d.id);
+      }
+    });
+  }
+
+  // Leaderboards.
+  const boardIds: string[] = [];
+  const fingerprints = new Map<string, number>();
+  if (Array.isArray(doc.leaderboards)) {
+    doc.leaderboards.forEach((lb, i) => {
+      if (!isRecord(lb)) return;
+      const path = `/leaderboards/${i}`;
+      if (typeof lb.id === 'string') {
+        if (boardIds.includes(lb.id)) issues.error('DUPLICATE_ID', `${path}/id`, `another leaderboard is already called "${lb.id}"`);
+        boardIds.push(lb.id);
+      }
+      if (typeof lb.segment === 'string' && !segIds.has(lb.segment)) {
+        const s = suggest(lb.segment, segIds);
+        issues.error('UNKNOWN_SEGMENT', `${path}/segment`, `there is no period called "${lb.segment}"${didYouMean(s)}`, s);
+      }
+      checkDims(lb.countOncePer, `${path}/countOncePer`);
+      checkDims(lb.breakdown, `${path}/breakdown`);
+      checkAggregate(lb.aggregate, `${path}/aggregate`);
+      const fp = canonicalJson(Object.fromEntries(Object.entries(lb).filter(([k]) => k !== 'id' && k !== 'title')));
+      const twin = fingerprints.get(fp);
+      if (twin !== undefined) issues.warn('DUPLICATE_LEADERBOARD', path, `this leaderboard ranks exactly the same entrants and contacts as leaderboard ${twin + 1}`);
+      else fingerprints.set(fp, i);
+    });
+  }
+
+  // Awards.
+  const points = isRecord(doc.points) ? doc.points : {};
+  const neverScores = points.value === 0 && !(Array.isArray(points.multipliers) && points.multipliers.length) && !(Array.isArray(doc.bonuses) && doc.bonuses.length);
+  if (Array.isArray(doc.awards)) {
+    const seen = new Set<string>();
+    doc.awards.forEach((a, i) => {
+      if (!isRecord(a)) return;
+      const path = `/awards/${i}`;
+      if (typeof a.id === 'string') {
+        if (seen.has(a.id)) issues.error('DUPLICATE_ID', `${path}/id`, `another award is already called "${a.id}"`);
+        seen.add(a.id);
+      }
+      if (typeof a.leaderboard === 'string' && !boardIds.includes(a.leaderboard)) {
+        const s = suggest(a.leaderboard, boardIds);
+        issues.error('UNKNOWN_LEADERBOARD', `${path}/leaderboard`, `award "${String(a.id)}" refers to leaderboard "${a.leaderboard}", which doesn't exist${didYouMean(s)}`, s);
+      } else if (neverScores) issues.warn('AWARD_UNWINNABLE', path, 'this award can never be won: contacts score 0 points and there are no multipliers or bonuses');
+    });
+  }
+
+  if (ctx.listRefs.size > LIMITS.listRefs) issues.error('TOO_MANY_LIST_REFS', '/', `a contest may refer to at most ${LIMITS.listRefs} lists (this one refers to ${ctx.listRefs.size})`);
+}

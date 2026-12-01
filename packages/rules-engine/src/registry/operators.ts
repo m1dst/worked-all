@@ -150,12 +150,12 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   matches: op({
     name: 'matches',
     accepts: ['string'],
-    checkOperand: (o) => (typeof o === 'string' && o in PATTERNS ? null : `must be one of ${joinAnd(Object.keys(PATTERNS))}`),
+    checkOperand: (o) => (typeof o === 'string' && Object.hasOwn(PATTERNS, o) ? null : `must be one of ${joinAnd(Object.keys(PATTERNS))}`),
     compile: (operand) => {
-      const p = PATTERNS[operand as string];
+      const p = typeof operand === 'string' && Object.hasOwn(PATTERNS, operand) ? PATTERNS[operand] : undefined;
       return (v) => typeof v === 'string' && p !== undefined && p.test(v);
     },
-    describe: (s, o) => `${s} ${PATTERNS[o as string]?.describe ?? `matches ${show(o)}`}`,
+    describe: (s, o) => `${s} ${typeof o === 'string' && Object.hasOwn(PATTERNS, o) ? PATTERNS[o]!.describe : `matches ${show(o)}`}`,
     example: { subject: 'the worked callsign', operand: 'specialEventCall' },
   }),
 };
