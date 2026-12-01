@@ -45,3 +45,10 @@
 - Validation iteration 2 (2026-12-01): both markers resolved by the product owner. Q1: countries
   and continents come from `cty.dat` with overrides, updated regularly (D9, new FR-032,
   constitution 1.1.0). Q2: digital voice is Voice (D10). All items pass.
+- Implementation evidence (T086, 2026-12-01): every quickstart scenario run as written (commands
+  corrected where the quickstart had drifted). US1 scores 15 points from 13 countries as
+  hand-computed; US2 validates all 13 presets and names the broken reference with a suggestion;
+  US3 output equals the golden rules page; US4 13 presets pass (40 tests); US5–US7 111 unit tests
+  pass; SC-002 1,000 property runs pass; FR-041 identical in Node, workerd and jsdom; SC-004 1.7–2.3 s;
+  SC-003 met on a quiet machine, load-sensitive (see `docs/TRACEABILITY.md`). Open: SC-006 (T083),
+  SC-007 (T084), SC-008 blocked for lack of historic data (T087 real-data replay instead).

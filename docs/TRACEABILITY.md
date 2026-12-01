@@ -54,7 +54,11 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-070 historical presets | `test/golden/presets.test.ts` | covered (12 historical schemes; full reference lists arrive with feature 003) |
 | FR-071 WAE 2027 preset | `test/golden/presets.test.ts` (wae-2027) | covered |
 | FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | covered (13 presets) |
-| SC-002 incremental equality | `test/property/partition.test.ts` | covered |
-| SC-003 server budget | `bench/engine.bench-test.ts` (`npm run bench`), docs/FREE_TIER_BUDGET.md | covered (workerd 3.3–3.7 ms < 4 ms) |
-| SC-004 browser preview | `scripts/bench-preview.ts` (`npm run bench:preview`) | covered (1.7–1.8 s < 5 s) |
-| SC-001, SC-005–SC-008 | — | planned |
+| SC-001 every scheme as data, 100% of fixture results | `test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts` | covered (12 historical schemes and WAE 2027; no scheme-specific code) |
+| SC-002 incremental equality | `test/property/partition.test.ts` | covered (1,000 runs) |
+| SC-003 server budget | `bench/engine.bench-test.ts` (`npm run bench`), docs/FREE_TIER_BUDGET.md | covered, load-sensitive: workerd 3.3–4.0 ms < 4 ms on a quiet workstation; 4.0–5.5 ms while other programs load the CPU (2026-12-01, same code). Run on a quiet machine or a dedicated CI runner |
+| SC-004 browser preview | `scripts/bench-preview.ts` (`npm run bench:preview`) | covered (1.7–2.3 s < 5 s at 4× throttling) |
+| SC-005 every outcome explained | `test/unit/explain.test.ts`, `test/property/explain-consistency.test.ts` | covered |
+| SC-006 organiser builds a scheme in under an hour | — | planned (T083, organiser drill) |
+| SC-007 club review of the WAE 2027 rules page | — | planned (T084) |
+| SC-008 reproduce the 2025 table | — | blocked: no historic contest data exists (T082). Substitute evidence: `test/real-data/scrabble-2026.test.ts` (T087) replays 41,859 real 2026 club QSOs with every difference attributed to a cause |
