@@ -38,6 +38,15 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
       { display: 'initial G', value: 'G', calls: ['G4ABC'] },
     ],
   };
+  // Lists and fixed sets: use their real members (e.g. WILTSHIRE, BERKSHIRE).
+  const members = cc.validSet?.members ? [...cc.validSet.members].slice(0, 2).map(String) : [];
+  if (members.length === 2 && !by[e.of])
+    return members.map((m, i) => ({
+      display: m,
+      value: m,
+      // When callsigns are what's collected, the station worked *is* the member.
+      calls: e.of === 'call' || e.of === 'baseCall' ? [m, m, m] : i === 0 ? ['G4ABC', 'M0XYZ', '2E0ABC'] : ['G3XYZ'],
+    }));
   const known = by[e.of];
   if (known) return known;
   // Callsign entities (e.g. members): the station worked *is* the thing collected.
@@ -54,16 +63,27 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
 
 export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'example' }> | null {
   const board = cc.boards[0];
+  const topKeys = cc.contest.countOncePer.map((d) => (d === 'day' ? 'date' : d));
   const pool = samples(cc);
   const first = pool[0];
   if (!board || !first) return null;
-  const keyDims = board.keyDims.filter((d) => d !== 'entity');
-  const base: Row = { call: first.calls[0]!, band: '20m', mode: 'CW', day: 1, entity: first.display };
+  const keyDims = topKeys.filter((d) => d !== 'entity');
+  // Use only bands and modes that count in this contest, so the example is a real one.
+  const f = cc.contest.contacts;
+  const bands = f.bands === 'all' ? ['20m', '40m', '2m', '80m', '6m', '70cm'] : f.bands;
+  const modes = f.modes === 'all' ? ['CW', 'FT8', 'SSB', 'FM', 'RTTY'] : f.modes;
+  const preferred = <T extends string>(prefs: T[], allowed: string[]) => prefs.find((x) => allowed.includes(x)) ?? allowed[0]!;
+  const base: Row = { call: first.calls[0]!, band: preferred(['20m', '2m'], bands), mode: preferred(['CW', 'SSB', 'FM'], modes), day: 1, entity: first.display };
+  const group = (dim: 'modeGroup' | 'bandGroup', v: string) => classify(cc.dimensions[dim]!, v);
+  const otherMode = modes.find((m) => group('modeGroup', m) !== group('modeGroup', base.mode));
+  const otherModeSameGroup = modes.find((m) => m !== base.mode);
+  const otherBandGroup = bands.find((b) => group('bandGroup', b) !== group('bandGroup', base.band));
+  const otherBand = bands.find((b) => b !== base.band);
   let second: Row;
-  if (keyDims.includes('modeGroup')) second = { ...base, call: first.calls[1]!, mode: 'FT8' };
-  else if (keyDims.includes('mode')) second = { ...base, call: first.calls[1]!, mode: 'SSB' };
-  else if (keyDims.includes('bandGroup')) second = { ...base, call: first.calls[1]!, band: '2m' };
-  else if (keyDims.includes('band')) second = { ...base, call: first.calls[1]!, band: '40m' };
+  if (keyDims.includes('modeGroup') && otherMode) second = { ...base, call: first.calls[1]!, mode: otherMode };
+  else if (keyDims.includes('mode') && otherModeSameGroup) second = { ...base, call: first.calls[1]!, mode: otherModeSameGroup };
+  else if (keyDims.includes('bandGroup') && otherBandGroup) second = { ...base, call: first.calls[1]!, band: otherBandGroup };
+  else if (keyDims.includes('band') && otherBand) second = { ...base, call: first.calls[1]!, band: otherBand };
   else if (keyDims.includes('date')) second = { ...base, call: first.calls[1]!, day: 2 };
   else {
     const other = pool[1] ?? first;

@@ -1,0 +1,14 @@
+[
+  {
+    "callsign": "G0TST",
+    "declarations": {
+      "power": "10W"
+    }
+  },
+  {
+    "callsign": "M0KYB",
+    "declarations": {
+      "power": "10W"
+    }
+  }
+]

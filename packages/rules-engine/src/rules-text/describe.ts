@@ -7,7 +7,7 @@ import { DEFAULT_DIMENSIONS, groupLabel } from '../registry/dimensions.js';
 import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
 import { OPERATORS } from '../registry/operators.js';
 import { isRecord, own } from '../validate/issues.js';
-import { MONTHS, ordinal, WEEKDAY_NAMES } from './phrases.js';
+import { lowerFirst, MONTHS, ordinal, WEEKDAY_NAMES } from './phrases.js';
 
 const pad = (n: unknown) => String(n).padStart(2, '0');
 
@@ -20,7 +20,7 @@ export function subjectOf(field: string, cc?: CompiledContest): string {
   if (field.startsWith(CUSTOM_PREFIX)) {
     const id = field.slice(CUSTOM_PREFIX.length);
     const custom = cc?.contest.customFields?.find((c) => c.id === id);
-    return `the ${custom?.label.toLowerCase() ?? id}`;
+    return `the ${custom ? lowerFirst(custom.label) : id}`;
   }
   return field;
 }
@@ -119,9 +119,9 @@ export function describeEntrantPredicate(p: unknown, cc?: CompiledContest): stri
         field === 'callsign'
           ? 'your callsign'
           : field === 'group'
-            ? `your ${cc?.contest.entry.groups?.label.toLowerCase() ?? 'group'}`
+            ? `your ${cc?.contest.entry.groups ? lowerFirst(cc.contest.entry.groups.label) : 'group'}`
             : field.startsWith('declaration.')
-              ? `your ${cc?.contest.entry.declarations?.find((d) => d.id === field.slice(12))?.label.toLowerCase() ?? field.slice(12)}`
+              ? `your ${lowerFirst(cc?.contest.entry.declarations?.find((d) => d.id === field.slice(12))?.label ?? field.slice(12))}`
               : field;
       const op = own(OPERATORS, opName);
       parts.push(op ? op.describe(subject, operand) : `${subject} ${opName} ${String(operand)}`);

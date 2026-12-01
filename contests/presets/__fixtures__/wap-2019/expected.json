@@ -1,0 +1,80 @@
+{
+  "boards": {
+    "cw-phone-10w": {},
+    "cw-phone-50w": {},
+    "cw-phone-100w": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1551434400
+      }
+    },
+    "cw-phone-400w": {},
+    "mgm": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1551693600
+      },
+      "M0KYB": {
+        "total": 3,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {},
+        "reachedAt": 1554285600
+      }
+    }
+  },
+  "standings": {
+    "cw-phone-10w": [],
+    "cw-phone-50w": [],
+    "cw-phone-100w": [
+      [
+        "G0TST",
+        1
+      ]
+    ],
+    "cw-phone-400w": [],
+    "mgm": [
+      [
+        "M0KYB",
+        1
+      ],
+      [
+        "G0TST",
+        2
+      ]
+    ]
+  },
+  "awards": [
+    [
+      "cw-phone-10w",
+      1,
+      null
+    ],
+    [
+      "cw-phone-50w",
+      1,
+      null
+    ],
+    [
+      "cw-phone-100w",
+      1,
+      "G0TST"
+    ],
+    [
+      "cw-phone-400w",
+      1,
+      null
+    ],
+    [
+      "mgm",
+      1,
+      "M0KYB"
+    ]
+  ]
+}

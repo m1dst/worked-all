@@ -2912,6 +2912,53 @@
               "additionalProperties": false,
               "description": "the propagation mode"
             },
+            "propPath": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "how the contact was made (DIRECT unless your log gives a propagation mode)"
+            },
             "satName": {
               "type": "object",
               "minProperties": 1,

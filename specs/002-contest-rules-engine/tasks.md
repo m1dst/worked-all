@@ -166,22 +166,22 @@ Europe 2021) needs US7.
 
 ### Tests
 
-- [ ] T050 [P] [US7] `packages/rules-engine/test/unit/segments.test.ts`: segment dimension, null outside segments, per-segment contact narrowing (UK/EI 2018 bands), board `segment` scope
-- [ ] T051 [P] [US7] `packages/rules-engine/test/unit/aggregates.test.ts`: `best {per:[month], take:1}` with `distanceKm` points (US7 AS2), `count {of}`, `times {distinct}`; `reachedAt` per research R4 for each
-- [ ] T052 [P] [US7] `packages/rules-engine/test/unit/points.test.ts`: `distanceKm`, `distanceBands {km}` (integer division), multipliers (highest wins, or all when `stack`), multiplier labels in the explanation
-- [ ] T053 [P] [US7] `packages/rules-engine/test/unit/bonuses.test.ts`: `completeSet` once, at the completing QSO, optionally `per` a dimension (US7 AS1, 53 squares → +10); `firstToComplete` applied in rank; `workedList`
-- [ ] T054 [P] [US7] `packages/rules-engine/test/unit/entry.test.ts`: declarations (`lock: "on-first-upload"`: `checkDeclarationChange` returns `DECLARATION_LOCKED` after the first upload and `DECLARATION_UNKNOWN_OPTION` for a value outside `options`, US7 AS3); custom fields (`custom.<id>` with `validSet`, `required`, `appliesWhen`) producing `FIELD_MISSING` when absent; SWL entrants relax station resolution; `membershipAt: "qso"` uses `validFrom ≤ qsoAt < validTo` versus `"now"`
-- [ ] T055 [P] [US7] `packages/rules-engine/test/unit/refdata.test.ts`: `referenceData.countryFile` `follow` versus `pinned`; scores carry versions; `reclassify(ccOld, ccNew, qso)` is true exactly for QSOs whose call moves country or continent between two synthetic country files (FR-032)
+- [X] T050 [P] [US7] `packages/rules-engine/test/unit/segments.test.ts`: segment dimension, null outside segments, per-segment contact narrowing (UK/EI 2018 bands), board `segment` scope
+- [X] T051 [P] [US7] `packages/rules-engine/test/unit/aggregates.test.ts`: `best {per:[month], take:1}` with `distanceKm` points (US7 AS2), `count {of}`, `times {distinct}`; `reachedAt` per research R4 for each
+- [X] T052 [P] [US7] `packages/rules-engine/test/unit/points.test.ts`: `distanceKm`, `distanceBands {km}` (integer division), multipliers (highest wins, or all when `stack`), multiplier labels in the explanation
+- [X] T053 [P] [US7] `packages/rules-engine/test/unit/bonuses.test.ts`: `completeSet` once, at the completing QSO, optionally `per` a dimension (US7 AS1, 53 squares → +10); `firstToComplete` applied in rank; `workedList`
+- [X] T054 [P] [US7] `packages/rules-engine/test/unit/entry.test.ts`: declarations (`lock: "on-first-upload"`: `checkDeclarationChange` returns `DECLARATION_LOCKED` after the first upload and `DECLARATION_UNKNOWN_OPTION` for a value outside `options`, US7 AS3); custom fields (`custom.<id>` with `validSet`, `required`, `appliesWhen`) producing `FIELD_MISSING` when absent; SWL entrants relax station resolution; `membershipAt: "qso"` uses `validFrom ≤ qsoAt < validTo` versus `"now"`
+- [X] T055 [P] [US7] `packages/rules-engine/test/unit/refdata.test.ts`: `referenceData.countryFile` `follow` versus `pinned`; scores carry versions; `reclassify(ccOld, ccNew, qso)` is true exactly for QSOs whose call moves country or continent between two synthetic country files (FR-032)
 
 ### Implementation
 
-- [ ] T056 [US7] Implement segments in `packages/rules-engine/src/compile/segments.ts`
-- [ ] T057 [US7] Implement `best`, `count` and `times` aggregates in `packages/rules-engine/src/registry/aggregates.ts` and extend `reduceBoard`
-- [ ] T058 [US7] Implement point functions and multipliers in `packages/rules-engine/src/registry/functions.ts`
-- [ ] T059 [US7] Implement bonuses in `packages/rules-engine/src/registry/bonuses.ts` (`completeSet`, `workedList` in reduce; `firstToComplete` in `rank.ts`)
-- [ ] T060 [US7] Implement declarations, custom fields, SWL handling and membership-at-time and `checkDeclarationChange` in `packages/rules-engine/src/compile/entry.ts` and `enrich.ts`
-- [ ] T061 [US7] Implement `referenceData` policy and `reclassify` in `packages/rules-engine/src/score/reclassify.ts`
-- [ ] T062 [US7] Add `describe()` phrases and rules-text sections for every US7 primitive in `packages/rules-engine/src/registry/*.ts` and `packages/rules-engine/src/rules-text/render.ts` (registry coverage test stays green)
+- [X] T056 [US7] Implement segments in `packages/rules-engine/src/compile/segments.ts`
+- [X] T057 [US7] Implement `best`, `count` and `times` aggregates in `packages/rules-engine/src/registry/aggregates.ts` and extend `reduceBoard`
+- [X] T058 [US7] Implement point functions and multipliers in `packages/rules-engine/src/registry/functions.ts`
+- [X] T059 [US7] Implement bonuses in `packages/rules-engine/src/registry/bonuses.ts` (`completeSet`, `workedList` in reduce; `firstToComplete` in `rank.ts`)
+- [X] T060 [US7] Implement declarations, custom fields, SWL handling and membership-at-time and `checkDeclarationChange` in `packages/rules-engine/src/compile/entry.ts` and `enrich.ts`
+- [X] T061 [US7] Implement `referenceData` policy and `reclassify` in `packages/rules-engine/src/score/reclassify.ts`
+- [X] T062 [US7] Add `describe()` phrases and rules-text sections for every US7 primitive in `packages/rules-engine/src/registry/*.ts` and `packages/rules-engine/src/rules-text/render.ts` (registry coverage test stays green)
 
 ---
 
@@ -202,18 +202,18 @@ are required before T081. Europe presets use the country file, not lists (D11).
 
 ### US4b: after US7
 
-- [ ] T067 [P] [US4] `contests/presets/wac-2015.json` (1 Feb–1 Nov 2015; 3 segments Feb–Apr, May–Jul, Aug–Oct; `entity: custom.county` with list `uk-counties-2015`; declaration `power` 10W/50W/100W/400W locked on first upload; propagation excludes RPT, SAT, INTERNET, ECH; boards power × (whole year `countOncePer [entity]` + each segment `[entity, segment]`); `oneAwardPerEntrant: true`) with a fixture proving spec US4 AS4
-- [ ] T068 [P] [US4] `contests/presets/wapc-2017.json` (as 2015 with `custom.postcodeArea`, list `uk-postcode-areas`, 1 Mar–1 Dec 2017, segments Mar–May, Jun–Aug, Sep–Nov)
-- [ ] T069 [P] [US4] `contests/presets/ukei-2018.json` (1 Feb–1 Dec 2018; `entity: grid4` with list `uk-ei-squares`; segments P1 Feb–Apr bands 160m/80m/40m/30m, P2 May–Aug bands 6m/4m/2m/70cm/23cm and up, P3 Sep–Nov bands 20m/17m/15m/12m/10m; per-segment boards only, 3 places each; direct only) with a fixture proving spec US4 AS3
-- [ ] T070 [P] [US4] `contests/presets/wap-2019.json` (1 Mar–1 Dec 2019; `entity: prefixInitial`, `validSet builtin prefixInitials` (33); boards CW/Phone (`modeGroup in [CW, VOICE]`) × power declaration, and MGM (`modeGroup eq DATA`); direct only; 5 awards) with a fixture proving spec US4 AS2 (PA0/PY2/P29 → 1 credit "P")
-- [ ] T071 [P] [US4] `contests/presets/wap-2020.json` (1 Feb–1 Dec 2020; `entity: prefix` (WPX); families CW/Phone × power, MGM, and Assisted = `propMode in [RPT, SAT, INTERNET, ECH]`; 6 awards; `interpretations`: "prefix" taken as the full WPX prefix, research R10)
-- [ ] T072 [P] [US4] `contests/presets/wae-2021.json` (1 Apr–1 Dec 2021; `entity: country`, `validSet countryFile continent EU` (D11, replacing the 70-country 2021 checklist); families as 2020; 6 awards) with a fixture proving spec US4 AS5 (a repeater contact counts only for Assisted)
-- [ ] T073 [US4] Review the three unreviewed archive schemes on sdarc.net (Worked All UK/EI Locators 2016, Worked All Members 2016, Worked All Parishes 2023; decision D7) and record their rules, dates, awards and interpretations as a new section "R14. Archive schemes 2016 and Parishes 2023" in `specs/002-contest-rules-engine/research.md`, flagging anything the vocabulary cannot express
-- [ ] T074 [P] [US4] `contests/presets/ukei-2016.json` per T073 (`entity: grid4`, list `uk-ei-squares`, today's conventions, D11) with fixture, `expected.json` and `rules.expected.md`
-- [ ] T075 [P] [US4] `contests/presets/wam-2016.json` per T073 (members-only `baseCall` entity, today's mode and band groups, D11) with fixture, `expected.json` and `rules.expected.md`
-- [ ] T076 [P] [US4] `contests/presets/wapa-2023.json` per T073 (`entity: custom.parish`, list `parishes-2023` from feature 003; fixture carries a subset) with fixture, `expected.json` and `rules.expected.md`
-- [ ] T077 [US4] `packages/rules-engine/test/golden/presets.test.ts`: run in all three Vitest projects (Node, Workers, jsdom) with identical results (FR-041): for every file in `contests/presets/*.json`, it validates with no errors, scores its fixture to `expected.json`, and renders `rules.expected.md` _(partial: `presets.test.ts` runs for the 4 presets so far; complete when all 13 are in)_
-- [ ] T078 [US4] Each preset's `text.interpretations` in `contests/presets/*.json` records every ambiguity resolved from its sdarc.net page (research R10), and each preset links its source page in `text.notes`
+- [X] T067 [P] [US4] `contests/presets/wac-2015.json` (1 Feb–1 Nov 2015; 3 segments Feb–Apr, May–Jul, Aug–Oct; `entity: custom.county` with list `uk-counties-2015`; declaration `power` 10W/50W/100W/400W locked on first upload; propagation excludes RPT, SAT, INTERNET, ECH; boards power × (whole year `countOncePer [entity]` + each segment `[entity, segment]`); `oneAwardPerEntrant: true`) with a fixture proving spec US4 AS4
+- [X] T068 [P] [US4] `contests/presets/wapc-2017.json` (as 2015 with `custom.postcodeArea`, list `uk-postcode-areas`, 1 Mar–1 Dec 2017, segments Mar–May, Jun–Aug, Sep–Nov)
+- [X] T069 [P] [US4] `contests/presets/ukei-2018.json` (1 Feb–1 Dec 2018; `entity: grid4` with list `uk-ei-squares`; segments P1 Feb–Apr bands 160m/80m/40m/30m, P2 May–Aug bands 6m/4m/2m/70cm/23cm and up, P3 Sep–Nov bands 20m/17m/15m/12m/10m; per-segment boards only, 3 places each; direct only) with a fixture proving spec US4 AS3
+- [X] T070 [P] [US4] `contests/presets/wap-2019.json` (1 Mar–1 Dec 2019; `entity: prefixInitial`, `validSet builtin prefixInitials` (33); boards CW/Phone (`modeGroup in [CW, VOICE]`) × power declaration, and MGM (`modeGroup eq DATA`); direct only; 5 awards) with a fixture proving spec US4 AS2 (PA0/PY2/P29 → 1 credit "P")
+- [X] T071 [P] [US4] `contests/presets/wap-2020.json` (1 Feb–1 Dec 2020; `entity: prefix` (WPX); families CW/Phone × power, MGM, and Assisted = `propMode in [RPT, SAT, INTERNET, ECH]`; 6 awards; `interpretations`: "prefix" taken as the full WPX prefix, research R10)
+- [X] T072 [P] [US4] `contests/presets/wae-2021.json` (1 Apr–1 Dec 2021; `entity: country`, `validSet countryFile continent EU` (D11, replacing the 70-country 2021 checklist); families as 2020; 6 awards) with a fixture proving spec US4 AS5 (a repeater contact counts only for Assisted)
+- [X] T073 [US4] Review the three unreviewed archive schemes on sdarc.net (Worked All UK/EI Locators 2016, Worked All Members 2016, Worked All Parishes 2023; decision D7) and record their rules, dates, awards and interpretations as a new section "R14. Archive schemes 2016 and Parishes 2023" in `specs/002-contest-rules-engine/research.md`, flagging anything the vocabulary cannot express
+- [X] T074 [P] [US4] `contests/presets/ukei-2016.json` per T073 (`entity: grid4`, list `uk-ei-squares`, today's conventions, D11) with fixture, `expected.json` and `rules.expected.md`
+- [X] T075 [P] [US4] `contests/presets/wam-2016.json` per T073 (members-only `baseCall` entity, today's mode and band groups, D11) with fixture, `expected.json` and `rules.expected.md`
+- [ ] T076 [P] [US4] `contests/presets/wapa-2023.json` per T073 (`entity: custom.parish`, list `parishes-2023` from feature 003; fixture carries a subset) with fixture, `expected.json` and `rules.expected.md` _(blocked: needs a new primitive (per-group conditional multiplier) and the parish list from 003; see research R14)_
+- [ ] T077 [US4] `packages/rules-engine/test/golden/presets.test.ts`: run in all three Vitest projects (Node, Workers, jsdom) with identical results (FR-041): for every file in `contests/presets/*.json`, it validates with no errors, scores its fixture to `expected.json`, and renders `rules.expected.md` _(partial: `presets.test.ts` covers 12 of 13 presets; Parishes 2023 pending T076)_
+- [ ] T078 [US4] Each preset's `text.interpretations` in `contests/presets/*.json` records every ambiguity resolved from its sdarc.net page (research R10), and each preset links its source page in `text.notes` _(12 of 13 presets record their interpretations; Parishes 2023 pending T076)_
 
 ---
 

@@ -1,0 +1,24 @@
+{
+  "name": "uk-ei-squares",
+  "version": "fixture-subset",
+  "entries": [
+    {
+      "value": "IO91"
+    },
+    {
+      "value": "IO81"
+    },
+    {
+      "value": "IO92"
+    },
+    {
+      "value": "JO01"
+    },
+    {
+      "value": "IO63"
+    },
+    {
+      "value": "IN89"
+    }
+  ]
+}

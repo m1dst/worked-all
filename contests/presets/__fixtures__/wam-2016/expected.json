@@ -1,0 +1,158 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 6,
+        "credits": 5,
+        "entities": 4,
+        "breakdown": {},
+        "reachedAt": 1465293600
+      },
+      "M0KYB": {
+        "total": 3,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {},
+        "reachedAt": 1467540000
+      }
+    },
+    "phone-simplex": {
+      "G0TST": {
+        "total": 3,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1465120800
+      },
+      "M0KYB": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1467367200
+      }
+    },
+    "phone-repeater": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1464861600
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "cw": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1465034400
+      },
+      "M0KYB": {
+        "total": 2,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1467540000
+      }
+    },
+    "data": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1465293600
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "phone-simplex": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "phone-repeater": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "cw": [
+      [
+        "M0KYB",
+        1
+      ],
+      [
+        "G0TST",
+        2
+      ]
+    ],
+    "data": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ]
+  },
+  "awards": [
+    [
+      "phone-simplex",
+      1,
+      "G0TST"
+    ],
+    [
+      "phone-repeater",
+      1,
+      null
+    ],
+    [
+      "cw",
+      1,
+      "M0KYB"
+    ],
+    [
+      "data",
+      1,
+      null
+    ]
+  ]
+}

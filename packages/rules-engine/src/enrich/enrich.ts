@@ -25,8 +25,11 @@ export function enrichQso(cc: CompiledContest, eq: EngineQso): EnrichedQso {
     const dim = Object.hasOwn(cc.dimensions, name) ? cc.dimensions[name] : undefined;
     if (dim) v = classify(dim, get(dim.of));
     else if (name.startsWith(CUSTOM_PREFIX)) {
-      const raw = eq.custom?.[name.slice(CUSTOM_PREFIX.length)]?.trim();
-      v = raw ? raw.toUpperCase() : undefined;
+      const id = name.slice(CUSTOM_PREFIX.length);
+      const raw = eq.custom?.[id]?.trim().toUpperCase();
+      const allowed = cc.customFields.find((c) => c.id === id)?.members;
+      // A value outside the field's set is treated as missing (the explanation asks for a valid one).
+      v = raw && (!allowed || allowed.has(raw)) ? raw : undefined;
     } else v = Object.hasOwn(FIELDS, name) ? FIELDS[name]!.derive(ctx) : undefined;
     values[name] = v;
     return v;

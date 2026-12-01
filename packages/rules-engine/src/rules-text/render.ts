@@ -8,7 +8,7 @@ import { groupLabel } from '../registry/dimensions.js';
 import type { ChangeEntry } from '../types.js';
 import { describeEntrantPredicate, describePredicate, subjectOf } from './describe.js';
 import { workedExample } from './example.js';
-import { capitalise, DIMENSION_WORDS, formatDate, formatDeadline, formatEndInclusive, formatStart, joinAnd, plural, PROPAGATION } from './phrases.js';
+import { byDeadline, capitalise, lowerFirst, DIMENSION_WORDS, formatDate, formatDeadline, formatEndInclusive, formatStart, joinAnd, plural, PROPAGATION } from './phrases.js';
 import type { Block, RulesSection, RulesView } from './view.js';
 
 const CONTINENT_NAMES: Record<string, string> = { AF: 'Africa', AN: 'Antarctica', AS: 'Asia', EU: 'Europe', NA: 'North America', OC: 'Oceania', SA: 'South America' };
@@ -31,9 +31,11 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   const c = cc.contest;
   const label = c.entity.label;
   const labelPlural = c.entity.labelPlural ?? `${label}s`;
-  const board = cc.boards[0]!;
-  const keyWords = board.keyDims.filter((d) => d !== 'entity').map((d) => dimWord(d, cc));
-  const hasEntity = board.keyDims.includes('entity');
+  // The contest's own counting rule (leaderboards may differ; each says so on its line).
+  const asKey = (d: string) => (d === 'day' ? 'date' : d);
+  const topKeys = c.countOncePer.map(asKey);
+  const keyWords = topKeys.filter((d) => d !== 'entity').map((d) => dimWord(d, cc));
+  const hasEntity = topKeys.includes('entity');
 
   // What is collected, in one phrase and in full.
   const vs = c.entity.validSet;
@@ -80,7 +82,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
           `Dates: ${formatStart(cc.period.start)} to ${formatEndInclusive(cc.period.end)} (UTC)`,
           `Collect: ${collectShort}`,
           `Score: ${pointsPhrase} for each new ${hasEntity ? label : 'credit'}${keyWords.length ? `, once per ${joinAnd(keyWords)}` : ''}`,
-          `Upload your log by the ${formatDeadline(cc.period.uploadsCloseAt)}`,
+          `Upload your log ${byDeadline(cc.period.uploadsCloseAt)}`,
           `Entry: ${entryShort}${c.entry.swl ? ' (short-wave listeners welcome)' : ''}`,
         ],
       },
@@ -90,9 +92,9 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   // Who can enter.
   const who: Block[] = [p(c.entry.entrants === 'anyone' ? 'Anyone may enter.' : `You can enter if ${describeEntrantPredicate(c.entry.entrants, cc)}.`)];
   who.push(p(c.entry.swl ? 'Short-wave listeners may enter too, logging the stations they hear.' : "Short-wave listeners can't enter this contest."));
-  if (c.entry.groups) who.push(p(`Entrants are grouped by ${c.entry.groups.label.toLowerCase()}.`));
+  if (c.entry.groups) who.push(p(`Entrants are grouped by ${lowerFirst(c.entry.groups.label)}.`));
   for (const d of c.entry.declarations ?? [])
-    who.push(p(`When you first upload, you choose your ${d.label.toLowerCase()}: ${joinOr(d.options)}. ${d.lock === 'on-first-upload' ? "You can't change it afterwards." : 'You can change it at any time.'}`));
+    who.push(p(`When you first upload, you choose your ${lowerFirst(d.label)}: ${joinOr(d.options)}. ${d.lock === 'on-first-upload' ? "You can't change it afterwards." : 'You can change it at any time.'}`));
   sections.push({ id: 'who-can-enter', heading: 'Who can enter', blocks: who });
 
   // When.
@@ -110,7 +112,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
       }),
     });
   }
-  when.push(p(`Upload your log by the ${formatDeadline(cc.period.uploadsCloseAt)}. You can upload as often as you like; each upload adds to what you have already sent.`));
+  when.push(p(`Upload your log ${byDeadline(cc.period.uploadsCloseAt)}. You can upload as often as you like; each upload adds to what you have already sent.`));
   sections.push({ id: 'when', heading: 'When', blocks: when });
 
   // What counts.
@@ -124,8 +126,18 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     baseCall: `Each contact counts for the worked station's own callsign, ignoring portable and foreign additions: M1DST/P and F/M1DST both count as M1DST.`,
     call: `Each contact counts for the worked callsign exactly as logged.`,
   };
-  if (cc.entityIsCountry) what.push(p("Each contact's country comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns."));
-  else if (identified[c.entity.of]) what.push(p(identified[c.entity.of]!));
+  if (cc.entityIsCountry) {
+    what.push(p("Each contact's country comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns."));
+    const policy = c.referenceData;
+    what.push(
+      p(
+        policy?.countryFile === 'pinned'
+          ? `Country data: country file version ${policy.countryFileVersion ?? cc.ref.countryVersion} is used throughout.`
+          : 'Country data: the latest country file is used until uploads close, so its corrections to individual callsigns apply automatically. Any change is listed under Changes.',
+      ),
+    );
+  }
+  if (!cc.entityIsCountry && identified[c.entity.of]) what.push(p(identified[c.entity.of]!));
   else if (c.entity.of.startsWith('custom.')) what.push(p(`You give each contact's ${label} yourself when you upload.`));
   const f = c.contacts;
   what.push(p(f.bands === 'all' ? 'Any band counts.' : `Only these bands count: ${joinAnd(f.bands)}.`));
@@ -143,11 +155,14 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     if (f.station.excludeStations?.length) what.push(p(`Contacts made using ${joinAnd(f.station.excludeStations)} don't count.`));
   }
   if (f.where) what.push(p(`A contact only counts if ${describePredicate(f.where, cc)}.`));
-  for (const cf of c.customFields ?? []) what.push(p(`For each contact you also give its ${cf.label.toLowerCase()}${cf.required ? '' : ' where you know it'}.`));
+  for (const cf of (c.customFields ?? []).filter((x) => c.entity.of !== 'custom.' + x.id)) what.push(p(`For each contact you also give its ${lowerFirst(cf.label)}${cf.required ? '' : ' where you know it'}.`));
   const used = new Set(cc.boards.flatMap((b) => [...b.keyDims, ...b.breakdown]));
+  // A table for every classification the scoring uses, so its groups are never a mystery.
+  const docDims = Object.keys(c.dimensions ?? {}).filter((n) => n !== 'modeGroup' && n !== 'bandGroup');
   for (const [dimName, caption, other] of [
     ['modeGroup', 'Mode groups', 'every other mode'],
     ['bandGroup', 'Band groups', 'every other band'],
+    ...docDims.map((n) => [n, `${capitalise(cc.dimensions[n]!.label)} groups`, 'everything else'] as const),
   ] as const) {
     const d = cc.dimensions[dimName];
     if (!used.has(dimName) || !d) continue;
@@ -159,7 +174,19 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   const how: Block[] = [p(`${onceSentence.slice(0, -1)}, scoring ${pointsPhrase} each time.`)];
   for (const m of c.points.multipliers ?? []) how.push(p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
   if ((c.points.multipliers?.length ?? 0) > 1) how.push(p(c.points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
-  how.push(p('Your score is the total of your points.'));
+  const agg = c.aggregate;
+  if (agg.kind === 'count')
+    how.push(p(agg.of === 'entity' ? `Your score is the number of different ${labelPlural} you work.` : `Your score is the number of different ${dimWord(agg.of, cc)}s you work.`));
+  else if (agg.kind === 'best')
+    how.push(p(`Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`));
+  else how.push(p('Your score is the total of your points.'));
+  if (agg.times) how.push(p(`Your total is then multiplied by the number of different ${dimWord(agg.times.distinct, cc)}s you work on.`));
+  for (const b of c.bonuses ?? []) {
+    const each = 'per' in b && b.per ? ` on each ${dimWord(b.per, cc)}` : '';
+    if (b.kind === 'completeSet') how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for working every ${label} in the set${each}.`));
+    else if (b.kind === 'workedList') how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for working every station on the ${b.list} list${each}.`));
+    else how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to complete the set.`));
+  }
   how.push(p(`If you work the same ${label} again${keyWords.length ? ` on the same ${joinAnd(keyWords)}` : ''}, it doesn't score again: your earliest contact counts.`));
   const example = workedExample(cc);
   if (example) how.push(example);
@@ -174,9 +201,15 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
       const parts: string[] = [src.entrants ? `open to you if ${describeEntrantPredicate(src.entrants, cc)}` : 'open to every entrant'];
       if (src.contacts?.bands && src.contacts.bands !== 'all') parts.push(`counting ${joinAnd(src.contacts.bands)} only`);
       if (src.contacts?.modes && src.contacts.modes !== 'all') parts.push(`counting ${joinAnd(src.contacts.modes)} only`);
+      if (src.contacts?.propagation?.exclude?.length) parts.push(`not counting contacts via ${joinOr(src.contacts.propagation.exclude.map((x) => PROPAGATION[x] ?? x))}`);
       if (src.contacts?.propagation?.only?.length) parts.push(`counting only contacts via ${joinOr(src.contacts.propagation.only.map((x) => PROPAGATION[x] ?? x))}`);
       if (src.contacts?.where) parts.push(`counting only contacts where ${describePredicate(src.contacts.where, cc)}`);
       if (b.segment) parts.push(`${b.segment.title} only`);
+      const ownKeys = (src.countOncePer ?? c.countOncePer).map(asKey);
+      if (src.countOncePer && ownKeys.join() !== topKeys.join()) {
+        const words = ownKeys.filter((d) => d !== 'entity').map((d) => dimWord(d, cc));
+        parts.push(words.length ? `each ${label} counts once per ${joinAnd(words)}` : `each ${label} counts once over the whole contest`);
+      }
       const shown = b.breakdown.length ? `, with points shown by ${joinAnd(b.breakdown.map((d) => dimWord(d, cc)))}` : '';
       return `${b.title}: ${parts.join('; ')}${shown}`;
     });

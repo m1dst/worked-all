@@ -8,7 +8,7 @@ import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
 import { COUNTRY_FIELDS, CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
 import type { DimensionDescriptor, OperatorEnv } from '../registry/registry.js';
 import { contentKey } from '../schema/hash.js';
-import type { Aggregate, ContactFilterOverride, Contest, Leaderboard, Predicate, Scalar, ValidSet } from '../schema/types.js';
+import type { Aggregate, Bonus, ContactFilterOverride, Contest, Leaderboard, Predicate, Scalar, ValidSet } from '../schema/types.js';
 import type { EnrichedQso, EntrantContext, Epoch, RefData } from '../types.js';
 
 export type QsoTest = (eq: EnrichedQso) => boolean;
@@ -44,12 +44,24 @@ export interface CompiledBoard {
   breakdown: string[];
   aggregate: Aggregate;
   segment: CompiledSegment | null;
+  /** Extra dimensions carried on credits for totals and bonuses (best-per buckets, count-of, × distinct, bonus per). */
+  extraDims: string[];
 }
 
 export interface CompiledValidSet {
   test(values: EnrichedQso['values']): boolean;
   /** Number of members, for progress ("34 of 73"), or null when unbounded. */
   size: number | null;
+  /** The members themselves, when enumerable (needed for completion bonuses). */
+  members: ReadonlySet<Scalar> | null;
+}
+
+export interface CompiledCustomField {
+  id: string;
+  required: boolean;
+  appliesWhen: QsoTest | null;
+  /** Allowed values; a value outside the set is treated as missing. */
+  members: ReadonlySet<Scalar> | null;
 }
 
 export interface CompiledContest {
@@ -68,6 +80,10 @@ export interface CompiledContest {
   entryTest: EntrantTest;
   pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string };
   boards: CompiledBoard[];
+  bonuses: Bonus[];
+  customFields: CompiledCustomField[];
+  /** Reference data versions every result states (FR-032). */
+  versions: { country: string; lists: Record<string, string> };
   /** Fields and dimensions enrichment must compute. */
   needs: string[];
 }
@@ -85,6 +101,9 @@ const epoch = (iso: string) => {
 const PREFIX_INITIALS = [...'ABCDEFGHIJKLMNOPRSTUVWXYZ', ...'23456789'];
 
 export function compileContest(contest: Contest, ref: RefData): CompiledContest {
+  const policy = contest.referenceData;
+  if (policy?.countryFile === 'pinned' && policy.countryFileVersion && policy.countryFileVersion !== ref.countryVersion)
+    throw new RefDataError(`This contest is pinned to country file ${policy.countryFileVersion}, but ${ref.countryVersion} was supplied`);
   const needs = new Set<string>();
   const dimensions: Record<string, DimensionDescriptor> = { ...DEFAULT_DIMENSIONS };
   for (const [name, d] of Object.entries(contest.dimensions ?? {})) {
@@ -175,10 +194,18 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     return { points: base * best.times, multiplierLabel: best.label };
   };
 
+  // Custom fields (FR-026): values outside their set count as missing; required ones are checked in map.
+  const customFields: CompiledCustomField[] = (contest.customFields ?? []).map((cf) => {
+    if (cf.required) need(CUSTOM_PREFIX + cf.id);
+    const vs = compileValidSet(cf.validSet, CUSTOM_PREFIX + cf.id, ref, need);
+    return { id: cf.id, required: cf.required, appliesWhen: cf.appliesWhen ? compileWhere(cf.appliesWhen) : null, members: vs.members };
+  });
+
   const top = compileFilter(contest.contacts)!;
   const entryTest = contest.entry.entrants === 'anyone' ? () => true : compileEntrantPredicate(contest.entry.entrants, ref);
 
   const boards = contest.leaderboards.map((lb) => compileBoard(lb, contest, top, segments, compileFilter, need, ref));
+  for (const b of contest.bonuses ?? []) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
   if (boards.some((b) => b.segment)) need('segment');
 
   const listVersions = Object.values(ref.lists)
@@ -200,6 +227,9 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     entryTest,
     pointsOf,
     boards,
+    bonuses: contest.bonuses ?? [],
+    customFields,
+    versions: { country: ref.countryVersion, lists: Object.fromEntries(Object.values(ref.lists).map((l) => [l.name, l.version]).sort(([a], [b]) => (a! < b! ? -1 : 1))) },
     needs: [...needs].sort(),
   };
 }
@@ -214,13 +244,20 @@ function compileBoard(
   ref: RefData,
 ): CompiledBoard {
   // As a credit dimension, "day" means the calendar date (contract: "day (= date)"), not the day of the month.
-  const asKey = (d: string) => (d === "day" ? "date" : d);
+  const asKey = (d: string) => (d === 'day' ? 'date' : d);
   const keyDims = (lb.countOncePer ?? contest.countOncePer).map(asKey);
   const breakdown = (lb.breakdown ?? []).map(asKey);
   for (const d of [...keyDims, ...breakdown]) need(d);
   const aggregate = lb.aggregate ?? contest.aggregate;
-  if (aggregate.kind !== 'sum' || aggregate.times) throw new Error(`Aggregate "${aggregate.kind}${aggregate.times ? ' × distinct' : ''}" is not implemented yet (002 T057)`);
-  if (contest.bonuses?.length) throw new Error('Bonuses are not implemented yet (002 T059)');
+  const extraDims = [
+    ...(aggregate.kind === 'best' ? aggregate.per : []),
+    ...(aggregate.kind === 'count' ? [aggregate.of] : []),
+    ...(aggregate.times ? [aggregate.times.distinct] : []),
+    ...(contest.bonuses ?? []).flatMap((b) => ('per' in b && b.per ? [b.per] : [])),
+  ]
+    .map(asKey)
+    .filter((d, i, all) => all.indexOf(d) === i);
+  for (const d of extraDims) need(d);
   const segment = lb.segment ? (segments.find((s) => s.id === lb.segment) ?? null) : null;
   if (lb.segment && !segment) throw new Error(`Leaderboard "${lb.id}" refers to unknown segment "${lb.segment}"`);
   const own = compileFilter(lb.contacts);
@@ -234,6 +271,7 @@ function compileBoard(
     breakdown,
     aggregate,
     segment,
+    extraDims,
   };
 }
 
@@ -306,7 +344,8 @@ function compileValidSet(vs: ValidSet, entityOf: string, ref: RefData, need: (na
     need('waeOnly');
     const size = ref.countryTable.entities.filter((e) => (!conts || conts.has(e.continent)) && (includeWae || !e.waeOnly)).length;
     // Membership uses the QSO's continent after overrides (decision D9), not the entity header's.
-    return { size, test: (v) => (!conts || conts.has(v.continent as string)) && (includeWae || v.waeOnly !== true) };
+    const members = new Set<Scalar>(ref.countryTable.entities.filter((e) => (!conts || conts.has(e.continent)) && (includeWae || !e.waeOnly)).map((e) => e.primaryPrefix));
+    return { size, members, test: (v) => (!conts || conts.has(v.continent as string)) && (includeWae || v.waeOnly !== true) };
   }
   let members: Set<Scalar>;
   if ('list' in vs) {
@@ -314,11 +353,11 @@ function compileValidSet(vs: ValidSet, entityOf: string, ref: RefData, need: (na
     if (!list) throw new RefDataError(`List "${vs.list}" is not loaded`);
     members = new Set(list.entries.filter((e) => e.validTo === undefined).map((e) => e.value));
   } else if ('builtin' in vs) members = new Set(PREFIX_INITIALS);
-  else if ('values' in vs) members = new Set(vs.values);
+  else if ('values' in vs) members = new Set(vs.values.map((x) => (typeof x === 'string' ? x.toUpperCase() : x)));
   else {
     const fields = new Set(vs.maidenhead.fields.map((f) => f.toUpperCase()));
     const perField = vs.maidenhead.level === 2 ? 1 : vs.maidenhead.level === 4 ? 100 : 100 * 576;
-    return { size: fields.size * perField, test: (v) => typeof v[entityOf] === 'string' && fields.has((v[entityOf] as string).slice(0, 2)) };
+    return { size: fields.size * perField, members: null, test: (v) => typeof v[entityOf] === 'string' && fields.has((v[entityOf] as string).slice(0, 2)) };
   }
-  return { size: members.size, test: (v) => v[entityOf] !== undefined && members.has(v[entityOf] as Scalar) };
+  return { size: members.size, members, test: (v) => v[entityOf] !== undefined && members.has(v[entityOf] as Scalar) };
 }

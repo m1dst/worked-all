@@ -14,6 +14,8 @@ export { compareCredits, winnersOf, winnerKey } from './score/merge.js';
 export { reduceBoard } from './score/reduce.js';
 export { rankBoard, type RankContext } from './score/rank.js';
 export { allocateAwards } from './score/awards.js';
+export { reclassify } from './score/reclassify.js';
+export { checkDeclarationChange } from './compile/entry.js';
 export { explainQso, creditLabel, type WinnerLookup } from './explain/explain.js';
 export { renderRules, type RenderOptions } from './rules-text/render.js';
 export { rulesViewToMarkdown } from './rules-text/markdown.js';

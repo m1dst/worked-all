@@ -1,0 +1,131 @@
+{
+  "boards": {
+    "p1": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1518256800
+      },
+      "M0KYB": {
+        "total": 2,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1519984800
+      }
+    },
+    "p2": {
+      "G0TST": {
+        "total": 2,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1528711200
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "p3": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1536573600
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    }
+  },
+  "standings": {
+    "p1": [
+      [
+        "M0KYB",
+        1
+      ],
+      [
+        "G0TST",
+        2
+      ]
+    ],
+    "p2": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "p3": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ]
+  },
+  "awards": [
+    [
+      "p1",
+      1,
+      "M0KYB"
+    ],
+    [
+      "p1",
+      2,
+      "G0TST"
+    ],
+    [
+      "p1",
+      3,
+      null
+    ],
+    [
+      "p2",
+      1,
+      "G0TST"
+    ],
+    [
+      "p2",
+      2,
+      null
+    ],
+    [
+      "p2",
+      3,
+      null
+    ],
+    [
+      "p3",
+      1,
+      "G0TST"
+    ],
+    [
+      "p3",
+      2,
+      null
+    ],
+    [
+      "p3",
+      3,
+      null
+    ]
+  ]
+}

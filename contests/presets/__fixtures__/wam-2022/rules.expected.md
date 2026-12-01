@@ -64,13 +64,13 @@ Your score is the total of your points.
 
 If you work the same member again on the same mode group, band group and day, it doesn't score again: your earliest contact counts.
 
-**Example: contacts with G4ABC**
+**Example: contacts with G0TST**
 
 | Contact | Counts as | Points |
 |---|---|---|
-| G4ABC · 20m · CW · day 1 | G4ABC · CW · HF · day 1 | +1 |
-| G4ABC · 20m · FT8 · day 1 | G4ABC · Data · HF · day 1 | +1 |
-| G4ABC · 20m · CW · day 1 | Already counted: G4ABC · CW · HF · day 1 | 0 |
+| G0TST · 20m · CW · day 1 | G0TST · CW · HF · day 1 | +1 |
+| G0TST · 20m · FT8 · day 1 | G0TST · Data · HF · day 1 | +1 |
+| G0TST · 20m · CW · day 1 | Already counted: G0TST · CW · HF · day 1 | 0 |
 
 ## Leaderboards and awards
 

@@ -1,0 +1,224 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "wam-2016",
+  "title": "Worked All Members 2016",
+  "tagline": "Work club members over the summer, in each mode.",
+  "period": {
+    "start": "2016-06-01T00:00:00Z",
+    "end": "2016-09-01T00:00:00Z",
+    "uploadsCloseAt": "2016-09-14T12:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "swl": false
+  },
+  "contacts": {
+    "bands": [
+      "70cm",
+      "2m",
+      "4m",
+      "6m"
+    ],
+    "modes": [
+      "SSB",
+      "USB",
+      "LSB",
+      "FM",
+      "AM",
+      "DIGITALVOICE",
+      "DMR",
+      "CW",
+      "RTTY",
+      "PSK31",
+      "PSK63",
+      "PSK"
+    ],
+    "station": {
+      "operatorCredit": false
+    },
+    "where": {
+      "any": [
+        {
+          "isMember": {
+            "eq": true
+          }
+        },
+        {
+          "baseCall": {
+            "eq": "G8SRC"
+          }
+        }
+      ]
+    }
+  },
+  "dimensions": {
+    "route": {
+      "of": "propPath",
+      "map": {
+        "REPEATER": [
+          "RPT",
+          "ECH",
+          "INTERNET"
+        ]
+      },
+      "else": "DIRECT"
+    }
+  },
+  "entity": {
+    "of": "baseCall",
+    "label": "member",
+    "labelPlural": "members"
+  },
+  "countOncePer": [
+    "entity",
+    "modeGroup",
+    "route"
+  ],
+  "points": {
+    "value": 1,
+    "multipliers": [
+      {
+        "when": {
+          "baseCall": {
+            "eq": "G8SRC"
+          }
+        },
+        "times": 2,
+        "label": "Club station G8SRC"
+      }
+    ]
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    },
+    {
+      "id": "phone-simplex",
+      "title": "Phone (simplex)",
+      "contacts": {
+        "modes": [
+          "SSB",
+          "USB",
+          "LSB",
+          "FM",
+          "AM",
+          "DIGITALVOICE",
+          "DMR"
+        ],
+        "propagation": {
+          "exclude": [
+            "RPT",
+            "ECH",
+            "INTERNET"
+          ]
+        }
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "phone-repeater",
+      "title": "Phone (repeater or EchoLink)",
+      "contacts": {
+        "modes": [
+          "SSB",
+          "USB",
+          "LSB",
+          "FM",
+          "AM",
+          "DIGITALVOICE",
+          "DMR"
+        ],
+        "propagation": {
+          "only": [
+            "RPT",
+            "ECH",
+            "INTERNET"
+          ]
+        }
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "cw",
+      "title": "CW",
+      "contacts": {
+        "modes": [
+          "CW"
+        ]
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data (RTTY or PSK)",
+      "contacts": {
+        "modes": [
+          "RTTY",
+          "PSK31",
+          "PSK63",
+          "PSK"
+        ]
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    }
+  ],
+  "awards": [
+    {
+      "id": "phone-simplex",
+      "title": "Phone (simplex) winner",
+      "leaderboard": "phone-simplex",
+      "places": 1
+    },
+    {
+      "id": "phone-repeater",
+      "title": "Phone (repeater or EchoLink) winner",
+      "leaderboard": "phone-repeater",
+      "places": 1
+    },
+    {
+      "id": "cw",
+      "title": "CW winner",
+      "leaderboard": "cw",
+      "places": 1
+    },
+    {
+      "id": "data",
+      "title": "Data (RTTY or PSK) winner",
+      "leaderboard": "data",
+      "places": 1
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": true
+  },
+  "text": {
+    "aim": "Get members on the air together over the summer, on the VHF and UHF bands.",
+    "notes": [
+      "Operate from anywhere in the UK, including your holiday location.",
+      "Use your own callsign (no short contest calls). Skeds with G8SRC are not accepted.",
+      "Source: https://sdarc.net/worked-all-members-award-2016/"
+    ],
+    "interpretations": [
+      "Each member counts once in each category: phone simplex, phone via repeater or EchoLink, CW, and data.",
+      "Contacts with the club station G8SRC count double.",
+      "DMR counts as phone; a contact through a DMR repeater is \"phone via repeater\"."
+    ]
+  }
+}

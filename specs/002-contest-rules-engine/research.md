@@ -172,3 +172,35 @@ in `scripts/contest.ts` (feature 010 later grows this into the playground).
 - **Validator suite**: broken documents with expected issue codes and paths.
 - **Historical check** (SC-008): if D4 data arrives, `scripts/wae2025-reproduce.ts` compares
   against the published table (kept in `data/private/`).
+
+## R14. Archive schemes 2016 and Parishes 2023 (T073, decision D7)
+
+Reviewed from sdarc.net on 2026-12-01.
+
+**Worked All UK/EI Locators 2016** (https://sdarc.net/worked-all-ukei-locators/). Members only.
+1 Feb – 31 Oct 2016 in three periods (Feb–Apr, May–Jul, Aug–Oct); progress forms within 28 days
+of each period's end. Every UK and Irish square counts, including GJ and GU ("~45 possibles").
+1 point per square per period; duplicates removed for the whole-year award. Power category
+10/50/100/400 W fixed by the first progress form. Direct contacts only. Operate within 25 miles
+of the licensed address. Awards: per power category, whole year plus each period; nobody wins
+twice (16 winners). **Expressible as is** (preset `ukei-2016`). The page also asks for "your total
+counties worked", evidently copied from 2015; ignored and recorded as an interpretation.
+
+**Worked All Members 2016** (https://sdarc.net/worked-all-members-award-2016/). Members only, own
+callsign (no SCCs). 1 Jun – 31 Aug 2016; upload by 12:00 GMT on 14 Sep 2016. Bands 70cm, 2m, 4m,
+6m. Categories: phone simplex; phone via repeater or EchoLink (incl. DMR repeaters); CW; data
+(RTTY or PSK). Each member counts once per category; G8SRC counts two points. Four awards, one
+per category, nobody wins twice. **Expressible with one generic addition:** the field `propPath`
+(DIRECT unless the log gives a propagation mode) so that "via repeater" can be a classification
+(`route`) as well as a board filter (preset `wam-2016`).
+
+**Worked All Parishes 2023** (https://sdarc.net/worked-all-parishes-2023/). March – end of November
+2023; score sheets to the organiser, final by 4 Dec 2023. Collect Swindon parishes (examples: West
+Swindon, Highworth, Stratton, Westlea; a map image, no list). Any mode. Points per contact:
+repeater 1, direct 3, during an announced "parish activation" 10. The same callsign scores once per
+parish per month. **Once five different contacts are made in a parish, that parish's total is
+multiplied by 10.** **Not expressible yet**: the per-parish "×10 after 5 contacts" multiplier is a
+new primitive (a conditional multiplier on a group of credits), which needs a spec change and an
+ADR (constitution III), and the parish list must come from feature 003. Open questions for the
+owner: whether the ×10 applies per month or for the whole scheme; how activations are marked in a
+log; and the parish list itself (the score sheet PDF/XLSX may define it).

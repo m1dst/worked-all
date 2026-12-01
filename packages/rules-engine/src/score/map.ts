@@ -74,12 +74,14 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   }
   const rawStation = eq.source.qso.stationCallsign ?? eq.source.stationCall;
   const stationBase = baseCallsign(rawStation) ?? rawStation;
-  for (const f of filters) {
+  // Station rules are about your own transmissions; for a short-wave listener the logged station is the one heard.
+  for (const f of entrant.swl ? [] : filters) {
     if (f.excludeStations && (f.excludeStations.has(rawStation) || f.excludeStations.has(stationBase))) return fail('STATION_EXCLUDED', { reason: 'excluded', values: [rawStation] });
     if (f.operatorCredit === false && eq.source.stationSource === 'operator') return fail('STATION_EXCLUDED', { reason: 'operator', values: [rawStation] });
   }
 
-  // 7–8. Key dimensions present; the entity known.
+  // 7–8. Required custom fields and key dimensions present; the entity known.
+  for (const cf of cc.customFields) if (cf.required && v['custom.' + cf.id] === undefined && (!cf.appliesWhen || cf.appliesWhen(eq))) return fail('FIELD_MISSING', { field: 'custom.' + cf.id });
   const dimValue = (d: string): Scalar | undefined => (d === 'entity' ? v[cc.entityOf] : v[d]);
   const countryBased = (d: string) => (d === 'entity' ? cc.entityIsCountry : COUNTRY_FIELDS.has(d));
   for (const d of board.keyDims) if (dimValue(d) === undefined && !countryBased(d)) return fail('FIELD_MISSING', { field: d === 'entity' ? cc.entityOf : d });
@@ -92,7 +94,7 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   if (cc.validSet && !cc.validSet.test(v)) return fail('ENTITY_NOT_IN_SET');
 
   const dims: Record<string, Scalar> = { entity: v[cc.entityOf] as Scalar };
-  for (const d of [...board.keyDims, ...board.breakdown]) {
+  for (const d of [...board.keyDims, ...board.breakdown, ...board.extraDims]) {
     const x = dimValue(d);
     if (x !== undefined) dims[d] = x;
   }
@@ -100,5 +102,6 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   const { points, multiplierLabel } = cc.pointsOf(eq);
   const credit: CandidateCredit = { board: board.id, key, qsoAt: t, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points, dims };
   if (multiplierLabel !== undefined) credit.multiplierLabel = multiplierLabel;
+  if (board.aggregate.kind === 'best') credit.bucket = board.aggregate.per.map((d) => encodeURIComponent(String(dimValue(d === 'day' ? 'date' : d)))).join('|');
   return { board: board.id, ok: true, credit };
 }

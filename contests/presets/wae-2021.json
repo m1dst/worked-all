@@ -1,0 +1,261 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "wae-2021",
+  "title": "Worked All Europe 2021",
+  "tagline": "One point for every European country.",
+  "period": {
+    "start": "2021-04-01T00:00:00Z",
+    "end": "2021-12-01T00:00:00Z",
+    "uploadsCloseAt": "2021-12-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "swl": false,
+    "declarations": [
+      {
+        "id": "power",
+        "label": "CW/Phone power category",
+        "options": [
+          "10W",
+          "50W",
+          "100W",
+          "400W"
+        ],
+        "lock": "on-first-upload"
+      }
+    ]
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "country",
+    "label": "country",
+    "labelPlural": "countries",
+    "validSet": {
+      "countryFile": {
+        "continent": "EU"
+      }
+    },
+    "displayAs": "name"
+  },
+  "countOncePer": [
+    "entity"
+  ],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "cw-phone-10w",
+      "title": "CW/Phone 10W",
+      "entrants": {
+        "declaration.power": {
+          "eq": "10W"
+        }
+      },
+      "contacts": {
+        "propagation": {
+          "exclude": [
+            "RPT",
+            "SAT",
+            "INTERNET",
+            "ECH",
+            "IRL"
+          ]
+        },
+        "where": {
+          "modeGroup": {
+            "in": [
+              "CW",
+              "VOICE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cw-phone-50w",
+      "title": "CW/Phone 50W",
+      "entrants": {
+        "declaration.power": {
+          "eq": "50W"
+        }
+      },
+      "contacts": {
+        "propagation": {
+          "exclude": [
+            "RPT",
+            "SAT",
+            "INTERNET",
+            "ECH",
+            "IRL"
+          ]
+        },
+        "where": {
+          "modeGroup": {
+            "in": [
+              "CW",
+              "VOICE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cw-phone-100w",
+      "title": "CW/Phone 100W",
+      "entrants": {
+        "declaration.power": {
+          "eq": "100W"
+        }
+      },
+      "contacts": {
+        "propagation": {
+          "exclude": [
+            "RPT",
+            "SAT",
+            "INTERNET",
+            "ECH",
+            "IRL"
+          ]
+        },
+        "where": {
+          "modeGroup": {
+            "in": [
+              "CW",
+              "VOICE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cw-phone-400w",
+      "title": "CW/Phone 400W",
+      "entrants": {
+        "declaration.power": {
+          "eq": "400W"
+        }
+      },
+      "contacts": {
+        "propagation": {
+          "exclude": [
+            "RPT",
+            "SAT",
+            "INTERNET",
+            "ECH",
+            "IRL"
+          ]
+        },
+        "where": {
+          "modeGroup": {
+            "in": [
+              "CW",
+              "VOICE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "mgm",
+      "title": "MGM (data modes)",
+      "contacts": {
+        "propagation": {
+          "exclude": [
+            "RPT",
+            "SAT",
+            "INTERNET",
+            "ECH",
+            "IRL"
+          ]
+        },
+        "where": {
+          "modeGroup": {
+            "eq": "DATA"
+          }
+        }
+      }
+    },
+    {
+      "id": "assisted",
+      "title": "Assisted",
+      "contacts": {
+        "propagation": {
+          "only": [
+            "RPT",
+            "SAT",
+            "INTERNET",
+            "ECH",
+            "IRL"
+          ]
+        }
+      }
+    }
+  ],
+  "awards": [
+    {
+      "id": "cw-phone-10w",
+      "title": "CW/Phone 10W winner",
+      "leaderboard": "cw-phone-10w",
+      "places": 1
+    },
+    {
+      "id": "cw-phone-50w",
+      "title": "CW/Phone 50W winner",
+      "leaderboard": "cw-phone-50w",
+      "places": 1
+    },
+    {
+      "id": "cw-phone-100w",
+      "title": "CW/Phone 100W winner",
+      "leaderboard": "cw-phone-100w",
+      "places": 1
+    },
+    {
+      "id": "cw-phone-400w",
+      "title": "CW/Phone 400W winner",
+      "leaderboard": "cw-phone-400w",
+      "places": 1
+    },
+    {
+      "id": "mgm",
+      "title": "MGM (data modes) winner",
+      "leaderboard": "mgm",
+      "places": 1
+    },
+    {
+      "id": "assisted",
+      "title": "Assisted winner",
+      "leaderboard": "assisted",
+      "places": 1
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "text": {
+    "aim": "Work as many European countries as possible.",
+    "notes": [
+      "Operate from home or within 25 miles of it. No remote, automatic or unattended operation.",
+      "Source: https://sdarc.net/worked-all-europe-2021/"
+    ],
+    "interpretations": [
+      "Countries and continents come from the current AD1C country file, not the 70-country checklist published in 2021 (decision D11).",
+      "CW/Phone and MGM count contacts made by RF alone; Assisted counts contacts made via a repeater, satellite, EchoLink or the internet, with RF at your end."
+    ]
+  }
+}

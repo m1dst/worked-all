@@ -1,0 +1,172 @@
+{
+  "boards": {
+    "10w-year": {},
+    "10w-p1": {},
+    "10w-p2": {},
+    "10w-p3": {},
+    "50w-year": {},
+    "50w-p1": {},
+    "50w-p2": {},
+    "50w-p3": {},
+    "100w-year": {
+      "G0TST": {
+        "total": 2,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1504605600
+      }
+    },
+    "100w-p1": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1488708000
+      }
+    },
+    "100w-p2": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1496656800
+      }
+    },
+    "100w-p3": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1504605600
+      }
+    },
+    "400w-year": {},
+    "400w-p1": {},
+    "400w-p2": {},
+    "400w-p3": {}
+  },
+  "standings": {
+    "10w-year": [],
+    "10w-p1": [],
+    "10w-p2": [],
+    "10w-p3": [],
+    "50w-year": [],
+    "50w-p1": [],
+    "50w-p2": [],
+    "50w-p3": [],
+    "100w-year": [
+      [
+        "G0TST",
+        1
+      ]
+    ],
+    "100w-p1": [
+      [
+        "G0TST",
+        1
+      ]
+    ],
+    "100w-p2": [
+      [
+        "G0TST",
+        1
+      ]
+    ],
+    "100w-p3": [
+      [
+        "G0TST",
+        1
+      ]
+    ],
+    "400w-year": [],
+    "400w-p1": [],
+    "400w-p2": [],
+    "400w-p3": []
+  },
+  "awards": [
+    [
+      "10w-year",
+      1,
+      null
+    ],
+    [
+      "10w-p1",
+      1,
+      null
+    ],
+    [
+      "10w-p2",
+      1,
+      null
+    ],
+    [
+      "10w-p3",
+      1,
+      null
+    ],
+    [
+      "50w-year",
+      1,
+      null
+    ],
+    [
+      "50w-p1",
+      1,
+      null
+    ],
+    [
+      "50w-p2",
+      1,
+      null
+    ],
+    [
+      "50w-p3",
+      1,
+      null
+    ],
+    [
+      "100w-year",
+      1,
+      "G0TST"
+    ],
+    [
+      "100w-p1",
+      1,
+      null
+    ],
+    [
+      "100w-p2",
+      1,
+      null
+    ],
+    [
+      "100w-p3",
+      1,
+      null
+    ],
+    [
+      "400w-year",
+      1,
+      null
+    ],
+    [
+      "400w-p1",
+      1,
+      null
+    ],
+    [
+      "400w-p2",
+      1,
+      null
+    ],
+    [
+      "400w-p3",
+      1,
+      null
+    ]
+  ]
+}

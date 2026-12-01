@@ -38,6 +38,11 @@ export function formatEndInclusive(t: Epoch): string {
   return isMidnight(t) ? formatDate(t - 86_400) : `${formatTime(t - 60)} on ${formatDate(t)}`;
 }
 
+/** A deadline in a sentence: "by the end of 4 December 2027", or "by 12:00 UTC on 14 September 2016". */
+export function byDeadline(t: Epoch): string {
+  return isMidnight(t) ? `by the end of ${formatDate(t - 86_400)}` : `by ${formatTime(t)} on ${formatDate(t)}`;
+}
+
 /** A deadline: "end of 4 December 2027", or "17:00 UTC on 4 December 2027". */
 export function formatDeadline(t: Epoch): string {
   return isMidnight(t) ? `end of ${formatDate(t - 86_400)}` : `${formatTime(t)} on ${formatDate(t)}`;
@@ -50,6 +55,9 @@ export function joinAnd(items: readonly string[]): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** Lower-cases an ordinary first word ("Power category" → "power category") but leaves acronyms alone ("CW/Phone …", "UK county"). */
+export const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
 
 export const capitalise = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 

@@ -1,0 +1,153 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "ukei-2018",
+  "title": "Worked All UK/EI Locators 2018",
+  "tagline": "UK and Irish squares on low bands, VHF and HF, one period each.",
+  "period": {
+    "start": "2018-02-01T00:00:00Z",
+    "end": "2018-12-01T00:00:00Z",
+    "uploadsCloseAt": "2018-12-05T00:00:00Z",
+    "segments": [
+      {
+        "id": "p1",
+        "title": "Period 1 (LF)",
+        "start": "2018-02-01T00:00:00Z",
+        "end": "2018-05-01T00:00:00Z",
+        "uploadsCloseAt": "2018-05-07T00:00:00Z",
+        "contacts": {
+          "bands": [
+            "160m",
+            "80m",
+            "40m",
+            "30m"
+          ]
+        }
+      },
+      {
+        "id": "p2",
+        "title": "Period 2 (VHF)",
+        "start": "2018-05-01T00:00:00Z",
+        "end": "2018-09-01T00:00:00Z",
+        "uploadsCloseAt": "2018-09-07T00:00:00Z",
+        "contacts": {
+          "bands": [
+            "6m",
+            "4m",
+            "2m",
+            "70cm",
+            "23cm",
+            "13cm"
+          ]
+        }
+      },
+      {
+        "id": "p3",
+        "title": "Period 3 (HF)",
+        "start": "2018-09-01T00:00:00Z",
+        "end": "2018-12-01T00:00:00Z",
+        "uploadsCloseAt": "2018-12-05T00:00:00Z",
+        "contacts": {
+          "bands": [
+            "20m",
+            "17m",
+            "15m",
+            "12m",
+            "10m"
+          ]
+        }
+      }
+    ]
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "swl": false
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "propagation": {
+      "exclude": [
+        "RPT",
+        "SAT",
+        "INTERNET",
+        "ECH",
+        "IRL"
+      ]
+    },
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "grid4",
+    "label": "square",
+    "labelPlural": "squares",
+    "validSet": {
+      "list": "uk-ei-squares"
+    }
+  },
+  "countOncePer": [
+    "entity",
+    "segment"
+  ],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "p1",
+      "title": "Period 1 (LF)",
+      "segment": "p1"
+    },
+    {
+      "id": "p2",
+      "title": "Period 2 (VHF)",
+      "segment": "p2"
+    },
+    {
+      "id": "p3",
+      "title": "Period 3 (HF)",
+      "segment": "p3"
+    }
+  ],
+  "awards": [
+    {
+      "id": "p1",
+      "title": "Period 1 winners",
+      "leaderboard": "p1",
+      "places": 3
+    },
+    {
+      "id": "p2",
+      "title": "Period 2 winners",
+      "leaderboard": "p2",
+      "places": 3
+    },
+    {
+      "id": "p3",
+      "title": "Period 3 winners",
+      "leaderboard": "p3",
+      "places": 3
+    }
+  ],
+  "text": {
+    "aim": "Work as many UK and Irish Maidenhead squares as you can on each period’s bands.",
+    "notes": [
+      "Direct contacts only: no repeaters, satellites, EchoLink or internet.",
+      "Operate from within 25 miles of your licensed address. Power is set by your licence.",
+      "Source: https://sdarc.net/worked-all-uk-ei-locators-2018/"
+    ],
+    "interpretations": [
+      "There is no whole-year table in 2018: each period has its own three winners.",
+      "Period 2 includes the centimetre bands (70cm, 23cm, 13cm)."
+    ]
+  }
+}

@@ -34,14 +34,16 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-011 fields | `test/unit/enrich.test.ts` | covered |
 | FR-012 operators | `test/unit/operators.test.ts` | covered |
 | FR-013 classifications | `test/unit/dimensions.test.ts` | covered |
-| FR-020 entity and valid set | `test/unit/map.test.ts`, `test/golden/wae-core.test.ts` | partial (country file; lists and builtins in US7/US4) |
+| FR-020 entity and valid set | `test/unit/map.test.ts`, `test/unit/us7.test.ts`, `test/golden/presets.test.ts` | covered |
 | FR-021 credit dimensions | `test/unit/map.test.ts`, `test/unit/merge-reduce.test.ts` | covered |
-| FR-022 points | `test/unit/map.test.ts` | partial (fixed points; functions and multipliers in US7) |
-| FR-023 totals | `test/unit/merge-reduce.test.ts` | partial (`sum`; `best`, `count`, `times` in US7) |
-| FR-024–FR-026 bonuses, periods, declarations, custom fields | — | planned (US7) |
+| FR-022 points, functions, multipliers | `test/unit/us7.test.ts` | covered |
+| FR-023 totals (sum, best, count, × distinct) | `test/unit/merge-reduce.test.ts`, `test/unit/us7.test.ts` | covered |
+| FR-024 bonuses | `test/unit/us7.test.ts` | covered |
+| FR-025 periods | `test/unit/us7.test.ts`, `test/golden/presets.test.ts` (2015–2018) | covered |
+| FR-026 declarations and custom fields | `test/unit/us7.test.ts`, `test/golden/presets.test.ts` (2015, 2017) | covered |
 | FR-027 no Scrabble function | `test/unit/registry-coverage.test.ts` | covered |
 | FR-030, FR-031 purity and stable ordering | `test/property/partition.test.ts`, `test/unit/merge-reduce.test.ts` | covered |
-| FR-032 reference-data policy | — | planned (US7) |
+| FR-032 reference-data policy and reclassify | `test/unit/us7.test.ts` | covered |
 | FR-040 incremental = full rebuild | `test/property/partition.test.ts` (1,000 runs) | covered |
 | FR-041 same results in every runtime | — | planned (T002, T077) |
 | FR-050 leaderboards | `test/unit/boards.test.ts` | covered |
@@ -49,8 +51,8 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-052 awards and one-award policy | `test/unit/rank-awards.test.ts`, `test/golden/boards-awards.test.ts` | covered |
 | FR-060 explanations | `test/unit/explain.test.ts`, `test/property/explain-consistency.test.ts` | covered |
 | FR-061 rules text | `test/unit/rules-text.test.ts`, `test/golden/rules-text.test.ts`, `test/unit/registry-coverage.test.ts` | covered (en-GB; golden for wae-core) |
-| FR-070 historical presets | `test/golden/presets.test.ts` | partial (Europe 2025, Members 2022, Squares 2023 done; 9 to go) |
+| FR-070 historical presets | `test/golden/presets.test.ts` | partial (11 of 12 historical schemes; Parishes 2023 blocked, research R14) |
 | FR-071 WAE 2027 preset | `test/golden/presets.test.ts` (wae-2027) | covered |
-| FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | partial (4 presets) |
+| FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | partial (12 of 13 presets) |
 | SC-002 incremental equality | `test/property/partition.test.ts` | covered |
 | SC-001, SC-003–SC-008 | — | planned |

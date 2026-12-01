@@ -1,0 +1,374 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "ukei-2016",
+  "title": "Worked All UK/EI Locators 2016",
+  "tagline": "One point per UK or Irish Maidenhead square in each period.",
+  "period": {
+    "start": "2016-02-01T00:00:00Z",
+    "end": "2016-11-01T00:00:00Z",
+    "uploadsCloseAt": "2016-11-29T00:00:00Z",
+    "segments": [
+      {
+        "id": "p1",
+        "title": "Period 1",
+        "start": "2016-02-01T00:00:00Z",
+        "end": "2016-05-01T00:00:00Z",
+        "uploadsCloseAt": "2016-05-29T00:00:00Z"
+      },
+      {
+        "id": "p2",
+        "title": "Period 2",
+        "start": "2016-05-01T00:00:00Z",
+        "end": "2016-08-01T00:00:00Z",
+        "uploadsCloseAt": "2016-08-29T00:00:00Z"
+      },
+      {
+        "id": "p3",
+        "title": "Period 3",
+        "start": "2016-08-01T00:00:00Z",
+        "end": "2016-11-01T00:00:00Z",
+        "uploadsCloseAt": "2016-11-29T00:00:00Z"
+      }
+    ]
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "swl": false,
+    "declarations": [
+      {
+        "id": "power",
+        "label": "Power category",
+        "options": [
+          "10W",
+          "50W",
+          "100W",
+          "400W"
+        ],
+        "lock": "on-first-upload"
+      }
+    ]
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "propagation": {
+      "exclude": [
+        "RPT",
+        "SAT",
+        "INTERNET",
+        "ECH",
+        "IRL"
+      ]
+    },
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "grid4",
+    "label": "square",
+    "labelPlural": "squares",
+    "validSet": {
+      "list": "uk-ei-squares"
+    }
+  },
+  "countOncePer": [
+    "entity",
+    "segment"
+  ],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "10w-year",
+      "title": "10W whole year",
+      "entrants": {
+        "declaration.power": {
+          "eq": "10W"
+        }
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "10w-p1",
+      "title": "10W Period 1",
+      "entrants": {
+        "declaration.power": {
+          "eq": "10W"
+        }
+      },
+      "segment": "p1"
+    },
+    {
+      "id": "10w-p2",
+      "title": "10W Period 2",
+      "entrants": {
+        "declaration.power": {
+          "eq": "10W"
+        }
+      },
+      "segment": "p2"
+    },
+    {
+      "id": "10w-p3",
+      "title": "10W Period 3",
+      "entrants": {
+        "declaration.power": {
+          "eq": "10W"
+        }
+      },
+      "segment": "p3"
+    },
+    {
+      "id": "50w-year",
+      "title": "50W whole year",
+      "entrants": {
+        "declaration.power": {
+          "eq": "50W"
+        }
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "50w-p1",
+      "title": "50W Period 1",
+      "entrants": {
+        "declaration.power": {
+          "eq": "50W"
+        }
+      },
+      "segment": "p1"
+    },
+    {
+      "id": "50w-p2",
+      "title": "50W Period 2",
+      "entrants": {
+        "declaration.power": {
+          "eq": "50W"
+        }
+      },
+      "segment": "p2"
+    },
+    {
+      "id": "50w-p3",
+      "title": "50W Period 3",
+      "entrants": {
+        "declaration.power": {
+          "eq": "50W"
+        }
+      },
+      "segment": "p3"
+    },
+    {
+      "id": "100w-year",
+      "title": "100W whole year",
+      "entrants": {
+        "declaration.power": {
+          "eq": "100W"
+        }
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "100w-p1",
+      "title": "100W Period 1",
+      "entrants": {
+        "declaration.power": {
+          "eq": "100W"
+        }
+      },
+      "segment": "p1"
+    },
+    {
+      "id": "100w-p2",
+      "title": "100W Period 2",
+      "entrants": {
+        "declaration.power": {
+          "eq": "100W"
+        }
+      },
+      "segment": "p2"
+    },
+    {
+      "id": "100w-p3",
+      "title": "100W Period 3",
+      "entrants": {
+        "declaration.power": {
+          "eq": "100W"
+        }
+      },
+      "segment": "p3"
+    },
+    {
+      "id": "400w-year",
+      "title": "400W whole year",
+      "entrants": {
+        "declaration.power": {
+          "eq": "400W"
+        }
+      },
+      "countOncePer": [
+        "entity"
+      ]
+    },
+    {
+      "id": "400w-p1",
+      "title": "400W Period 1",
+      "entrants": {
+        "declaration.power": {
+          "eq": "400W"
+        }
+      },
+      "segment": "p1"
+    },
+    {
+      "id": "400w-p2",
+      "title": "400W Period 2",
+      "entrants": {
+        "declaration.power": {
+          "eq": "400W"
+        }
+      },
+      "segment": "p2"
+    },
+    {
+      "id": "400w-p3",
+      "title": "400W Period 3",
+      "entrants": {
+        "declaration.power": {
+          "eq": "400W"
+        }
+      },
+      "segment": "p3"
+    }
+  ],
+  "awards": [
+    {
+      "id": "10w-year",
+      "title": "10W whole year",
+      "leaderboard": "10w-year",
+      "places": 1
+    },
+    {
+      "id": "10w-p1",
+      "title": "10W Period 1",
+      "leaderboard": "10w-p1",
+      "places": 1
+    },
+    {
+      "id": "10w-p2",
+      "title": "10W Period 2",
+      "leaderboard": "10w-p2",
+      "places": 1
+    },
+    {
+      "id": "10w-p3",
+      "title": "10W Period 3",
+      "leaderboard": "10w-p3",
+      "places": 1
+    },
+    {
+      "id": "50w-year",
+      "title": "50W whole year",
+      "leaderboard": "50w-year",
+      "places": 1
+    },
+    {
+      "id": "50w-p1",
+      "title": "50W Period 1",
+      "leaderboard": "50w-p1",
+      "places": 1
+    },
+    {
+      "id": "50w-p2",
+      "title": "50W Period 2",
+      "leaderboard": "50w-p2",
+      "places": 1
+    },
+    {
+      "id": "50w-p3",
+      "title": "50W Period 3",
+      "leaderboard": "50w-p3",
+      "places": 1
+    },
+    {
+      "id": "100w-year",
+      "title": "100W whole year",
+      "leaderboard": "100w-year",
+      "places": 1
+    },
+    {
+      "id": "100w-p1",
+      "title": "100W Period 1",
+      "leaderboard": "100w-p1",
+      "places": 1
+    },
+    {
+      "id": "100w-p2",
+      "title": "100W Period 2",
+      "leaderboard": "100w-p2",
+      "places": 1
+    },
+    {
+      "id": "100w-p3",
+      "title": "100W Period 3",
+      "leaderboard": "100w-p3",
+      "places": 1
+    },
+    {
+      "id": "400w-year",
+      "title": "400W whole year",
+      "leaderboard": "400w-year",
+      "places": 1
+    },
+    {
+      "id": "400w-p1",
+      "title": "400W Period 1",
+      "leaderboard": "400w-p1",
+      "places": 1
+    },
+    {
+      "id": "400w-p2",
+      "title": "400W Period 2",
+      "leaderboard": "400w-p2",
+      "places": 1
+    },
+    {
+      "id": "400w-p3",
+      "title": "400W Period 3",
+      "leaderboard": "400w-p3",
+      "places": 1
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": true
+  },
+  "text": {
+    "aim": "Work as many UK and Irish Maidenhead squares as you can in each of three periods.",
+    "notes": [
+      "Any band from 135 kHz to light, any mode.",
+      "Operate from anywhere within 25 miles of your licensed address.",
+      "Source: https://sdarc.net/worked-all-ukei-locators/"
+    ],
+    "interpretations": [
+      "All UK and Irish squares count, including the Channel Islands (GJ, GU).",
+      "The 2016 page also mentions declaring a running total of counties, apparently left over from the 2015 scheme; it is ignored.",
+      "Progress forms were due within 28 days of the end of each period; those are the upload deadlines here."
+    ]
+  }
+}

@@ -184,4 +184,327 @@ function fixture(id: string, f: { entrants: object[]; lists: object[]; logs: Rec
   });
 }
 
+// ── Shared helpers for the power-category schemes ──────────────────────────────────────────
+const POWERS = ['10w', '50w', '100w', '400w'];
+const one = (total: number, reachedAt: number, entities = total, credits = total): S => ({ total, credits, entities, breakdown: {}, reachedAt });
+/** Every board of a power × (year + periods) scheme, empty unless given. */
+function powerBoards(given: Record<string, Record<string, S>>, periods = ['p1', 'p2', 'p3']) {
+  const boards: Record<string, Record<string, S>> = {};
+  for (const pw of POWERS) for (const b of ['year', ...periods]) boards[`${pw}-${b}`] = given[`${pw}-${b}`] ?? {};
+  return boards;
+}
+const standingsOf = (boards: Record<string, Record<string, S>>, order: Record<string, [string, number][]>) => Object.fromEntries(Object.keys(boards).map((b) => [b, order[b] ?? []]));
+const notAwarded = (ids: string[]) => ids.map((id) => [id, 1, null]);
+
+// ── Worked All Counties 2015 ───────────────────────────────────────────────────────────────
+{
+  const boards = powerBoards({
+    '10w-year': { G0TST: one(3, t(2015, 8, 12, 10)), M0KYB: one(3, t(2015, 2, 7, 10)) },
+    '10w-p1': { G0TST: one(2, t(2015, 3, 10, 10)), M0KYB: one(3, t(2015, 2, 7, 10)) },
+    '10w-p2': { G0TST: one(1, t(2015, 5, 10, 10)), M0KYB: zero },
+    '10w-p3': { G0TST: one(1, t(2015, 8, 12, 10)), M0KYB: zero },
+  });
+  const order = {
+    '10w-year': [['M0KYB', 1], ['G0TST', 2]],
+    '10w-p1': [['M0KYB', 1], ['G0TST', 2]],
+    '10w-p2': [['G0TST', 1], ['M0KYB', 2]],
+    '10w-p3': [['G0TST', 1], ['M0KYB', 2]],
+  } as Record<string, [string, number][]>;
+  fixture('wac-2015', {
+    entrants: [
+      { callsign: 'G0TST', declarations: { power: '10W' } },
+      { callsign: 'M0KYB', declarations: { power: '10W' } },
+    ],
+    lists: [
+      { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] },
+      { name: 'uk-counties-2015', version: 'fixture-subset', entries: ['WILTSHIRE', 'BERKSHIRE', 'OXFORDSHIRE', 'GLOUCESTERSHIRE', 'HAMPSHIRE'].map((value) => ({ value })) },
+    ],
+    logs: {
+      G0TST: [
+        ['G4ABC', '20150210', '1000', '20m', 'SSB', { APP_WA_COUNTY: 'Wiltshire' }], //     year · P1
+        ['G4XYZ', '20150310', '1000', '20m', 'SSB', { APP_WA_COUNTY: 'Berkshire' }], //     year · P1
+        ['G3AAA', '20150510', '1000', '40m', 'CW', { APP_WA_COUNTY: 'Wiltshire' }], //      P2 only (year: already)
+        ['G3BBB', '20150810', '1000', '2m', 'FM', { APP_WA_COUNTY: 'Oxfordshire', PROP_MODE: 'RPT' }], // repeater: not counted
+        ['G3CCC', '20150811', '1000', '2m', 'FM', { APP_WA_COUNTY: 'Narnia' }], //           not a county on the form
+        ['G3DDD', '20150812', '1000', '2m', 'FM', { APP_WA_COUNTY: 'Hampshire' }], //       year · P3
+      ],
+      M0KYB: [
+        ['G4ABC', '20150205', '1000', '20m', 'SSB', { APP_WA_COUNTY: 'Wiltshire' }],
+        ['G4XYZ', '20150206', '1000', '20m', 'SSB', { APP_WA_COUNTY: 'Berkshire' }],
+        ['G4QQQ', '20150207', '1000', '20m', 'SSB', { APP_WA_COUNTY: 'Oxfordshire' }],
+      ],
+    },
+    expected: {
+      boards,
+      standings: standingsOf(boards, order),
+      // One award per entrant, in document order: 10W year → M0KYB; 10W P1 → G0TST (M0KYB already holds one);
+      // 10W P2/P3: G0TST already holds one and M0KYB scored 0 there, so not awarded. Other categories: no entrants.
+      awards: [
+        ['10w-year', 1, 'M0KYB'],
+        ['10w-p1', 1, 'G0TST'],
+        ['10w-p2', 1, null],
+        ['10w-p3', 1, null],
+        ...notAwarded(['50w', '100w', '400w'].flatMap((pw) => ['year', 'p1', 'p2', 'p3'].map((b) => `${pw}-${b}`))),
+      ],
+    },
+  });
+}
+
+// ── Worked All Postcodes 2017 ──────────────────────────────────────────────────────────────
+{
+  const boards = powerBoards({
+    '100w-year': { G0TST: one(2, t(2017, 9, 5, 10)) },
+    '100w-p1': { G0TST: one(1, t(2017, 3, 5, 10)) },
+    '100w-p2': { G0TST: one(1, t(2017, 6, 5, 10)) },
+    '100w-p3': { G0TST: one(1, t(2017, 9, 5, 10)) },
+  });
+  fixture('wapc-2017', {
+    entrants: [{ callsign: 'G0TST', declarations: { power: '100W' } }],
+    lists: [
+      { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] },
+      { name: 'uk-postcode-areas', version: 'fixture-subset', entries: ['SN', 'OX', 'RG', 'BA'].map((value) => ({ value })) },
+    ],
+    logs: {
+      G0TST: [
+        ['G4ABC', '20170305', '1000', '20m', 'SSB', { APP_WA_POSTCODE: 'SN' }], //  year · P1
+        ['G4DEF', '20170605', '1000', '20m', 'SSB', { APP_WA_POSTCODE: 'SN' }], //  P2 only
+        ['G4GHI', '20170905', '1000', '20m', 'SSB', { APP_WA_POSTCODE: 'OX' }], //  year · P3
+        ['G4JKL', '20170906', '1000', '20m', 'SSB', { APP_WA_POSTCODE: 'RG', STATION_CALLSIGN: 'M1T', OPERATOR: 'G0TST' }], // no SCCs
+      ],
+    },
+    expected: {
+      boards,
+      standings: standingsOf(boards, { '100w-year': [['G0TST', 1]], '100w-p1': [['G0TST', 1]], '100w-p2': [['G0TST', 1]], '100w-p3': [['G0TST', 1]] }),
+      awards: POWERS.flatMap((pw) => ['year', 'p1', 'p2', 'p3'].map((b) => [`${pw}-${b}`, 1, pw === '100w' && b === 'year' ? 'G0TST' : null])),
+    },
+  });
+}
+
+// ── Worked All UK/EI Locators 2016 ─────────────────────────────────────────────────────────
+{
+  const boards = powerBoards({
+    '50w-year': { G0TST: one(2, t(2016, 8, 10, 10)) },
+    '50w-p1': { G0TST: one(1, t(2016, 2, 10, 10)) },
+    '50w-p2': { G0TST: one(1, t(2016, 5, 10, 10)) },
+    '50w-p3': { G0TST: one(1, t(2016, 8, 10, 10)) },
+  });
+  fixture('ukei-2016', {
+    entrants: [{ callsign: 'G0TST', declarations: { power: '50W' } }],
+    lists: [
+      { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] },
+      { name: 'uk-ei-squares', version: 'fixture-subset', entries: ['IO91', 'IO81', 'IO92', 'JO01', 'IO63', 'IN89'].map((value) => ({ value })) },
+    ],
+    logs: {
+      G0TST: [
+        ['G4ABC', '20160210', '1000', '20m', 'SSB', { GRIDSQUARE: 'IO91' }], //            year · P1
+        ['G4DEF', '20160510', '1000', '20m', 'SSB', { GRIDSQUARE: 'IO91' }], //            P2 only
+        ['GJ4ABC', '20160810', '1000', '20m', 'SSB', { GRIDSQUARE: 'IN89' }], //           Jersey: year · P3
+        ['G4XYZ', '20160811', '1000', '2m', 'FM', { GRIDSQUARE: 'IO81', PROP_MODE: 'RPT' }], // repeater: not counted
+      ],
+    },
+    expected: {
+      boards,
+      standings: standingsOf(boards, { '50w-year': [['G0TST', 1]], '50w-p1': [['G0TST', 1]], '50w-p2': [['G0TST', 1]], '50w-p3': [['G0TST', 1]] }),
+      awards: POWERS.flatMap((pw) => ['year', 'p1', 'p2', 'p3'].map((b) => [`${pw}-${b}`, 1, pw === '50w' && b === 'year' ? 'G0TST' : null])),
+    },
+  });
+}
+
+// ── Worked All UK/EI Locators 2018 ─────────────────────────────────────────────────────────
+fixture('ukei-2018', {
+  entrants: [{ callsign: 'G0TST' }, { callsign: 'M0KYB' }],
+  lists: [
+    { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] },
+    { name: 'uk-ei-squares', version: 'fixture-subset', entries: ['IO91', 'IO81', 'IO92', 'JO01', 'IO63'].map((value) => ({ value })) },
+  ],
+  logs: {
+    G0TST: [
+      ['G4ABC', '20180210', '1000', '40m', 'CW', { GRIDSQUARE: 'IO91' }], //   P1
+      ['G4ABC', '20180211', '1000', '2m', 'FM', { GRIDSQUARE: 'IO91' }], //    2m in Period 1: not counted
+      ['G4DEF', '20180610', '1000', '2m', 'FM', { GRIDSQUARE: 'IO81' }], //    P2
+      ['G4GHI', '20180611', '1000', '2m', 'FM', { GRIDSQUARE: 'IO91' }], //    P2 (counts again in a new period)
+      ['EI2ABC', '20180910', '1000', '20m', 'SSB', { GRIDSQUARE: 'IO63' }], // P3
+      ['DL1ABC', '20180911', '1000', '20m', 'SSB', { GRIDSQUARE: 'JO62' }], // not a UK/EI square
+    ],
+    M0KYB: [
+      ['G4XYZ', '20180301', '1000', '80m', 'SSB', { GRIDSQUARE: 'IO92' }],
+      ['G4QQQ', '20180302', '1000', '80m', 'SSB', { GRIDSQUARE: 'JO01' }],
+    ],
+  },
+  expected: {
+    boards: {
+      p1: { G0TST: one(1, t(2018, 2, 10, 10)), M0KYB: one(2, t(2018, 3, 2, 10)) },
+      p2: { G0TST: one(2, t(2018, 6, 11, 10)), M0KYB: zero },
+      p3: { G0TST: one(1, t(2018, 9, 10, 10)), M0KYB: zero },
+    },
+    standings: {
+      p1: [['M0KYB', 1], ['G0TST', 2]],
+      p2: [['G0TST', 1], ['M0KYB', 2]],
+      p3: [['G0TST', 1], ['M0KYB', 2]],
+    },
+    awards: [
+      ['p1', 1, 'M0KYB'],
+      ['p1', 2, 'G0TST'],
+      ['p1', 3, null],
+      ['p2', 1, 'G0TST'],
+      ['p2', 2, null],
+      ['p2', 3, null],
+      ['p3', 1, 'G0TST'],
+      ['p3', 2, null],
+      ['p3', 3, null],
+    ],
+  },
+});
+
+// ── Worked All Prefixes 2019 ───────────────────────────────────────────────────────────────
+fixture('wap-2019', {
+  entrants: [{ callsign: 'G0TST', declarations: { power: '100W' } }, { callsign: 'M0KYB' }],
+  lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] }],
+  logs: {
+    G0TST: [
+      ['PA0ABC', '20190301', '1000', '20m', 'CW'], //               P (CW/Phone)
+      ['PY2XYZ', '20190302', '1000', '20m', 'SSB'], //              P again: already counted
+      ['P29AB', '20190303', '1000', '20m', 'CW'], //                P again: already counted
+      ['G4ABC', '20190304', '1000', '20m', 'FT8'], //               G (MGM)
+      ['2E0ABC', '20190305', '1000', '2m', 'FM', { PROP_MODE: 'RPT' }], // repeater: not counted
+    ],
+    M0KYB: [
+      ['DL1ABC', '20190401', '1000', '20m', 'FT8'], //              D (MGM)
+      ['F5ABC', '20190402', '1000', '20m', 'FT8'], //               F
+      ['9A2AA', '20190403', '1000', '20m', 'FT8'], //               9
+    ],
+  },
+  expected: {
+    boards: {
+      'cw-phone-10w': {},
+      'cw-phone-50w': {},
+      'cw-phone-100w': { G0TST: one(1, t(2019, 3, 1, 10)) },
+      'cw-phone-400w': {},
+      mgm: { G0TST: one(1, t(2019, 3, 4, 10)), M0KYB: one(3, t(2019, 4, 3, 10)) },
+    },
+    standings: { 'cw-phone-10w': [], 'cw-phone-50w': [], 'cw-phone-100w': [['G0TST', 1]], 'cw-phone-400w': [], mgm: [['M0KYB', 1], ['G0TST', 2]] },
+    awards: [
+      ['cw-phone-10w', 1, null],
+      ['cw-phone-50w', 1, null],
+      ['cw-phone-100w', 1, 'G0TST'],
+      ['cw-phone-400w', 1, null],
+      ['mgm', 1, 'M0KYB'],
+    ],
+  },
+});
+
+// ── Worked All Prefixes 2020 ───────────────────────────────────────────────────────────────
+fixture('wap-2020', {
+  entrants: [{ callsign: 'G0TST', declarations: { power: '10W' } }],
+  lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] }],
+  logs: {
+    G0TST: [
+      ['PA0ABC', '20200301', '1000', '20m', 'CW'], //               PA0 (CW/Phone)
+      ['PA0XYZ', '20200302', '1000', '40m', 'SSB'], //              PA0 again: already counted
+      ['PA3ABC', '20200303', '1000', '2m', 'FM', { PROP_MODE: 'RPT' }], // PA3 (Assisted only)
+      ['G4ABC', '20200304', '1000', '20m', 'FT8'], //               G4 (MGM)
+    ],
+  },
+  expected: {
+    boards: {
+      'cw-phone-10w': { G0TST: one(1, t(2020, 3, 1, 10)) },
+      'cw-phone-50w': {},
+      'cw-phone-100w': {},
+      'cw-phone-400w': {},
+      mgm: { G0TST: one(1, t(2020, 3, 4, 10)) },
+      assisted: { G0TST: one(1, t(2020, 3, 3, 10)) },
+    },
+    standings: { 'cw-phone-10w': [['G0TST', 1]], 'cw-phone-50w': [], 'cw-phone-100w': [], 'cw-phone-400w': [], mgm: [['G0TST', 1]], assisted: [['G0TST', 1]] },
+    awards: [
+      ['cw-phone-10w', 1, 'G0TST'],
+      ['cw-phone-50w', 1, null],
+      ['cw-phone-100w', 1, null],
+      ['cw-phone-400w', 1, null],
+      ['mgm', 1, 'G0TST'],
+      ['assisted', 1, 'G0TST'],
+    ],
+  },
+});
+
+// ── Worked All Europe 2021 ─────────────────────────────────────────────────────────────────
+fixture('wae-2021', {
+  entrants: [{ callsign: 'G0TST', declarations: { power: '400W' } }],
+  lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] }],
+  logs: {
+    G0TST: [
+      ['DL1ABC', '20210401', '1000', '20m', 'CW'], //               Germany (CW/Phone)
+      ['IT9ABC', '20210402', '1000', '20m', 'SSB'], //              Sicily (CW/Phone; country file, D11)
+      ['F5ABC', '20210403', '1000', '2m', 'FM', { PROP_MODE: 'ECH' }], // EchoLink: Assisted only
+      ['OE1ABC', '20210404', '1000', '20m', 'FT8'], //              Austria (MGM)
+      ['DL1ABC', '20210331', '1000', '20m', 'CW'], //               before the start
+    ],
+  },
+  expected: {
+    boards: {
+      'cw-phone-10w': {},
+      'cw-phone-50w': {},
+      'cw-phone-100w': {},
+      'cw-phone-400w': { G0TST: one(2, t(2021, 4, 2, 10)) },
+      mgm: { G0TST: one(1, t(2021, 4, 4, 10)) },
+      assisted: { G0TST: one(1, t(2021, 4, 3, 10)) },
+    },
+    standings: { 'cw-phone-10w': [], 'cw-phone-50w': [], 'cw-phone-100w': [], 'cw-phone-400w': [['G0TST', 1]], mgm: [['G0TST', 1]], assisted: [['G0TST', 1]] },
+    awards: [
+      ['cw-phone-10w', 1, null],
+      ['cw-phone-50w', 1, null],
+      ['cw-phone-100w', 1, null],
+      ['cw-phone-400w', 1, 'G0TST'],
+      ['mgm', 1, 'G0TST'],
+      ['assisted', 1, 'G0TST'],
+    ],
+  },
+});
+
+// ── Worked All Members 2016 ────────────────────────────────────────────────────────────────
+fixture('wam-2016', {
+  entrants: [{ callsign: 'G0TST' }, { callsign: 'M0KYB' }],
+  lists: [{ name: 'members', version: 'fixture-1', entries: ['G0TST', 'M0KYB', 'M1DST', 'G4OED'].map((value) => ({ value })) }],
+  logs: {
+    G0TST: [
+      ['M1DST', '20160601', '1000', '2m', 'FM'], //                   phone simplex
+      ['M1DST', '20160602', '1000', '2m', 'FM', { PROP_MODE: 'RPT' }], // phone via repeater: a different category
+      ['M1DST', '20160603', '1000', '2m', 'FM'], //                   already counted
+      ['G4OED', '20160604', '1000', '2m', 'CW'], //                   CW
+      ['G8SRC', '20160605', '1000', '70cm', 'FM'], //                 club station: 2 points, phone simplex
+      ['M1DST', '20160606', '1000', '20m', 'SSB'], //                 20m isn't a scheme band
+      ['M0KYB', '20160607', '1000', '6m', 'RTTY'], //                 data
+      ['DL1ABC', '20160608', '1000', '2m', 'FM'], //                  not a member
+      ['M1DST', '20160531', '1000', '2m', 'FM'], //                   before the start
+    ],
+    M0KYB: [
+      ['G0TST', '20160701', '1000', '2m', 'SSB'], //                  phone simplex
+      ['M1DST', '20160702', '1000', '2m', 'CW'], //                   CW
+      ['G4OED', '20160703', '1000', '2m', 'CW'], //                   CW
+    ],
+  },
+  expected: {
+    boards: {
+      overall: { G0TST: { total: 6, credits: 5, entities: 4, breakdown: {}, reachedAt: t(2016, 6, 7, 10) }, M0KYB: one(3, t(2016, 7, 3, 10)) },
+      'phone-simplex': { G0TST: { total: 3, credits: 2, entities: 2, breakdown: {}, reachedAt: t(2016, 6, 5, 10) }, M0KYB: one(1, t(2016, 7, 1, 10)) },
+      'phone-repeater': { G0TST: one(1, t(2016, 6, 2, 10)), M0KYB: zero },
+      cw: { G0TST: one(1, t(2016, 6, 4, 10)), M0KYB: one(2, t(2016, 7, 3, 10)) },
+      data: { G0TST: one(1, t(2016, 6, 7, 10)), M0KYB: zero },
+    },
+    standings: {
+      overall: [['G0TST', 1], ['M0KYB', 2]],
+      'phone-simplex': [['G0TST', 1], ['M0KYB', 2]],
+      'phone-repeater': [['G0TST', 1], ['M0KYB', 2]],
+      cw: [['M0KYB', 1], ['G0TST', 2]],
+      data: [['G0TST', 1], ['M0KYB', 2]],
+    },
+    // One award each: simplex → G0TST; repeater: G0TST already holds one, M0KYB scored 0; CW → M0KYB; data: as repeater.
+    awards: [
+      ['phone-simplex', 1, 'G0TST'],
+      ['phone-repeater', 1, null],
+      ['cw', 1, 'M0KYB'],
+      ['data', 1, null],
+    ],
+  },
+});
+
 console.log('preset fixtures written');

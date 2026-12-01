@@ -94,7 +94,10 @@ export interface Score {
   bonuses: BonusAward[];
   reachedAt: Epoch | null;
   credits: number;
+  /** When the entrant completed the valid set, if they have. */
   completedAt?: Epoch;
+  /** Reference data versions the score was computed with (FR-032). */
+  versions?: { country: string; lists: Record<string, string> };
 }
 
 export interface Standing {

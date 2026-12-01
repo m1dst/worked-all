@@ -26,7 +26,8 @@ rankBoard(cc, boardId: string, scores: Score[]): Standing[]          // applies 
 allocateAwards(cc, standings: Record<string, Standing[]>): AwardResult[]
 
 // Reference data change (FR-032)
-reclassify(ccOld: CompiledContest, ccNew: CompiledContest, eq: EnrichedQso, entrant): boolean   // does this QSO's credit set change?
+reclassify(ccOld: CompiledContest, ccNew: CompiledContest, eq: EngineQso, entrant): boolean   // does this QSO's credit set change? (raw QSO: enrichment depends on the reference data)
+checkDeclarationChange(cc, entrant, proposed): Issue[]   // see below
 
 // Rules text
 renderRules(cc: CompiledContest, opts?: { locale: "en-GB"; changelog?: ChangeEntry[] }): RulesView   // "Changes" section only when changelog is non-empty

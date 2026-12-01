@@ -28,6 +28,8 @@ You collect countries in Europe: every country the AD1C country file places ther
 
 Each contact's country comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns.
 
+Country data: the latest country file is used until uploads close, so its corrections to individual callsigns apply automatically. Any change is listed under Changes.
+
 Any band counts.
 
 Any mode counts.
