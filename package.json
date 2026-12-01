@@ -21,7 +21,8 @@
     "contest": "tsx scripts/contest.ts",
     "gen:schema": "tsx scripts/gen-schema.ts",
     "bench": "vitest run --project bench-workers --project bench-node",
-    "bench:preview": "tsx scripts/bench-preview.ts"
+    "bench:preview": "tsx scripts/bench-preview.ts",
+    "real-data:import": "tsx scripts/real-data/import-scrabble.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"

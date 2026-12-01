@@ -222,11 +222,12 @@ are required before T081. Europe presets use the country file, not lists (D11).
 - [X] T079 [P] Workerd benchmark `packages/rules-engine/bench/map.bench.ts`: 500 QSOs × 3 contests (WAE 2027, WAS 2023, WAM 2022) mapped in < 4 ms; compile < 1 ms cached; reduce of 2,000 winners < 1 ms; fail on > 20% regression against `bench/baseline.json` (SC-003, research R11) _(measured in workerd and Node; map 500x3 cut from 7.3 to 3.3–3.7 ms in workerd; see docs/FREE_TIER_BUDGET.md)_
 - [X] T080 [P] Browser preview benchmark harness `packages/rules-engine/bench/preview.html` + `bench/preview.ts` (20,000 QSOs in a Web Worker; target < 5 s on Chrome DevTools "Mid-tier mobile" with 4× CPU throttling, SC-004), run manually and the result recorded in `docs/FREE_TIER_BUDGET.md` _(automated: scripts/bench-preview.ts; 1.7–1.8 s throttled)_
 - [ ] T081 Replace the list subsets in `contests/presets/__fixtures__/*/lists/` with the full feature-003 lists and re-run the presets (SC-001); blocked on 003
-- [ ] T082 [P] (D4, optional) `scripts/wae2025-reproduce.ts`: score exported 2025 data (in `data/private/`, never committed) with `wae-2025.json` and the 2025 country file, and print per-entrant differences against the published table (SC-008)
+- [ ] T082 [P] (D4, optional) `scripts/wae2025-reproduce.ts`: score exported 2025 data (in `data/private/`, never committed) with `wae-2025.json` and the 2025 country file, and print per-entrant differences against the published table (SC-008) _(blocked: no historic contest data exists; T087 replays real 2026 club logs instead)_
 - [ ] T083 [P] SC-006 organiser drill: a club member adapts `was-2023.json` into a new scheme using only the docs and CLI; record the time taken and any friction in `docs/organiser-feedback.md`
 - [ ] T084 [P] SC-007 review: two club members compare the generated WAE 2027 rules page with the 2025 page; record findings in `docs/rules-page-review.md`
 - [ ] T085 Create `docs/FREE_TIER_BUDGET.md` (constitution I) with the measured engine budgets from T079, and the Free-plan limits re-verified against the official Cloudflare documentation (record the date checked and source links) _(partial: document created with measured budgets; Cloudflare limits still to re-verify against official docs)_
 - [ ] T086 Run every scenario in `specs/002-contest-rules-engine/quickstart.md` and update the spec checklist with evidence, and fill 002's rows in `docs/TRACEABILITY.md`
+- [X] T087 Real-data replay: `scripts/real-data/import-scrabble.ts` turns the SDARC Scrabble 2026 export (41,859 QSOs, 21 members; `data/private/`, never committed) into logs plus an oracle from the Scrabble system's own resolution; `test/real-data/scrabble-2026.test.ts` (skipped without the data) requires exact per-entrant totals for WAE, Squares, Members and Prefix initials after five documented adjustments. Found and fixed the radio-kit location-designator bug (`/R`, `/SUB`, `/AWARD` read as countries)
 
 ---
 
@@ -237,7 +238,7 @@ are required before T081. Europe presets use the country file, not lists (D11).
 - **US6 (T039–T045)** after US1. **US5 (T046–T049)** after US6 (it explains per board).
 - **US7 (T050–T062)** after US6.
 - **US4a (T063–T066)** after US2, US3, US5 and US6. **US4b (T067–T076)** after US7 (T073 review before T074–T076). **T077–T078** after both.
-- **Polish (T079–T086)**: T081 depends on feature 003.
+- **Polish (T079–T087)**: T081 depends on feature 003.
 - **External**: radio-kit v0.1.0 (001 T058) before merging to `main`.
 
 ## Parallel Examples

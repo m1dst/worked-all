@@ -36,12 +36,17 @@ All functions except `checkForUpdate` are pure and synchronous. Types are in [..
 
 1. `normalizeCallsign`. Invalid → `{kind:"unknown", reason:"invalid-callsign"}`.
 2. **Exact call** match on the full call (as listed, including any `/` part) → result.
-3. Split on `/` (max 3 segments). Remove suffix designators that never change entity:
-   `P M A QRP QRPP LH B J E` and any segment of 3+ characters with no digit that is not a known prefix.
+3. Split on `/` (max 3 segments). Remove operating suffixes that never change entity:
+   `P M A B E J R QRP QRPP LH` (`R` is rover, not Russia).
    `MM` → `{kind:"none", reason:"maritime-mobile"}`; `AM` → `aeronautical-mobile`.
-4. If a remaining non-base segment matches a known prefix (e.g. `F`, `EA8`, `VP2E`), it decides
-   the entity. If it is a single digit, the base call decides the entity and the digit replaces
-   the call-area digit for zone overrides (e.g. `W1ABC/4`).
+4. A non-base segment is a **location designator** only if it has the shape of an ITU prefix: one or
+   two characters (letters, digit + letter, or letter + digit), optionally followed by one digit and
+   an optional letter (`F`, `EA8`, `VP9`, `JD1`, `3D2`, `KH6`, `VP2E`, `W0`). Free text that merely
+   starts with a prefix (`/SUB`, `/AWARD`, `/DX80`, `/5WQRP`, `/JAMBOREE`, all seen in real club
+   logs) is ignored. The first designator that matches a known prefix decides the entity. A single
+   digit leaves the base call deciding the entity and replaces the call-area digit for zone
+   overrides (e.g. `W1ABC/4`). Known limitation: free text with a prefix's shape (e.g. `/P85`) is
+   still read as a designator.
 5. Longest-prefix match of the deciding string against aliases. Apply that alias's overrides.
 6. No match → `{kind:"unknown", reason:"no-match"}`.
 
@@ -55,7 +60,9 @@ Deterministic, with no dependence on map iteration order (prefixes compared by l
 | `N8BJQ/W1`, `EA8/DL1ABC` | `W1`, `EA8` | portable designator becomes the prefix |
 | `PA/N8BJQ`, `F/M1DST` | `PA0`, `F0` | designator without digits: zero after the second letter (after the only letter for 1-letter designators; documented interpretation) |
 | `XEFTJW`, `RAEM` | `XE0`, `RA0` | call without digits: zero after the first two letters |
-| `N8BJQ/P`, `/M`, `/MM`, `/AM`, `/A`, `/E`, `/J`, `/QRP` | as without the suffix | not prefixes |
+| `N8BJQ/P`, `/M`, `/MM`, `/AM`, `/A`, `/E`, `/J`, `/R`, `/QRP` | as without the suffix | not prefixes |
+| `IT9MRM/SUB`, `IQ8GT/AWARD`, `UT6HN/QRP4W` | `IT9`, `IQ8`, `UT6` | free text without a prefix's shape is not a designator (lookup step 4) |
+| `IK8NKQ/I/RM` | `I0` | the first designator wins |
 | `N8BJQ/3` | `N3` | single digit replaces the call's digit (documented interpretation) |
 
 ## Update and diff
