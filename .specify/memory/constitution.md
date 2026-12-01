@@ -68,8 +68,14 @@ needing new code or a manual process. The engine's value is that the next scheme
 
 ### V. Published Rules Are Frozen; Results Are Reproducible
 
-- When a contest opens, its rules document and the versions of every reference data set it uses
-  (country file, lists) are snapshotted and hashed. Later configuration changes MUST NOT alter it.
+- When a contest opens, its rules document is snapshotted and hashed. Later configuration changes
+  MUST NOT alter it.
+- Reference data (country file, lists) MAY change while a contest is open, but only under the
+  update policy its rules document declares: "follow updates" (the default for the country file,
+  whose overrides correct real callsigns) or "pinned". Every version applied to a contest MUST be
+  recorded with the time applied. Results MUST be rebuilt under it, and the change shown in the
+  contest's public changelog. Once a contest's uploads close, its reference data versions are
+  frozen.
 - An organiser MAY amend an open contest's rules only through an audited command that records the
   reason, the old and new rules hashes, and a public changelog entry shown on the rules page;
   results are then rebuilt. Completed contests are immutable.
@@ -156,4 +162,8 @@ MINOR: new principle or material expansion; PATCH: clarification), and updates a
 artifacts and ADRs. Every review and every `/speckit-analyze` run checks compliance; constitution
 conflicts are treated as critical findings.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+
+Amendment log: 1.1.0 (MINOR): Principle V allows reference data, notably the AD1C country file
+(`cty.dat`), to be updated during an open contest under a declared policy, with every applied
+version recorded and results rebuilt (product decision D9; spec 002 clarification).

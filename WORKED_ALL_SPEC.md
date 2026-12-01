@@ -80,7 +80,7 @@ Everything in War Machines that is not about battleships:
 |---|---|---|
 | `adif` | `packages/adif-parser` | Extended to keep the extra fields Worked All needs (§7.2) |
 | `ham` | `packages/shared/{callsign,bands,locator,time,qso}` | Callsign/base-call, band table and frequency mapping, mode normalisation, Maidenhead, UTC parsing, station resolution and operator credit (ADR-0018), fingerprints |
-| `dxcc` | *new*, ported from `SdarcFunctions/PrefixProcessorService.cs` | Country-file parser (`cty.dat` / `wl_cty.dat` format) with exact-call (`=`) and override handling, longest-prefix match, continent, CQ/ITU zones, WPX prefix |
+| `dxcc` | *new*, ported from `SdarcFunctions/PrefixProcessorService.cs` | Parser for AD1C `cty.dat` (D9; `wl_cty.dat` also accepted for parity tests) with exact-call (`=`) and override handling, longest-prefix match, continent, CQ/ITU zones, WPX prefix, version marker, and an updater that fetches and validates the latest file |
 | `auth` | `apps/worker/src/auth/*`, `packages/shared/keys.ts` | Access keys, recovery codes, sessions, guards, rate limits; the key/cookie prefix and crypto domain strings become parameters (`wm` → `wa`) |
 | `http` | `apps/worker/src/http/*`, error envelope, `errors.ts` | Router, JSON body limits, error responses, security headers |
 | `import-protocol` | ADR-0011 batch protocol | Idempotent batches, merge/replace |
@@ -208,10 +208,10 @@ JSON, validated by a published JSON Schema plus semantic checks. Shown here with
   },
 
   "dimensions": {                              // named classifications (§5.4)
-    "modeGroup": { "map": { "VOICE": ["SSB","USB","LSB","AM","FM","DIGITALVOICE"], "CW": ["CW"] }, "else": "DATA" }
+    "modeGroup": { "map": { "VOICE": ["SSB","USB","LSB","AM","FM","DIGITALVOICE","DMR","DSTAR","C4FM","FREEDV","M17"], "CW": ["CW"] }, "else": "DATA" }
   },
 
-  "entity": { "of": "dxcc", "label": "Country", "validSet": { "list": "eu-dxcc" } },
+  "entity": { "of": "dxcc", "label": "Country", "validSet": { "countryFile": { "continent": "EU" } } },
   "countOncePer": ["entity", "band", "modeGroup"],
   "points": { "value": 1 },
   "aggregate": { "kind": "sum" },
@@ -336,7 +336,7 @@ These are committed as presets in `contests/presets/` and are the engine's regre
 | **UK/EI Locators 2018** | `entity: grid4`, `validSet: uk-ei-squares`; 3 segments, each with its own band list; per-segment boards only; 3 places per segment |
 | **Worked All Prefixes 2019** | `entity: prefixInitial` (`validSet: prefixInitials`, 33); boards CW/Phone (power declaration) and MGM via `contacts.where modeGroup`; direct-only |
 | **Worked All Prefixes 2020** | `entity: prefix` (WPX); 3 award families incl. "Assisted" = `propMode in [RPT, SAT, INTERNET, ECH]` |
-| **Worked All Europe 2021** | `entity: dxcc` + `validSet: eu-dxcc`; 3 award families × power as 2020 |
+| **Worked All Europe 2021** | `entity: dxcc` + `validSet: eu-dxcc-2021` (the 70-country checklist published that year); 3 award families × power as 2020 |
 | **Worked All Members 2022** | `entity: baseCall`, `contacts.where isMember`, `countOncePer: [entity, modeGroup(SSB/CW/FM/DATA), bandGroup, day]`; boards: overall + every modeGroup×bandGroup; 6 awards |
 | **Worked All Squares 2023** | `entity: grid4`; `countOncePer: [entity]`; members + invited; boards per club |
 | **Worked All Europe 2025** | §5.2 example (EU by `continent` from the country file, × band × VOICE/CW/DATA) |
@@ -366,6 +366,7 @@ All of these are expressible in the §5 vocabulary. Ones marked ★ need one new
 | **Callsign Bingo** ★ | Each entrant gets a deterministic 5×5 card of targets (prefix initials, countries, squares), seeded and committed like War Machines' fleet; lines and full house earn bonuses | Reuses War Machines' PRNG and commitment; very visual |
 | **Around the World (Kilometre Club)** | `points: distanceKm`, `countOncePer: [baseCall]`; goal 40,075 km, progress bar circling the globe | Rewards QRP and DX alike; nice progress visual |
 | **Worked All Fields** | `entity: grid2` (324 fields) with world map progress; bonus per continent's fields completed | Easy to grasp, satisfying map |
+| **Worked All Continents series** | The WAE document with `continent eq AF` / `AS` / `OC`…: Worked All Africa, Asia, Oceania in later years, straight from `cty.dat` (D9) | Zero new engine work; a fresh target each year |
 | **Worked All Zones** | `entity: cqZone` × band; complete 40 on one band = bonus | Classic, with a band-by-band grid |
 | **Alphabet Soup** | `entity: last letter of suffix` A–Z, `countOncePer: [entity, band]`; bonus per completed alphabet | Beginner-friendly; any QSO helps |
 | **Worked All Satellites** | `contacts.where propMode eq SAT`, `entity: satName`, bonus for grids via satellite | For the VHF/UHF crowd |
@@ -408,11 +409,17 @@ form exists for non-ADIF entrants (replacing the 2015–2021 web forms).
 
 ## 8. Reference data and lists
 
-- **Country file**: `cty.dat`/`wl_cty.dat` format (AD1C, country-files.com) committed with
-  version and date, parsed by `@sdarc/radio-kit-dxcc`; refreshed by `npm run refdata:update`
-  (organiser-run). Each contest snapshot records the version used.
+- **Country file**: AD1C's `cty.dat` from <https://www.country-files.com/cty/cty.dat> (decision
+  D9), parsed by `@sdarc/radio-kit-dxcc`. Its version comes from the file's `=VERnnnnnnnn` marker
+  (e.g. `=VER20261130`). Each entity's **continent**, after per-prefix and per-call overrides, is
+  what makes a country European, African, Asian and so on, so the same file supports Worked All
+  Europe, Africa, Asia or any continent. The file is **updated regularly and automatically**,
+  because its overrides correct real callsigns. Open contests follow updates by default (or are
+  pinned if their rules say so). Each applied version is recorded, results are rebuilt, and the
+  change appears in the contest's public changelog. Versions freeze when uploads close
+  (constitution V).
 - **Named lists**: `members` (synced daily by cron from a configured CSV URL, callsign column
-  only, plus admin overrides), `invited`, and static versioned lists (`eu-dxcc`, `uk-ei-squares`,
+  only, plus admin overrides), `invited`, and static versioned lists (`eu-dxcc-2021`, `uk-ei-squares`,
   `uk-postcode-areas`, `uk-counties-2015`). List entries may carry a `group` (club).
 - Membership changes mid-contest do not rewrite history automatically: by default membership is
   evaluated **at QSO time** using the list's change history, so joining in June doesn't
@@ -532,6 +539,12 @@ Answered by the product owner ("go with the recommendations"); feature specs bui
 - **D8. Hosting:** setup supports an optional custom domain; SDARC's installation will use
   `workedall.sdarc.net` if the domain's DNS is on Cloudflare, otherwise the default
   `*.workers.dev` URL. No code depends on the hostname (constitution II).
+- **D9. Countries come from AD1C's `cty.dat`** (country-files.com), using each entity's
+  continent as shown in the file, including overrides. "European" = continent EU, which gives 73
+  entities as of `VER20261130`, including the CQ/WAE-only ones (Sicily, Shetland, European Turkey,
+  Bear Island, Vienna UN centre), as in 2025. The file is updated regularly and automatically.
+- **D10. Digital voice is Voice.** DMR, D-STAR, C4FM, FreeDV and M17 (ADIF `DIGITALVOICE` and
+  its submodes) count in the Voice mode group for WAE 2027 (2025 counted them as Data).
 
 ---
 
