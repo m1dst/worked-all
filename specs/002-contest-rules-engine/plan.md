@@ -14,7 +14,7 @@ evaluator and the en-GB rules-text renderer, so the rules page cannot disagree w
 Scoring is split into a per-QSO **map** (QSO → credits) and a per-entrant **reduce** over winning
 credits, merged by a commutative "earliest wins" rule. That makes incremental scoring equal a full
 rebuild and keeps each upload within the Free-plan CPU budget. The package ships with presets for
-nine historical SDARC schemes and Worked All Europe 2027, each with hand-checked fixtures and
+twelve historical SDARC schemes (expressed with today's conventions, D11) and Worked All Europe 2027, each with hand-checked fixtures and
 golden rules text.
 
 ## Technical Context
@@ -31,7 +31,7 @@ golden rules text.
 
 **Project Type**: library plus a small CLI
 
-**Performance Goals**: map 500 QSOs × 3 contests < 4 ms CPU on workerd; compile < 1 ms (cached per isolate); browser preview of 20,000 QSOs < 5 s on a mid-range phone; reduce for one entrant and board < 1 ms for 2,000 winning credits
+**Performance Goals**: map 500 QSOs × 3 contests < 4 ms CPU on workerd; compile < 1 ms (cached per isolate); browser preview of 20,000 QSOs < 5 s on a mid-range phone (Chrome DevTools "Mid-tier mobile": 4× CPU throttling); reduce for one entrant and board < 1 ms for 2,000 winning credits
 
 **Constraints**: no clock, randomness, I/O or `eval` (constitution IV, III); deterministic ordering (R7); every operator total; British English output
 
@@ -50,7 +50,7 @@ golden rules text.
 | V. Frozen Rules / Reproducible | `rulesHash` identity; results carry reference data versions; `reclassify` support for country-file updates (FR-032) | Pass |
 | VI. Shared Foundations | Uses radio-kit for every generic radio function; adds `locatorCentre`/`distanceKm` to kit `ham` instead of locally (001 contract updated) | Pass |
 | VII. Security | Documents cannot execute code; bounded document size (≤ 256 KB) and counts (boards ≤ 20, list refs ≤ 50, predicate depth ≤ 8) | Pass |
-| VIII. Test-First, Proven Against History | Test-first per primitive; nine historical presets plus WAE 2027 with golden results and text | Pass |
+| VIII. Test-First, Proven Against History | Test-first per primitive; twelve historical presets (today's conventions, D11) plus WAE 2027 with golden results and text | Pass |
 | IX. Accessible, On-Brand | Rules view model is semantic (headings, lists, tables with captions) for accessible rendering in 006 | Pass |
 
 No violations.

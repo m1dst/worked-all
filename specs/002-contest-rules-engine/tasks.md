@@ -32,10 +32,10 @@ Europe 2021) needs US7.
 ## Phase 1: Setup
 
 - [ ] T001 Create `packages/rules-engine/package.json` (`"name": "@worked-all/rules-engine"`, `"type": "module"`, `"main"`/`"types"`/`"exports"` → `./src/index.ts`, dependency `@sdarc/radio-kit` via the root, devDependencies `fast-check`), `packages/rules-engine/tsconfig.json` extending `../../tsconfig.base.json`, and add the package to the root workspaces (root `package.json` from 001 T029)
-- [ ] T002 [P] Add the root `vitest.config.ts` with project `rules-engine` (Node) and project `rules-engine-workers` (`@cloudflare/vitest-pool-workers`, for benchmarks only), and root scripts `"test"`, `"bench"`, `"contest": "tsx scripts/contest.ts"`
+- [ ] T002 [P] Add the root `vitest.config.ts` with project `rules-engine` (Node) and project `rules-engine-workers` (`@cloudflare/vitest-pool-workers`, for tests and benchmarks), and project `rules-engine-browser` (jsdom), and root scripts `"test"`, `"bench"`, `"contest": "tsx scripts/contest.ts"`
 - [ ] T003 [P] Add the root `eslint.config.js` (from radio-kit's config) with `no-restricted-globals`/`no-restricted-properties` banning `eval`, `Function`, `Date.now`, `new Date()` without arguments, `Math.random` and `localeCompare` under `packages/rules-engine/src/**` (constitution IV; research R7)
 - [ ] T004 [P] Create the directories `packages/rules-engine/src/{registry,schema,validate,compile,enrich,score,explain,rules-text}/`, `packages/rules-engine/test/{unit,property,validator,golden}/`, `packages/rules-engine/bench/`, `contests/schema/`, `contests/presets/__fixtures__/`
-- [ ] T005 [P] Add `docs/decisions/0002-rules-document-json-registry.md` (research R1), `0003-map-reduce-credits.md` (R2–R4), `0004-closed-vocabulary-named-patterns.md` (R6)
+- [ ] T005 [P] Add `docs/decisions/0002-rules-document-json-registry.md` (research R1), `0003-map-reduce-credits.md` (R2–R4), `0004-closed-vocabulary-named-patterns.md` (R6), `0005-historical-presets-today-conventions.md` (D11); and create `docs/TRACEABILITY.md` (columns Requirement · Spec · Test file(s) · Status) seeded with every FR and SC of 001 and 002 (constitution workflow)
 
 ---
 
@@ -61,10 +61,10 @@ Europe 2021) needs US7.
 ### Tests (write first, must fail)
 
 - [ ] T011 [P] [US1] `packages/rules-engine/test/unit/operators.test.ts`: every operator in contracts/rules-document.md "Predicates" (`eq ne in notIn inList notInList gte lte between mod present absent matches`) over every field type it allows, combinators `all any not`, and the missing-value rule: "A missing value makes every operator false except `absent` (true) and `ne`/`notIn`/`notInList` (false, conservatively)"
-- [ ] T012 [P] [US1] `packages/rules-engine/test/unit/enrich.test.ts`: each field group in contracts/rules-document.md "Fields" derived correctly (WPX `prefix` and `prefixInitial` from kit (`PA0→P`, `2E0→2`); `continent` with the UA9 override; `grid2/4/6`; UTC time fields including `weekday` and `nthWeekdayOfMonth`; `distanceKm` integer with `distanceApprox` fallback to country centres) and **lazy**: only fields in `needs` are computed (spy test)
+- [ ] T012 [P] [US1] `packages/rules-engine/test/unit/enrich.test.ts`: each field group in contracts/rules-document.md "Fields" derived correctly (WPX `prefix` and `prefixInitial` from kit (`PA0→P`, `2E0→2`); `continent` with the UA9 override; `country` is the entity id, and `IT9`, `GM/s` and `TA1` give distinct non-null values while `dxcc` is null for them; `grid2/4/6`; UTC time fields including `weekday` and `nthWeekdayOfMonth`; `distanceKm` integer with `distanceApprox` fallback to country centres) and **lazy**: only fields in `needs` are computed (spy test)
 - [ ] T013 [P] [US1] `packages/rules-engine/test/unit/dimensions.test.ts`: default `modeGroup` (VOICE = `SSB AM FM DIGITALVOICE DMR DSTAR C4FM FREEDV M17`, CW = `CW`, else DATA, decision D10) and default `bandGroup` (LF/MF 2190m–160m, HF 80m–10m, VHF 8m–1.25m, UHF 70cm–23cm, SHF 13cm+; research R5); document overrides; `else` required
 - [ ] T014 [P] [US1] `packages/rules-engine/test/unit/map.test.ts`: contact filter (period with **inclusive start, exclusive end**, bands, modes, propagation exclude/only, station operatorCredit/excludeStations), credit key canonical form `DL|20m|VOICE` with percent-encoded values (research R3), points value 1, per-board output
-- [ ] T015 [P] [US1] `packages/rules-engine/test/unit/merge-reduce.test.ts`: `compareCredits` total order (qsoAt, then fingerprint); `winnersOf` keeps the minimum; `reduceBoard` `sum` totals, `breakdown` by modeGroup, `entities` distinct count, `reachedAt` = max qsoAt of winners with points > 0 (research R4); spec US1 AS1 (DL 20m CW + 20m FT8 + 40m SSB + repeat → 3)
+- [ ] T015 [P] [US1] `packages/rules-engine/test/unit/merge-reduce.test.ts`: `compareCredits` total order (qsoAt, then fingerprint); `winnersOf` keeps the minimum; `reduceBoard` `sum` totals, `breakdown` by modeGroup, `entities` distinct count, `reachedAt` = max qsoAt of winners with points > 0 (research R4); spec US1 AS1 (DL 20m CW + 20m FT8 + 40m SSB + repeat → 3); CQ/WAE-only entities (IT9, GM/s) each earn their own credit; `rulesHash` is equal for documents differing only in key order and differs when any value changes
 - [ ] T016 [P] [US1] `packages/rules-engine/test/property/partition.test.ts` (fast-check): for generated QSO multisets and the WAE fixture contest, any partition and any ordering gives deep-equal `Score`s (engine-api invariants 1–2; SC-002 with `numRuns: 1000`); and purity: two runs give deep-equal output (invariant 3)
 - [ ] T017 [P] [US1] `packages/rules-engine/test/property/totality.test.ts`: `mapQso` never throws for arbitrary `NormalizedQso` values (missing grid, unknown call, odd modes) under the WAE contest (invariant 6)
 
@@ -111,7 +111,7 @@ Europe 2021) needs US7.
 
 ### Tests
 
-- [ ] T034 [P] [US3] `packages/rules-engine/test/unit/rules-text.test.ts`: section order *At a glance · Who can enter · When · What counts · How you score · Leaderboards and awards · Aim and notes · Changes* (research R8); the predicate `{"weekday":{"eq":"FRI"},"hour":{"eq":17}}` renders "on a Friday between 17:00 and 17:59 UTC"; the mode-group table lists DMR under Voice; a three-segment document renders a periods table with dates, bands and deadlines; the worked example has two credits and one duplicate (as the home-page mockup)
+- [ ] T034 [P] [US3] `packages/rules-engine/test/unit/rules-text.test.ts`: section order *At a glance · Who can enter · When · What counts · How you score · Leaderboards and awards · Aim and notes · Changes* (research R8); the predicate `{"weekday":{"eq":"FRI"},"hour":{"eq":17}}` renders "on a Friday between 17:00 and 17:59 UTC"; the mode-group table lists DMR under Voice; a three-segment document renders a periods table with dates, bands and deadlines; the worked example has two credits and one duplicate (as the home-page mockup); with a two-entry changelog the Changes section lists them in date order, and with no changelog it is absent
 - [ ] T035 [P] [US3] `packages/rules-engine/test/golden/rules-text.test.ts`: `contests/presets/__fixtures__/wae-core/rules.expected.md`; and a mutation check: changing `countOncePer` changes the "How you score" section
 
 ### Implementation
@@ -170,7 +170,7 @@ Europe 2021) needs US7.
 - [ ] T051 [P] [US7] `packages/rules-engine/test/unit/aggregates.test.ts`: `best {per:[month], take:1}` with `distanceKm` points (US7 AS2), `count {of}`, `times {distinct}`; `reachedAt` per research R4 for each
 - [ ] T052 [P] [US7] `packages/rules-engine/test/unit/points.test.ts`: `distanceKm`, `distanceBands {km}` (integer division), multipliers (highest wins, or all when `stack`), multiplier labels in the explanation
 - [ ] T053 [P] [US7] `packages/rules-engine/test/unit/bonuses.test.ts`: `completeSet` once, at the completing QSO, optionally `per` a dimension (US7 AS1, 53 squares → +10); `firstToComplete` applied in rank; `workedList`
-- [ ] T054 [P] [US7] `packages/rules-engine/test/unit/entry.test.ts`: declarations (`lock: "on-first-upload"`: changing after the first upload reports "not permitted", US7 AS3); custom fields (`custom.<id>` with `validSet`, `required`, `appliesWhen`) producing `FIELD_MISSING` when absent; SWL entrants relax station resolution; `membershipAt: "qso"` uses `validFrom ≤ qsoAt < validTo` versus `"now"`
+- [ ] T054 [P] [US7] `packages/rules-engine/test/unit/entry.test.ts`: declarations (`lock: "on-first-upload"`: `checkDeclarationChange` returns `DECLARATION_LOCKED` after the first upload and `DECLARATION_UNKNOWN_OPTION` for a value outside `options`, US7 AS3); custom fields (`custom.<id>` with `validSet`, `required`, `appliesWhen`) producing `FIELD_MISSING` when absent; SWL entrants relax station resolution; `membershipAt: "qso"` uses `validFrom ≤ qsoAt < validTo` versus `"now"`
 - [ ] T055 [P] [US7] `packages/rules-engine/test/unit/refdata.test.ts`: `referenceData.countryFile` `follow` versus `pinned`; scores carry versions; `reclassify(ccOld, ccNew, qso)` is true exactly for QSOs whose call moves country or continent between two synthetic country files (FR-032)
 
 ### Implementation
@@ -179,7 +179,7 @@ Europe 2021) needs US7.
 - [ ] T057 [US7] Implement `best`, `count` and `times` aggregates in `packages/rules-engine/src/registry/aggregates.ts` and extend `reduceBoard`
 - [ ] T058 [US7] Implement point functions and multipliers in `packages/rules-engine/src/registry/functions.ts`
 - [ ] T059 [US7] Implement bonuses in `packages/rules-engine/src/registry/bonuses.ts` (`completeSet`, `workedList` in reduce; `firstToComplete` in `rank.ts`)
-- [ ] T060 [US7] Implement declarations, custom fields, SWL handling and membership-at-time in `packages/rules-engine/src/compile/entry.ts` and `enrich.ts`
+- [ ] T060 [US7] Implement declarations, custom fields, SWL handling and membership-at-time and `checkDeclarationChange` in `packages/rules-engine/src/compile/entry.ts` and `enrich.ts`
 - [ ] T061 [US7] Implement `referenceData` policy and `reclassify` in `packages/rules-engine/src/score/reclassify.ts`
 - [ ] T062 [US7] Add `describe()` phrases and rules-text sections for every US7 primitive in `packages/rules-engine/src/registry/*.ts` and `packages/rules-engine/src/rules-text/render.ts` (registry coverage test stays green)
 
@@ -187,16 +187,16 @@ Europe 2021) needs US7.
 
 ## Phase 9: User Story 4 - Every past SDARC scheme, expressed and proven (P2)
 
-**Goal**: nine historical presets + WAE 2027, each with fixtures, expected results and golden rules text.
+**Goal**: twelve historical presets (today's conventions, D11) + WAE 2027, each with fixtures, expected results and golden rules text.
 **Independent Test**: `npm test -- presets` all green (quickstart US4).
 **Reference lists**: fixtures carry the subsets they use. The **full** lists (UK counties 2015
-(88), postcode areas (124), UK/EI squares (53), EU 2021 checklist (70)) come from feature 003 and
-are required before T077.
+(88), postcode areas (124), UK/EI squares (53), parishes 2023) come from feature 003 and
+are required before T081. Europe presets use the country file, not lists (D11).
 
 ### US4a: after US6
 
 - [ ] T063 [P] [US4] `contests/presets/wae-2027.json` exactly as the example in contracts/rules-document.md (D1, D2, D3, D9, D10; awards Overall + Swindon + Andover, `oneAwardPerEntrant: false`) with fixture `__fixtures__/wae-2027/` (2 clubs, a DMR contact, a WAE-only entity IT9 counting as Europe, a UA9 call not counting), `expected.json` and `rules.expected.md`
-- [ ] T064 [P] [US4] `contests/presets/wae-2025.json` (1 Jan–1 Dec 2025, VOICE = `USB LSB SSB FM AM` only, CW, else DATA, as SdarcFunctions scored it, so DMR is DATA here; continent EU) with fixture and expected results, including a DMR contact landing in DATA, plus `interpretations` noting this
+- [ ] T064 [P] [US4] `contests/presets/wae-2025.json` (1 Jan–1 Dec 2025; same structure as WAE 2027 with 2025 dates; `country` entity with continent EU from the current country file and the current mode groups, D11) with fixture and expected results, plus `interpretations` noting that 2025 itself counted DMR as Data and used a 2025 country file
 - [ ] T065 [P] [US4] `contests/presets/wam-2022.json` (members only; `entity: baseCall` with `contacts.where isMember`; `countOncePer [entity, modeGroup(SSB/CW/FM/DATA), bandGroup(HF/VHF/UHF/SHF as 2022: 6m/4m/2m VHF, 70cm UHF, other cm SHF, rest HF), day]`; boards overall + every modeGroup × bandGroup; awards overall + top 5 combinations, as 2022) with a fixture proving spec US4 AS1 (3 credits)
 - [ ] T066 [P] [US4] `contests/presets/was-2023.json` (1 Mar–1 Dec 2023; `entity: grid4`; `countOncePer [entity]`; members + invited; boards overall + per club; awards Club Winner and Overall Winner) with fixture (including a QSO without a locator → `FIELD_MISSING`)
 
@@ -207,22 +207,26 @@ are required before T077.
 - [ ] T069 [P] [US4] `contests/presets/ukei-2018.json` (1 Feb–1 Dec 2018; `entity: grid4` with list `uk-ei-squares`; segments P1 Feb–Apr bands 160m/80m/40m/30m, P2 May–Aug bands 6m/4m/2m/70cm/23cm and up, P3 Sep–Nov bands 20m/17m/15m/12m/10m; per-segment boards only, 3 places each; direct only) with a fixture proving spec US4 AS3
 - [ ] T070 [P] [US4] `contests/presets/wap-2019.json` (1 Mar–1 Dec 2019; `entity: prefixInitial`, `validSet builtin prefixInitials` (33); boards CW/Phone (`modeGroup in [CW, VOICE]`) × power declaration, and MGM (`modeGroup eq DATA`); direct only; 5 awards) with a fixture proving spec US4 AS2 (PA0/PY2/P29 → 1 credit "P")
 - [ ] T071 [P] [US4] `contests/presets/wap-2020.json` (1 Feb–1 Dec 2020; `entity: prefix` (WPX); families CW/Phone × power, MGM, and Assisted = `propMode in [RPT, SAT, INTERNET, ECH]`; 6 awards; `interpretations`: "prefix" taken as the full WPX prefix, research R10)
-- [ ] T072 [P] [US4] `contests/presets/wae-2021.json` (1 Apr–1 Dec 2021; `entity: dxcc`, `validSet list eu-dxcc-2021`; families as 2020; 6 awards) with a fixture proving spec US4 AS5 (a repeater contact counts only for Assisted)
-- [ ] T073 [US4] `packages/rules-engine/test/golden/presets.test.ts`: for every file in `contests/presets/*.json`, it validates with no errors, scores its fixture to `expected.json`, and renders `rules.expected.md`
-- [ ] T074 [US4] Each preset's `text.interpretations` in `contests/presets/*.json` records every ambiguity resolved from its sdarc.net page (research R10), and each preset links its source page in `text.notes`
+- [ ] T072 [P] [US4] `contests/presets/wae-2021.json` (1 Apr–1 Dec 2021; `entity: country`, `validSet countryFile continent EU` (D11, replacing the 70-country 2021 checklist); families as 2020; 6 awards) with a fixture proving spec US4 AS5 (a repeater contact counts only for Assisted)
+- [ ] T073 [US4] Review the three unreviewed archive schemes on sdarc.net (Worked All UK/EI Locators 2016, Worked All Members 2016, Worked All Parishes 2023; decision D7) and record their rules, dates, awards and interpretations as a new section "R14. Archive schemes 2016 and Parishes 2023" in `specs/002-contest-rules-engine/research.md`, flagging anything the vocabulary cannot express
+- [ ] T074 [P] [US4] `contests/presets/ukei-2016.json` per T073 (`entity: grid4`, list `uk-ei-squares`, today's conventions, D11) with fixture, `expected.json` and `rules.expected.md`
+- [ ] T075 [P] [US4] `contests/presets/wam-2016.json` per T073 (members-only `baseCall` entity, today's mode and band groups, D11) with fixture, `expected.json` and `rules.expected.md`
+- [ ] T076 [P] [US4] `contests/presets/wapa-2023.json` per T073 (`entity: custom.parish`, list `parishes-2023` from feature 003; fixture carries a subset) with fixture, `expected.json` and `rules.expected.md`
+- [ ] T077 [US4] `packages/rules-engine/test/golden/presets.test.ts`: run in all three Vitest projects (Node, Workers, jsdom) with identical results (FR-041): for every file in `contests/presets/*.json`, it validates with no errors, scores its fixture to `expected.json`, and renders `rules.expected.md`
+- [ ] T078 [US4] Each preset's `text.interpretations` in `contests/presets/*.json` records every ambiguity resolved from its sdarc.net page (research R10), and each preset links its source page in `text.notes`
 
 ---
 
 ## Phase 10: Polish & cross-cutting
 
-- [ ] T075 [P] Workerd benchmark `packages/rules-engine/bench/map.bench.ts`: 500 QSOs × 3 contests (WAE 2027, WAS 2023, WAM 2022) mapped in < 4 ms; compile < 1 ms cached; reduce of 2,000 winners < 1 ms; fail on > 20% regression against `bench/baseline.json` (SC-003, research R11)
-- [ ] T076 [P] Browser preview benchmark harness `packages/rules-engine/bench/preview.html` + `bench/preview.ts` (20,000 QSOs in a Web Worker; target < 5 s on a mid-range phone profile, SC-004), run manually and the result recorded in `docs/FREE_TIER_BUDGET.md`
-- [ ] T077 Replace the list subsets in `contests/presets/__fixtures__/*/lists/` with the full feature-003 lists and re-run the presets (SC-001); blocked on 003
-- [ ] T078 [P] (D4, optional) `scripts/wae2025-reproduce.ts`: score exported 2025 data (in `data/private/`, never committed) with `wae-2025.json` and the 2025 country file, and print per-entrant differences against the published table (SC-008)
-- [ ] T079 [P] SC-006 organiser drill: a club member adapts `was-2023.json` into a new scheme using only the docs and CLI; record the time taken and any friction in `docs/organiser-feedback.md`
-- [ ] T080 [P] SC-007 review: two club members compare the generated WAE 2027 rules page with the 2025 page; record findings in `docs/rules-page-review.md`
-- [ ] T081 Create `docs/FREE_TIER_BUDGET.md` (constitution I) with the measured engine budgets from T075
-- [ ] T082 Run every scenario in `specs/002-contest-rules-engine/quickstart.md` and update the spec checklist with evidence
+- [ ] T079 [P] Workerd benchmark `packages/rules-engine/bench/map.bench.ts`: 500 QSOs × 3 contests (WAE 2027, WAS 2023, WAM 2022) mapped in < 4 ms; compile < 1 ms cached; reduce of 2,000 winners < 1 ms; fail on > 20% regression against `bench/baseline.json` (SC-003, research R11)
+- [ ] T080 [P] Browser preview benchmark harness `packages/rules-engine/bench/preview.html` + `bench/preview.ts` (20,000 QSOs in a Web Worker; target < 5 s on Chrome DevTools "Mid-tier mobile" with 4× CPU throttling, SC-004), run manually and the result recorded in `docs/FREE_TIER_BUDGET.md`
+- [ ] T081 Replace the list subsets in `contests/presets/__fixtures__/*/lists/` with the full feature-003 lists and re-run the presets (SC-001); blocked on 003
+- [ ] T082 [P] (D4, optional) `scripts/wae2025-reproduce.ts`: score exported 2025 data (in `data/private/`, never committed) with `wae-2025.json` and the 2025 country file, and print per-entrant differences against the published table (SC-008)
+- [ ] T083 [P] SC-006 organiser drill: a club member adapts `was-2023.json` into a new scheme using only the docs and CLI; record the time taken and any friction in `docs/organiser-feedback.md`
+- [ ] T084 [P] SC-007 review: two club members compare the generated WAE 2027 rules page with the 2025 page; record findings in `docs/rules-page-review.md`
+- [ ] T085 Create `docs/FREE_TIER_BUDGET.md` (constitution I) with the measured engine budgets from T079, and the Free-plan limits re-verified against the official Cloudflare documentation (record the date checked and source links)
+- [ ] T086 Run every scenario in `specs/002-contest-rules-engine/quickstart.md` and update the spec checklist with evidence, and fill 002's rows in `docs/TRACEABILITY.md`
 
 ---
 
@@ -232,8 +236,8 @@ are required before T077.
 - **US1 (T011–T026)** → **US2 (T027–T033)** and **US3 (T034–T038)** (both can run in parallel after US1).
 - **US6 (T039–T045)** after US1. **US5 (T046–T049)** after US6 (it explains per board).
 - **US7 (T050–T062)** after US6.
-- **US4a (T063–T066)** after US2, US3, US5 and US6. **US4b (T067–T072)** after US7. **T073–T074** after both.
-- **Polish (T075–T082)**: T077 depends on feature 003.
+- **US4a (T063–T066)** after US2, US3, US5 and US6. **US4b (T067–T076)** after US7 (T073 review before T074–T076). **T077–T078** after both.
+- **Polish (T079–T086)**: T081 depends on feature 003.
 - **External**: radio-kit v0.1.0 (001 T058) before merging to `main`.
 
 ## Parallel Examples

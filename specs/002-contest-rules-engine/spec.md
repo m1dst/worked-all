@@ -54,7 +54,7 @@ Totals, breakdowns and the winning QSO for every credit must be identical every 
 2. **Given** the same QSOs uploaded as one log or as ten partial uploads in any order, **When** scored, **Then** every total, breakdown, credit and winning QSO is identical.
 3. **Given** two QSOs that earn the same credit, **When** scored, **Then** the earlier one (by UTC time, then a stable identity tie-break) wins the credit.
 4. **Given** a QSO outside the contest period, on an excluded band or mode, by an excluded propagation mode, or not matching the contact filter, **When** scored, **Then** it earns nothing, and the reason is recorded.
-5. **Given** WAE 2025 rules and the 2025 entrants' uploaded QSOs (if available, decision D4), **When** scored, **Then** each entrant's totals per mode group match the published 2025 league table, or every difference is explained by a documented bug fix.
+5. **Given** WAE 2025 rules and the 2025 entrants' uploaded QSOs (if available, decision D4), **When** scored, **Then** each entrant's totals are compared with the published 2025 league table, and every difference is attributed either to today's country file and conventions (accepted, decision D11) or to a bug (fixed).
 
 ---
 
@@ -107,8 +107,10 @@ accordingly.
 ### User Story 4 - Every past SDARC scheme, expressed and proven (Priority: P2)
 
 The engine ships with rules documents for every past SDARC Worked All scheme: Counties 2015,
-Postcodes 2017, UK/EI Locators 2018, Prefixes 2019, Prefixes 2020, Europe 2021, Members 2022,
-Squares 2023 and Europe 2025. Each one scores a fixture log to known results. Organisers can
+UK/EI Locators 2016, Members 2016, Postcodes 2017, UK/EI Locators 2018, Prefixes 2019, Prefixes
+2020, Europe 2021, Members 2022, Squares 2023, Parishes 2023 and Europe 2025. Each captures the
+scheme's intent using today's conventions (country file, mode groups); exact reproduction of past
+results is not a goal (decision D11). Each one scores a fixture log to known results. Organisers can
 re-run any of them by copying and re-dating it.
 
 **Why this priority**: This proves the engine's flexibility against real history and gives
@@ -219,7 +221,7 @@ a generated-rules-text check.
 **Contact selection and classification**
 
 - **FR-010**: A document MUST be able to restrict counting contacts by contest period, bands, modes, propagation mode (e.g. exclude repeater, satellite and internet-linked contacts), own-station rules (operator credit allowed or not; specific station calls excluded), and an arbitrary condition over the supported fields.
-- **FR-011**: Supported fields MUST include, at minimum: the worked callsign and its base call; CQ WPX prefix and prefix initial; country (DXCC entity), continent, CQ and ITU zones; Maidenhead field, square and subsquare; distance; band and band group; mode and mode group; propagation mode and satellite name; POTA, SOTA, WWFF, IOTA and special-interest references; state and county; transmit power; UTC date, month, day of month, weekday, hour, minute, and the contest period; own station call, operator and own locator; membership of named lists; and organiser-defined custom fields.
+- **FR-011**: Supported fields MUST include, at minimum: the worked callsign and its base call; CQ WPX prefix and prefix initial; country (the country-file entity, including CQ/WAE-only entities, identified by its primary prefix), its DXCC number where one exists, continent, CQ and ITU zones; Maidenhead field, square and subsquare; distance; band and band group; mode and mode group; propagation mode and satellite name; POTA, SOTA, WWFF, IOTA and special-interest references; state and county; transmit power; UTC date, month, day of month, weekday, hour, minute, and the contest period; own station call, operator and own locator; membership of named lists; and organiser-defined custom fields.
 - **FR-012**: Conditions MUST support equality, set membership, named-list membership, numeric and time ranges, modulo, presence/absence, and the combinators all/any/not.
 - **FR-013**: A document MUST be able to define or override named classifications (e.g. mode groups Voice/CW/Data; band groups HF/VHF/UHF/SHF) as complete mappings with a fallback value.
 
@@ -256,7 +258,7 @@ a generated-rules-text check.
 
 **Presets**
 
-- **FR-070**: The engine MUST ship with validated rules documents for: Worked All Counties 2015, Worked All Postcodes 2017, Worked All UK/EI Locators 2018, Worked All Prefixes 2019, Worked All Prefixes 2020, Worked All Europe 2021, Worked All Members 2022, Worked All Squares 2023 and Worked All Europe 2025, each faithful to the scheme as published on sdarc.net.
+- **FR-070**: The engine MUST ship with validated rules documents for: Worked All Counties 2015, Worked All UK/EI Locators 2016, Worked All Members 2016, Worked All Postcodes 2017, Worked All UK/EI Locators 2018, Worked All Prefixes 2019, Worked All Prefixes 2020, Worked All Europe 2021, Worked All Members 2022, Worked All Squares 2023, Worked All Parishes 2023 and Worked All Europe 2025. Each MUST capture the scheme's intent as published on sdarc.net, expressed with today's conventions: countries and continents from the current country file, and current mode groups (decision D11). Differences from the original scoring are recorded in the preset's interpretations, not engineered away.
 - **FR-071**: The engine MUST ship with the **Worked All Europe 2027** document (decision D1): 1 Jan 2027 00:00 UTC to 1 Dec 2027 00:00 UTC (exclusive), uploads close 5 Dec 2027; members and invited clubs, SWL allowed (D2); no power categories (D3); any band, any mode; one point per European country per band per mode group (Voice, CW, Data); repeaters, satellites, DMR and EchoLink allowed with RF at the entrant's end; overall and per-club leaderboards with breakdown by mode group; "European country" means any entity in AD1C's `cty.dat` whose continent, after the file's per-prefix and per-call overrides, is Europe. That gives 73 entities as of version 2026-11-30, including the CQ/WAE-only entities, as in 2025 (decision D9); the file follows regular updates (FR-032). Digital voice modes (ADIF `DIGITALVOICE` and its submodes DMR, D-STAR, C4FM, FreeDV and M17, however a logger records them) belong to the **Voice** group (decision D10).
 - **FR-072**: Each preset MUST have a fixture log with expected standings, awards and generated rules text, checked automatically (constitution VIII).
 
@@ -275,14 +277,14 @@ a generated-rules-text check.
 
 ### Measurable Outcomes
 
-- **SC-001**: All nine historical schemes and Worked All Europe 2027 are expressed as rules documents with no scheme-specific code, and each scores its fixture log to 100% of the expected results.
+- **SC-001**: All twelve historical schemes and Worked All Europe 2027 are expressed as rules documents with no scheme-specific code, and each scores its fixture log to 100% of the expected results.
 - **SC-002**: For 1,000 randomised partitions and orderings of fixture logs, incremental scoring equals scoring all at once in 100% of cases.
 - **SC-003**: Scoring a 500-QSO upload batch for one entrant against three open contests completes within the server per-request budget recorded in `docs/FREE_TIER_BUDGET.md`.
 - **SC-004**: Scoring a 20,000-QSO log in the browser for preview takes under 5 seconds on a mid-range phone.
 - **SC-005**: Every QSO in the explanation fixture receives the expected reason, and 100% of "not counted" outcomes carry a reason.
 - **SC-006**: An organiser can create a new scheme by adapting a preset and get a "valid" verdict, a generated rules page and a fixture score without any code change, in under one hour.
 - **SC-007**: In a review by two club members, the generated WAE 2027 rules page is judged at least as clear as the hand-written 2025 page, with no disagreement found between the page and the scoring.
-- **SC-008**: Where 2025 data is available (D4), WAE 2025 scoring reproduces every entrant's published totals, or each difference is traced to a documented fix.
+- **SC-008**: Where 2025 data is available (D4), scoring it with the WAE 2025 preset produces a per-entrant comparison with the published table, with 100% of differences attributed to a cause: today's data or conventions (accepted, D11) or a bug (fixed).
 
 ## Assumptions
 
@@ -291,6 +293,6 @@ a generated-rules-text check.
 - The rules-document syntax (a JSON document validated by a published schema, as sketched in WORKED_ALL_SPEC.md §5.2) is settled in the plan. The vocabulary in FR-010 to FR-026 is the contract.
 - Distance uses both locators when present, otherwise country centroids from the country file. Such approximations are flagged in explanations.
 - For SWL entrants, the station-resolution rule "this QSO is from your station" is relaxed. The logged call is the station heard.
-- Past schemes' published rules are the source of truth for presets. Where a page was ambiguous (e.g. 2020 "prefix" vs "prefix initial", resolved here as the full WPX prefix), the preset documents the interpretation chosen.
+- Past schemes' published rules define each preset's intent; today's conventions apply where they differ (decision D11). Where a page was ambiguous (e.g. 2020 "prefix" vs "prefix initial", resolved here as the full WPX prefix), the preset documents the interpretation chosen.
 - Worked All Europe 2025's published scoring used the country file's continent (with per-prefix overrides) to decide "European". The 2025 preset does the same.
 - Scrabble (D6) and other games are out of scope. "Callsign Bingo" and "per-period rule overrides" (§6 ★ ideas) are future engine extensions, not part of this feature.

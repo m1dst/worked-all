@@ -176,6 +176,8 @@ entrant in the Worker when small.
 ### 5.2 Rules document (schema `worked-all/contest@1`)
 
 JSON, validated by a published JSON Schema plus semantic checks. Shown here with comments.
+*Illustrative. The normative vocabulary is
+[`specs/002-contest-rules-engine/contracts/rules-document.md`](specs/002-contest-rules-engine/contracts/rules-document.md).*
 
 ```jsonc
 {
@@ -191,7 +193,7 @@ JSON, validated by a published JSON Schema plus semantic checks. Shown here with
   },
 
   "entry": {
-    "entrants": { "anyOf": [ { "inList": "members" }, { "inList": "invited" } ] }, // or "anyone"
+    "entrants": { "any": [ { "callsign": { "inList": "members" } }, { "callsign": { "inList": "invited" } } ] }, // or "anyone"
     "groups": { "label": "Club", "from": "list-group" },  // e.g. SWINDON / ANDOVER from the lists
     "swl": true,                                           // SWL1066-style entrants allowed
     "declarations": [                                      // entrant-chosen categories
@@ -211,7 +213,7 @@ JSON, validated by a published JSON Schema plus semantic checks. Shown here with
     "modeGroup": { "map": { "VOICE": ["SSB","USB","LSB","AM","FM","DIGITALVOICE","DMR","DSTAR","C4FM","FREEDV","M17"], "CW": ["CW"] }, "else": "DATA" }
   },
 
-  "entity": { "of": "dxcc", "label": "Country", "validSet": { "countryFile": { "continent": "EU" } } },
+  "entity": { "of": "country", "label": "Country", "validSet": { "countryFile": { "continent": "EU" } } },
   "countOncePer": ["entity", "band", "modeGroup"],
   "points": { "value": 1 },
   "aggregate": { "kind": "sum" },
@@ -327,7 +329,9 @@ prose inserted. A golden-text test exists for every preset.
 ### 5.9 Every past SDARC scheme, expressed
 
 These are committed as presets in `contests/presets/` and are the engine's regression suite
-(constitution VIII).
+(constitution VIII). Each captures its scheme's **intent using today's conventions**: countries and
+continents from the current `cty.dat`, current mode groups (decision D11). Reproducing past results
+exactly is not a goal.
 
 | Scheme | Key rules expressed as |
 |---|---|
@@ -336,10 +340,11 @@ These are committed as presets in `contests/presets/` and are the engine's regre
 | **UK/EI Locators 2018** | `entity: grid4`, `validSet: uk-ei-squares`; 3 segments, each with its own band list; per-segment boards only; 3 places per segment |
 | **Worked All Prefixes 2019** | `entity: prefixInitial` (`validSet: prefixInitials`, 33); boards CW/Phone (power declaration) and MGM via `contacts.where modeGroup`; direct-only |
 | **Worked All Prefixes 2020** | `entity: prefix` (WPX); 3 award families incl. "Assisted" = `propMode in [RPT, SAT, INTERNET, ECH]` |
-| **Worked All Europe 2021** | `entity: dxcc` + `validSet: eu-dxcc-2021` (the 70-country checklist published that year); 3 award families × power as 2020 |
+| **Worked All Europe 2021** | `entity: country` + `validSet: countryFile continent EU` (today's CTY data, D11); 3 award families × power as 2020 |
 | **Worked All Members 2022** | `entity: baseCall`, `contacts.where isMember`, `countOncePer: [entity, modeGroup(SSB/CW/FM/DATA), bandGroup, day]`; boards: overall + every modeGroup×bandGroup; 6 awards |
 | **Worked All Squares 2023** | `entity: grid4`; `countOncePer: [entity]`; members + invited; boards per club |
 | **Worked All Europe 2025** | §5.2 example (EU by `continent` from the country file, × band × VOICE/CW/DATA) |
+| **UK/EI Locators 2016**, **Members 2016**, **Parishes 2023** | Reviewed from sdarc.net in feature 002 (D7); Parishes uses a custom field with a parish list from feature 003 |
 
 ### 5.10 Engine API (sketch)
 
@@ -419,8 +424,8 @@ form exists for non-ADIF entrants (replacing the 2015–2021 web forms).
   change appears in the contest's public changelog. Versions freeze when uploads close
   (constitution V).
 - **Named lists**: `members` (synced daily by cron from a configured CSV URL, callsign column
-  only, plus admin overrides), `invited`, and static versioned lists (`eu-dxcc-2021`, `uk-ei-squares`,
-  `uk-postcode-areas`, `uk-counties-2015`). List entries may carry a `group` (club).
+  only, plus admin overrides), `invited`, and static versioned lists (`uk-ei-squares`,
+  `uk-postcode-areas`, `uk-counties-2015`, `parishes-2023`). List entries may carry a `group` (club).
 - Membership changes mid-contest do not rewrite history automatically: by default membership is
   evaluated **at QSO time** using the list's change history, so joining in June doesn't
   retro-credit February (configurable per contest: `membershipAt: "qso" | "now"`).
@@ -489,7 +494,7 @@ UNIQUE, minimal fields) · `credits` (contest, board, entrant, key UNIQUE, qso_i
 | Phase | Scope | Outcome |
 |---|---|---|
 | 0 | 001 radio-kit (pure packages first, then auth/ops), War Machines migrated | Shared code in one place |
-| 1 | 002 engine + 003 refdata + presets for all nine historical schemes with golden tests | The engine can express SDARC's history |
+| 1 | 002 engine + 003 refdata + presets for all twelve historical schemes with golden tests | The engine can express SDARC's history |
 | 2 | 004 entrants, 005 uploads, 006 site, 009 bootstrap | **First live contest: a re-run of a past format** (D1: Worked All Europe 2027) |
 | 3 | 007 lifecycle/results/certificates, 008 admin CLI complete | Winners at the Christmas Dinner |
 | 4 | 010 playground, §6 ideas needing new primitives (Bingo, per-segment rules) | Next year's scheme designed in an afternoon |
@@ -498,9 +503,10 @@ UNIQUE, minimal fields) · `credits` (contest, board, entrant, key UNIQUE, qso_i
 
 ## 13. Acceptance criteria (product level)
 
-1. All nine historical schemes validate and score their fixture logs to golden results.
-2. The WAE 2025 rules document, fed the 2025 uploads, reproduces the published league table
-   totals (M0KYB 1,077 · G4OED 804 · M1DST 742 · …), subject to data availability (D4).
+1. All twelve historical schemes validate and score their fixture logs to golden results.
+2. If 2025 data is available (D4), scoring it with the WAE 2025 preset gives a per-entrant
+   comparison with the published table (M0KYB 1,077 · G4OED 804 · M1DST 742 · …). Every difference
+   is attributed to today's data and conventions (accepted, D11) or to a bug (fixed).
 3. A brand-new contest can be created, previewed against a real log, and opened with no code change.
 4. Incremental scoring equals a full rebuild for randomized upload orders and batch splits
    (property test).
@@ -545,6 +551,11 @@ Answered by the product owner ("go with the recommendations"); feature specs bui
   Bear Island, Vienna UN centre), as in 2025. The file is updated regularly and automatically.
 - **D10. Digital voice is Voice.** DMR, D-STAR, C4FM, FreeDV and M17 (ADIF `DIGITALVOICE` and
   its submodes) count in the Voice mode group for WAE 2027 (2025 counted them as Data).
+- **D11. Old schemes use today's conventions.** Historical presets capture each scheme's intent,
+  but use current data and conventions: countries and continents from the current `cty.dat` (as if
+  the old contests had used it too) and current mode groups. Exact reproduction of past results,
+  and parity with SdarcFunctions' old lookup, are not goals. Differences are noted in each
+  preset's interpretations.
 
 ---
 

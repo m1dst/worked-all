@@ -40,7 +40,7 @@ Leaderboards and awards, Aim and notes); the mode-group table lists DMR under Vo
 npm test -w @worked-all/rules-engine -- presets
 ```
 
-**Expected**: all nine historical presets and WAE 2027 match `expected.json`, including Members
+**Expected**: all twelve historical presets and WAE 2027 match `expected.json`, including Members
 2022 (3 credits for FM/SSB same day plus FM next day), Prefixes 2019 (PA0/PY2/P29 → 1 credit "P"),
 UK/EI 2018 (periods with their own bands), Counties 2015 (one award per entrant), and Europe 2021
 (repeater contacts only in Assisted).

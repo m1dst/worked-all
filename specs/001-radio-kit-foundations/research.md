@@ -160,21 +160,19 @@ Source: CQ WPX rules §V.C.1 (cqwpx.com/rules.htm, 2026). Rules applied:
 - A single-digit designator (`N8BJQ/3`) is not covered by the rules text. Documented
   interpretation: it replaces the call's digit (`N3`), as common logging software does.
 
-## R9. Parity with SdarcFunctions
+## R9. Reference corpus for lookup correctness (revised by decision D11)
 
-**Decision**: `tools/parity-sdarcfunctions/` in radio-kit holds a tiny .NET console harness
-(.NET 11 is installed on the maintainer's machine). It compiles against a **local checkout** of
-SdarcFunctions passed by path (no SdarcFunctions code is vendored). It runs
-`PrefixProcessorService.GetCountryForCallsign` over a corpus and emits JSON. A kit script runs
-the TS lookup over the same corpus and file, and reports agreement by category.
+**Decision**: Prove `dxcc` against the country file itself, not against SdarcFunctions. Past contests
+are assumed to have used current `cty.dat` data (D11), so the old lookup is not a parity target.
+`radio-kit/tools/corpus/build.ts` generates a corpus of ≥ 2,000 calls from a given file: every alias
+prefix with a synthetic suffix (expected: that alias's entity and overrides), every exact call
+(expected: its entry), and the hand-verified special cases from spec 001's edge cases (portable
+prefixes, `/MM`, `/AM`, call-area digits, `=VER`). The kit test checks 100% agreement (SC-003).
+Run it against each new country-file version before a `dxcc` release; commit a summary, never the file.
 
-**Corpus** (≥ 2,000 calls, SC-003): every alias prefix in the file with a synthetic suffix,
-every exact call, the portable and edge forms in spec Edge Cases, plus exported WAE 2025 worked
-calls if decision D4's data arrives. Run before each `dxcc` release. The committed artefact is the
-**summary** (counts and the list of deliberate differences), not the data.
-
-**Known deliberate differences**: suffix handling (`/P`, `/QRP`, `/MM`), position overrides, and
-the `=VER` marker (SdarcFunctions would match `VER20261130` as a callsign).
+**Optional, informational**: `tools/parity-sdarcfunctions/` (.NET; compiles against a local
+SdarcFunctions checkout, nothing vendored) can still compare old and new lookups to help explain
+differences in historical results. It is not a release gate.
 
 ## R10. Testing the platform modules inside the kit
 

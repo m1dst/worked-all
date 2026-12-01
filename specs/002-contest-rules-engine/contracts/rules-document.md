@@ -40,7 +40,7 @@ Segments must lie within the period and must not overlap. Gaps are allowed (a wa
 
 `{ entrants: "anyone" | Predicate<EntrantField>, swl: boolean, groups?: { label, from: "list-group" | "declaration:<id>" }, declarations?: Declaration[], membershipAt?: "qso" | "now" }`
 **Declaration**: `{ id, label, options: string[] (2–12), lock: "never" | "on-first-upload" }`.
-Entrant fields: `callsign`, `inList`, `group`, `swl`, `declaration.<id>`.
+Entrant fields: `callsign` (use with `inList`), `group`, `swl`, `declaration.<id>`.
 
 ## Contacts
 
@@ -56,7 +56,7 @@ Entrant fields: `callsign`, `inList`, `group`, `swl`, `declaration.<id>`.
 
 | Group | Fields (type) |
 |---|---|
-| Worked station | `call`, `baseCall`, `prefix`, `prefixInitial`, `country`, `dxcc` (int), `continent`, `cqZone` (int), `ituZone` (int), `waeOnly` (bool), `isPortable`, `isMobile` (bool), `isMember` (bool), `inList` (list name) |
+| Worked station | `call`, `baseCall`, `prefix`, `prefixInitial`, `country` (country-file entity id = primary prefix, e.g. `DL`, `IT9`, `GM/s`; use this for country-collecting schemes), `countryName`, `dxcc` (int; null for CQ/WAE-only entities), `continent`, `cqZone` (int), `ituZone` (int), `waeOnly` (bool), `isPortable`, `isMobile` (bool), `isMember` (bool), `inList` (list name) |
 | Location | `grid`, `grid2`, `grid4`, `grid6`, `distanceKm` (int), `distanceApprox` (bool) |
 | References | `potaRef`, `sotaRef`, `wwffRef`, `iota`, `sig`, `sigInfo`, `state`, `cnty`, `custom.<id>` |
 | Radio | `band`, `bandGroup`, `mode`, `modeGroup`, `propMode`, `satName`, `txPower` (number) |
@@ -134,7 +134,7 @@ Overrides replace the top-level value for this board only. `contacts` overrides 
   "period": { "start": "2027-01-01T00:00:00Z", "end": "2027-12-01T00:00:00Z", "uploadsCloseAt": "2027-12-05T00:00:00Z" },
   "entry": { "entrants": { "any": [ { "callsign": { "inList": "members" } }, { "callsign": { "inList": "invited" } } ] }, "swl": true, "groups": { "label": "Club", "from": "list-group" } },
   "contacts": { "bands": "all", "modes": "all", "station": { "operatorCredit": true, "excludeStations": ["G8SRC"] } },
-  "entity": { "of": "dxcc", "label": "country", "labelPlural": "countries", "validSet": { "countryFile": { "continent": "EU" } }, "displayAs": "name" },
+  "entity": { "of": "country", "label": "country", "labelPlural": "countries", "validSet": { "countryFile": { "continent": "EU" } }, "displayAs": "name" },
   "countOncePer": ["entity", "band", "modeGroup"],
   "points": { "value": 1 },
   "aggregate": { "kind": "sum" },

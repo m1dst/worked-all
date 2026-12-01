@@ -29,8 +29,11 @@ allocateAwards(cc, standings: Record<string, Standing[]>): AwardResult[]
 reclassify(ccOld: CompiledContest, ccNew: CompiledContest, eq: EnrichedQso, entrant): boolean   // does this QSO's credit set change?
 
 // Rules text
-renderRules(cc: CompiledContest, opts?: { locale: "en-GB" }): RulesView
+renderRules(cc: CompiledContest, opts?: { locale: "en-GB"; changelog?: ChangeEntry[] }): RulesView   // "Changes" section only when changelog is non-empty
 rulesViewToMarkdown(view: RulesView): string
+
+// Entry declarations (US7 AS3)
+checkDeclarationChange(cc: CompiledContest, entrant: EntrantContext, proposed: Record<string, string>): Issue[]   // codes DECLARATION_LOCKED, DECLARATION_UNKNOWN_OPTION
 ```
 
 ## Invariants (each one has a property test)

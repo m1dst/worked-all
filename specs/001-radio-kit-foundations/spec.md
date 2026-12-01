@@ -54,16 +54,16 @@ normalisation unchanged. They must all pass, with identical results on its ADIF 
 The maintainer can look up, for any worked callsign, its DXCC entity (name, code, primary
 prefix), continent, CQ zone, ITU zone, and CQ WPX prefix, using a standard, dated country file.
 Lookups honour exact-callsign entries, per-prefix overrides (continent, zones, position) and
-portable forms such as `F/M1DST/P`. They give the same answers as the lookup SDARC used for
-Worked All Europe 2025.
+portable forms such as `F/M1DST/P`. Answers follow the country file's own entries; past contests
+are assumed to have used the same data (decision D11).
 
 **Why this priority**: Worked All Europe 2027 (decision D1) is scored entirely from this lookup.
 Without it, the first live contest cannot run.
 
-**Independent Test**: Load the same country file SdarcFunctions used. Run a corpus of callsigns
-(the WAE 2025 entrants' worked calls if exported, otherwise a curated list covering every
-special case) through both the old lookup and the kit. Entity and continent must agree
-everywhere, except for documented, deliberate fixes.
+**Independent Test**: Load the current `cty.dat`. Run a reference corpus of at least 2,000
+callsigns through the kit: every alias prefix and exact call in the file (whose expected entity is
+the file's own entry) plus hand-verified special cases. Entity, continent and zones must match
+every expected result.
 
 **Acceptance Scenarios**:
 
@@ -185,7 +185,7 @@ confirm that CI fails with a clear message.
 - **FR-024**: A loaded country file MUST expose its version, read from the file's own version marker (an exact-call entry of the form `=VERyyyymmdd`, e.g. `=VER20261130`). The marker MUST NOT be returned as a real callsign match. Loading MUST be deterministic: the same file always gives the same lookup results.
 - **FR-027**: The kit MUST provide an updater that fetches the latest `cty.dat` from its published location. Before offering the file as a new version, the updater MUST check that it parses completely, that its version is newer than the current one, and that it passes sanity checks (e.g. the entity count has not collapsed). It MUST report what changed (entities, prefixes and exact calls added or removed, and continent changes). It MUST never replace a good file with a bad one. When and how products apply updates is each product's decision (Worked All: feature 003).
 - **FR-028**: Lookup MUST report any entity's continent as given in the file, after per-prefix and per-call overrides, so that products can define "European", "African" and so on purely from the file.
-- **FR-025**: Lookup results for a regression corpus MUST match SdarcFunctions' lookup for the same file, except where a difference is a documented, deliberate bug fix.
+- **FR-025**: Lookup results MUST match a reference corpus of at least 2,000 callsigns: every alias prefix (with a synthetic suffix) and exact call in the country file, expected to resolve to the file's own entry, plus hand-verified special cases from Edge Cases. Comparison with SdarcFunctions' old lookup is optional and informational, not a release gate (decision D11).
 - **FR-026**: Lookup MUST be fast enough to classify every QSO of an upload batch within a product's server request budget. Loading the file MUST be possible once per process rather than once per lookup.
 
 **Sign-in, request handling, import protocol (extracted, parameterised)**
@@ -220,7 +220,7 @@ confirm that CI fails with a clear message.
 - **Product configuration**: the product-specific names and locations a product passes to kit modules: key prefix, cookie name, crypto domains, manifest directory, resource names, migrations path.
 - **Country file**: a dated, versioned data file of DXCC entities, prefixes, exact calls and overrides.
 - **Lookup result**: entity, code, primary prefix, continent, zones, position, WAE-only flag, WPX prefix, or "unknown".
-- **Regression corpus**: callsigns with expected lookup results, used to prove parity with SdarcFunctions.
+- **Reference corpus**: callsigns with expected lookup results derived from the country file and hand-verified special cases, used to prove lookup correctness.
 
 ## Success Criteria *(mandatory)*
 
@@ -228,7 +228,7 @@ confirm that CI fails with a clear message.
 
 - **SC-001**: After War Machines adopts the kit, 100% of its existing automated tests pass with zero changed expectations, and zero players need to re-register or sign in again.
 - **SC-002**: After adoption, no generic code exists in two places. A scan for the extracted modules finds them only in radio-kit.
-- **SC-003**: Country lookup agrees with SdarcFunctions on 100% of the regression corpus (minimum 2,000 callsigns, including every special case in Edge Cases), apart from documented deliberate fixes.
+- **SC-003**: Country lookup gives the expected result for 100% of the reference corpus (minimum 2,000 callsigns, including every special case in Edge Cases).
 - **SC-004**: Classifying a 500-QSO upload batch, including country lookup and normalisation, completes within the server per-request budget recorded in each product's free-tier budget document.
 - **SC-005**: A one-line fix in a shared module reaches both products by releasing one tag and bumping one dependency line in each product, with no other code edits.
 - **SC-006**: A club that forks a product can build and deploy it from its own fork of radio-kit by changing only the dependency reference.
@@ -240,8 +240,8 @@ confirm that CI fails with a clear message.
 - Products consume source-form modules directly, with no package build step, matching War Machines' existing convention. The tooling detail is settled in this feature's plan.
 - War Machines' existing tests are a sufficient regression suite for the extracted behaviour. Where coverage is thin (e.g. organiser tooling paths), characterisation tests are added in War Machines **before** extraction.
 - The country file comes from the public AD1C country files. Its licence permits redistribution with attribution, which will be verified in the plan. Updating it is an organiser/maintainer action, never automatic at runtime.
-- AD1C's `cty.dat` is the production country file (decision D9). Parity with SdarcFunctions is tested by running both lookups over the **same** file.
-- SdarcFunctions' `PrefixProcessorService` is the reference behaviour for parity. Its known gaps (position overrides are ignored, and suffix designators are handled by trimming characters) are fixed in the kit and listed as deliberate differences.
+- AD1C's `cty.dat` is the production country file (decision D9), and past contests are assumed to have used the same data (decision D11).
+- SdarcFunctions' `PrefixProcessorService` is the port's starting point, not a parity target. Its known gaps (position overrides are ignored, and suffix designators are handled by trimming characters) are fixed in the kit.
 - War Machines' database schema is unchanged by adoption. The kit's documented schema matches War Machines' existing tables.
 - The kit's first release may contain only the P1 modules. P2/P3 modules follow in later releases without blocking Worked All feature 002.
 - Scrabble (decision D6) is a future consumer. Nothing in this feature is built specifically for it.

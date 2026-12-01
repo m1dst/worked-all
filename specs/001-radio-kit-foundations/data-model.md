@@ -35,7 +35,7 @@ Values per product: [contracts/product-identity.md](contracts/product-identity.m
 | `aliases` | map prefix → `Alias` | first occurrence wins on duplicates |
 | `exactCalls` | map call → `Alias` | from `=` entries; excludes the version marker |
 
-**Entity**: `name`, `primaryPrefix` (without `*`), `waeOnly` (had `*`), `cqZone`, `ituZone`,
+**Entity**: `name`, `primaryPrefix` (without `*`; unique within a file and the entity's stable id), `waeOnly` (had `*`), `cqZone`, `ituZone`,
 `continent` (`AF|AN|AS|EU|NA|OC|SA`), `lat`, `lon` (+east; file stores +west), `utcOffset`,
 `dxcc` (numeric code when known from the kit's ARRL code table, else null).
 

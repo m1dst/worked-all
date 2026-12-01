@@ -25,7 +25,7 @@ the start.
 
 **Storage**: none owned. `auth`/`imports` run against a product's D1 using the documented schema ([contracts/schema.md](contracts/schema.md)). Country files are product installation data
 
-**Testing**: Vitest (unit, property tests for normalisation and lookup); Workers pool with D1 for `auth`/`http`/`imports`; .NET parity harness for `dxcc` (R9); War Machines' full suite for adoption
+**Testing**: Vitest (unit, property tests for normalisation and lookup); Workers pool with D1 for `auth`/`http`/`imports`; reference-corpus test for `dxcc` (R9, D11); War Machines' full suite for adoption
 
 **Target Platform**: Cloudflare Workers (workerd) for `ham`/`dxcc`/`auth`/`http`/`imports`; modern browsers for `adif`/`ham`/`dxcc`/`web`; Node via `tsx` on Windows/macOS/Linux for `ops`
 
@@ -50,7 +50,7 @@ the start.
 | V. Frozen Rules / Reproducible | Country-file version marker plus diff support enable recorded updates (constitution 1.1.0) | Pass |
 | VI. Shared Foundations, One Copy | This feature implements it: duplicates removed from War Machines (FR-063, SC-002); tag pinning plus pin check | Pass |
 | VII. Security and Privacy | Auth extracted byte-for-byte compatible (same verifier construction, entropy, cookie flags, CSRF); no weakening permitted. Updater sends no personal data (R6) | Pass |
-| VIII. Test-First | Characterisation tests first (R11); War Machines' suite unchanged as the regression gate; parity harness for `dxcc` | Pass |
+| VIII. Test-First | Characterisation tests first (R11); War Machines' suite unchanged as the regression gate; reference corpus for `dxcc` | Pass |
 | IX. Accessible, On-Brand | `web` components are unstyled and keep War Machines' accessible markup; products theme them | Pass |
 | Workflow | Repo creation needs owner authorisation (gate task); War Machines adoption follows War Machines' constitution (its spec plus a PR with a Rollback section) | Pass, with gate |
 
@@ -95,7 +95,8 @@ radio-kit/
 │   └── testing/            # fixtures and helpers for consumers (synthetic cty files, ADIF builders)
 ├── test/                   # unit + workers-pool tests; test/schema.sql mirrors contracts/schema.md
 ├── fixtures/cty/           # synthetic country files (every syntax feature), never the real cty.dat
-├── tools/parity-sdarcfunctions/   # .NET harness (R9), references a local SdarcFunctions checkout
+├── tools/corpus/              # reference-corpus generator (R9)
+├── tools/parity-sdarcfunctions/   # optional, informational .NET comparison (R9, D11)
 ├── docs/decisions/         # kit ADRs
 ├── CHANGELOG.md  GOVERNANCE.md  LICENSE  README.md
 └── .github/workflows/ci.yml
@@ -123,7 +124,7 @@ carried as gate tasks:
 1. **Authorise creating the public `m1dst/radio-kit` repository** (constitution workflow).
 2. **Confirm AD1C country-file terms** in a browser (R6). The design does not depend on
    redistribution either way.
-3. **Optional (D4)**: export WAE 2025 worked calls to enrich the parity corpus.
+3. **Optional (D4)**: export WAE 2025 worked calls as extra reference-corpus cases.
 
 ## Phase 1: Design
 
@@ -142,7 +143,7 @@ carried as gate tasks:
 | Workers vitest pool fails to transpile TS from `node_modules` | First adoption task; fallback `server.deps.inline` (R2) |
 | A War Machines string or format subtly changes (key verifier, cookie, backup header) | `ProductIdentity` with no defaults; characterisation tests first (R11); adoption test "key created before, works after" |
 | Kit source fails a consumer's stricter tsconfig | Kit compiles under the union of both products' strictest flags (R2) |
-| Country-file lookup differs from 2025 scoring | Parity harness with categorised differences (R9) before `dxcc` release |
+| Country-file lookup is wrong for some calls | Reference corpus generated from the file plus hand-verified special cases (R9) before each `dxcc` release |
 | Licence of `cty.dat` unclear | Never committed; downloaded by the installation (R6) |
 | Ops extraction regresses setup/deploy on a live installation | Last release (`v0.3`); snapshot tests of dry-run output; adopt in a separate PR with a rollback note |
 

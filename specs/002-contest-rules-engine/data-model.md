@@ -66,6 +66,11 @@ The **winner** per `(entrant, board, key)` is the minimum under `compareCredits`
 
 `{ severity: "error" | "warning", code, path (JSON Pointer, e.g. "/awards/1/leaderboard"), message, suggestion? }`.
 
+## ChangeEntry
+
+`{ at: epoch, kind: "amendment" | "reference-data", summary, fromHash?, toHash?, fromVersion?, toVersion? }`.
+Supplied by feature 007 to `renderRules` for the public Changes section (constitution V).
+
 ## RulesView
 
 `{ title, tagline, sections: [{ id, heading, blocks: Block[] }] }`, where `Block` is

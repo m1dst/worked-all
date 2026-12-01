@@ -71,5 +71,5 @@ Deterministic, with no dependence on map iteration order (prefixes compared by l
 - Synthetic fixture files covering every grammar feature, plus malformed variants with expected line numbers.
 - Table-driven lookup and WPX tests for every row above and every spec 001 edge case.
 - Property test: `lookup(compile(parse(f)), c) == lookup(parse(f), c)` for generated calls.
-- Parity report against SdarcFunctions (research R9) before each `dxcc` release.
+- Reference-corpus test, ≥ 2,000 calls, 100% agreement (research R9), before each `dxcc` release. An optional SdarcFunctions comparison is informational only (D11).
 - Benchmarks on workerd: table load < 2 ms; 500 lookups < 1 ms.

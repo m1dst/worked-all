@@ -7,7 +7,7 @@ How to prove each user story. Commands assume the three repositories are checked
 
 - Owner has authorised creating `m1dst/radio-kit` (plan gate 1).
 - A current `cty.dat` downloaded locally (not committed): `npx tsx src/dxcc/cli.ts fetch --out .cache/cty.dat`.
-- For the parity check: .NET SDK and a local SdarcFunctions checkout.
+- Optional: .NET SDK and a local SdarcFunctions checkout for the informational comparison (D11).
 
 ## US1: shared log handling (v0.1)
 
@@ -28,12 +28,11 @@ fixture yields identical records, rejections and fingerprints.
 cd radio-kit
 npm test -- dxcc                                           # grammar, lookup, WPX, compile ≡ parse
 npm run bench -- dxcc                                      # workerd: load < 2 ms, 500 lookups < 1 ms
-npm run parity -- --cty .cache/cty.dat --sdarc ../SdarcFunctions   # SC-003
+npm run corpus -- --cty .cache/cty.dat                     # SC-003 reference corpus
 ```
 
 **Expected**: `DL1ABC` → Germany/EU/14/28; `F/M1DST/P` → France, WPX `F0`; `MM0XYZ/MM` →
-none; version `2026-11-30` for the 2026-11-30 file. Parity report: 100% agreement on ≥ 2,000
-calls outside the listed deliberate differences.
+none; version `2026-11-30` for the 2026-11-30 file. Reference corpus: 100% agreement on ≥ 2,000 calls.
 
 ## US3: sign-in, HTTP, imports (v0.2)
 

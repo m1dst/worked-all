@@ -71,7 +71,7 @@ contest-wide, so it is applied in **rank**, using each entrant's completion time
 | Field(s) | Source |
 |---|---|
 | `call`, `baseCall`, `isPortable`, `isMobile` | kit `ham` |
-| `dxcc`, `country`, `continent`, `cqZone`, `ituZone`, `waeOnly` | kit `dxcc` over the contest's country-table version |
+| `country` (entity id = primary prefix, e.g. `DL`, `IT9`, `GM/s`), `countryName`, `dxcc` (ARRL number or null), `continent`, `cqZone`, `ituZone`, `waeOnly` | kit `dxcc` over the contest's country-table version. Country-collecting schemes use `country`, because CQ/WAE-only entities have no DXCC number |
 | `prefix` (WPX), `prefixInitial` | kit `dxcc.wpxPrefix`; initial = first character of the WPX prefix (`PA0` → `P`, `2E0` → `2`) |
 | `grid2/4/6`, `distanceKm`, `distanceApprox` | kit `ham.parseLocator`, `locatorCentre`, `distanceKm`; fallback: country centroids with `distanceApprox = true` |
 | `band`, `mode` | kit `ham` (normalised) |
@@ -111,7 +111,9 @@ and the explanation reports the missing field.
 **Decision**: `renderRules(cc)` returns a **structured view model**:
 `{ title, tagline, sections: [{ id, heading, blocks: Paragraph|List|Table|Example|Callout }] }`
 with fixed sections: *At a glance · Who can enter · When · What counts · How you score (with a worked
-example) · Leaderboards and awards · Aim and notes · Changes*. The website (006) renders it
+example) · Leaderboards and awards · Aim and notes · Changes*. The Changes section appears only
+when the caller passes a non-empty changelog (amendments and reference-data updates, supplied by
+feature 007). The website (006) renders it
 to HTML, and tests render it to Markdown for golden files. Phrases come from each registry
 descriptor's `describe()` (en-GB). The worked example is synthesised from the document: the first
 valid-set member (or a fixed illustrative call), two credits plus one duplicate, as on the mockup.
@@ -135,8 +137,9 @@ Fixture logs are **small and hand-designed** (20–80 QSOs each) so that every e
 checked by hand, with one QSO per edge case. A generator also produces large randomised logs for
 property tests (SC-002) and benchmarks.
 
-**Reference lists for presets** (UK counties 2015, postcode areas, UK/EI squares, EU 2021
-checklist) are sourced and reviewed in feature 003. In 002, fixtures carry the subsets they use.
+**Reference lists for presets** (UK counties 2015, postcode areas, UK/EI squares, parishes 2023)
+are sourced and reviewed in feature 003. Europe schemes (2021, 2025, 2027) use the current
+country file's continent instead of any historical checklist (decision D11). In 002, fixtures carry the subsets they use.
 The full lists must be committed before the presets are marked complete (SC-001).
 
 **Interpretations recorded in each preset's `notes`**: 2020 "prefix" = WPX prefix;

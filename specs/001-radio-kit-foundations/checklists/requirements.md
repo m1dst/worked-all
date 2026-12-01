@@ -38,7 +38,8 @@
   are recorded only in Input and Assumptions and deferred to the plan.
 - Zero clarification markers. Ambiguities were resolved with documented assumptions: a public
   repository (with owner authorisation), staged releases, AD1C country file licensing, and
-  SdarcFunctions as the parity reference with deliberate fixes listed.
+  a reference corpus derived from the country file (decision D11 removed SdarcFunctions parity
+  as a goal).
 - Cross-repo governance: War Machines' adoption needs its own War Machines spec and PR (FR-061).
   This spec provides the acceptance criteria.
 - Validation iteration 1: all items pass.
