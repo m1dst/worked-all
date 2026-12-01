@@ -1,0 +1,12 @@
+{
+  "name": "@worked-all/rules-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure, deterministic contest rules engine for Worked All (spec 002).",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" }
+}

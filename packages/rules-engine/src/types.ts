@@ -1,0 +1,154 @@
+/** Engine types (specs/002-contest-rules-engine/data-model.md). All values are in memory and immutable by convention. */
+import type { NormalizedQso, StationSource } from '@sdarc/radio-kit/ham';
+import type { CountryTable } from '@sdarc/radio-kit/dxcc';
+import type { Contest, Scalar } from './schema/types.js';
+
+export type { Contest, Scalar };
+
+/** Instants are Unix seconds (radio-kit convention). */
+export type Epoch = number;
+
+export interface ListEntry {
+  value: string;
+  group?: string;
+  validFrom?: Epoch;
+  validTo?: Epoch;
+}
+
+export interface ListSnapshot {
+  name: string;
+  version: string;
+  entries: ListEntry[];
+}
+
+export interface RefData {
+  countryTable: CountryTable;
+  /** YYYY-MM-DD from the country file's version marker. */
+  countryVersion: string;
+  lists: Record<string, ListSnapshot>;
+}
+
+/** What the caller (website, CLI, tests) supplies per QSO: kit-normalised QSO plus station resolution. */
+export interface EngineQso {
+  qso: NormalizedQso;
+  /** Station callsign the QSO is credited under (kit `resolveStation`). */
+  stationCall: string;
+  stationSource: StationSource;
+  /** Kit `qsoFingerprint`. Unique per entrant. */
+  fingerprint: string;
+  /** Entrant-supplied values for the contest's custom fields. */
+  custom?: Record<string, string>;
+}
+
+export interface EntrantContext {
+  entrantId: string;
+  callsign: string;
+  aliases: string[];
+  swl: boolean;
+  group: string | null;
+  declarations: Record<string, string>;
+  /** List names the entrant is on now. */
+  lists: string[];
+  firstUploadAt: Epoch | null;
+}
+
+/** A QSO plus the derived field values the contest needs. Absent values are `undefined`. */
+export interface EnrichedQso {
+  source: EngineQso;
+  qsoAt: Epoch;
+  fingerprint: string;
+  values: Record<string, Scalar | undefined>;
+  /** Set when a value was approximated (e.g. distance from country centres). */
+  approximations: string[];
+}
+
+export interface CandidateCredit {
+  board: string;
+  key: string;
+  qsoAt: Epoch;
+  fingerprint: string;
+  points: number;
+  /** Values of the countOncePer and breakdown dimensions, plus `entity`. */
+  dims: Record<string, Scalar>;
+  /** Bucket for `best` aggregates (canonical string), else undefined. */
+  bucket?: string;
+  multiplierLabel?: string;
+}
+
+export interface BonusAward {
+  kind: string;
+  label: string;
+  points: number;
+  at: Epoch;
+}
+
+export interface Score {
+  entrantId: string;
+  board: string;
+  total: number;
+  breakdown: Record<string, number>;
+  /** Distinct entities collected. */
+  entities: number;
+  bonuses: BonusAward[];
+  reachedAt: Epoch | null;
+  credits: number;
+  completedAt?: Epoch;
+}
+
+export interface Standing {
+  entrantId: string;
+  board: string;
+  rank: number;
+  score: Score;
+}
+
+export interface AwardResult {
+  awardId: string;
+  title: string;
+  board: string;
+  place: number;
+  entrantId: string | null;
+  score: number | null;
+}
+
+export type ExplanationCode =
+  | 'ENTRANT_NOT_ELIGIBLE'
+  | 'OUTSIDE_PERIOD'
+  | 'BAND_EXCLUDED'
+  | 'MODE_EXCLUDED'
+  | 'PROPAGATION_EXCLUDED'
+  | 'STATION_EXCLUDED'
+  | 'FIELD_MISSING'
+  | 'ENTITY_UNKNOWN'
+  | 'FILTER_NOT_MET'
+  | 'ENTITY_NOT_IN_SET'
+  | 'ALREADY_CREDITED'
+  | 'COUNTED';
+
+export interface Explanation {
+  board: string;
+  outcome: 'counted' | 'not-counted';
+  code: ExplanationCode;
+  message: string;
+  credit?: { key: string; label: string; points: number };
+  supersededBy?: { call: string; qsoAt: Epoch };
+}
+
+export interface Issue {
+  severity: 'error' | 'warning';
+  code: string;
+  /** JSON Pointer into the document, e.g. "/awards/1/leaderboard". */
+  path: string;
+  message: string;
+  suggestion?: string;
+}
+
+export interface ChangeEntry {
+  at: Epoch;
+  kind: 'amendment' | 'reference-data';
+  summary: string;
+  fromHash?: string;
+  toHash?: string;
+  fromVersion?: string;
+  toVersion?: string;
+}

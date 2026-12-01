@@ -1,0 +1,8 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": { "total": 15, "credits": 15, "entities": 13, "breakdown": { "CW": 5, "DATA": 4, "VOICE": 6 }, "reachedAt": 1814436000 },
+      "M0KYB": { "total": 1, "credits": 1, "entities": 1, "breakdown": { "CW": 1 }, "reachedAt": 1803891600 }
+    }
+  }
+}

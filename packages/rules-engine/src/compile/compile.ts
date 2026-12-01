@@ -1,0 +1,308 @@
+/**
+ * compileContest (research R2): turns a validated rules document into closures over the fixed
+ * operator table (no eval), works out which fields the contest needs, and resolves reference
+ * data. Compiled contests are cached by the caller using `cacheKey`.
+ */
+import { listMember, makeOperatorEnv, OPERATORS } from '../registry/operators.js';
+import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
+import { COUNTRY_FIELDS, CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
+import type { DimensionDescriptor, OperatorEnv } from '../registry/registry.js';
+import { contentKey } from '../schema/hash.js';
+import type { Aggregate, ContactFilterOverride, Contest, Leaderboard, Predicate, Scalar, ValidSet } from '../schema/types.js';
+import type { EnrichedQso, EntrantContext, Epoch, RefData } from '../types.js';
+
+export type QsoTest = (eq: EnrichedQso) => boolean;
+export type EntrantTest = (e: EntrantContext) => boolean;
+
+export interface CompiledFilter {
+  bands: ReadonlySet<string> | null;
+  modes: ReadonlySet<string> | null;
+  propExclude: ReadonlySet<string> | null;
+  propOnly: ReadonlySet<string> | null;
+  operatorCredit: boolean | null;
+  excludeStations: ReadonlySet<string> | null;
+  where: QsoTest | null;
+}
+
+export interface CompiledSegment {
+  id: string;
+  title: string;
+  start: Epoch;
+  end: Epoch;
+  filter: CompiledFilter | null;
+}
+
+export interface CompiledBoard {
+  id: string;
+  title: string;
+  hidden: boolean;
+  entrantTest: EntrantTest;
+  filters: CompiledFilter[];
+  keyDims: string[];
+  breakdown: string[];
+  aggregate: Aggregate;
+  segment: CompiledSegment | null;
+}
+
+export interface CompiledValidSet {
+  test(values: EnrichedQso['values']): boolean;
+  /** Number of members, for progress ("34 of 73"), or null when unbounded. */
+  size: number | null;
+}
+
+export interface CompiledContest {
+  contest: Contest;
+  ref: RefData;
+  cacheKey: string;
+  membershipAt: 'qso' | 'now';
+  period: { start: Epoch; end: Epoch; uploadsCloseAt: Epoch };
+  segments: CompiledSegment[];
+  segmentAt(t: Epoch): string | undefined;
+  dimensions: Record<string, DimensionDescriptor>;
+  entityOf: string;
+  /** True when the entity comes from the country lookup (unknown call → ENTITY_UNKNOWN). */
+  entityIsCountry: boolean;
+  validSet: CompiledValidSet | null;
+  entryTest: EntrantTest;
+  pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string };
+  boards: CompiledBoard[];
+  /** Fields and dimensions enrichment must compute. */
+  needs: string[];
+}
+
+export class RefDataError extends Error {
+  override name = 'RefDataError';
+}
+
+const epoch = (iso: string) => {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) throw new Error(`Invalid time "${iso}"`);
+  return Math.floor(ms / 1000);
+};
+
+const PREFIX_INITIALS = [...'ABCDEFGHIJKLMNOPRSTUVWXYZ', ...'23456789'];
+
+export function compileContest(contest: Contest, ref: RefData): CompiledContest {
+  const needs = new Set<string>();
+  const dimensions: Record<string, DimensionDescriptor> = { ...DEFAULT_DIMENSIONS };
+  for (const [name, d] of Object.entries(contest.dimensions ?? {})) {
+    dimensions[name] = { kind: 'dimension', name, label: name, of: d.of ?? DEFAULT_DIMENSIONS[name]?.of ?? 'mode', map: d.map, else: d.else };
+  }
+  const customIds = new Set((contest.customFields ?? []).map((c) => c.id));
+  const membershipAt = contest.entry.membershipAt ?? 'qso';
+  const env = makeOperatorEnv(ref, membershipAt);
+
+  const need = (name: string): void => {
+    if (name === 'entity') return need(contest.entity.of);
+    if (needs.has(name)) return;
+    const dim = dimensions[name];
+    if (dim) {
+      needs.add(name);
+      need(dim.of);
+      return;
+    }
+    if (name.startsWith(CUSTOM_PREFIX)) {
+      if (!customIds.has(name.slice(CUSTOM_PREFIX.length))) throw new Error(`Unknown custom field "${name}"`);
+      needs.add(name);
+      return;
+    }
+    if (!FIELDS[name]) throw new Error(`Unknown field "${name}"`);
+    needs.add(name);
+    if (name === 'prefixInitial') need('prefix');
+    if (name === 'isMember') need('baseCall');
+  };
+
+  const compileWhere = (p: Predicate): QsoTest => compilePredicate(p, env, need);
+
+  const compileFilter = (f: ContactFilterOverride | undefined): CompiledFilter | null => {
+    if (!f) return null;
+    const set = (xs: string[] | undefined) => (xs && xs.length ? new Set(xs.map((x) => x.toUpperCase())) : null);
+    const bands = f.bands && f.bands !== 'all' ? new Set(f.bands.map((b) => b.toLowerCase())) : null;
+    const modes = f.modes && f.modes !== 'all' ? new Set(f.modes.map((m) => m.toUpperCase())) : null;
+    if (bands) need('band');
+    if (modes) need('mode');
+    const propExclude = set(f.propagation?.exclude);
+    const propOnly = set(f.propagation?.only);
+    if (propExclude || propOnly) need('propMode');
+    const excludeStations = set(f.station?.excludeStations);
+    if (f.station) {
+      need('stationCall');
+      need('stationSource');
+    }
+    return { bands, modes, propExclude, propOnly, operatorCredit: f.station ? f.station.operatorCredit : null, excludeStations, where: f.where ? compileWhere(f.where) : null };
+  };
+
+  const segments: CompiledSegment[] = (contest.period.segments ?? []).map((s) => ({ id: s.id, title: s.title, start: epoch(s.start), end: epoch(s.end), filter: compileFilter(s.contacts) }));
+  const segmentAt = (t: Epoch) => segments.find((s) => s.start <= t && t < s.end)?.id;
+
+  // Entity and valid set.
+  const entityOf = contest.entity.of;
+  need(entityOf);
+  const entityIsCountry = COUNTRY_FIELDS.has(entityOf);
+  const validSet = contest.entity.validSet ? compileValidSet(contest.entity.validSet, entityOf, ref, need) : null;
+
+  // Points and multipliers (computed per QSO in map, research R4).
+  const value = contest.points.value;
+  if (typeof value !== 'number') need('distanceKm');
+  const multipliers = (contest.points.multipliers ?? []).map((m) => ({ test: compileWhere(m.when), times: m.times, label: m.label }));
+  const stack = contest.points.stack === true;
+  const pointsOf = (eq: EnrichedQso): { points: number; multiplierLabel?: string } => {
+    let base: number;
+    if (typeof value === 'number') base = value;
+    else {
+      const km = eq.values.distanceKm;
+      if (typeof km !== 'number') return { points: 0 };
+      base = value.fn === 'distanceKm' ? km : Math.floor(km / value.km);
+    }
+    const hits = multipliers.filter((m) => m.test(eq));
+    if (hits.length === 0) return { points: base };
+    if (stack) return { points: hits.reduce((p, m) => p * m.times, base), multiplierLabel: hits.map((m) => m.label).join(' + ') };
+    const best = hits.reduce((a, b) => (b.times > a.times ? b : a));
+    return { points: base * best.times, multiplierLabel: best.label };
+  };
+
+  const top = compileFilter(contest.contacts)!;
+  const entryTest = contest.entry.entrants === 'anyone' ? () => true : compileEntrantPredicate(contest.entry.entrants, ref);
+
+  const boards = contest.leaderboards.map((lb) => compileBoard(lb, contest, top, segments, compileFilter, need, ref));
+  if (boards.some((b) => b.segment)) need('segment');
+
+  const listVersions = Object.values(ref.lists)
+    .map((l) => `${l.name}@${l.version}`)
+    .sort()
+    .join(',');
+  return {
+    contest,
+    ref,
+    cacheKey: `${contentKey(contest)}|cty@${ref.countryVersion}|${listVersions}`,
+    membershipAt,
+    period: { start: epoch(contest.period.start), end: epoch(contest.period.end), uploadsCloseAt: epoch(contest.period.uploadsCloseAt) },
+    segments,
+    segmentAt,
+    dimensions,
+    entityOf,
+    entityIsCountry,
+    validSet,
+    entryTest,
+    pointsOf,
+    boards,
+    needs: [...needs].sort(),
+  };
+}
+
+function compileBoard(
+  lb: Leaderboard,
+  contest: Contest,
+  top: CompiledFilter,
+  segments: CompiledSegment[],
+  compileFilter: (f: ContactFilterOverride | undefined) => CompiledFilter | null,
+  need: (name: string) => void,
+  ref: RefData,
+): CompiledBoard {
+  const keyDims = lb.countOncePer ?? contest.countOncePer;
+  const breakdown = lb.breakdown ?? [];
+  for (const d of [...keyDims, ...breakdown]) need(d);
+  const aggregate = lb.aggregate ?? contest.aggregate;
+  if (aggregate.kind !== 'sum' || aggregate.times) throw new Error(`Aggregate "${aggregate.kind}${aggregate.times ? ' × distinct' : ''}" is not implemented yet (002 T057)`);
+  if (contest.bonuses?.length) throw new Error('Bonuses are not implemented yet (002 T059)');
+  const segment = lb.segment ? (segments.find((s) => s.id === lb.segment) ?? null) : null;
+  if (lb.segment && !segment) throw new Error(`Leaderboard "${lb.id}" refers to unknown segment "${lb.segment}"`);
+  const own = compileFilter(lb.contacts);
+  return {
+    id: lb.id,
+    title: lb.title,
+    hidden: lb.hidden === true,
+    entrantTest: lb.entrants ? compileEntrantPredicate(lb.entrants, ref) : () => true,
+    filters: own ? [top, own] : [top],
+    keyDims,
+    breakdown,
+    aggregate,
+    segment,
+  };
+}
+
+/** Compiles a QSO predicate into a closure, registering every field it reads. */
+export function compilePredicate(p: Predicate, env: OperatorEnv, need: (name: string) => void): QsoTest {
+  if ('all' in p && Array.isArray(p.all)) {
+    const parts = (p.all as Predicate[]).map((x) => compilePredicate(x, env, need));
+    return (eq) => parts.every((t) => t(eq));
+  }
+  if ('any' in p && Array.isArray(p.any)) {
+    const parts = (p.any as Predicate[]).map((x) => compilePredicate(x, env, need));
+    return (eq) => parts.some((t) => t(eq));
+  }
+  if ('not' in p && typeof p.not === 'object' && p.not !== null && !Array.isArray(p.not)) {
+    const inner = compilePredicate(p.not as Predicate, env, need);
+    return (eq) => !inner(eq);
+  }
+  const tests: QsoTest[] = [];
+  for (const [fieldName, condition] of Object.entries(p as Record<string, Record<string, unknown>>)) {
+    need(fieldName);
+    for (const [opName, operand] of Object.entries(condition)) {
+      const op = OPERATORS[opName];
+      if (!op) throw new Error(`Unknown operator "${opName}"`);
+      const t = op.compile(operand, env);
+      tests.push((eq) => t(eq.values[fieldName], eq.qsoAt));
+    }
+  }
+  return (eq) => tests.every((t) => t(eq));
+}
+
+/** Entrant predicates read entrant fields; list membership is current (or the entrant's own lists). */
+export function compileEntrantPredicate(p: Predicate, ref: RefData): EntrantTest {
+  if ('all' in p && Array.isArray(p.all)) {
+    const parts = (p.all as Predicate[]).map((x) => compileEntrantPredicate(x, ref));
+    return (e) => parts.every((t) => t(e));
+  }
+  if ('any' in p && Array.isArray(p.any)) {
+    const parts = (p.any as Predicate[]).map((x) => compileEntrantPredicate(x, ref));
+    return (e) => parts.some((t) => t(e));
+  }
+  if ('not' in p && typeof p.not === 'object' && p.not !== null && !Array.isArray(p.not)) {
+    const inner = compileEntrantPredicate(p.not as Predicate, ref);
+    return (e) => !inner(e);
+  }
+  const tests: EntrantTest[] = [];
+  for (const [fieldName, condition] of Object.entries(p as Record<string, Record<string, unknown>>)) {
+    const get = (e: EntrantContext): Scalar | undefined =>
+      fieldName === 'callsign' ? e.callsign : fieldName === 'group' ? (e.group ?? undefined) : fieldName === 'swl' ? e.swl : fieldName.startsWith('declaration.') ? e.declarations[fieldName.slice(12)] : undefined;
+    for (const [opName, operand] of Object.entries(condition)) {
+      if (opName === 'inList' || opName === 'notInList') {
+        const name = operand as string;
+        const member = (e: EntrantContext) => e.lists.includes(name) || (typeof get(e) === 'string' && listMember(ref.lists[name], get(e) as string, 0, 'now'));
+        tests.push(opName === 'inList' ? member : (e) => !member(e));
+        continue;
+      }
+      const op = OPERATORS[opName];
+      if (!op) throw new Error(`Unknown operator "${opName}"`);
+      const t = op.compile(operand, makeOperatorEnv(ref, 'now'));
+      tests.push((e) => t(get(e), 0));
+    }
+  }
+  return (e) => tests.every((t) => t(e));
+}
+
+function compileValidSet(vs: ValidSet, entityOf: string, ref: RefData, need: (name: string) => void): CompiledValidSet {
+  if ('countryFile' in vs) {
+    const conts = vs.countryFile.continent === undefined ? null : new Set(Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent]);
+    const includeWae = vs.countryFile.includeWaeOnly !== false;
+    need('continent');
+    need('waeOnly');
+    const size = ref.countryTable.entities.filter((e) => (!conts || conts.has(e.continent)) && (includeWae || !e.waeOnly)).length;
+    // Membership uses the QSO's continent after overrides (decision D9), not the entity header's.
+    return { size, test: (v) => (!conts || conts.has(v.continent as string)) && (includeWae || v.waeOnly !== true) };
+  }
+  let members: Set<Scalar>;
+  if ('list' in vs) {
+    const list = ref.lists[vs.list];
+    if (!list) throw new RefDataError(`List "${vs.list}" is not loaded`);
+    members = new Set(list.entries.filter((e) => e.validTo === undefined).map((e) => e.value));
+  } else if ('builtin' in vs) members = new Set(PREFIX_INITIALS);
+  else if ('values' in vs) members = new Set(vs.values);
+  else {
+    const fields = new Set(vs.maidenhead.fields.map((f) => f.toUpperCase()));
+    const perField = vs.maidenhead.level === 2 ? 1 : vs.maidenhead.level === 4 ? 100 : 100 * 576;
+    return { size: fields.size * perField, test: (v) => typeof v[entityOf] === 'string' && fields.has((v[entityOf] as string).slice(0, 2)) };
+  }
+  return { size: members.size, test: (v) => v[entityOf] !== undefined && members.has(v[entityOf] as Scalar) };
+}

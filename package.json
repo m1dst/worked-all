@@ -1,0 +1,35 @@
+{
+  "name": "worked-all",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Worked All: configure, score and celebrate amateur radio club \"Worked All\" award schemes. Runs on Cloudflare's Free plan.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p scripts/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "contest": "tsx scripts/contest.ts"
+  },
+  "dependencies": {
+    "@sdarc/radio-kit": "file:../radio-kit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.15.0",
+    "fast-check": "^4.3.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
+  },
+  "allowScripts": { "esbuild@0.28.2": true }
+}
