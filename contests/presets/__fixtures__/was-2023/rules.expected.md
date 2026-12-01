@@ -42,7 +42,7 @@ Each square counts once, scoring 1 point each time.
 
 Your score is the total of your points.
 
-If you work the same square again, it doesn't score again: your earliest contact counts.
+A repeat (the same square) doesn't score again: your earliest contact counts.
 
 **Example: contacts with square IO91**
 

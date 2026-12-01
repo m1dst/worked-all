@@ -54,13 +54,14 @@ const VALID_SET: Spec = {
 };
 
 const DISTINCT_TIMES = obj({ distinct: DIMENSION }, ['distinct']);
+const GROUP_MULTIPLIER = obj({ per: arr(DIMENSION, { min: 1, max: 4 }), minCredits: int(1, 1000), times: int(2, 100), label: NAME }, ['per', 'minCredits', 'times', 'label']);
 
 const AGGREGATE: Spec = {
   t: 'tagged',
   tag: 'kind',
   variants: {
-    sum: obj({ kind: { t: 'const', value: 'sum' }, times: DISTINCT_TIMES }, ['kind']),
-    best: obj({ kind: { t: 'const', value: 'best' }, per: arr(DIMENSION, { min: 1 }), take: int(1, 1000), times: DISTINCT_TIMES }, ['kind', 'per', 'take']),
+    sum: obj({ kind: { t: 'const', value: 'sum' }, times: DISTINCT_TIMES, groupMultiplier: GROUP_MULTIPLIER }, ['kind']),
+    best: obj({ kind: { t: 'const', value: 'best' }, per: arr(DIMENSION, { min: 1 }), take: int(1, 1000), times: DISTINCT_TIMES, groupMultiplier: GROUP_MULTIPLIER }, ['kind', 'per', 'take']),
     count: obj({ kind: { t: 'const', value: 'count' }, of: DIMENSION, times: DISTINCT_TIMES }, ['kind', 'of']),
   },
 };

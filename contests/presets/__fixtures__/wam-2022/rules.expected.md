@@ -62,7 +62,7 @@ Each member counts once per mode group, band group and day, scoring 1 point each
 
 Your score is the total of your points.
 
-If you work the same member again on the same mode group, band group and day, it doesn't score again: your earliest contact counts.
+A repeat (the same member with the same mode group, band group and day) doesn't score again: your earliest contact counts.
 
 **Example: contacts with G0TST**
 

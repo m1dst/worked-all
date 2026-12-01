@@ -100,6 +100,8 @@ Built-in defaults: research R5. Built-in dimensions usable in `countOncePer`: `e
 
 `{ "kind": "sum" }` · `{ "kind": "best", "per": dimension[], "take": int ≥ 1 }` · `{ "kind": "count", "of": "entity" | dimension }`, any of them optionally with `"times": { "distinct": dimension }`.
 
+`sum` and `best` may also have `"groupMultiplier": { "per": dimension[] (1–4), "minCredits": int (1–1000), "times": int (2–100), "label": string }`: winning credits are grouped by the `per` values, and every credit in a group with at least `minCredits` credits has its points multiplied by `times` (ADR-0006, engine 0.2.0).
+
 ## Bonuses
 
 `{ "kind": "completeSet", "points": int, "per"?: dimension, "label" }` (requires `entity.validSet`) ·

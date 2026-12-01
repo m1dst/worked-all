@@ -1,0 +1,125 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "wapa-2023",
+  "title": "Worked All Parishes 2023",
+  "tagline": "Work Swindon parishes: direct contacts and parish activations score more, and busy parishes score ten times over.",
+  "period": {
+    "start": "2023-03-01T00:00:00Z",
+    "end": "2023-12-01T00:00:00Z",
+    "uploadsCloseAt": "2023-12-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "any": [
+        {
+          "callsign": {
+            "inList": "members"
+          }
+        },
+        {
+          "callsign": {
+            "inList": "invited"
+          }
+        }
+      ]
+    },
+    "swl": false
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "customFields": [
+    {
+      "id": "parish",
+      "label": "Parish",
+      "validSet": {
+        "list": "parishes-2023"
+      },
+      "required": true
+    },
+    {
+      "id": "activation",
+      "label": "Parish activation",
+      "validSet": {
+        "values": [
+          "YES"
+        ]
+      },
+      "required": false
+    }
+  ],
+  "entity": {
+    "of": "custom.parish",
+    "label": "parish",
+    "labelPlural": "parishes",
+    "validSet": {
+      "list": "parishes-2023"
+    }
+  },
+  "countOncePer": [
+    "entity",
+    "baseCall",
+    "month"
+  ],
+  "points": {
+    "value": 1,
+    "multipliers": [
+      {
+        "when": {
+          "propPath": {
+            "eq": "DIRECT"
+          }
+        },
+        "times": 3,
+        "label": "Direct contact"
+      },
+      {
+        "when": {
+          "custom.activation": {
+            "eq": "YES"
+          }
+        },
+        "times": 10,
+        "label": "Parish activation"
+      }
+    ]
+  },
+  "aggregate": {
+    "kind": "sum",
+    "groupMultiplier": {
+      "per": [
+        "entity",
+        "month"
+      ],
+      "minCredits": 5,
+      "times": 10,
+      "label": "Parish multiplier"
+    }
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "text": {
+    "aim": "Get on the air from, and work stations in, the parishes around Swindon.",
+    "notes": [
+      "Any mode. Keep a real log showing who, where and when.",
+      "Parish activations are announced on Groups.io and at the Thursday meeting.",
+      "Source: https://sdarc.net/worked-all-parishes-2023/"
+    ],
+    "interpretations": [
+      "Points per contact: 1 via a repeater, 3 direct, and 10 during an announced parish activation (the highest applies).",
+      "The same callsign scores once per parish per month.",
+      "The ×10 multiplier applies to one parish in one month, once it has five different contacts, following the monthly boxes on the 2023 score sheet.",
+      "The entrant gives each contact’s parish, and marks contacts made during an activation (“Parish activation: yes”).",
+      "The 2023 page names no awards and doesn’t say who may enter; this preset accepts members and invited clubs, as Worked All Squares did that year."
+    ]
+  }
+}

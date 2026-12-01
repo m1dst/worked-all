@@ -146,6 +146,7 @@ export function checkSemantics(ctx: SemanticContext): void {
     if (a.kind === 'best') checkDims(a.per, ptr(path, 'per'));
     if (a.kind === 'count') checkDim(a.of, ptr(path, 'of'));
     if (isRecord(a.times)) checkDim(a.times.distinct, ptr(ptr(path, 'times'), 'distinct'));
+    if (isRecord(a.groupMultiplier)) checkDims(a.groupMultiplier.per, ptr(ptr(path, 'groupMultiplier'), 'per'));
   };
   const checkValidSet = (vs: unknown, path: string) => {
     if (isRecord(vs) && typeof vs.list === 'string') ctx.checkList(vs.list, ptr(path, 'list'));

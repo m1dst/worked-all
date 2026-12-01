@@ -3,10 +3,12 @@
  * Two contacts that each earn a credit, then one that repeats the first credit.
  */
 import type { CompiledContest } from '../compile/compile.js';
+import { enrichQso } from '../enrich/enrich.js';
 import { classify, groupLabel } from '../registry/dimensions.js';
+import type { EngineQso } from '../types.js';
 import type { Block } from './view.js';
 
-type Row = { call: string; band: string; mode: string; day: number; entity: string };
+type Row = { call: string; band: string; mode: string; day: number; entity: string; value: string };
 
 const CONTINENT_DEFAULT = 'EU';
 
@@ -73,7 +75,7 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
   const bands = f.bands === 'all' ? ['20m', '40m', '2m', '80m', '6m', '70cm'] : f.bands;
   const modes = f.modes === 'all' ? ['CW', 'FT8', 'SSB', 'FM', 'RTTY'] : f.modes;
   const preferred = <T extends string>(prefs: T[], allowed: string[]) => prefs.find((x) => allowed.includes(x)) ?? allowed[0]!;
-  const base: Row = { call: first.calls[0]!, band: preferred(['20m', '2m'], bands), mode: preferred(['CW', 'SSB', 'FM'], modes), day: 1, entity: first.display };
+  const base: Row = { call: first.calls[0]!, band: preferred(['20m', '2m'], bands), mode: preferred(['CW', 'SSB', 'FM'], modes), day: 1, entity: first.display, value: first.value };
   const group = (dim: 'modeGroup' | 'bandGroup', v: string) => classify(cc.dimensions[dim]!, v);
   const otherMode = modes.find((m) => group('modeGroup', m) !== group('modeGroup', base.mode));
   const otherModeSameGroup = modes.find((m) => m !== base.mode);
@@ -87,7 +89,7 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
   else if (keyDims.includes('date')) second = { ...base, call: first.calls[1]!, day: 2 };
   else {
     const other = pool[1] ?? first;
-    second = { ...base, call: other.calls[0]!, entity: other.display };
+    second = { ...base, call: other.calls[0]!, entity: other.display, value: other.value };
   }
   const repeat: Row = { ...base, call: first.calls[2] ?? first.calls[0]! };
 
@@ -103,14 +105,29 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
     return parts.join(' · ');
   };
   const contact = (r: Row) => [r.call, r.band, r.mode, ...(keyDims.includes('date') ? [`day ${r.day}`] : [])].join(' · ');
-  const value = cc.contest.points.value;
-  const pts = typeof value === 'number' ? `+${value}` : '+km';
+  // Score each row with the engine itself, so the example can never disagree with the scoring.
+  const toQso = (r: Row): EngineQso => {
+    const qsoAt = cc.period.start + (r.day - 1) * 86_400 + 12 * 3_600;
+    const grid = cc.entityOf.startsWith('grid');
+    const custom = cc.entityOf.startsWith('custom.') ? { [cc.entityOf.slice('custom.'.length)]: r.value } : undefined;
+    return {
+      qso: { workedCallsign: r.call, stationCallsign: null, operator: null, qsoAt, band: r.band, mode: r.mode, locator: grid ? r.value : null, locatorStatus: grid ? 'valid' : 'missing' },
+      stationCall: 'G0TST',
+      stationSource: 'assumed',
+      fingerprint: `${r.call}|${qsoAt}|${r.band}|${r.mode}`,
+      ...(custom ? { custom } : {}),
+    };
+  };
+  const pts = (r: Row) => {
+    const points = cc.pointsOf(enrichQso(cc, toQso(r))).points;
+    return typeof cc.contest.points.value !== 'number' && points === 0 ? '+km' : `+${points}`;
+  };
   return {
     kind: 'example',
     caption: `Example: contacts with ${first.display}`,
     rows: [
-      [contact(base), label(base), pts],
-      [contact(second), label(second), pts],
+      [contact(base), label(base), pts(base)],
+      [contact(second), label(second), pts(second)],
       [contact(repeat), `Already counted: ${label(base)}`, '0'],
     ],
   };

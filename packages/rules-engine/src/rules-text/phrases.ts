@@ -79,6 +79,8 @@ export const PROPAGATION: Record<string, string> = {
 
 /** Words for credit dimensions ("once per band and mode group"). */
 export const DIMENSION_WORDS: Record<string, string> = {
+  call: 'station worked',
+  baseCall: 'station worked',
   band: 'band',
   bandGroup: 'band group',
   mode: 'mode',

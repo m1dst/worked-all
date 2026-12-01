@@ -8,6 +8,7 @@ import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
 import { COUNTRY_FIELDS, CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
 import type { DimensionDescriptor, OperatorEnv } from '../registry/registry.js';
 import { contentKey } from '../schema/hash.js';
+import { ENGINE_VERSION } from '../version.js';
 import type { Aggregate, Bonus, ContactFilterOverride, Contest, Leaderboard, Predicate, Scalar, ValidSet } from '../schema/types.js';
 import type { EnrichedQso, EntrantContext, Epoch, RefData } from '../types.js';
 
@@ -215,7 +216,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
   return {
     contest,
     ref,
-    cacheKey: `${contentKey(contest)}|cty@${ref.countryVersion}|${listVersions}`,
+    cacheKey: `engine@${ENGINE_VERSION}|${contentKey(contest)}|cty@${ref.countryVersion}|${listVersions}`,
     membershipAt,
     period: { start: epoch(contest.period.start), end: epoch(contest.period.end), uploadsCloseAt: epoch(contest.period.uploadsCloseAt) },
     segments,
@@ -253,6 +254,7 @@ function compileBoard(
     ...(aggregate.kind === 'best' ? aggregate.per : []),
     ...(aggregate.kind === 'count' ? [aggregate.of] : []),
     ...(aggregate.times ? [aggregate.times.distinct] : []),
+    ...(aggregate.kind !== 'count' && aggregate.groupMultiplier ? aggregate.groupMultiplier.per : []),
     ...(contest.bonuses ?? []).flatMap((b) => ('per' in b && b.per ? [b.per] : [])),
   ]
     .map(asKey)

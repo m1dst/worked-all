@@ -119,7 +119,7 @@ const LIST: FieldDescriptor[] = [
   field('band', 'string', 'radio', 'the band', (c) => c.eq.qso.band),
   field('mode', 'string', 'radio', 'the mode', (c) => c.eq.qso.mode),
   field('propMode', 'string', 'radio', 'the propagation mode', extra('propMode')),
-  field('propPath', 'string', 'radio', 'how the contact was made (DIRECT unless your log gives a propagation mode)', (c) => c.eq.qso.extra?.propMode ?? 'DIRECT'),
+  field('propPath', 'string', 'radio', 'how the contact was made', (c) => c.eq.qso.extra?.propMode ?? 'DIRECT'),
   field('satName', 'string', 'radio', 'the satellite', extra('satName')),
   field('txPower', 'number', 'radio', 'the transmit power (W)', extra('txPower')),
   // Time (UTC)

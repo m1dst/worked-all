@@ -87,9 +87,17 @@ export interface Points {
   stack?: boolean;
 }
 
+/** ADR-0006: a group of credits (e.g. one parish in one month) with at least `minCredits` has its points multiplied. */
+export interface GroupMultiplier {
+  per: string[];
+  minCredits: number;
+  times: number;
+  label: string;
+}
+
 export type Aggregate =
-  | { kind: 'sum'; times?: { distinct: string } }
-  | { kind: 'best'; per: string[]; take: number; times?: { distinct: string } }
+  | { kind: 'sum'; times?: { distinct: string }; groupMultiplier?: GroupMultiplier }
+  | { kind: 'best'; per: string[]; take: number; times?: { distinct: string }; groupMultiplier?: GroupMultiplier }
   | { kind: 'count'; of: string; times?: { distinct: string } };
 
 export type Bonus =

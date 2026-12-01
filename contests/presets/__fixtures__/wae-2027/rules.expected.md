@@ -54,7 +54,7 @@ Each country counts once per band and mode group, scoring 1 point each time.
 
 Your score is the total of your points.
 
-If you work the same country again on the same band and mode group, it doesn't score again: your earliest contact counts.
+A repeat (the same country with the same band and mode group) doesn't score again: your earliest contact counts.
 
 **Example: contacts with Germany**
 

@@ -73,6 +73,12 @@ export function reduceBoard(cc: CompiledContest, boardId: string, winners: Itera
     selected = [...groupBy(all, (c) => c.bucket).values()].flatMap((g) => [...g].sort(byPoints).slice(0, agg.take)).sort(compareCredits);
   }
 
+  // ADR-0006: credits in a group that reaches `minCredits` have their points multiplied.
+  const gm = agg.kind !== 'count' ? agg.groupMultiplier : undefined;
+  const boosted = new Set<CandidateCredit>();
+  if (gm) for (const g of groupBy(selected, (c) => gm.per.map((d) => String(dimOf(c, d))).join('|')).values()) if (g.length >= gm.minCredits) g.forEach((c) => boosted.add(c));
+  const pts = (c: CandidateCredit) => (boosted.has(c) ? c.points * gm!.times : c.points);
+
   let total: number;
   let reachedAt: Epoch | null;
   const breakdown: Record<string, number> = {};
@@ -83,9 +89,9 @@ export function reduceBoard(cc: CompiledContest, boardId: string, winners: Itera
     reachedAt = maxOf(seen.values());
     if (board.breakdown.length) for (const [k, g] of groupBy(all, breakdownKey)) breakdown[k] = firstSeen(g, (c) => dimOf(c, agg.of)).size;
   } else {
-    total = selected.reduce((sum, c) => sum + c.points, 0);
+    total = selected.reduce((sum, c) => sum + pts(c), 0);
     reachedAt = maxOf(selected.filter((c) => c.points > 0).map((c) => c.qsoAt));
-    if (board.breakdown.length) for (const c of selected) breakdown[breakdownKey(c)] = (breakdown[breakdownKey(c)] ?? 0) + c.points;
+    if (board.breakdown.length) for (const c of selected) breakdown[breakdownKey(c)] = (breakdown[breakdownKey(c)] ?? 0) + pts(c);
   }
   if (agg.times) {
     const seen = firstSeen(agg.kind === 'count' ? all : selected, (c) => dimOf(c, agg.times!.distinct));

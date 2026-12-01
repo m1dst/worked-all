@@ -507,4 +507,34 @@ fixture('wam-2016', {
   },
 });
 
+// ── Worked All Parishes 2023 ───────────────────────────────────────────────────────────────
+fixture('wapa-2023', {
+  entrants: [{ callsign: 'G0TST' }],
+  lists: [
+    { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] },
+    { name: 'invited', version: 'fixture-1', entries: [] },
+    { name: 'parishes-2023', version: 'fixture-subset', entries: ['WEST SWINDON', 'HIGHWORTH', 'STRATTON', 'WESTLEA'].map((value) => ({ value })) },
+  ],
+  logs: {
+    G0TST: [
+      ['G4AAA', '20230301', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea', PROP_MODE: 'RPT' }], //        repeater: 1
+      ['G4BBB', '20230302', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          direct: 3
+      ['G4CCC', '20230303', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          direct: 3
+      ['G4DDD', '20230304', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea', PROP_MODE: 'RPT' }], //        repeater: 1
+      ['G4EEE', '20230305', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea', APP_WA_ACTIVATION: 'yes' }], // activation: 10
+      //                                         Westlea in March now has 5 credits: (1+3+3+1+10) × 10 = 180
+      ['G4AAA', '20230306', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          same station, parish, month: 0
+      ['G4AAA', '20230401', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          April: a new month, 3
+      ['G4FFF', '20230307', '1000', '2m', 'FM', { APP_WA_PARISH: 'Highworth' }], //                        Highworth: 3
+      ['G4GGG', '20230308', '1000', '2m', 'FM', { APP_WA_PARISH: 'Narnia' }], //                           not a parish on the list
+      ['G4HHH', '20230309', '1000', '2m', 'FM'], //                                                       no parish given
+    ],
+  },
+  expected: {
+    boards: { overall: { G0TST: { total: 186, credits: 7, entities: 2, breakdown: {}, reachedAt: t(2023, 4, 1, 10) } } },
+    standings: { overall: [['G0TST', 1]] },
+    awards: [],
+  },
+});
+
 console.log('preset fixtures written');

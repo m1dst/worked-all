@@ -1,0 +1,22 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 186,
+        "credits": 7,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1680343200
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      [
+        "G0TST",
+        1
+      ]
+    ]
+  },
+  "awards": []
+}

@@ -44,7 +44,7 @@ Each prefix initial counts once, scoring 1 point each time.
 
 Your score is the total of your points.
 
-If you work the same prefix initial again, it doesn't score again: your earliest contact counts.
+A repeat (the same prefix initial) doesn't score again: your earliest contact counts.
 
 **Example: contacts with initial P**
 

@@ -666,6 +666,44 @@
                 "distinct"
               ],
               "additionalProperties": false
+            },
+            "groupMultiplier": {
+              "type": "object",
+              "properties": {
+                "per": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "A field, a classification, or \"entity\""
+                  },
+                  "minItems": 1,
+                  "maxItems": 4
+                },
+                "minCredits": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "times": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 100
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "per",
+                "minCredits",
+                "times",
+                "label"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -706,6 +744,44 @@
               },
               "required": [
                 "distinct"
+              ],
+              "additionalProperties": false
+            },
+            "groupMultiplier": {
+              "type": "object",
+              "properties": {
+                "per": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "A field, a classification, or \"entity\""
+                  },
+                  "minItems": 1,
+                  "maxItems": 4
+                },
+                "minCredits": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "times": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 100
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "per",
+                "minCredits",
+                "times",
+                "label"
               ],
               "additionalProperties": false
             }
@@ -1174,6 +1250,44 @@
                       "distinct"
                     ],
                     "additionalProperties": false
+                  },
+                  "groupMultiplier": {
+                    "type": "object",
+                    "properties": {
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 48,
+                          "description": "A field, a classification, or \"entity\""
+                        },
+                        "minItems": 1,
+                        "maxItems": 4
+                      },
+                      "minCredits": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      "times": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "per",
+                      "minCredits",
+                      "times",
+                      "label"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -1214,6 +1328,44 @@
                     },
                     "required": [
                       "distinct"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "groupMultiplier": {
+                    "type": "object",
+                    "properties": {
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 48,
+                          "description": "A field, a classification, or \"entity\""
+                        },
+                        "minItems": 1,
+                        "maxItems": 4
+                      },
+                      "minCredits": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      "times": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "per",
+                      "minCredits",
+                      "times",
+                      "label"
                     ],
                     "additionalProperties": false
                   }
@@ -2957,7 +3109,7 @@
                 }
               },
               "additionalProperties": false,
-              "description": "how the contact was made (DIRECT unless your log gives a propagation mode)"
+              "description": "how the contact was made"
             },
             "satName": {
               "type": "object",

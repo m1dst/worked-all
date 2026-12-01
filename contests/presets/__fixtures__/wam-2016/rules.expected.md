@@ -59,7 +59,7 @@ Club station G8SRC: points are multiplied by 2 when the worked station's base ca
 
 Your score is the total of your points.
 
-If you work the same member again on the same mode group and route, it doesn't score again: your earliest contact counts.
+A repeat (the same member with the same mode group and route) doesn't score again: your earliest contact counts.
 
 **Example: contacts with G4ABC**
 

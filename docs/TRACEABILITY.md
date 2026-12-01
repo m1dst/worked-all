@@ -37,7 +37,7 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-020 entity and valid set | `test/unit/map.test.ts`, `test/unit/us7.test.ts`, `test/golden/presets.test.ts` | covered |
 | FR-021 credit dimensions | `test/unit/map.test.ts`, `test/unit/merge-reduce.test.ts` | covered |
 | FR-022 points, functions, multipliers | `test/unit/us7.test.ts` | covered |
-| FR-023 totals (sum, best, count, × distinct) | `test/unit/merge-reduce.test.ts`, `test/unit/us7.test.ts` | covered |
+| FR-023 totals (sum, best, count, × distinct, group multiplier) | `test/unit/merge-reduce.test.ts`, `test/unit/us7.test.ts`, `test/unit/group-multiplier.test.ts` | covered |
 | FR-024 bonuses | `test/unit/us7.test.ts` | covered |
 | FR-025 periods | `test/unit/us7.test.ts`, `test/golden/presets.test.ts` (2015–2018) | covered |
 | FR-026 declarations and custom fields | `test/unit/us7.test.ts`, `test/golden/presets.test.ts` (2015, 2017) | covered |
@@ -51,8 +51,8 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-052 awards and one-award policy | `test/unit/rank-awards.test.ts`, `test/golden/boards-awards.test.ts` | covered |
 | FR-060 explanations | `test/unit/explain.test.ts`, `test/property/explain-consistency.test.ts` | covered |
 | FR-061 rules text | `test/unit/rules-text.test.ts`, `test/golden/rules-text.test.ts`, `test/unit/registry-coverage.test.ts` | covered (en-GB; golden for wae-core) |
-| FR-070 historical presets | `test/golden/presets.test.ts` | partial (11 of 12 historical schemes; Parishes 2023 blocked, research R14) |
+| FR-070 historical presets | `test/golden/presets.test.ts` | covered (12 historical schemes; full reference lists arrive with feature 003) |
 | FR-071 WAE 2027 preset | `test/golden/presets.test.ts` (wae-2027) | covered |
-| FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | partial (12 of 13 presets) |
+| FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | covered (13 presets) |
 | SC-002 incremental equality | `test/property/partition.test.ts` | covered |
 | SC-001, SC-003–SC-008 | — | planned |

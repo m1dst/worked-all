@@ -44,7 +44,7 @@ Each country counts once, scoring 1 point each time.
 
 Your score is the total of your points.
 
-If you work the same country again, it doesn't score again: your earliest contact counts.
+A repeat (the same country) doesn't score again: your earliest contact counts.
 
 **Example: contacts with Germany**
 

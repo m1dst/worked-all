@@ -52,7 +52,7 @@ Each postcode area counts once per period, scoring 1 point each time.
 
 Your score is the total of your points.
 
-If you work the same postcode area again on the same period, it doesn't score again: your earliest contact counts.
+A repeat (the same postcode area with the same period) doesn't score again: your earliest contact counts.
 
 **Example: contacts with SN**
 

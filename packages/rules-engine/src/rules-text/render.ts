@@ -155,7 +155,10 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     if (f.station.excludeStations?.length) what.push(p(`Contacts made using ${joinAnd(f.station.excludeStations)} don't count.`));
   }
   if (f.where) what.push(p(`A contact only counts if ${describePredicate(f.where, cc)}.`));
-  for (const cf of (c.customFields ?? []).filter((x) => c.entity.of !== 'custom.' + x.id)) what.push(p(`For each contact you also give its ${lowerFirst(cf.label)}${cf.required ? '' : ' where you know it'}.`));
+  for (const cf of (c.customFields ?? []).filter((x) => c.entity.of !== 'custom.' + x.id)) {
+    const yesOnly = 'values' in cf.validSet && cf.validSet.values.length === 1 && String(cf.validSet.values[0]).toUpperCase() === 'YES';
+    what.push(p(yesOnly ? `Mark the contacts that count as "${cf.label}" when you upload.` : `For each contact you also give its ${lowerFirst(cf.label)}${cf.required ? '' : ' where you know it'}.`));
+  }
   const used = new Set(cc.boards.flatMap((b) => [...b.keyDims, ...b.breakdown]));
   // A table for every classification the scoring uses, so its groups are never a mystery.
   const docDims = Object.keys(c.dimensions ?? {}).filter((n) => n !== 'modeGroup' && n !== 'bandGroup');
@@ -180,6 +183,11 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   else if (agg.kind === 'best')
     how.push(p(`Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`));
   else how.push(p('Your score is the total of your points.'));
+  if (agg.kind !== 'count' && agg.groupMultiplier) {
+    const gm = agg.groupMultiplier;
+    const words = gm.per.map((d, i) => `${i === 0 ? '' : 'in '}the same ${d === 'entity' ? label : dimWord(d, cc)}`);
+    how.push(p(`${gm.label}: once you have ${gm.minCredits} or more credits for ${words.join(' ')}, their points are multiplied by ${gm.times}.`));
+  }
   if (agg.times) how.push(p(`Your total is then multiplied by the number of different ${dimWord(agg.times.distinct, cc)}s you work on.`));
   for (const b of c.bonuses ?? []) {
     const each = 'per' in b && b.per ? ` on each ${dimWord(b.per, cc)}` : '';
@@ -187,7 +195,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     else if (b.kind === 'workedList') how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for working every station on the ${b.list} list${each}.`));
     else how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to complete the set.`));
   }
-  how.push(p(`If you work the same ${label} again${keyWords.length ? ` on the same ${joinAnd(keyWords)}` : ''}, it doesn't score again: your earliest contact counts.`));
+  how.push(p(`A repeat (the same ${label}${keyWords.length ? ` with the same ${joinAnd(keyWords)}` : ''}) doesn't score again: your earliest contact counts.`));
   const example = workedExample(cc);
   if (example) how.push(example);
   sections.push({ id: 'how-you-score', heading: 'How you score', blocks: how });

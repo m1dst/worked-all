@@ -42,7 +42,7 @@ Each prefix counts once, scoring 1 point each time.
 
 Your score is the total of your points.
 
-If you work the same prefix again, it doesn't score again: your earliest contact counts.
+A repeat (the same prefix) doesn't score again: your earliest contact counts.
 
 **Example: contacts with prefix G4**
 

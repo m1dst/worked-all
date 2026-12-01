@@ -60,6 +60,7 @@ stored alongside it, not inside it.
 | `best { per, take }` | per bucket, top `take` credits by (points ↓, qsoAt ↑, fingerprint ↑); sum | max `qsoAt` over selected credits |
 | `count { of }` | number of distinct values of `of` among winning credits | `qsoAt` of the credit that first introduced the last new distinct value |
 | `× distinct(d)` | total × number of distinct values of `d` | max of both contributors |
+| `groupMultiplier` (ADR-0006) | credits in a group of `per` values with ≥ `minCredits` credits score `points × times`; applied before `× distinct` and bonuses | unchanged |
 
 Multipliers on credit points (FR-022) are applied in **map** (they depend only on the QSO), so
 reduce stays simple. **Bonuses** are applied in reduce: `completeSet` (optionally per dimension)
@@ -199,8 +200,8 @@ per category, nobody wins twice. **Expressible with one generic addition:** the 
 Swindon, Highworth, Stratton, Westlea; a map image, no list). Any mode. Points per contact:
 repeater 1, direct 3, during an announced "parish activation" 10. The same callsign scores once per
 parish per month. **Once five different contacts are made in a parish, that parish's total is
-multiplied by 10.** **Not expressible yet**: the per-parish "×10 after 5 contacts" multiplier is a
-new primitive (a conditional multiplier on a group of credits), which needs a spec change and an
-ADR (constitution III), and the parish list must come from feature 003. Open questions for the
-owner: whether the ×10 applies per month or for the whole scheme; how activations are marked in a
-log; and the parish list itself (the score sheet PDF/XLSX may define it).
+multiplied by 10.** Expressed with the new generic `aggregate.groupMultiplier` (ADR-0006, engine
+0.2.0) as preset `wapa-2023`; the full parish list comes from feature 003 (the fixture uses four
+parishes named on the page). Defaults chosen and recorded as interpretations (the owner may
+revise them): ×10 applies per parish per month (the score sheet has monthly boxes); activation
+contacts are marked by the entrant ("Parish activation: yes"); members and invited clubs may enter.

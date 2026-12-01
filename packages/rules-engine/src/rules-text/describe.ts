@@ -7,7 +7,7 @@ import { DEFAULT_DIMENSIONS, groupLabel } from '../registry/dimensions.js';
 import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
 import { OPERATORS } from '../registry/operators.js';
 import { isRecord, own } from '../validate/issues.js';
-import { lowerFirst, MONTHS, ordinal, WEEKDAY_NAMES } from './phrases.js';
+import { lowerFirst, MONTHS, ordinal, PROPAGATION, WEEKDAY_NAMES } from './phrases.js';
 
 const pad = (n: unknown) => String(n).padStart(2, '0');
 
@@ -79,6 +79,19 @@ export function describePredicate(p: unknown, cc?: CompiledContest): string {
   for (const [field, cond] of Object.entries(conds)) {
     if (used.has(field) || !isRecord(cond)) continue;
     const subject = subjectOf(field, cc);
+    // Propagation reads as how the contact was made: "directly", "via a repeater".
+    if ((field === 'propPath' || field === 'propMode') && isRecord(cond) && Object.keys(cond).length === 1 && (typeof cond.eq === 'string' || Array.isArray(cond.in))) {
+      const vals = (typeof cond.eq === 'string' ? [cond.eq] : (cond.in as unknown[])).map(String);
+      const ways = vals.map((v) => (v === 'DIRECT' ? 'directly' : `via ${PROPAGATION[v] ?? v}`));
+      others.push(`the contact was made ${ways.length <= 1 ? (ways[0] ?? '') : `${ways.slice(0, -1).join(', ')} or ${ways[ways.length - 1]}`}`);
+      continue;
+    }
+    // A yes-only custom field reads as a mark on the contact.
+    const custom = field.startsWith(CUSTOM_PREFIX) ? cc?.contest.customFields?.find((x) => x.id === field.slice(CUSTOM_PREFIX.length)) : undefined;
+    if (custom && 'values' in custom.validSet && custom.validSet.values.length === 1 && isRecord(cond) && String(cond.eq).toUpperCase() === 'YES') {
+      others.push(`the contact is marked "${custom.label}"`);
+      continue;
+    }
     const isDimension = cc ? Object.hasOwn(cc.dimensions, field) : Object.hasOwn(DEFAULT_DIMENSIONS, field);
     for (const [opName, rawOperand] of Object.entries(cond)) {
       // True/false conditions read naturally: "the worked station is a club member".
