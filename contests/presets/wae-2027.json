@@ -1,0 +1,39 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "wae-2027",
+  "title": "Worked All Europe 2027",
+  "tagline": "One point for every European country, on every band, in every mode group.",
+  "period": { "start": "2027-01-01T00:00:00Z", "end": "2027-12-01T00:00:00Z", "uploadsCloseAt": "2027-12-05T00:00:00Z" },
+  "entry": {
+    "entrants": { "any": [{ "callsign": { "inList": "members" } }, { "callsign": { "inList": "invited" } }] },
+    "swl": true,
+    "groups": { "label": "Club", "from": "list-group" }
+  },
+  "contacts": { "bands": "all", "modes": "all", "station": { "operatorCredit": true, "excludeStations": ["G8SRC"] } },
+  "entity": { "of": "country", "label": "country", "labelPlural": "countries", "validSet": { "countryFile": { "continent": "EU" } }, "displayAs": "name" },
+  "countOncePer": ["entity", "band", "modeGroup"],
+  "points": { "value": 1 },
+  "aggregate": { "kind": "sum" },
+  "referenceData": { "countryFile": "follow" },
+  "leaderboards": [
+    { "id": "overall", "title": "Overall", "breakdown": ["modeGroup"] },
+    { "id": "swindon", "title": "Swindon", "entrants": { "group": { "eq": "SWINDON" } }, "breakdown": ["modeGroup"] },
+    { "id": "andover", "title": "Andover", "entrants": { "group": { "eq": "ANDOVER" } }, "breakdown": ["modeGroup"] }
+  ],
+  "awards": [
+    { "id": "winner", "title": "Overall Winner", "leaderboard": "overall", "places": 1 },
+    { "id": "swindon-winner", "title": "Swindon Club Winner", "leaderboard": "swindon", "places": 1 },
+    { "id": "andover-winner", "title": "Andover Club Winner", "leaderboard": "andover", "places": 1 }
+  ],
+  "awardPolicy": { "oneAwardPerEntrant": false },
+  "ranking": { "tieBreak": ["score:desc", "reachedAt:asc"] },
+  "text": {
+    "aim": "Get on the air and work as much of Europe as you can, on as many bands and in as many modes as you like.",
+    "notes": [
+      "You must use RF at your end. Repeaters, satellites, DMR and EchoLink are all welcome.",
+      "Log under your own callsign. Contacts made as the operator of a club or contest station count when your callsign is in the OPERATOR field; the club's shared callsign G8SRC doesn't count.",
+      "Judges' decisions are final. Results are announced at the Christmas Dinner."
+    ]
+  }
+}

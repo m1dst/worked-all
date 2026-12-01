@@ -67,6 +67,8 @@ export interface CandidateCredit {
   key: string;
   qsoAt: Epoch;
   fingerprint: string;
+  /** The worked callsign (for explanations such as "first worked with DL1ABC"). */
+  call: string;
   points: number;
   /** Values of the countOncePer and breakdown dimensions, plus `entity`. */
   dims: Record<string, Scalar>;

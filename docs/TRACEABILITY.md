@@ -44,9 +44,13 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-032 reference-data policy | — | planned (US7) |
 | FR-040 incremental = full rebuild | `test/property/partition.test.ts` (1,000 runs) | covered |
 | FR-041 same results in every runtime | — | planned (T002, T077) |
-| FR-050–FR-052 leaderboards, ranking, awards | — | planned (US6) |
-| FR-060 explanations | `test/unit/map.test.ts` (reason codes) | partial (messages in US5) |
+| FR-050 leaderboards | `test/unit/boards.test.ts` | covered |
+| FR-051 ranking and tie-breaks | `test/unit/rank-awards.test.ts`, `test/golden/boards-awards.test.ts` | covered |
+| FR-052 awards and one-award policy | `test/unit/rank-awards.test.ts`, `test/golden/boards-awards.test.ts` | covered |
+| FR-060 explanations | `test/unit/explain.test.ts`, `test/property/explain-consistency.test.ts` | covered |
 | FR-061 rules text | `test/unit/rules-text.test.ts`, `test/golden/rules-text.test.ts`, `test/unit/registry-coverage.test.ts` | covered (en-GB; golden for wae-core) |
-| FR-070–FR-072 presets | `test/golden/wae-core.test.ts` (core fixture) | partial (presets in US4) |
+| FR-070 historical presets | `test/golden/presets.test.ts` | partial (Europe 2025, Members 2022, Squares 2023 done; 9 to go) |
+| FR-071 WAE 2027 preset | `test/golden/presets.test.ts` (wae-2027) | covered |
+| FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | partial (4 presets) |
 | SC-002 incremental equality | `test/property/partition.test.ts` | covered |
 | SC-001, SC-003–SC-008 | — | planned |

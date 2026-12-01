@@ -1,0 +1,32 @@
+{
+  "boards": {
+    "overall": {
+      "G0SSA": { "total": 5, "credits": 5, "entities": 5, "breakdown": {}, "reachedAt": 1804240800 },
+      "G0SSB": { "total": 3, "credits": 3, "entities": 3, "breakdown": {}, "reachedAt": 1804075200 },
+      "G0SSC": { "total": 0, "credits": 0, "entities": 0, "breakdown": {}, "reachedAt": null },
+      "G0AAA": { "total": 5, "credits": 5, "entities": 5, "breakdown": {}, "reachedAt": 1804168800 },
+      "G0AAB": { "total": 3, "credits": 3, "entities": 3, "breakdown": {}, "reachedAt": 1804075200 },
+      "G0AAC": { "total": 1, "credits": 1, "entities": 1, "breakdown": {}, "reachedAt": 1803895200 }
+    },
+    "swindon": {
+      "G0SSA": { "total": 5, "credits": 5, "entities": 5, "breakdown": {}, "reachedAt": 1804240800 },
+      "G0SSB": { "total": 3, "credits": 3, "entities": 3, "breakdown": {}, "reachedAt": 1804075200 },
+      "G0SSC": { "total": 0, "credits": 0, "entities": 0, "breakdown": {}, "reachedAt": null }
+    },
+    "andover": {
+      "G0AAA": { "total": 5, "credits": 5, "entities": 5, "breakdown": {}, "reachedAt": 1804168800 },
+      "G0AAB": { "total": 3, "credits": 3, "entities": 3, "breakdown": {}, "reachedAt": 1804075200 },
+      "G0AAC": { "total": 1, "credits": 1, "entities": 1, "breakdown": {}, "reachedAt": 1803895200 }
+    }
+  },
+  "standings": {
+    "overall": [["G0AAA", 1], ["G0SSA", 2], ["G0AAB", 3], ["G0SSB", 3], ["G0AAC", 5], ["G0SSC", 6]],
+    "swindon": [["G0SSA", 1], ["G0SSB", 2], ["G0SSC", 3]],
+    "andover": [["G0AAA", 1], ["G0AAB", 2], ["G0AAC", 3]]
+  },
+  "awards": [
+    ["winner", 1, "G0AAA"],
+    ["swindon-winner", 1, "G0SSA"],
+    ["andover-winner", 1, "G0AAB"]
+  ]
+}

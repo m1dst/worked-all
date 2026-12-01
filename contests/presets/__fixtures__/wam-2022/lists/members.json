@@ -1,0 +1,27 @@
+{
+  "name": "members",
+  "version": "fixture-1",
+  "entries": [
+    {
+      "value": "G0TST",
+      "group": "SWINDON"
+    },
+    {
+      "value": "M0KYB",
+      "group": "SWINDON"
+    },
+    {
+      "value": "M1DST",
+      "group": "SWINDON"
+    },
+    {
+      "value": "G4OED",
+      "group": "SWINDON"
+    },
+    {
+      "value": "2E0LMI",
+      "group": "SWINDON",
+      "validFrom": 1654041600
+    }
+  ]
+}

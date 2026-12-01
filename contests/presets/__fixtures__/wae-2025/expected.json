@@ -1,0 +1,26 @@
+{
+  "boards": {
+    "overall": {
+      "M0KYB": {
+        "total": 4,
+        "credits": 4,
+        "entities": 3,
+        "breakdown": {
+          "CW": 1,
+          "DATA": 1,
+          "VOICE": 2
+        },
+        "reachedAt": 1740996000
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      [
+        "M0KYB",
+        1
+      ]
+    ]
+  },
+  "awards": []
+}

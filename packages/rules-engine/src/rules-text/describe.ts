@@ -3,7 +3,7 @@
  * else, plus natural phrasing for time conditions ("on a Friday between 17:00 and 17:59 UTC").
  */
 import type { CompiledContest } from '../compile/compile.js';
-import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
+import { DEFAULT_DIMENSIONS, groupLabel } from '../registry/dimensions.js';
 import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
 import { OPERATORS } from '../registry/operators.js';
 import { isRecord, own } from '../validate/issues.js';
@@ -78,9 +78,19 @@ export function describePredicate(p: unknown, cc?: CompiledContest): string {
   const others: string[] = [];
   for (const [field, cond] of Object.entries(conds)) {
     if (used.has(field) || !isRecord(cond)) continue;
-    for (const [opName, operand] of Object.entries(cond)) {
+    const subject = subjectOf(field, cc);
+    const isDimension = cc ? Object.hasOwn(cc.dimensions, field) : Object.hasOwn(DEFAULT_DIMENSIONS, field);
+    for (const [opName, rawOperand] of Object.entries(cond)) {
+      // True/false conditions read naturally: "the worked station is a club member".
+      if ((opName === 'eq' || opName === 'ne') && typeof rawOperand === 'boolean' && subject.startsWith('whether ')) {
+        const clause = subject.slice('whether '.length);
+        others.push((opName === 'eq') === rawOperand ? clause : `it is not the case that ${clause}`);
+        continue;
+      }
+      // Classification values read as the rules page shows them ("Data", not "DATA").
+      const operand = isDimension ? (Array.isArray(rawOperand) ? rawOperand.map((x) => groupLabel(String(x))) : typeof rawOperand === 'string' ? groupLabel(rawOperand) : rawOperand) : rawOperand;
       const op = own(OPERATORS, opName);
-      others.push(op ? op.describe(subjectOf(field, cc), operand) : `${subjectOf(field, cc)} ${opName} ${String(operand)}`);
+      others.push(op ? op.describe(subject, operand) : `${subject} ${opName} ${String(operand)}`);
     }
   }
   return [others.join(' and '), phrase].filter(Boolean).join(', ');
@@ -90,7 +100,12 @@ export function describePredicate(p: unknown, cc?: CompiledContest): string {
 export function describeEntrantPredicate(p: unknown, cc?: CompiledContest): string {
   if (!isRecord(p)) return String(p);
   if (Array.isArray(p.all)) return p.all.map((x) => describeEntrantPredicate(x, cc)).join(' and ');
-  if (Array.isArray(p.any)) return p.any.map((x) => describeEntrantPredicate(x, cc)).join(' or ');
+  if (Array.isArray(p.any)) {
+    // "your callsign is on the members or invited list" instead of repeating the subject.
+    const lists = p.any.map((x) => (isRecord(x) && Object.keys(x).length === 1 && isRecord(x.callsign) && Object.keys(x.callsign).length === 1 && typeof x.callsign.inList === 'string' ? x.callsign.inList : null));
+    if (lists.length > 1 && lists.every((l) => l !== null)) return `your callsign is on the ${lists.slice(0, -1).join(', ')} or ${lists[lists.length - 1]} list`;
+    return p.any.map((x) => describeEntrantPredicate(x, cc)).join(' or ');
+  }
   if (isRecord(p.not)) return `it is not the case that ${describeEntrantPredicate(p.not, cc)}`;
   const parts: string[] = [];
   for (const [field, cond] of Object.entries(p as Record<string, Record<string, unknown>>)) {

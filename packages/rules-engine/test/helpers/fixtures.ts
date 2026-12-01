@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
 import { baseCallsign, normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
-import { compileContest, mapQso, reduceBoard, winnersOf, enrichQso } from '../../src/index.js';
-import type { CandidateCredit, Contest, EngineQso, EntrantContext, ListSnapshot, RefData, Score } from '../../src/index.js';
+import { allocateAwards, compileContest, enrichQso, isOnBoard, mapQso, rankBoard, reduceBoard, winnersOf } from '../../src/index.js';
+import type { CandidateCredit, Contest, EngineQso, EntrantContext, ListSnapshot, RefData, Score, Standing } from '../../src/index.js';
 
 export const REPO = new URL('../../../../', import.meta.url);
 export const FIXTURES = new URL('contests/presets/__fixtures__/', REPO);
@@ -86,18 +86,34 @@ export interface ScoredFixture {
   winners: Map<string, Map<string, CandidateCredit>>; // entrant → (board|key → credit)
 }
 
-/** Scores every entrant on every board from scratch (the reference "full rebuild"). */
+/** Scores every entrant on every board they belong on, from scratch (the reference "full rebuild"). */
 export function scoreFixture(f: Pick<Fixture, 'contest' | 'entrants' | 'logs' | 'ref'>): ScoredFixture {
   const cc = compileContest(f.contest, f.ref);
   const scores: ScoredFixture['scores'] = {};
   const winners: ScoredFixture['winners'] = new Map();
+  for (const b of cc.boards) scores[b.id] = {};
   for (const e of f.entrants) {
     const candidates = (f.logs.get(e.entrantId) ?? []).flatMap((eq) => mapQso(cc, enrichQso(cc, eq), e));
     const w = winnersOf(candidates);
     winners.set(e.entrantId, w);
     for (const b of cc.boards) {
-      (scores[b.id] ??= {})[e.entrantId] = reduceBoard(cc, b.id, [...w.values()].filter((c) => c.board === b.id), e);
+      if (isOnBoard(cc, b.id, e)) scores[b.id]![e.entrantId] = reduceBoard(cc, b.id, [...w.values()].filter((c) => c.board === b.id), e);
     }
   }
   return { scores, winners };
+}
+
+/** The whole pipeline: scores, standings per board, and awards, in a compact comparable form. */
+export function fullResults(f: Fixture) {
+  const cc = compileContest(f.contest, f.ref);
+  const { scores } = scoreFixture(f);
+  const standings: Record<string, Standing[]> = {};
+  for (const b of cc.boards) standings[b.id] = rankBoard(cc, b.id, Object.values(scores[b.id]!));
+  const awards = allocateAwards(cc, standings);
+  const pick = (s: Score) => ({ total: s.total, credits: s.credits, entities: s.entities, breakdown: s.breakdown, reachedAt: s.reachedAt });
+  return {
+    boards: Object.fromEntries(Object.entries(scores).map(([b, byEntrant]) => [b, Object.fromEntries(Object.entries(byEntrant).map(([e, s]) => [e, pick(s)]))])),
+    standings: Object.fromEntries(Object.entries(standings).map(([b, st]) => [b, st.map((x) => [x.entrantId, x.rank])])),
+    awards: awards.map((a) => [a.awardId, a.place, a.entrantId]),
+  };
 }

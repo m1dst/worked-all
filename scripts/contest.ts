@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
 import { baseCallsign, isoUtc, normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
-import { compileContest, enrichQso, evaluateQso, reduceBoard, renderRules, rulesViewToMarkdown, validateContest, winnerKey, winnersOf } from '../packages/rules-engine/src/index.js';
+import { compileContest, enrichQso, evaluateQso, explainQso, mapQso, reduceBoard, renderRules, rulesViewToMarkdown, validateContest, winnerKey, winnersOf } from '../packages/rules-engine/src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, RefData } from '../packages/rules-engine/src/index.js';
 
 const SYNTHETIC_CTY = 'contests/presets/__fixtures__/_shared/cty-test.dat';
@@ -36,34 +36,48 @@ function loadRef(path: string | undefined): RefData {
   return { countryTable: table, countryVersion: table.version?.date ?? 'unknown', lists: {} };
 }
 
-function score(argv: string[]): void {
+/** Reads and validates the rules, loads the country file, and normalises the entrant's log. */
+function load(argv: string[], command: string) {
   const [rulesPath] = argv;
   const logPath = arg(argv, 'log');
   const call = arg(argv, 'entrant')?.toUpperCase();
-  if (!rulesPath || !logPath || !call) fail('usage: npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]');
+  if (!rulesPath || !logPath || !call) fail(`usage: npm run contest -- ${command} <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]`);
   const checked = validateContest(JSON.parse(readFileSync(rulesPath, 'utf8')));
   if (!checked.ok) fail(`${rulesPath} is not valid; run: npm run contest -- validate ${rulesPath}`);
   const contest: Contest = checked.contest;
   const ref = loadRef(arg(argv, 'cty'));
   const cc = compileContest(contest, ref);
   const entrant: EntrantContext = { entrantId: call, callsign: baseCallsign(call) ?? call, aliases: [], swl: false, group: null, declarations: {}, lists: [], firstUploadAt: null };
-
   const parsed = parseAdif(readFileSync(logPath));
   let rejected = 0;
   const qsos: EngineQso[] = [];
   for (const r of parsed.records) {
     const n = normalizeQso(recordToQsoInput(r, { extended: true }));
-    if (!n.ok) {
-      rejected++;
-      continue;
-    }
-    const s = resolveStation(n.qso, { callsign: entrant.callsign, aliases: [] });
-    if (!s.ok) {
+    const s = n.ok ? resolveStation(n.qso, { callsign: entrant.callsign, aliases: [] }) : null;
+    if (!n.ok || !s?.ok) {
       rejected++;
       continue;
     }
     qsos.push({ qso: n.qso, stationCall: s.stationCallsign, stationSource: s.source, fingerprint: qsoFingerprint(n.qso, s.stationBase) });
   }
+  return { contest, ref, cc, entrant, parsed, qsos, rejected, call };
+}
+
+/** explain <rules> --log <adi> --entrant <CALL>: one line per QSO and leaderboard (002 T049). */
+function explain(argv: string[]): void {
+  const { cc, entrant, qsos } = load(argv, 'explain');
+  const enriched = qsos.map((eq) => enrichQso(cc, eq));
+  const winners = winnersOf(enriched.flatMap((e) => mapQso(cc, e, entrant)));
+  const multi = cc.boards.filter((b) => !b.hidden).length > 1;
+  for (const e of [...enriched].sort((a, b) => a.qsoAt - b.qsoAt || (a.fingerprint < b.fingerprint ? -1 : 1))) {
+    const q = e.source.qso;
+    const head = `${isoUtc(e.qsoAt).slice(0, 16).replace('T', ' ')}  ${q.workedCallsign.padEnd(12)} ${q.band.padEnd(5)} ${q.mode.padEnd(6)}`;
+    for (const x of explainQso(cc, e, entrant, winners)) console.log(`${head} ${x.outcome === 'counted' ? '✓' : '·'} ${multi ? `[${x.board}] ` : ''}${x.message}`);
+  }
+}
+
+function score(argv: string[]): void {
+  const { contest, ref, cc, entrant, parsed, qsos, rejected, call } = load(argv, 'score');
 
   const candidates: CandidateCredit[] = [];
   const reasons = new Map<string, number>();
@@ -128,10 +142,14 @@ function rules(argv: string[]): void {
 const USAGE = `usage:
   npm run contest -- validate <rules.json>…
   npm run contest -- rules <rules.json> [--cty <cty.dat>]
-  npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]`;
+  npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]
+  npm run contest -- explain <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]`;
 
 const [command, ...rest] = process.argv.slice(2);
 switch (command) {
+  case 'explain':
+    explain(rest);
+    break;
   case 'validate':
     validate(rest);
     break;

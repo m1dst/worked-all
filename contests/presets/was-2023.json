@@ -1,0 +1,41 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "was-2023",
+  "title": "Worked All Squares 2023",
+  "tagline": "One point for every Maidenhead square you work.",
+  "period": { "start": "2023-03-01T00:00:00Z", "end": "2023-12-01T00:00:00Z", "uploadsCloseAt": "2023-12-05T00:00:00Z" },
+  "entry": {
+    "entrants": { "any": [{ "callsign": { "inList": "members" } }, { "callsign": { "inList": "invited" } }] },
+    "swl": true,
+    "groups": { "label": "Club", "from": "list-group" }
+  },
+  "contacts": { "bands": "all", "modes": "all", "station": { "operatorCredit": true } },
+  "entity": { "of": "grid4", "label": "square", "labelPlural": "squares" },
+  "countOncePer": ["entity"],
+  "points": { "value": 1 },
+  "aggregate": { "kind": "sum" },
+  "leaderboards": [
+    { "id": "overall", "title": "Overall" },
+    { "id": "swindon", "title": "Swindon", "entrants": { "group": { "eq": "SWINDON" } } },
+    { "id": "andover", "title": "Andover", "entrants": { "group": { "eq": "ANDOVER" } } }
+  ],
+  "awards": [
+    { "id": "winner", "title": "Overall Winner", "leaderboard": "overall", "places": 1 },
+    { "id": "swindon-winner", "title": "Swindon Club Winner", "leaderboard": "swindon", "places": 1 },
+    { "id": "andover-winner", "title": "Andover Club Winner", "leaderboard": "andover", "places": 1 }
+  ],
+  "text": {
+    "aim": "An almost year-long scheme to work as many large Maidenhead squares (e.g. IO91) as possible.",
+    "notes": [
+      "Any amateur band, any mode and any power your licence allows. Repeaters, satellites, DMR and EchoLink are allowed; net contacts may be logged.",
+      "Open to SDARC members and members of invited clubs.",
+      "Judges may adjudicate and change totals.",
+      "Source: https://sdarc.net/worked-all-squares-2023/"
+    ],
+    "interpretations": [
+      "A square is the first four characters of the worked station's locator (GRIDSQUARE). Contacts without a locator don't count.",
+      "\"Club Winner\" is read as one winner per club (Swindon and Andover)."
+    ]
+  }
+}

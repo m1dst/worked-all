@@ -1,0 +1,462 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 7,
+        "credits": 7,
+        "entities": 3,
+        "breakdown": {
+          "HF · SSB": 1,
+          "UHF · FM": 1,
+          "VHF · FM": 4,
+          "VHF · SSB": 1
+        },
+        "reachedAt": 1659348000
+      },
+      "M0KYB": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {
+          "VHF · FM": 1
+        },
+        "reachedAt": 1643709600
+      }
+    },
+    "hf-ssb": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1646301600
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "hf-cw": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "hf-fm": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "hf-data": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "vhf-ssb": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1646132400
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "vhf-cw": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "vhf-fm": {
+      "G0TST": {
+        "total": 4,
+        "credits": 4,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1656669600
+      },
+      "M0KYB": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1643709600
+      }
+    },
+    "vhf-data": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "uhf-ssb": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "uhf-cw": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "uhf-fm": {
+      "G0TST": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1659348000
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "uhf-data": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "shf-ssb": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "shf-cw": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "shf-fm": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "shf-data": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "hf-ssb": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "hf-cw": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "hf-fm": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "hf-data": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "vhf-ssb": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "vhf-cw": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "vhf-fm": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "vhf-data": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "uhf-ssb": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "uhf-cw": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "uhf-fm": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        2
+      ]
+    ],
+    "uhf-data": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "shf-ssb": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "shf-cw": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "shf-fm": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ],
+    "shf-data": [
+      [
+        "G0TST",
+        1
+      ],
+      [
+        "M0KYB",
+        1
+      ]
+    ]
+  },
+  "awards": [
+    [
+      "winner",
+      1,
+      "G0TST"
+    ]
+  ]
+}

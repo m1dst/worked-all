@@ -115,7 +115,18 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
 
   // What counts.
   const what: Block[] = [p(`You collect ${collectLong}.`)];
+  const identified: Record<string, string> = {
+    grid4: `Each contact's ${label} is the first four characters of the worked station's locator (GRIDSQUARE in your log), such as IO91. Contacts without a locator don't count.`,
+    grid2: `Each contact's ${label} is the first two characters of the worked station's locator (GRIDSQUARE in your log), such as IO. Contacts without a locator don't count.`,
+    grid6: `Each contact's ${label} is the first six characters of the worked station's locator (GRIDSQUARE in your log), such as IO91GM. Contacts without a six-character locator don't count.`,
+    prefix: `Each contact's ${label} follows the CQ WPX rules: the letters and digits at the start of the callsign (G4ABC counts as G4), and a portable prefix replaces it (F/G4ABC counts as F0).`,
+    prefixInitial: `Each contact counts for the first character of its CQ WPX prefix: PA0ABC, PY2XYZ and P29AB all count as P.`,
+    baseCall: `Each contact counts for the worked station's own callsign, ignoring portable and foreign additions: M1DST/P and F/M1DST both count as M1DST.`,
+    call: `Each contact counts for the worked callsign exactly as logged.`,
+  };
   if (cc.entityIsCountry) what.push(p("Each contact's country comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns."));
+  else if (identified[c.entity.of]) what.push(p(identified[c.entity.of]!));
+  else if (c.entity.of.startsWith('custom.')) what.push(p(`You give each contact's ${label} yourself when you upload.`));
   const f = c.contacts;
   what.push(p(f.bands === 'all' ? 'Any band counts.' : `Only these bands count: ${joinAnd(f.bands)}.`));
   what.push(p(f.modes === 'all' ? 'Any mode counts.' : `Only these modes count: ${joinAnd(f.modes)}.`));
@@ -160,7 +171,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     .filter((b) => !b.hidden)
     .map((b) => {
       const src = c.leaderboards.find((x) => x.id === b.id)!;
-      const parts: string[] = [src.entrants ? `entrants where ${describeEntrantPredicate(src.entrants, cc)}` : 'every entrant'];
+      const parts: string[] = [src.entrants ? `open to you if ${describeEntrantPredicate(src.entrants, cc)}` : 'open to every entrant'];
       if (src.contacts?.bands && src.contacts.bands !== 'all') parts.push(`counting ${joinAnd(src.contacts.bands)} only`);
       if (src.contacts?.modes && src.contacts.modes !== 'all') parts.push(`counting ${joinAnd(src.contacts.modes)} only`);
       if (src.contacts?.propagation?.only?.length) parts.push(`counting only contacts via ${joinOr(src.contacts.propagation.only.map((x) => PROPAGATION[x] ?? x))}`);

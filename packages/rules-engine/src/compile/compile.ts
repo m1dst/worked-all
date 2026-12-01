@@ -22,6 +22,8 @@ export interface CompiledFilter {
   operatorCredit: boolean | null;
   excludeStations: ReadonlySet<string> | null;
   where: QsoTest | null;
+  /** The document's condition, kept for explanations ("Doesn't meet: …"). */
+  whereSource: Predicate | null;
 }
 
 export interface CompiledSegment {
@@ -86,7 +88,10 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
   const needs = new Set<string>();
   const dimensions: Record<string, DimensionDescriptor> = { ...DEFAULT_DIMENSIONS };
   for (const [name, d] of Object.entries(contest.dimensions ?? {})) {
-    dimensions[name] = { kind: 'dimension', name, label: name, of: d.of ?? DEFAULT_DIMENSIONS[name]?.of ?? 'mode', map: d.map, else: d.else };
+    const builtIn = Object.hasOwn(DEFAULT_DIMENSIONS, name) ? DEFAULT_DIMENSIONS[name] : undefined;
+    // An overridden classification keeps its English label; a new one is labelled from its name ("powerBand" → "power band").
+    const label = builtIn?.label ?? name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    dimensions[name] = { kind: 'dimension', name, label, of: d.of ?? builtIn?.of ?? 'mode', map: d.map, else: d.else };
   }
   const customIds = new Set((contest.customFields ?? []).map((c) => c.id));
   const membershipAt = contest.entry.membershipAt ?? 'qso';
@@ -129,7 +134,16 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
       need('stationCall');
       need('stationSource');
     }
-    return { bands, modes, propExclude, propOnly, operatorCredit: f.station ? f.station.operatorCredit : null, excludeStations, where: f.where ? compileWhere(f.where) : null };
+    return {
+      bands,
+      modes,
+      propExclude,
+      propOnly,
+      operatorCredit: f.station ? f.station.operatorCredit : null,
+      excludeStations,
+      where: f.where ? compileWhere(f.where) : null,
+      whereSource: f.where ?? null,
+    };
   };
 
   const segments: CompiledSegment[] = (contest.period.segments ?? []).map((s) => ({ id: s.id, title: s.title, start: epoch(s.start), end: epoch(s.end), filter: compileFilter(s.contacts) }));
@@ -199,8 +213,10 @@ function compileBoard(
   need: (name: string) => void,
   ref: RefData,
 ): CompiledBoard {
-  const keyDims = lb.countOncePer ?? contest.countOncePer;
-  const breakdown = lb.breakdown ?? [];
+  // As a credit dimension, "day" means the calendar date (contract: "day (= date)"), not the day of the month.
+  const asKey = (d: string) => (d === "day" ? "date" : d);
+  const keyDims = (lb.countOncePer ?? contest.countOncePer).map(asKey);
+  const breakdown = (lb.breakdown ?? []).map(asKey);
   for (const d of [...keyDims, ...breakdown]) need(d);
   const aggregate = lb.aggregate ?? contest.aggregate;
   if (aggregate.kind !== 'sum' || aggregate.times) throw new Error(`Aggregate "${aggregate.kind}${aggregate.times ? ' × distinct' : ''}" is not implemented yet (002 T057)`);

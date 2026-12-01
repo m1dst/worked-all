@@ -1,0 +1,79 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 2,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1677751200
+      },
+      "G4AND": {
+        "total": 3,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {},
+        "reachedAt": 1680429600
+      }
+    },
+    "swindon": {
+      "G0TST": {
+        "total": 2,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1677751200
+      }
+    },
+    "andover": {
+      "G4AND": {
+        "total": 3,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {},
+        "reachedAt": 1680429600
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      [
+        "G4AND",
+        1
+      ],
+      [
+        "G0TST",
+        2
+      ]
+    ],
+    "swindon": [
+      [
+        "G0TST",
+        1
+      ]
+    ],
+    "andover": [
+      [
+        "G4AND",
+        1
+      ]
+    ]
+  },
+  "awards": [
+    [
+      "winner",
+      1,
+      "G4AND"
+    ],
+    [
+      "swindon-winner",
+      1,
+      "G0TST"
+    ],
+    [
+      "andover-winner",
+      1,
+      "G4AND"
+    ]
+  ]
+}

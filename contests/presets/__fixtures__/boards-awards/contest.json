@@ -1,0 +1,24 @@
+{
+  "$schema": "../../../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "boards-awards",
+  "title": "Leaderboards and awards (fixture)",
+  "period": { "start": "2027-01-01T00:00:00Z", "end": "2027-12-01T00:00:00Z", "uploadsCloseAt": "2027-12-05T00:00:00Z" },
+  "entry": { "entrants": "anyone", "swl": false, "groups": { "label": "Club", "from": "list-group" } },
+  "contacts": { "bands": "all", "modes": "all" },
+  "entity": { "of": "country", "label": "country", "labelPlural": "countries", "validSet": { "countryFile": { "continent": "EU" } } },
+  "countOncePer": ["entity", "band", "modeGroup"],
+  "points": { "value": 1 },
+  "aggregate": { "kind": "sum" },
+  "leaderboards": [
+    { "id": "overall", "title": "Overall" },
+    { "id": "swindon", "title": "Swindon", "entrants": { "group": { "eq": "SWINDON" } } },
+    { "id": "andover", "title": "Andover", "entrants": { "group": { "eq": "ANDOVER" } } }
+  ],
+  "awards": [
+    { "id": "winner", "title": "Overall Winner", "leaderboard": "overall", "places": 1 },
+    { "id": "swindon-winner", "title": "Swindon Club Winner", "leaderboard": "swindon", "places": 1 },
+    { "id": "andover-winner", "title": "Andover Club Winner", "leaderboard": "andover", "places": 1 }
+  ],
+  "awardPolicy": { "oneAwardPerEntrant": true }
+}

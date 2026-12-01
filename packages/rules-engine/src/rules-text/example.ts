@@ -6,7 +6,7 @@ import type { CompiledContest } from '../compile/compile.js';
 import { classify, groupLabel } from '../registry/dimensions.js';
 import type { Block } from './view.js';
 
-type Row = { call: string; band: string; mode: string; note?: string; entity: string };
+type Row = { call: string; band: string; mode: string; day: number; entity: string };
 
 const CONTINENT_DEFAULT = 'EU';
 
@@ -58,13 +58,13 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
   const first = pool[0];
   if (!board || !first) return null;
   const keyDims = board.keyDims.filter((d) => d !== 'entity');
-  const base: Row = { call: first.calls[0]!, band: '20m', mode: 'CW', entity: first.display };
+  const base: Row = { call: first.calls[0]!, band: '20m', mode: 'CW', day: 1, entity: first.display };
   let second: Row;
   if (keyDims.includes('modeGroup')) second = { ...base, call: first.calls[1]!, mode: 'FT8' };
   else if (keyDims.includes('mode')) second = { ...base, call: first.calls[1]!, mode: 'SSB' };
   else if (keyDims.includes('bandGroup')) second = { ...base, call: first.calls[1]!, band: '2m' };
   else if (keyDims.includes('band')) second = { ...base, call: first.calls[1]!, band: '40m' };
-  else if (keyDims.includes('day')) second = { ...base, call: first.calls[1]!, note: 'the next day' };
+  else if (keyDims.includes('date')) second = { ...base, call: first.calls[1]!, day: 2 };
   else {
     const other = pool[1] ?? first;
     second = { ...base, call: other.calls[0]!, entity: other.display };
@@ -78,11 +78,11 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
       else if (d === 'mode') parts.push(r.mode);
       else if (d === 'modeGroup') parts.push(groupLabel(classify(cc.dimensions.modeGroup!, r.mode) ?? r.mode));
       else if (d === 'bandGroup') parts.push(classify(cc.dimensions.bandGroup!, r.band) ?? r.band);
-      else if (d === 'day') parts.push(r.note ?? 'same day');
+      else if (d === 'date') parts.push(`day ${r.day}`);
     }
     return parts.join(' · ');
   };
-  const contact = (r: Row) => [r.call, r.band, r.mode, ...(r.note ? [r.note] : [])].join(' · ');
+  const contact = (r: Row) => [r.call, r.band, r.mode, ...(keyDims.includes('date') ? [`day ${r.day}`] : [])].join(' · ');
   const value = cc.contest.points.value;
   const pts = typeof value === 'number' ? `+${value}` : '+km';
   return {

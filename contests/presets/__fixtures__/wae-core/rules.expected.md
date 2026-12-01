@@ -64,6 +64,6 @@ If you work the same country again on the same band and mode group, it doesn't s
 
 There is one leaderboard:
 
-- Overall: every entrant, with points shown by mode group
+- Overall: open to every entrant, with points shown by mode group
 
 If scores are equal, the tie is broken by reaching the final score first. Anyone still level shares the place.

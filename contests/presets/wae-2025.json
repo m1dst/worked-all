@@ -1,0 +1,29 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "wae-2025",
+  "title": "Worked All Europe 2025",
+  "tagline": "One point per European country, per band, per mode group.",
+  "period": { "start": "2025-01-01T00:00:00Z", "end": "2025-12-01T00:00:00Z", "uploadsCloseAt": "2025-12-05T00:00:00Z" },
+  "entry": { "entrants": "anyone", "swl": true },
+  "contacts": { "bands": "all", "modes": "all", "station": { "operatorCredit": true, "excludeStations": ["G8SRC"] } },
+  "entity": { "of": "country", "label": "country", "labelPlural": "countries", "validSet": { "countryFile": { "continent": "EU" } }, "displayAs": "name" },
+  "countOncePer": ["entity", "band", "modeGroup"],
+  "points": { "value": 1 },
+  "aggregate": { "kind": "sum" },
+  "leaderboards": [{ "id": "overall", "title": "Overall", "breakdown": ["modeGroup"] }],
+  "text": {
+    "aim": "Reward members for getting on the air and working Europe on as many bands and in as many modes as possible.",
+    "notes": [
+      "Any band from DC to light and any mode your licence allows. You must use RF at your end; repeaters, satellites, DMR and EchoLink are allowed.",
+      "Log under your own callsign. Shared and special-event callsigns such as G8SRC are not allowed.",
+      "Source: https://sdarc.net/worked-all-europe-2025/"
+    ],
+    "interpretations": [
+      "The 2025 page doesn't restrict entry to members, so this preset accepts anyone.",
+      "The 2025 page names no awards, so none are defined; organisers can add them.",
+      "Countries and continents come from the current AD1C country file, as if 2025 had used it (decision D11).",
+      "Digital voice (DMR, D-STAR, C4FM, FreeDV, M17) counts as Voice. The 2025 scoring counted it as Data (decision D11)."
+    ]
+  }
+}

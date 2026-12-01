@@ -9,7 +9,7 @@ const me = entrant('G0TST');
 const credits = (...qsos: ReturnType<typeof q>[]) => qsos.flatMap((eq) => mapQso(cc, enrichQso(cc, eq), me));
 
 describe('merge (research R2)', () => {
-  const c = (qsoAt: number, fingerprint: string): CandidateCredit => ({ board: 'overall', key: 'DL|20m|CW', qsoAt, fingerprint, points: 1, dims: {} });
+  const c = (qsoAt: number, fingerprint: string): CandidateCredit => ({ board: 'overall', key: 'DL|20m|CW', qsoAt, fingerprint, call: 'DL1ABC', points: 1, dims: {} });
   it('compareCredits orders by time, then fingerprint', () => {
     expect(compareCredits(c(1, 'b'), c(2, 'a'))).toBeLessThan(0);
     expect(compareCredits(c(2, 'a'), c(2, 'b'))).toBeLessThan(0);

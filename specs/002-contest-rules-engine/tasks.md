@@ -129,16 +129,16 @@ Europe 2021) needs US7.
 
 ### Tests
 
-- [ ] T039 [P] [US6] `packages/rules-engine/test/unit/boards.test.ts`: entrant predicates (`callsign inList`, `group`, `swl`, `declaration.<id>`); narrowing `contacts` overrides ANDed with the top level; `countOncePer`/`aggregate`/`segment` overrides; `breakdown` ≤ 2 dimensions; `hidden` boards excluded from public output; spec US6 AS2 (Andover board)
-- [ ] T040 [P] [US6] `packages/rules-engine/test/unit/rank.test.ts`: tie-breaks `score:desc`, `entities:desc`, `reachedAt:asc`, `firstUploadAt:asc`; competition ranking 1, 1, 3; spec US6 AS1
-- [ ] T041 [P] [US6] `packages/rules-engine/test/unit/awards.test.ts`: places; `minimumScore` default 1 → "not awarded" (US6 AS3); `oneAwardPerEntrant` allocates in document order and passes skipped awards to the next eligible entrant (engine-api invariant 7)
+- [X] T039 [P] [US6] `packages/rules-engine/test/unit/boards.test.ts`: entrant predicates (`callsign inList`, `group`, `swl`, `declaration.<id>`); narrowing `contacts` overrides ANDed with the top level; `countOncePer`/`aggregate`/`segment` overrides; `breakdown` ≤ 2 dimensions; `hidden` boards excluded from public output; spec US6 AS2 (Andover board)
+- [X] T040 [P] [US6] `packages/rules-engine/test/unit/rank.test.ts`: tie-breaks `score:desc`, `entities:desc`, `reachedAt:asc`, `firstUploadAt:asc`; competition ranking 1, 1, 3; spec US6 AS1
+- [X] T041 [P] [US6] `packages/rules-engine/test/unit/awards.test.ts`: places; `minimumScore` default 1 → "not awarded" (US6 AS3); `oneAwardPerEntrant` allocates in document order and passes skipped awards to the next eligible entrant (engine-api invariant 7)
 
 ### Implementation
 
-- [ ] T042 [US6] Extend `compileContest` and `mapQso` for per-board entrant tests and overrides in `packages/rules-engine/src/compile/boards.ts`
-- [ ] T043 [US6] Implement `rankBoard` in `packages/rules-engine/src/score/rank.ts` and the tie-break registry in `packages/rules-engine/src/registry/tiebreaks.ts`
-- [ ] T044 [US6] Implement `allocateAwards` in `packages/rules-engine/src/score/awards.ts`
-- [ ] T045 [US6] Create the fixture `contests/presets/__fixtures__/boards-awards/` (6 entrants in 2 groups, deliberate ties) with `expected.json`, and a golden test
+- [X] T042 [US6] Extend `compileContest` and `mapQso` for per-board entrant tests and overrides in `packages/rules-engine/src/compile/boards.ts`
+- [X] T043 [US6] Implement `rankBoard` in `packages/rules-engine/src/score/rank.ts` and the tie-break registry in `packages/rules-engine/src/registry/tiebreaks.ts`
+- [X] T044 [US6] Implement `allocateAwards` in `packages/rules-engine/src/score/awards.ts`
+- [X] T045 [US6] Create the fixture `contests/presets/__fixtures__/boards-awards/` (6 entrants in 2 groups, deliberate ties) with `expected.json`, and a golden test
 
 ---
 
@@ -149,13 +149,13 @@ Europe 2021) needs US7.
 
 ### Tests
 
-- [ ] T046 [P] [US5] `packages/rules-engine/test/unit/explain.test.ts`: every code in contracts/explanations.md, in the stated precedence order (first failing check wins), with exact messages for the WAE core fixture; `ALREADY_CREDITED` names the earlier QSO's call, date and time (US5 AS1); `ENTITY_UNKNOWN` names the country-file version (US5 AS2)
-- [ ] T047 [P] [US5] `packages/rules-engine/test/property/explain-consistency.test.ts`: `outcome === "counted"` if and only if the candidate is the winner (engine-api invariant 4)
+- [X] T046 [P] [US5] `packages/rules-engine/test/unit/explain.test.ts`: every code in contracts/explanations.md, in the stated precedence order (first failing check wins), with exact messages for the WAE core fixture; `ALREADY_CREDITED` names the earlier QSO's call, date and time (US5 AS1); `ENTITY_UNKNOWN` names the country-file version (US5 AS2)
+- [X] T047 [P] [US5] `packages/rules-engine/test/property/explain-consistency.test.ts`: `outcome === "counted"` if and only if the candidate is the winner (engine-api invariant 4)
 
 ### Implementation
 
-- [ ] T048 [US5] Implement `explainQso` in `packages/rules-engine/src/explain/explain.ts` and the message templates in `packages/rules-engine/src/explain/messages.ts` (reusing rules-text phrases for `FILTER_NOT_MET`)
-- [ ] T049 [US5] Add `scripts/contest.ts explain <rules> --log <adi> --entrant <CALL>` printing one line per QSO and board
+- [X] T048 [US5] Implement `explainQso` in `packages/rules-engine/src/explain/explain.ts` and the message templates in `packages/rules-engine/src/explain/messages.ts` (reusing rules-text phrases for `FILTER_NOT_MET`)
+- [X] T049 [US5] Add `scripts/contest.ts explain <rules> --log <adi> --entrant <CALL>` printing one line per QSO and board
 
 ---
 
@@ -195,10 +195,10 @@ are required before T081. Europe presets use the country file, not lists (D11).
 
 ### US4a: after US6
 
-- [ ] T063 [P] [US4] `contests/presets/wae-2027.json` exactly as the example in contracts/rules-document.md (D1, D2, D3, D9, D10; awards Overall + Swindon + Andover, `oneAwardPerEntrant: false`) with fixture `__fixtures__/wae-2027/` (2 clubs, a DMR contact, a WAE-only entity IT9 counting as Europe, a UA9 call not counting), `expected.json` and `rules.expected.md`
-- [ ] T064 [P] [US4] `contests/presets/wae-2025.json` (1 Jan–1 Dec 2025; same structure as WAE 2027 with 2025 dates; `country` entity with continent EU from the current country file and the current mode groups, D11) with fixture and expected results, plus `interpretations` noting that 2025 itself counted DMR as Data and used a 2025 country file
-- [ ] T065 [P] [US4] `contests/presets/wam-2022.json` (members only; `entity: baseCall` with `contacts.where isMember`; `countOncePer [entity, modeGroup(SSB/CW/FM/DATA), bandGroup(HF/VHF/UHF/SHF as 2022: 6m/4m/2m VHF, 70cm UHF, other cm SHF, rest HF), day]`; boards overall + every modeGroup × bandGroup; awards overall + top 5 combinations, as 2022) with a fixture proving spec US4 AS1 (3 credits)
-- [ ] T066 [P] [US4] `contests/presets/was-2023.json` (1 Mar–1 Dec 2023; `entity: grid4`; `countOncePer [entity]`; members + invited; boards overall + per club; awards Club Winner and Overall Winner) with fixture (including a QSO without a locator → `FIELD_MISSING`)
+- [X] T063 [P] [US4] `contests/presets/wae-2027.json` exactly as the example in contracts/rules-document.md (D1, D2, D3, D9, D10; awards Overall + Swindon + Andover, `oneAwardPerEntrant: false`) with fixture `__fixtures__/wae-2027/` (2 clubs, a DMR contact, a WAE-only entity IT9 counting as Europe, a UA9 call not counting), `expected.json` and `rules.expected.md`
+- [X] T064 [P] [US4] `contests/presets/wae-2025.json` (1 Jan–1 Dec 2025; same structure as WAE 2027 with 2025 dates; `country` entity with continent EU from the current country file and the current mode groups, D11) with fixture and expected results, plus `interpretations` noting that 2025 itself counted DMR as Data and used a 2025 country file
+- [X] T065 [P] [US4] `contests/presets/wam-2022.json` (members only; `entity: baseCall` with `contacts.where isMember`; `countOncePer [entity, modeGroup(SSB/CW/FM/DATA), bandGroup(HF/VHF/UHF/SHF as 2022: 6m/4m/2m VHF, 70cm UHF, other cm SHF, rest HF), day]`; boards overall + every modeGroup × bandGroup; awards overall + top 5 combinations, as 2022) with a fixture proving spec US4 AS1 (3 credits)
+- [X] T066 [P] [US4] `contests/presets/was-2023.json` (1 Mar–1 Dec 2023; `entity: grid4`; `countOncePer [entity]`; members + invited; boards overall + per club; awards Club Winner and Overall Winner) with fixture (including a QSO without a locator → `FIELD_MISSING`)
 
 ### US4b: after US7
 
@@ -212,7 +212,7 @@ are required before T081. Europe presets use the country file, not lists (D11).
 - [ ] T074 [P] [US4] `contests/presets/ukei-2016.json` per T073 (`entity: grid4`, list `uk-ei-squares`, today's conventions, D11) with fixture, `expected.json` and `rules.expected.md`
 - [ ] T075 [P] [US4] `contests/presets/wam-2016.json` per T073 (members-only `baseCall` entity, today's mode and band groups, D11) with fixture, `expected.json` and `rules.expected.md`
 - [ ] T076 [P] [US4] `contests/presets/wapa-2023.json` per T073 (`entity: custom.parish`, list `parishes-2023` from feature 003; fixture carries a subset) with fixture, `expected.json` and `rules.expected.md`
-- [ ] T077 [US4] `packages/rules-engine/test/golden/presets.test.ts`: run in all three Vitest projects (Node, Workers, jsdom) with identical results (FR-041): for every file in `contests/presets/*.json`, it validates with no errors, scores its fixture to `expected.json`, and renders `rules.expected.md`
+- [ ] T077 [US4] `packages/rules-engine/test/golden/presets.test.ts`: run in all three Vitest projects (Node, Workers, jsdom) with identical results (FR-041): for every file in `contests/presets/*.json`, it validates with no errors, scores its fixture to `expected.json`, and renders `rules.expected.md` _(partial: `presets.test.ts` runs for the 4 presets so far; complete when all 13 are in)_
 - [ ] T078 [US4] Each preset's `text.interpretations` in `contests/presets/*.json` records every ambiguity resolved from its sdarc.net page (research R10), and each preset links its source page in `text.notes`
 
 ---

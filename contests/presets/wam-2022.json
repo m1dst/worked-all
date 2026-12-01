@@ -1,0 +1,461 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "wam-2022",
+  "title": "Worked All Members 2022",
+  "tagline": "Work club members on every band group, in every mode group, every day.",
+  "period": {
+    "start": "2022-01-01T00:00:00Z",
+    "end": "2022-12-01T00:00:00Z",
+    "uploadsCloseAt": "2022-12-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "any": [
+        {
+          "callsign": {
+            "inList": "members"
+          }
+        },
+        {
+          "callsign": {
+            "inList": "invited"
+          }
+        }
+      ]
+    },
+    "swl": true,
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "where": {
+      "isMember": {
+        "eq": true
+      }
+    }
+  },
+  "dimensions": {
+    "modeGroup": {
+      "of": "mode",
+      "map": {
+        "SSB": [
+          "SSB",
+          "USB",
+          "LSB"
+        ],
+        "CW": [
+          "CW"
+        ],
+        "FM": [
+          "FM",
+          "DIGITALVOICE",
+          "DMR",
+          "DSTAR",
+          "C4FM",
+          "FREEDV",
+          "M17"
+        ]
+      },
+      "else": "DATA"
+    },
+    "bandGroup": {
+      "of": "band",
+      "map": {
+        "VHF": [
+          "6m",
+          "4m",
+          "2m"
+        ],
+        "UHF": [
+          "70cm"
+        ],
+        "SHF": [
+          "33cm",
+          "23cm",
+          "13cm"
+        ]
+      },
+      "else": "HF"
+    }
+  },
+  "entity": {
+    "of": "baseCall",
+    "label": "member",
+    "labelPlural": "members",
+    "validSet": {
+      "list": "members"
+    }
+  },
+  "countOncePer": [
+    "entity",
+    "modeGroup",
+    "bandGroup",
+    "day"
+  ],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall",
+      "breakdown": [
+        "bandGroup",
+        "modeGroup"
+      ]
+    },
+    {
+      "id": "hf-ssb",
+      "title": "HF SSB",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "HF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "SSB"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hf-cw",
+      "title": "HF CW",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "HF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "CW"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hf-fm",
+      "title": "HF FM",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "HF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "FM"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hf-data",
+      "title": "HF Data",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "HF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "DATA"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vhf-ssb",
+      "title": "VHF SSB",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "VHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "SSB"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vhf-cw",
+      "title": "VHF CW",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "VHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "CW"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vhf-fm",
+      "title": "VHF FM",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "VHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "FM"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "vhf-data",
+      "title": "VHF Data",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "VHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "DATA"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "uhf-ssb",
+      "title": "UHF SSB",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "UHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "SSB"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "uhf-cw",
+      "title": "UHF CW",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "UHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "CW"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "uhf-fm",
+      "title": "UHF FM",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "UHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "FM"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "uhf-data",
+      "title": "UHF Data",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "UHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "DATA"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shf-ssb",
+      "title": "SHF SSB",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "SHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "SSB"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shf-cw",
+      "title": "SHF CW",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "SHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "CW"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shf-fm",
+      "title": "SHF FM",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "SHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "FM"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shf-data",
+      "title": "SHF Data",
+      "contacts": {
+        "where": {
+          "all": [
+            {
+              "bandGroup": {
+                "eq": "SHF"
+              }
+            },
+            {
+              "modeGroup": {
+                "eq": "DATA"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "Overall Winner",
+      "leaderboard": "overall",
+      "places": 1
+    }
+  ],
+  "text": {
+    "aim": "Get members on the air together: every member you work counts again in each mode group, on each band group, every day.",
+    "notes": [
+      "No remote, automatic or unattended operation.",
+      "Portable suffixes (/P, /M, /A, /MM) and foreign prefixes are ignored when matching members; regional variants (such as MW1DST) and short contest calls don't count as the member.",
+      "Open to SDARC members and members of invited clubs.",
+      "Source: https://sdarc.net/worked-all-members-2022/"
+    ],
+    "interpretations": [
+      "Mode groups are SSB, CW, FM and Data, and band groups HF, VHF (6m, 4m, 2m), UHF (70cm) and SHF (cm bands), as in 2022. Digital voice joins FM (decision D11).",
+      "Membership is checked at the time of each contact, so members who joined later count from when they joined.",
+      "In 2022 five certificates also went to the top band/mode combinations, chosen by the judges. The 16 combination tables are provided for that; only the Overall Winner is awarded automatically."
+    ]
+  }
+}

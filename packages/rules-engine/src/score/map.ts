@@ -7,12 +7,30 @@
 import { baseCallsign } from '@sdarc/radio-kit/ham';
 import type { CompiledBoard, CompiledContest, CompiledFilter } from '../compile/compile.js';
 import { COUNTRY_FIELDS } from '../registry/fields.js';
-import type { Scalar } from '../schema/types.js';
+import type { Predicate, Scalar } from '../schema/types.js';
 import type { CandidateCredit, EnrichedQso, EntrantContext, ExplanationCode } from '../types.js';
 
 export type BoardEvaluation =
   | { board: string; ok: true; credit: CandidateCredit }
-  | { board: string; ok: false; code: Exclude<ExplanationCode, 'COUNTED' | 'ALREADY_CREDITED'>; field?: string };
+  | {
+      board: string;
+      ok: false;
+      code: Exclude<ExplanationCode, 'COUNTED' | 'ALREADY_CREDITED'>;
+      /** FIELD_MISSING / ENTITY_UNKNOWN: the field that was missing. */
+      field?: string;
+      /** Which rule failed: entry vs board (eligibility), excluded vs only (propagation), excluded vs operator (station), segment (period). */
+      reason?: 'entry' | 'board' | 'excluded' | 'only' | 'operator' | 'segment';
+      /** BAND_EXCLUDED / MODE_EXCLUDED / PROPAGATION_EXCLUDED: what is allowed or excluded. */
+      values?: string[];
+      /** FILTER_NOT_MET: the condition that failed. */
+      predicate?: Predicate;
+    };
+
+/** Does this entrant belong on this leaderboard at all? (Entrants who don't are left out of its standings.) */
+export function isOnBoard(cc: CompiledContest, boardId: string, entrant: EntrantContext): boolean {
+  const board = cc.boards.find((b) => b.id === boardId);
+  return board !== undefined && cc.entryTest(entrant) && board.entrantTest(entrant);
+}
 
 export function evaluateQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext): BoardEvaluation[] {
   return cc.boards.map((b) => evaluateBoard(cc, b, eq, entrant));
@@ -30,44 +48,45 @@ export function mapQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
 type Fail = Extract<BoardEvaluation, { ok: false }>;
 
 function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext): BoardEvaluation {
-  const fail = (code: Fail['code'], field?: string): Fail => (field === undefined ? { board: board.id, ok: false, code } : { board: board.id, ok: false, code, field });
+  const fail = (code: Fail['code'], detail: Omit<Fail, 'board' | 'ok' | 'code'> = {}): Fail => ({ board: board.id, ok: false, code, ...detail });
   const v = eq.values;
   const t = eq.qsoAt;
 
   // 1. Entrant eligibility.
-  if (!cc.entryTest(entrant) || !board.entrantTest(entrant)) return fail('ENTRANT_NOT_ELIGIBLE');
+  if (!cc.entryTest(entrant)) return fail('ENTRANT_NOT_ELIGIBLE', { reason: 'entry' });
+  if (!board.entrantTest(entrant)) return fail('ENTRANT_NOT_ELIGIBLE', { reason: 'board' });
 
   // 2. Period (start inclusive, end exclusive), and the board's segment.
   if (t < cc.period.start || t >= cc.period.end) return fail('OUTSIDE_PERIOD');
-  if (board.segment && (t < board.segment.start || t >= board.segment.end)) return fail('OUTSIDE_PERIOD');
+  if (board.segment && (t < board.segment.start || t >= board.segment.end)) return fail('OUTSIDE_PERIOD', { reason: 'segment' });
 
   const segId = cc.segments.length ? cc.segmentAt(t) : undefined;
   const segFilter = segId ? cc.segments.find((s) => s.id === segId)?.filter : null;
   const filters: CompiledFilter[] = segFilter ? [...board.filters, segFilter] : board.filters;
 
   // 3–6. Bands, modes, propagation, station.
-  for (const f of filters) if (f.bands && !f.bands.has(eq.source.qso.band)) return fail('BAND_EXCLUDED');
-  for (const f of filters) if (f.modes && !f.modes.has(eq.source.qso.mode)) return fail('MODE_EXCLUDED');
+  for (const f of filters) if (f.bands && !f.bands.has(eq.source.qso.band)) return fail('BAND_EXCLUDED', { values: [...f.bands] });
+  for (const f of filters) if (f.modes && !f.modes.has(eq.source.qso.mode)) return fail('MODE_EXCLUDED', { values: [...f.modes] });
   const prop = eq.source.qso.extra?.propMode;
   for (const f of filters) {
-    if (f.propExclude && prop !== undefined && f.propExclude.has(prop)) return fail('PROPAGATION_EXCLUDED');
-    if (f.propOnly && (prop === undefined || !f.propOnly.has(prop))) return fail('PROPAGATION_EXCLUDED');
+    if (f.propExclude && prop !== undefined && f.propExclude.has(prop)) return fail('PROPAGATION_EXCLUDED', { reason: 'excluded', values: [prop] });
+    if (f.propOnly && (prop === undefined || !f.propOnly.has(prop))) return fail('PROPAGATION_EXCLUDED', { reason: 'only', values: [...f.propOnly] });
   }
   const rawStation = eq.source.qso.stationCallsign ?? eq.source.stationCall;
   const stationBase = baseCallsign(rawStation) ?? rawStation;
   for (const f of filters) {
-    if (f.excludeStations && (f.excludeStations.has(rawStation) || f.excludeStations.has(stationBase))) return fail('STATION_EXCLUDED');
-    if (f.operatorCredit === false && eq.source.stationSource === 'operator') return fail('STATION_EXCLUDED');
+    if (f.excludeStations && (f.excludeStations.has(rawStation) || f.excludeStations.has(stationBase))) return fail('STATION_EXCLUDED', { reason: 'excluded', values: [rawStation] });
+    if (f.operatorCredit === false && eq.source.stationSource === 'operator') return fail('STATION_EXCLUDED', { reason: 'operator', values: [rawStation] });
   }
 
   // 7–8. Key dimensions present; the entity known.
   const dimValue = (d: string): Scalar | undefined => (d === 'entity' ? v[cc.entityOf] : v[d]);
   const countryBased = (d: string) => (d === 'entity' ? cc.entityIsCountry : COUNTRY_FIELDS.has(d));
-  for (const d of board.keyDims) if (dimValue(d) === undefined && !countryBased(d)) return fail('FIELD_MISSING', d === 'entity' ? cc.entityOf : d);
-  for (const d of board.keyDims) if (dimValue(d) === undefined) return fail('ENTITY_UNKNOWN', d === 'entity' ? cc.entityOf : d);
+  for (const d of board.keyDims) if (dimValue(d) === undefined && !countryBased(d)) return fail('FIELD_MISSING', { field: d === 'entity' ? cc.entityOf : d });
+  for (const d of board.keyDims) if (dimValue(d) === undefined) return fail('ENTITY_UNKNOWN', { field: d === 'entity' ? cc.entityOf : d });
 
   // 9. Conditions.
-  for (const f of filters) if (f.where && !f.where(eq)) return fail('FILTER_NOT_MET');
+  for (const f of filters) if (f.where && !f.where(eq)) return f.whereSource ? fail('FILTER_NOT_MET', { predicate: f.whereSource }) : fail('FILTER_NOT_MET');
 
   // 10. Valid set.
   if (cc.validSet && !cc.validSet.test(v)) return fail('ENTITY_NOT_IN_SET');
@@ -79,7 +98,7 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   }
   const key = board.keyDims.map((d) => encodeURIComponent(String(dimValue(d)))).join('|');
   const { points, multiplierLabel } = cc.pointsOf(eq);
-  const credit: CandidateCredit = { board: board.id, key, qsoAt: t, fingerprint: eq.fingerprint, points, dims };
+  const credit: CandidateCredit = { board: board.id, key, qsoAt: t, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points, dims };
   if (multiplierLabel !== undefined) credit.multiplierLabel = multiplierLabel;
   return { board: board.id, ok: true, credit };
 }
