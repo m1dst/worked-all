@@ -1,7 +1,7 @@
 # Quickstart: validating Reference Data (003)
 
-Prerequisites: `npm ci`; radio-kit checked out at `../radio-kit` with the dxcc diff/update and ops
-D1 adapter (pulled forward from 001); optionally `.cache/cty.dat` (real AD1C file, never committed)
+Prerequisites: `npm ci`; radio-kit checked out at `../radio-kit` with the dxcc diff/update (pulled
+forward from 001) and the `ops` D1 binding helper; optionally `.cache/cty.dat` (real AD1C file, never committed)
 and an older copy for update tests. Everything runs locally: Miniflare's D1 and workerd through
 `@cloudflare/vitest-plugin`; no Cloudflare account needed.
 

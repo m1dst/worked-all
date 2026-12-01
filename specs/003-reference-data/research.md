@@ -38,7 +38,7 @@ Measured in Node 24 with the real file (`VER20261130`): raw file 105 KB; `parseC
   it, the stage is split (diff by entity range), never skipped.
 - **Fallback, also the organiser path** (FR-040 "trigger now"): `npm run refdata -- country import
   [<file>|--fetch]` runs the same stages locally with no CPU limit and writes the results through
-  the organiser D1 adapter (R14). Feature 009 may schedule it from a GitHub Action if a club
+  the same D1 store as the Worker, bound by the CLI (R14). Feature 009 may schedule it from a GitHub Action if a club
   prefers.
 - **Rationale**: constitution I forbids unbounded work per invocation, not small bounded steps;
   doing it in the Worker meets FR-001 ("without organiser action") without any service outside the
@@ -49,8 +49,9 @@ Measured in Node 24 with the real file (`VER20261130`): raw file 105 KB; `parseC
 
 ## R3. Storing versions
 
-- **Decision**: `country_file_versions(id = 'yyyy-mm-dd', marker, published_on, source_url,
-  retrieved_at, sha256, compiled_json, summary_json, entity_count)`. Compiled JSON is the form the
+- **Decision**: `country_file_versions(id = 'yyyy-mm-dd', marker, source_url, retrieved_at,
+  sha256, compiled_json, summary_json, entity_count)`. The id is the publication date from the
+  `=VERyyyymmdd` marker (FR-002), so there is no separate publication-date column. Compiled JSON is the form the
   engine loads (3.3 ms per isolate, cached). The raw file is kept only while staging.
 - Versions referenced by any contest are never deleted (FR-033); others older than 180 days are
   pruned by the scheduled job. Expected size: ≈0.3 MB per version, ≈15 versions a year.
@@ -62,8 +63,13 @@ Measured in Node 24 with the real file (`VER20261130`): raw file 105 KB; `parseC
 - **Decision**: use radio-kit's `checkForUpdate` (001 T036/T043) thresholds: complete parse,
   strictly newer marker, entity count ≥ 95% and prefix count ≥ 90% of the current version.
   Refusals are stored in `country_file_refusals(at, reason, seen_marker, detail)` and shown by
-  `refdata country status`. Faults tested: unreachable, HTTP error, truncated, unparsable, older,
-  same, collapsed.
+  `refdata status`. radio-kit's `sanity-failed` result carries `sanityDetail: 'entities' |
+  'aliases'`, which maps to `entity-count-collapsed` / `prefix-count-collapsed`. Faults tested and
+  their reasons: unreachable → `unreachable`; HTTP error → `http-error`; body over 2 MB →
+  `too-large`; unparsable → `parse-error`; older or same marker → `not-newer`; collapsed →
+  the matching `*-collapsed`. A **truncated** file is cut mid-download, so its tail (where most
+  entities are) is missing: it is refused as `parse-error` if the cut leaves an incomplete record,
+  otherwise as `entity-count-collapsed`; the fault suite tests both cuts.
 - 001 tasks T035, T036, T042 and T043 are pulled forward into this feature (done in the local
   kit, as 002 did for the dxcc parser).
 
@@ -105,7 +111,9 @@ Measured in Node 24 with the real file (`VER20261130`): raw file 105 KB; `parseC
 
 ## R8. Safety valve (FR-015)
 
-- **Decision**: if a sync would close more than 20% of currently open periods (ignoring
+- **Decision**: if a sync would close more than 20% of currently open periods **in the scope it
+  replaces** (the whole `members` list; for `invited`, the one club (group) being synced or
+  imported) (ignoring
   overrides), the run is stored as `held` with its plan; nothing changes until `refdata members
   confirm <run>`; a newer successful sync supersedes a held one. Also held: zero rows read, or the
   named column missing.
@@ -143,8 +151,13 @@ Measured in Node 24 with the real file (`VER20261130`): raw file 105 KB; `parseC
 ## R12. Fixed lists: sources and form
 
 - **Decision**: committed JSON files in `contests/lists/<name>.json` with `{name, version, title,
-  source, sourceUrl, retrieved, licence, note, entries}`, bundled into the Worker and the CLI
-  (no D1 rows, no writes). The engine snapshot reads them directly.
+  source, sourceUrl, retrieved, licence, note, entries, history}`, bundled into the Worker and the
+  CLI (no D1 rows, no writes). The engine snapshot reads them directly.
+- **Versions are kept** (FR-023, FR-032): when a list changes, the previous version's
+  `{version, retrieved, note, sha256, added[], removed[]}` is appended to `history`, so
+  `shippedSnapshot(name, version)` can rebuild any earlier version from the current entries and
+  the recorded changes. A contest recorded with `uk-counties-2015@1` keeps getting version 1 after
+  version 2 ships. Editing or removing a `history` record is refused by the list validator.
 - Sources (read 2026-12-01 from the files linked on sdarc.net; text extracted locally):
   - `uk-counties-2015`: the 88 counties on the 2015 progress form
     (`SDARC-Worked-all-UK-Counties-Progress-Form-2015.docx`): Scotland 16, Northern Ireland 6,
@@ -176,11 +189,22 @@ Measured in Node 24 with the real file (`VER20261130`): raw file 105 KB; `parseC
 ## R14. Organiser CLI over D1
 
 - **Decision**: `npm run refdata -- <group> <command>` (contract in `contracts/cli.md`). Its
-  commands are functions over a `RefStore` interface; the CLI binds them to the club's D1 via
-  radio-kit's ops D1 adapter (`wrangler d1 execute`, literal rendering as in War Machines'
-  `scripts/lib/d1.ts`). That adapter is extracted into the local kit now (a subset of 001 T079:
-  `ops/lib/{d1,wrangler}` parameterised by product identity), not copied (constitution VI).
-- Tests run the same functions against Miniflare's D1 in workerd.
+  commands are functions over the `RefStore` interface, and the CLI uses **the same
+  `createD1RefStore`** as the Worker. It gets a real `D1Database` binding from wrangler's
+  `getPlatformProxy`: the local Miniflare database for `--env local`, and the club's database
+  through wrangler's remote bindings (`remote: true` on the D1 binding) for `--env remote`. Every
+  statement is a prepared statement with bound parameters (constitution VII), and bound values
+  aren't subject to D1's 100 KB statement limit, so the ≈266 KB compiled table and ≈105 KB raw
+  file are written as they are in the Worker.
+- The small helper that opens the binding from an installation's wrangler config
+  (`openD1({ configPath, binding, remote })`) is generic Cloudflare tooling, so it lives in
+  radio-kit as `@sdarc/radio-kit/ops` (`ops/d1-binding.ts`), not here (constitution VI).
+- **Rejected**: War Machines' `scripts/lib/d1.ts` (`wrangler d1 execute` with values rendered into
+  the SQL text): not parameterised (constitution VII) and limited to 100 KB statements, which
+  the country-file rows exceed. **Fallback** if remote bindings prove unusable: the D1 REST API
+  `POST /accounts/{account}/d1/database/{db}/query` with `params`, behind the same `RefStore`.
+- Tests run the same functions against Miniflare's D1 in workerd, including a country import
+  larger than 100 KB.
 
 ## R15. Testing strategy
 

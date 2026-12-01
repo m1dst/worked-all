@@ -265,7 +265,8 @@ and its audit record.
   effective date. Additions and removals MUST persist across syncs until the organiser withdraws
   them.
 - **FR-015**: A sync that would remove more than 20% of a list's current entries MUST NOT be
-  applied until the organiser confirms it; the previous list stays in force.
+  applied until the organiser confirms it; the previous list stays in force. For `invited`, the
+  20% is measured per club, against that club's current entries.
 - **FR-016**: Every list MUST keep a dated history of membership so that membership can be
   evaluated at the time of each contact (the default) or at the present moment, as each contest's
   rules declare. A callsign added by sync is a member from the date of the sync that first found

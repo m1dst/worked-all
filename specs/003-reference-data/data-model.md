@@ -16,7 +16,7 @@ repository's first migration). Times are Unix seconds (UTC). Shipped lists are f
 | `retrieved_at` | INTEGER | |
 | `sha256` | TEXT | of the raw file |
 | `entity_count`, `prefix_count`, `exact_count` | INTEGER | for sanity checks and display |
-| `compiled_json` | TEXT | `radio-kit/cty-compiled@1`, ≈266 KB (< 2 MB row limit) |
+| `compiled_json` | TEXT | `radio-kit/cty-compiled@1`, ≈266 KB (< 2 MB row limit; always written as a bound parameter, never in SQL text, which D1 limits to 100 KB) |
 | `summary_json` | TEXT | change summary against the previous version (radio-kit `CountryFileDiff`): entities, prefixes and exact calls added or removed, continent changes; null for the first version |
 | `previous_id` | TEXT NULL | version it was compared with |
 
@@ -33,7 +33,9 @@ Rules: `id` strictly increases with each accepted version (FR-001). Rows referen
 
 `id` INTEGER PK, `at`, `reason` (`unreachable` · `http-error` · `parse-error` · `not-newer` ·
 `entity-count-collapsed` · `prefix-count-collapsed` · `too-large`), `seen_marker` NULL,
-`detail` (≤ 300 chars, no file contents).
+`detail` (≤ 300 chars, no file contents). radio-kit's `sanity-failed` maps to the two
+`*-collapsed` reasons by its `sanityDetail` (`entities` · `aliases`); a truncated download is
+`parse-error` or `entity-count-collapsed` (research R4).
 
 ## Lists
 
@@ -46,7 +48,8 @@ Rules: `id` strictly increases with each accepted version (FR-001). Rows referen
 | `revision` | INTEGER | +1 for every applied change (R9); version string `<name>@<revision>` |
 | `updated_at` | INTEGER | |
 
-Shipped lists (`contests/lists/*.json`) have kind `shipped` and are not rows.
+Shipped lists (`contests/lists/*.json`) have kind `shipped` and are not rows. Each file keeps its
+earlier versions in `history` (research R12), so any recorded `<name>@<version>` can be rebuilt.
 
 ### `list_periods`
 
@@ -94,7 +97,7 @@ superseded`.
 | `country_policy` | TEXT | `follow` · `pinned` (rules `referenceData.countryFile`, default `follow`) |
 | `pinned_version` | TEXT NULL | required when pinned |
 | `membership_at` | TEXT | `qso` · `now` (rules `entry.membershipAt`, default `qso`) |
-| `list_policies_json` | TEXT | `{ "<list>": "follow" | "pinned" }` for each list the rules use |
+| `list_policies_json` | TEXT | `{ "<list>": { "policy": "follow" } | { "policy": "pinned", "version": "<name>@<rev>" } }` for each list the rules use; a pinned list names the version it is pinned to, which must exist (`assertCanOpen`) |
 | `uploads_close_at` | INTEGER | from the rules period |
 | `status` | TEXT | `draft` · `open` · `closed` (maintained by 007; 003 reads it) |
 | `frozen_at` | INTEGER NULL | set once `uploads_close_at ≤ now` (FR-006) |
@@ -140,5 +143,5 @@ features.
   overrides, sheet, now, firstSync)`: pure and idempotent
 - `snapshotAt(periods, rev) → ListSnapshot`
 - `resolvesDifferently(oldTable, newTable, call): boolean` and `diffFilter(summary) → (call) => boolean`
-- `ShippedList { name, version, title, source, sourceUrl, retrieved, licence, note?, entries }`
+- `ShippedList { name, version, title, source, sourceUrl, retrieved, licence, note?, entries, history: { version, retrieved, note?, sha256, added[], removed[] }[] }`
 - `RefStore` interface (implemented by the D1 store in the Worker and by the CLI's D1 adapter)

@@ -3,12 +3,14 @@
 Common options: `--env local|remote` (default `local`), `--json` (machine output), `--reason
 "<text>"` (required where marked R), `--yes` (skip the confirmation prompt for non-destructive
 writes). Exit codes: 0 success, 1 refused or failed (message names what to do), 2 usage error.
-Every write records an `audit_log` row with the organiser identity from the installation
+The CLI opens the D1 binding with wrangler's `getPlatformProxy` (local Miniflare database, or the
+club's database through remote bindings with `--env remote`) and uses the same prepared-statement
+store as the Worker; it never renders values into SQL text (research R14). Every write records an `audit_log` row with the organiser identity from the installation
 manifest. Feature 008 folds these commands into its admin CLI unchanged.
 
 | Command | Effect |
 |---|---|
-| `status` | Country-file version in use and staging stage, last check and refusals; each list's revision, size and last sync (status, counts); pending rescore requests |
+| `status` | Country-file version in use and staging stage, last check and refusals; each list's revision, size and last sync (status, counts); each shipped list's name, version, entry count and source; pending rescore requests |
 | `country check` | Run the scheduled check now (fetch, then remaining stages locally with no CPU limit) |
 | `country import <file>` | Run the stages on a local file (same acceptance rules); `source_url` = `import:<filename>` |
 | `country versions` | Stored versions with counts and which contests use them |

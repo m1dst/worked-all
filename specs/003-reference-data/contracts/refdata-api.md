@@ -28,7 +28,7 @@ changedCallFilter(summary: CountryFileDiff): (call: string) => boolean          
 
 // Shipped lists
 SHIPPED_LISTS: Readonly<Record<string, ShippedList>>  // from contests/lists/*.json
-shippedSnapshot(name: string): ListSnapshot
+shippedSnapshot(name: string, version?: number): ListSnapshot   // default: current; earlier versions rebuilt from `history`; throws REFDATA_VERSION_MISSING for an unknown version
 
 // Reference snapshot for the engine (FR-030)
 assembleRefData(input: { countryTable: CountryTable; countryVersion: string; lists: ListSnapshot[] }): RefData

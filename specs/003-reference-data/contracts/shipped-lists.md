@@ -12,7 +12,8 @@
   "retrieved": "2026-12-01",
   "licence": "Facts from the club's own scheme documents",
   "note": "Spellings normalised: …",
-  "entries": [{ "value": "ANGLESEY", "group": "WALES", "label": "Anglesey" }]
+  "entries": [{ "value": "ANGLESEY", "group": "WALES", "label": "Anglesey" }],
+  "history": []
 }
 ```
 
@@ -22,6 +23,12 @@ Rules:
 - `value` is what the engine compares: upper case, trimmed, unique within the list. `label` is the
   display form for pages and forms. `group` is optional (counties use the nation; it can feed a
   breakdown).
+- **Earlier versions are kept** (FR-023): changing the entries bumps `version` and appends the
+  previous version's record to `history`:
+  `{ "version": 1, "retrieved": "2026-12-01", "note": "…", "sha256": "<hash of v1's sorted values>", "added": [<entries new in v2>], "removed": [<entries dropped in v2>] }`.
+  `shippedSnapshot(name, v)` rebuilds version `v` by undoing the later records in order. The
+  validator refuses a file whose `history` versions aren't 1…version−1 in order, or where a
+  rebuilt version doesn't hash to its recorded `sha256` (so an edited record is caught).
 - Validated by `npm run contest -- validate` alongside presets; every preset's `validSet.list` or
   custom-field list must name a shipped list or a runtime list (`members`, `invited`).
 

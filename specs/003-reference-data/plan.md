@@ -14,7 +14,8 @@ country-file change filters, and the shipped lists. The first Worker code in thi
 scheduled trigger that runs one bounded step per invocation: country-file check, parse, diff and
 apply in stages (each ≤ 8 ms CPU), the daily membership sync, invited-club syncs and freezing at
 upload close. Re-scoring is *requested* here and *done* by feature 005's scorer. An organiser CLI
-(`npm run refdata`) exposes every operation over the club's D1 via radio-kit's ops adapter. Four
+(`npm run refdata`) exposes every operation over the club's D1 through the same store, bound with
+wrangler's `getPlatformProxy` (parameterised SQL only). Four
 shipped lists (88 counties, 49 squares, 20 parishes, 121 postcode areas) come from the club's own
 scheme documents and a cited public list, and unblock 002 T081.
 
@@ -22,7 +23,7 @@ scheme documents and a cited public list, and unblock 002 T081.
 
 **Language/Version**: TypeScript 5.9 strict, ES2023 (as 002)
 
-**Primary Dependencies**: `@sdarc/radio-kit` (`ham`, `dxcc` incl. diff/update pulled forward from 001 T035/T036/T042/T043, `testing`, `ops` D1 adapter pulled forward from 001 T079); `@worked-all/rules-engine` (types, `RefData`). Dev: Vitest 4, `@cloudflare/vitest-plugin`, `fast-check`, `wrangler`, `tsx`. No new runtime dependencies
+**Primary Dependencies**: `@sdarc/radio-kit` (`ham`, `dxcc` incl. diff/update pulled forward from 001 T035/T036/T042/T043, `testing`, and a small `ops` helper that opens a D1 binding through `getPlatformProxy`); `@worked-all/rules-engine` (types, `RefData`). Dev: Vitest 4, `@cloudflare/vitest-plugin`, `fast-check`, `wrangler`, `tsx`. No new runtime dependencies
 
 **Storage**: Cloudflare D1 (tables in [data-model.md](data-model.md)); shipped lists as committed JSON bundled into the Worker
 
@@ -49,13 +50,15 @@ scheme documents and a cited public list, and unblock 002 T081.
 | III. Contests Are Data | No contest-specific code: contests declare policies (`referenceData`, `membershipAt`) the engine already models | Pass |
 | IV. Deterministic | Snapshots at recorded revisions; pure, idempotent sync planner (property-tested); engine untouched | Pass |
 | V. Frozen / Reproducible | Every applied version recorded per contest; freeze at upload close; reproducibility test (SC-004); versions in use never deleted | Pass |
-| VI. Shared Foundations | Country diff/update and the ops D1 adapter are implemented **in radio-kit** (pulled forward from 001), not copied; CSV reading stays product-side (generic but trivial; moved out of the importer so there is one copy) | Pass |
-| VII. Privacy | Only callsigns/groups stored; sheet discarded in memory; URL a secret; logs carry counts only; lists readable only by signed-in entrants (FR-019) | Pass |
-| VIII. Test-first, history | Tests before code per module; full shipped lists make every historical preset score with real lists (002 T081) | Pass |
+| VI. Shared Foundations | Country diff/update and the D1 binding helper are implemented **in radio-kit** (diff/update pulled forward from 001), not copied; CSV reading stays product-side (generic but trivial; moved out of the importer so there is one copy) | Pass |
+| VII. Privacy and security | All SQL parameterised (Worker and CLI share one prepared-statement store, R14); only callsigns/groups stored; sheet discarded in memory; URL a secret; logs carry counts only; lists readable only by signed-in entrants (FR-019) | Pass |
+| VIII. Test-first, history | Tests before code per module; full shipped lists make every historical preset score with real lists (002 T081); the final gate includes a Worker production build | Pass |
 | IX. Accessible | No UI in this feature (pages in 006) | n/a |
 
 No violations. Re-check after Phase 1: unchanged (design adds no services, no committed secrets, no
-contest-specific code).
+contest-specific code). Re-checked after `/speckit-analyze` (2026-12-01): the CLI's database access
+was changed from War Machines' literal-SQL adapter to the shared prepared-statement store (VII), and
+shipped lists keep their earlier versions (V).
 
 ## Project Structure
 
@@ -92,7 +95,7 @@ apps/worker/                      # first Worker code: scheduled handler only (H
 migrations/0001_refdata.sql
 scripts/refdata.ts                # organiser CLI (contracts/cli.md)
 ../radio-kit/src/dxcc/{diff,update}.ts           # 001 T035/T036/T042/T043, local kit
-../radio-kit/src/ops/lib/{d1,wrangler}.ts        # 001 T079 subset, parameterised by product
+../radio-kit/src/ops/d1-binding.ts               # openD1() via getPlatformProxy (local or remote)
 ```
 
 **Structure Decision**: follow War Machines' layout (`apps/worker`, root `migrations/`) so feature
@@ -101,7 +104,7 @@ is testable in Node and usable by the CLI and the browser.
 
 ## Phasing
 
-1. radio-kit pull-forwards (dxcc diff/update, ops D1 adapter) with their 001 tests.
+1. radio-kit pull-forwards (dxcc diff/update with their 001 tests) and the D1 binding helper.
 2. `packages/refdata` pure logic, test-first; shipped lists and their schema; 002 T081 fixtures.
 3. Migration and D1 store; Worker scheduled jobs (country stages, syncs, freeze, prune) with
    fault-injection and CPU gates.
