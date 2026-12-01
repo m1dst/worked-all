@@ -62,7 +62,7 @@ Phase 2 and can run in parallel with US1–US3; it unblocks 002 T081.
 - [ ] T023 Implement `registerContest`, `assertCanOpen` and the `freeze` step in `apps/worker/src/refdata/contest-policy.ts` (T022 green)
 - [ ] T024 [P] Implement `recordAudit(store, { actor, action, target, reason, detail })` in `apps/worker/src/refdata/audit.ts` with `action` limited to `list.add` · `list.remove` · `list.withdraw` · `list.import` · `sync.confirm` · `country.import` · `country.check` · `contest.pin`, with a unit test in `apps/worker/test/audit.test.ts` (append-only: no update or delete path exists)
 
-**Checkpoint**: radio-kit diff/update and ops D1 adapter exist; schema migrates; the store and
+**Checkpoint**: radio-kit diff/update and the `openD1` binding helper exist; schema migrates; the store and
 the hourly dispatcher work with stub jobs; contests can be registered and frozen.
 
 ---
