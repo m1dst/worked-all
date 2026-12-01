@@ -33,75 +33,179 @@ export function isOnBoard(cc: CompiledContest, boardId: string, entrant: Entrant
 }
 
 export function evaluateQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext): BoardEvaluation[] {
-  return cc.boards.map((b) => evaluateBoard(cc, b, eq, entrant));
+  const shared = sharedChecks(cc, eq);
+  return cc.boards.map((b) => evaluateBoard(cc, b, eq, entrant, shared));
 }
 
 export function mapQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext): CandidateCredit[] {
+  const shared = sharedChecks(cc, eq);
+  shared.quiet = true;
   const out: CandidateCredit[] = [];
   for (const b of cc.boards) {
-    const r = evaluateBoard(cc, b, eq, entrant);
+    const r = evaluateBoard(cc, b, eq, entrant, shared);
     if (r.ok) out.push(r.credit);
   }
   return out;
 }
 
 type Fail = Extract<BoardEvaluation, { ok: false }>;
+type Detail = Omit<Fail, 'board' | 'ok' | 'code'> & { code: Fail['code'] };
 
-function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext): BoardEvaluation {
-  const fail = (code: Fail['code'], detail: Omit<Fail, 'board' | 'ok' | 'code'> = {}): Fail => ({ board: board.id, ok: false, code, ...detail });
+/** One compiled filter's verdict on one QSO, per check; each computed at most once (the same filter is shared by many boards). */
+interface FilterVerdict {
+  band?: Detail | null;
+  mode?: Detail | null;
+  prop?: Detail | null;
+  station?: Detail | null;
+  where?: Detail | null;
+}
+
+/**
+ * Checks that don't depend on the board, computed lazily once per QSO and reused by every board
+ * (research R11: a contest with many boards, such as Members 2022 with 17, would otherwise repeat
+ * them). Results are identical; only repeated work is avoided.
+ */
+interface Shared {
+  entryOk?: boolean;
+  segFilter: CompiledFilter | null;
+  verdicts: Array<FilterVerdict | undefined>;
+  customFail?: Detail | null;
+  validSetOk?: boolean;
+  points?: { points: number; multiplierLabel?: string };
+  /** mapQso only needs to know a board failed, not why: skip building failure details. */
+  quiet?: boolean;
+}
+
+function sharedChecks(cc: CompiledContest, eq: EnrichedQso): Shared {
+  const segId = cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined;
+  return { segFilter: segId ? (cc.segments.find((s) => s.id === segId)?.filter ?? null) : null, verdicts: [] };
+}
+
+function verdict(shared: Shared, f: CompiledFilter): FilterVerdict {
+  return (shared.verdicts[f.index] ??= {});
+}
+
+function bandCheck(f: CompiledFilter, eq: EnrichedQso): Detail | null {
+  return f.bands && !f.bands.has(eq.source.qso.band) ? { code: 'BAND_EXCLUDED', values: [...f.bands] } : null;
+}
+function modeCheck(f: CompiledFilter, eq: EnrichedQso): Detail | null {
+  return f.modes && !f.modes.has(eq.source.qso.mode) ? { code: 'MODE_EXCLUDED', values: [...f.modes] } : null;
+}
+function propCheck(f: CompiledFilter, eq: EnrichedQso): Detail | null {
+  const prop = eq.source.qso.extra?.propMode;
+  if (f.propExclude && prop !== undefined && f.propExclude.has(prop)) return { code: 'PROPAGATION_EXCLUDED', reason: 'excluded', values: [prop] };
+  if (f.propOnly && (prop === undefined || !f.propOnly.has(prop))) return { code: 'PROPAGATION_EXCLUDED', reason: 'only', values: [...f.propOnly] };
+  return null;
+}
+function stationCheck(f: CompiledFilter, eq: EnrichedQso): Detail | null {
+  const rawStation = eq.source.qso.stationCallsign ?? eq.source.stationCall;
+  if (f.excludeStations && (f.excludeStations.has(rawStation) || f.excludeStations.has(baseCallsign(rawStation) ?? rawStation)))
+    return { code: 'STATION_EXCLUDED', reason: 'excluded', values: [rawStation] };
+  if (f.operatorCredit === false && eq.source.stationSource === 'operator') return { code: 'STATION_EXCLUDED', reason: 'operator', values: [rawStation] };
+  return null;
+}
+function whereCheck(f: CompiledFilter, eq: EnrichedQso): Detail | null {
+  if (!f.where || f.where(eq)) return null;
+  return f.whereSource ? { code: 'FILTER_NOT_MET', predicate: f.whereSource } : { code: 'FILTER_NOT_MET' };
+}
+
+const CHECKS = { band: bandCheck, mode: modeCheck, prop: propCheck, station: stationCheck, where: whereCheck } as const;
+const HAS: Record<keyof typeof CHECKS, (f: CompiledFilter) => boolean> = {
+  band: (f) => f.bands !== null,
+  mode: (f) => f.modes !== null,
+  prop: (f) => f.propExclude !== null || f.propOnly !== null,
+  station: (f) => f.excludeStations !== null || f.operatorCredit === false,
+  where: (f) => f.where !== null,
+};
+
+/** The first failing filter for one check, in filter order, using cached verdicts. */
+function firstFailure(shared: Shared, filters: readonly CompiledFilter[], check: keyof typeof CHECKS, eq: EnrichedQso): Detail | null {
+  for (const f of filters) {
+    if (!HAS[check](f)) continue;
+    const v = verdict(shared, f);
+    const r = v[check] !== undefined ? v[check]! : (v[check] = CHECKS[check](f, eq));
+    if (r) return r;
+  }
+  return null;
+}
+
+// Hot path (research R11): no closures are created per call. Build tools that keep function names
+// (esbuild keepNames, on in tsx and by default in Wrangler) wrap every new function, which made
+// per-board helper closures the dominant cost.
+const QUIET_FAIL: Fail = Object.freeze({ board: '', ok: false, code: 'FILTER_NOT_MET' }) as Fail;
+
+function failure(boardId: string, d: Detail, quiet?: boolean): Fail {
+  return quiet ? QUIET_FAIL : { board: boardId, ok: false, ...d };
+}
+
+function failWith(boardId: string, quiet: boolean | undefined, d: Detail): Fail {
+  return failure(boardId, d, quiet);
+}
+
+function dimValue(cc: CompiledContest, v: EnrichedQso['values'], d: string): Scalar | undefined {
+  return d === 'entity' ? v[cc.entityOf] : v[d];
+}
+
+function countryBased(cc: CompiledContest, d: string): boolean {
+  return d === 'entity' ? cc.entityIsCountry : COUNTRY_FIELDS.has(d);
+}
+
+function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext, shared: Shared): BoardEvaluation {
+  const id = board.id;
+  const quiet = shared.quiet;
   const v = eq.values;
   const t = eq.qsoAt;
 
   // 1. Entrant eligibility.
-  if (!cc.entryTest(entrant)) return fail('ENTRANT_NOT_ELIGIBLE', { reason: 'entry' });
-  if (!board.entrantTest(entrant)) return fail('ENTRANT_NOT_ELIGIBLE', { reason: 'board' });
+  if (!(shared.entryOk ??= cc.entryTest(entrant))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTRANT_NOT_ELIGIBLE', reason: 'entry' });
+  if (!board.entrantTest(entrant)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTRANT_NOT_ELIGIBLE', reason: 'board' });
 
   // 2. Period (start inclusive, end exclusive), and the board's segment.
-  if (t < cc.period.start || t >= cc.period.end) return fail('OUTSIDE_PERIOD');
-  if (board.segment && (t < board.segment.start || t >= board.segment.end)) return fail('OUTSIDE_PERIOD', { reason: 'segment' });
+  if (t < cc.period.start || t >= cc.period.end) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD' });
+  if (board.segment && (t < board.segment.start || t >= board.segment.end)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment' });
 
-  const segId = cc.segments.length ? cc.segmentAt(t) : undefined;
-  const segFilter = segId ? cc.segments.find((s) => s.id === segId)?.filter : null;
-  const filters: CompiledFilter[] = segFilter ? [...board.filters, segFilter] : board.filters;
+  const filters: readonly CompiledFilter[] = shared.segFilter ? board.filters.concat(shared.segFilter) : board.filters;
 
-  // 3–6. Bands, modes, propagation, station.
-  for (const f of filters) if (f.bands && !f.bands.has(eq.source.qso.band)) return fail('BAND_EXCLUDED', { values: [...f.bands] });
-  for (const f of filters) if (f.modes && !f.modes.has(eq.source.qso.mode)) return fail('MODE_EXCLUDED', { values: [...f.modes] });
-  const prop = eq.source.qso.extra?.propMode;
-  for (const f of filters) {
-    if (f.propExclude && prop !== undefined && f.propExclude.has(prop)) return fail('PROPAGATION_EXCLUDED', { reason: 'excluded', values: [prop] });
-    if (f.propOnly && (prop === undefined || !f.propOnly.has(prop))) return fail('PROPAGATION_EXCLUDED', { reason: 'only', values: [...f.propOnly] });
-  }
-  const rawStation = eq.source.qso.stationCallsign ?? eq.source.stationCall;
-  const stationBase = baseCallsign(rawStation) ?? rawStation;
-  // Station rules are about your own transmissions; for a short-wave listener the logged station is the one heard.
-  for (const f of entrant.swl ? [] : filters) {
-    if (f.excludeStations && (f.excludeStations.has(rawStation) || f.excludeStations.has(stationBase))) return fail('STATION_EXCLUDED', { reason: 'excluded', values: [rawStation] });
-    if (f.operatorCredit === false && eq.source.stationSource === 'operator') return fail('STATION_EXCLUDED', { reason: 'operator', values: [rawStation] });
-  }
+  // 3–6. Bands, modes, propagation, station (station rules don't apply to a short-wave listener's log).
+  const early = firstFailure(shared, filters, 'band', eq) ?? firstFailure(shared, filters, 'mode', eq) ?? firstFailure(shared, filters, 'prop', eq) ?? (entrant.swl ? null : firstFailure(shared, filters, 'station', eq));
+  if (early) return failure(id, early, quiet);
 
   // 7–8. Required custom fields and key dimensions present; the entity known.
-  for (const cf of cc.customFields) if (cf.required && v['custom.' + cf.id] === undefined && (!cf.appliesWhen || cf.appliesWhen(eq))) return fail('FIELD_MISSING', { field: 'custom.' + cf.id });
-  const dimValue = (d: string): Scalar | undefined => (d === 'entity' ? v[cc.entityOf] : v[d]);
-  const countryBased = (d: string) => (d === 'entity' ? cc.entityIsCountry : COUNTRY_FIELDS.has(d));
-  for (const d of board.keyDims) if (dimValue(d) === undefined && !countryBased(d)) return fail('FIELD_MISSING', { field: d === 'entity' ? cc.entityOf : d });
-  for (const d of board.keyDims) if (dimValue(d) === undefined) return fail('ENTITY_UNKNOWN', { field: d === 'entity' ? cc.entityOf : d });
+  if (shared.customFail === undefined) {
+    shared.customFail = null;
+    for (const cf of cc.customFields)
+      if (cf.required && v['custom.' + cf.id] === undefined && (!cf.appliesWhen || cf.appliesWhen(eq))) {
+        shared.customFail = { code: 'FIELD_MISSING', field: 'custom.' + cf.id };
+        break;
+      }
+  }
+  if (shared.customFail) return failure(id, shared.customFail, quiet);
+  for (const d of board.keyDims) if (dimValue(cc, v, d) === undefined && !countryBased(cc, d)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'FIELD_MISSING', field: d === 'entity' ? cc.entityOf : d });
+  for (const d of board.keyDims) if (dimValue(cc, v, d) === undefined) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_UNKNOWN', field: d === 'entity' ? cc.entityOf : d });
 
   // 9. Conditions.
-  for (const f of filters) if (f.where && !f.where(eq)) return f.whereSource ? fail('FILTER_NOT_MET', { predicate: f.whereSource }) : fail('FILTER_NOT_MET');
+  const unmet = firstFailure(shared, filters, 'where', eq);
+  if (unmet) return failure(id, unmet, quiet);
 
   // 10. Valid set.
-  if (cc.validSet && !cc.validSet.test(v)) return fail('ENTITY_NOT_IN_SET');
+  if (!(shared.validSetOk ??= !cc.validSet || cc.validSet.test(v))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_NOT_IN_SET' });
 
   const dims: Record<string, Scalar> = { entity: v[cc.entityOf] as Scalar };
-  for (const d of [...board.keyDims, ...board.breakdown, ...board.extraDims]) {
-    const x = dimValue(d);
-    if (x !== undefined) dims[d] = x;
-  }
-  const key = board.keyDims.map((d) => encodeURIComponent(String(dimValue(d)))).join('|');
-  const { points, multiplierLabel } = cc.pointsOf(eq);
+  for (const list of [board.keyDims, board.breakdown, board.extraDims])
+    for (const d of list) {
+      const x = dimValue(cc, v, d);
+      if (x !== undefined) dims[d] = x;
+    }
+  let key = '';
+  for (let i = 0; i < board.keyDims.length; i++) key += (i ? '|' : '') + encodeURIComponent(String(dimValue(cc, v, board.keyDims[i]!)));
+  const { points, multiplierLabel } = (shared.points ??= cc.pointsOf(eq));
   const credit: CandidateCredit = { board: board.id, key, qsoAt: t, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points, dims };
   if (multiplierLabel !== undefined) credit.multiplierLabel = multiplierLabel;
-  if (board.aggregate.kind === 'best') credit.bucket = board.aggregate.per.map((d) => encodeURIComponent(String(dimValue(d === 'day' ? 'date' : d)))).join('|');
+  if (board.aggregate.kind === 'best') {
+    let bucket = '';
+    const per = board.aggregate.per;
+    for (let i = 0; i < per.length; i++) bucket += (i ? '|' : '') + encodeURIComponent(String(dimValue(cc, v, per[i] === 'day' ? 'date' : per[i]!)));
+    credit.bucket = bucket;
+  }
   return { board: board.id, ok: true, credit };
 }

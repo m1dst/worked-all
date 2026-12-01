@@ -1,0 +1,6 @@
+// Test-only Wrangler config for running the rules engine inside workerd (002 T002, FR-041).
+// No Worker is served; the engine runs as plain code in the Workers runtime.
+{
+  "name": "rules-engine-test",
+  "compatibility_date": "2026-11-20",
+}

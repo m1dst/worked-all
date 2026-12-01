@@ -1,0 +1,5 @@
+{
+  "$comment": "Medians (ms) from three runs on 2026-12-01, maintainer's Windows 11 workstation, real cty.dat VER20261130. Machine-specific: refresh on a new reference machine with UPDATE_BENCH_BASELINE=1 (Node) and by copying the workerd annotations. A metric fails if it exceeds 1.2 × baseline (or baseline + 0.05 ms for tiny values).",
+  "workerd/real-cty": { "compile:wae-2027": 0.021, "compile:wam-2022": 0.029, "compile:was-2023": 0.009, "map500x3": 3.5, "reduce2000": 0.32 },
+  "node/real-cty": { "compile:wae-2027": 0.022, "compile:wam-2022": 0.027, "compile:was-2023": 0.011, "map500x3": 3.9, "reduce2000": 0.4 }
+}

@@ -25,6 +25,8 @@ export interface CompiledFilter {
   where: QsoTest | null;
   /** The document's condition, kept for explanations ("Doesn't meet: …"). */
   whereSource: Predicate | null;
+  /** Position among the contest's compiled filters (indexes per-QSO verdict caches). */
+  index: number;
 }
 
 export interface CompiledSegment {
@@ -139,6 +141,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
 
   const compileWhere = (p: Predicate): QsoTest => compilePredicate(p, env, need);
 
+  let filterCount = 0;
   const compileFilter = (f: ContactFilterOverride | undefined): CompiledFilter | null => {
     if (!f) return null;
     const set = (xs: string[] | undefined) => (xs && xs.length ? new Set(xs.map((x) => x.toUpperCase())) : null);
@@ -163,6 +166,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
       excludeStations,
       where: f.where ? compileWhere(f.where) : null,
       whereSource: f.where ?? null,
+      index: filterCount++,
     };
   };
 

@@ -45,7 +45,7 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-030, FR-031 purity and stable ordering | `test/property/partition.test.ts`, `test/unit/merge-reduce.test.ts` | covered |
 | FR-032 reference-data policy and reclassify | `test/unit/us7.test.ts` | covered |
 | FR-040 incremental = full rebuild | `test/property/partition.test.ts` (1,000 runs) | covered |
-| FR-041 same results in every runtime | — | planned (T002, T077) |
+| FR-041 same results in every runtime | `test/runtime/presets.runtime.test.ts` (Node, workerd, jsdom) | covered |
 | FR-050 leaderboards | `test/unit/boards.test.ts` | covered |
 | FR-051 ranking and tie-breaks | `test/unit/rank-awards.test.ts`, `test/golden/boards-awards.test.ts` | covered |
 | FR-052 awards and one-award policy | `test/unit/rank-awards.test.ts`, `test/golden/boards-awards.test.ts` | covered |
@@ -55,4 +55,6 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-071 WAE 2027 preset | `test/golden/presets.test.ts` (wae-2027) | covered |
 | FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | covered (13 presets) |
 | SC-002 incremental equality | `test/property/partition.test.ts` | covered |
-| SC-001, SC-003–SC-008 | — | planned |
+| SC-003 server budget | `bench/engine.bench-test.ts` (`npm run bench`), docs/FREE_TIER_BUDGET.md | covered (workerd 3.3–3.7 ms < 4 ms) |
+| SC-004 browser preview | `scripts/bench-preview.ts` (`npm run bench:preview`) | covered (1.7–1.8 s < 5 s) |
+| SC-001, SC-005–SC-008 | — | planned |

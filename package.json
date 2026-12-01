@@ -12,31 +12,39 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser",
+    "test:watch": "vitest --project rules-engine",
     "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p scripts/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "contest": "tsx scripts/contest.ts",
-    "gen:schema": "tsx scripts/gen-schema.ts"
+    "gen:schema": "tsx scripts/gen-schema.ts",
+    "bench": "vitest run --project bench-workers --project bench-node",
+    "bench:preview": "tsx scripts/bench-preview.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.2",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "eslint": "^10.15.0",
     "fast-check": "^4.3.0",
     "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "playwright-core": "^1.65.1",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.170.0"
   },
   "allowScripts": {
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "workerd@1.20261129.1": true
   }
 }
