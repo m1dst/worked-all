@@ -1,0 +1,261 @@
+---
+description: "Task list for 001 radio-kit Shared Foundations"
+---
+
+# Tasks: radio-kit Shared Foundations
+
+**Input**: Design documents from `specs/001-radio-kit-foundations/`
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)
+
+**Tests**: REQUIRED. The constitution (VIII) mandates test-first, and FR-060 makes War Machines'
+existing suite the regression gate. Test tasks come before their implementation, and they must
+fail first.
+
+**Paths**: three sibling repositories under `L:\Projects\Radio\SDARC\`: `radio-kit/` (new),
+`WarMachines/` (origin, tag `cc0b1c7`) and `WorkedAll/` (this repository). Every path below starts with one of them.
+
+**Story order** (from spec priorities): US1 (P1) → US2 (P1) → US5 (P2) → US3 (P2) → US4 (P3).
+Releases: US1 + US2 + US5 = **v0.1.0**; US3 = **v0.2.0**; US4 = **v0.3.0** (research R12).
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an incomplete task)
+- **[Story]**: US1–US5 from spec.md
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: create the repository and its tooling. **Gate**: T001 needs the owner's explicit authorisation.
+
+- [ ] T001 OWNER GATE: obtain explicit authorisation to create the public GitHub repository `m1dst/radio-kit` (constitution workflow; plan gate 1). Do not proceed past T002 without it
+- [ ] T002 Create the local repository `radio-kit/` (`git init -b main`), add `LICENSE` (MIT, same holder as `WarMachines/LICENSE`), `.gitignore` (node_modules, coverage, `.cache/`, `*.dat` except `fixtures/cty/*.dat`), `.gitattributes`, `.nvmrc` (copy of `WarMachines/.nvmrc`), `.prettierrc.json` and `.prettierignore` (copies from War Machines)
+- [ ] T003 Create `radio-kit/package.json`: `"name": "@sdarc/radio-kit"`, `"type": "module"`, `"private": false`, `"engines": {"node": ">=22.12.0"}`, `"exports"` for `./adif`, `./ham`, `./dxcc`, `./auth`, `./http`, `./imports`, `./ops`, `./web`, `./testing`, each mapping to `./src/<module>/index.ts`; optional `peerDependencies` `react >=19` and `wrangler >=4` with `peerDependenciesMeta` optional; devDependencies at War Machines' versions (typescript, vitest, @cloudflare/vitest-pool-workers, @cloudflare/workers-types, eslint, typescript-eslint, prettier, tsx, fast-check); no `prepare` script (research R2)
+- [ ] T004 [P] Create `radio-kit/tsconfig.json` with War Machines' base flags **plus** `exactOptionalPropertyTypes: true` (the union of both consumers' strictest settings, research R2), `noEmit`, `moduleResolution: Bundler`, `types: ["@cloudflare/workers-types"]` for `src/{auth,http,imports}`, and separate `tsconfig.ops.json` (Node types) and `tsconfig.web.json` (DOM, JSX react-jsx)
+- [ ] T005 [P] Create `radio-kit/eslint.config.js` adapted from `WarMachines/eslint.config.js`, adding a rule banning `eval`, `new Function` and `Math.random` in `src/{adif,ham,dxcc}`
+- [ ] T006 [P] Create `radio-kit/vitest.config.ts` with projects `pure` (src/adif, ham, dxcc, testing), `workers` (src/auth, http, imports, using `@cloudflare/vitest-pool-workers` and `test/wrangler.test.jsonc`), `ops` (Node), `web` (jsdom)
+- [ ] T007 [P] Create `radio-kit/README.md` (purpose, module table from `WorkedAll/specs/001-radio-kit-foundations/contracts/modules.md`, install line `github:m1dst/radio-kit#vX.Y.Z`, "run scripts with tsx" note), `radio-kit/CHANGELOG.md` (Unreleased section), and `radio-kit/GOVERNANCE.md` (adopts Worked All constitution VI and VII and War Machines' security principles by reference; PRs state consumer impact; semver while 0.x per research R13)
+- [ ] T008 [P] Create `radio-kit/docs/decisions/0001-single-package-subpath-exports.md` (research R1), `0002-typescript-source-no-build.md` (R2), `0003-github-tag-pinning.md` (R3, decision D5), `0004-product-identity.md` (R4), `0005-country-file-not-committed.md` (R6)
+- [ ] T009 Create `radio-kit/.github/workflows/ci.yml`: on PR and main, `npm ci`, lint, `prettier --check`, typecheck (all tsconfigs), `vitest run` (all projects), and the schema-parity job from T060; Node from `.nvmrc`
+- [ ] T010 Create the stub entry points `radio-kit/src/{adif,ham,dxcc,auth,http,imports,ops,web,testing}/index.ts` (each `export {}`) so every subpath resolves; run `npm install` and commit `package-lock.json`
+
+**Checkpoint**: `npm run lint && npm run typecheck && npm test` passes on an empty kit.
+
+---
+
+## Phase 2: Foundational (blocking prerequisites)
+
+**Purpose**: prove the consumption model works before extracting anything.
+
+- [ ] T011 Create the consumption smoke test `radio-kit/test/consumer-smoke/` (a throwaway consumer package installing the kit by `file:`) that imports `@sdarc/radio-kit/ham` under `tsx`, `tsc` (with War Machines' `tsconfig.base.json` flags), Vitest, **and `@cloudflare/vitest-pool-workers`**. Add `server.deps.inline: [/@sdarc\/radio-kit/]` only if the Workers pool fails, and record the outcome in `docs/decisions/0002-typescript-source-no-build.md` (plan risk 1)
+- [ ] T012 [P] Implement `radio-kit/src/testing/index.ts` scaffolding: `fakeFetch(responses)` returning a `typeof fetch`, and an ADIF text builder `adif(records: Record<string,string>[])` producing valid `<FIELD:len>value<EOR>` text
+- [ ] T013 Push `radio-kit` to `github.com/m1dst/radio-kit` (only after T001), enable branch protection on `main` requiring CI, and confirm the CI run is green
+
+**Checkpoint**: the kit installs from GitHub into a scratch consumer and all four toolchains compile it.
+
+---
+
+## Phase 3: User Story 1 - Shared log-handling foundations (P1) 🎯 MVP
+
+**Goal**: `adif` and `ham` modules with War Machines-identical behaviour; War Machines and Worked All consume them.
+**Independent Test**: War Machines' parsing and normalisation tests pass unchanged on the kit (quickstart US1).
+
+### Tests for User Story 1 (write first, must fail)
+
+- [ ] T014 [P] [US1] Copy `WarMachines/packages/adif-parser/test/adif.test.ts` to `radio-kit/src/adif/adif.test.ts`, changing only import paths; copy `WarMachines/tests/fixtures/adif/edge-cases.adi` to `radio-kit/test/fixtures/adif/edge-cases.adi`
+- [ ] T015 [P] [US1] Copy the callsign/band/time/locator/qso/hash cases from `WarMachines/packages/shared/test/shared.test.ts` to `radio-kit/src/ham/ham.test.ts` (import paths only); exclude `keys`, `errors`, `api` and `logo` cases (other stories or product-specific)
+- [ ] T016 [P] [US1] Add `radio-kit/src/adif/extended-fields.test.ts`: records containing `PROP_MODE, SAT_NAME, POTA_REF, SOTA_REF, WWFF_REF, IOTA, SIG, SIG_INFO, STATE, CNTY, TX_PWR, MY_GRIDSQUARE, BAND_RX` yield the extended optional fields of `QsoInput` (FR-010); records without them yield output deep-equal to War Machines' parser (golden: parse `edge-cases.adi` and compare against a JSON snapshot produced by War Machines' current parser in T017)
+- [ ] T017 [US1] In `WarMachines/` on branch `011-adopt-radio-kit-v0.1`, add the characterisation script `WarMachines/scripts/characterise-shared.ts` that writes JSON snapshots of current parser, normalisation, station-resolution and fingerprint output for `tests/fixtures/adif/edge-cases.adi` and a 200-callsign list; copy the outputs to `radio-kit/test/fixtures/characterisation/*.json` (research R11)
+- [ ] T018 [P] [US1] Add `radio-kit/src/ham/locator-distance.test.ts` for the new `locatorCentre(locator) → {lat, lon}` (centre of the 4/6/8-character square) and `distanceKm(a, b)` (great-circle, mean Earth radius 6371 km, integer-rounded by callers); cases: `IO91` ↔ `JO62` ≈ 930 km, the same square → 0, antipodal squares, invalid locator → null
+- [ ] T019 [P] [US1] Add `radio-kit/src/ham/characterisation.test.ts` asserting kit output equals the T017 snapshots exactly
+
+### Implementation for User Story 1
+
+- [ ] T020 [P] [US1] Move `WarMachines/packages/shared/src/{callsign,bands,time,locator,hash}.ts` to `radio-kit/src/ham/` unchanged (header comment noting the origin `war-machines@cc0b1c7`)
+- [ ] T021 [US1] Move `WarMachines/packages/shared/src/qso.ts` to `radio-kit/src/ham/qso.ts`, **removing** `LEGACY_MODES`, `isFt8`, `isModeAllowed`, `isBandAllowed`, `describeBands` and `describeModes` (product-specific, FR-012, contracts/modules.md), and extending `QsoInput`/`isQsoInputShape` with the optional extended fields from T016, each `≤ QSO_FIELD_MAX` (32) characters except `sigInfo` and `satName` (≤ 32)
+- [ ] T022 [P] [US1] Implement `locatorCentre` and `distanceKm` in `radio-kit/src/ham/geo.ts`, and export them
+- [ ] T023 [US1] Create `radio-kit/src/ham/index.ts` exporting exactly the `ham` surface in `contracts/modules.md` (including `canonicalJson`, `sha256Hex`, `toHex`)
+- [ ] T024 [US1] Move `WarMachines/packages/adif-parser/src/index.ts` to `radio-kit/src/adif/parse.ts` (import from `../ham/index.js`), add extended-field extraction, and create `radio-kit/src/adif/index.ts`
+- [ ] T025 [US1] Make T014–T019 pass (tests in `radio-kit/src/adif/` and `radio-kit/src/ham/`); run `npm test -- --project pure` in `radio-kit/`
+
+### Adoption for User Story 1
+
+- [ ] T026 [US1] In `WarMachines/`, create the War Machines feature spec `WarMachines/specs/011-adopt-radio-kit/spec.md` (its own Spec Kit process, FR-061), copying this feature's acceptance criteria and SC-001/SC-002/SC-007 as War Machines requirements, with a Rollback section (revert the dependency bump; no data migration)
+- [ ] T027 [US1] In `WarMachines/`, add `"@sdarc/radio-kit": "github:m1dst/radio-kit#v0.1.0"` (after T058 tags it; use `npm link` until then), delete `packages/adif-parser/` and the moved `packages/shared/src/*` files, keep product parts in `packages/shared` (`api.ts`, game error codes, `LEGACY_MODES`, `isFt8`, `describeBands`, `describeModes`, `logo.ts`), and update every import in `apps/` and `scripts/` to `@sdarc/radio-kit/ham` or `/adif`
+- [ ] T028 [US1] In `WarMachines/`, run `npm run ci:local`; every suite must pass with `git diff -- '*.test.ts' 'tests/**'` showing only import-path changes (FR-060). Record the evidence in the PR description
+- [ ] T029 [P] [US1] In `WorkedAll/`, create the root `package.json` (`"workspaces": ["packages/*"]`, `"type": "module"`, engines from `.nvmrc`) with `"@sdarc/radio-kit": "github:m1dst/radio-kit#v0.1.0"`, plus `tsconfig.base.json` matching the kit's flags; `npm install`; add `WorkedAll/scripts/kit-smoke.test.ts` that imports `normalizeQso` and `parseAdif` from the kit and asserts one known record (FR-062)
+
+**Checkpoint**: US1 complete; War Machines PR for v0.1 ready but not merged until T058 tags v0.1.0.
+
+---
+
+## Phase 4: User Story 2 - Country (DXCC) lookup (P1)
+
+**Goal**: `dxcc` module: parse AD1C `cty.dat`, compile, lookup, WPX, version, diff, update (contracts/dxcc.md).
+**Independent Test**: grammar, lookup, WPX and update tests pass; parity report against SdarcFunctions ≥ 2,000 calls (quickstart US2).
+
+### Tests for User Story 2 (write first, must fail)
+
+- [ ] T030 [P] [US2] Create synthetic country files in `radio-kit/fixtures/cty/`: `basic.dat` (5 entities including one `*` WAE-only, multi-line alias lists, `;` termination), `overrides.dat` (aliases with `(cq)`, `[itu]`, `<lat/lon>`, `{CONT}`, `~utc~` in varied order), `exact.dat` (`=` exact calls, including `=CALL/P` and a `=VER20261130` marker), and `malformed/*.dat` (missing header field, bad zone `CQ 41`, unterminated alias list, continent `XX`), each with expected error line numbers in `malformed/expected.json`. Never copy the real `cty.dat` (research R6)
+- [ ] T031 [P] [US2] Write `radio-kit/src/dxcc/parse.test.ts`: header field conversions (longitude **+W in file → +E**, UTC offset **sign inverted**), `waeOnly` from a leading `*`, aliases across continuation lines, first-wins duplicate prefixes, exact calls, version `{ id: "VER20261130", date: "2026-11-30" }`, the marker excluded from `exactCalls`, and malformed files throwing `CountryFileError` with the expected `line` (FR-020, FR-024, data-model validation: "zones are integers in range (CQ 1–40, ITU 1–90); continent in the set")
+- [ ] T032 [P] [US2] Write `radio-kit/src/dxcc/lookup.test.ts`, table-driven from contracts/dxcc.md "Lookup algorithm" and spec 001 edge cases: exact call beats prefix; longest prefix; overrides applied; `F/M1DST/P` → France; `EA8/DL1ABC` → Canary Is.; `M1DST/QRP`, `/P`, `/M`, `/A` ignored; `MM0XYZ/MM` → `{kind:"none", reason:"maritime-mobile"}`; `/AM` → aeronautical-mobile; `W1ABC/4` uses the base entity with call-area zones; no match → `{kind:"unknown", reason:"no-match"}`; invalid → `invalid-callsign`; `VER20261130` never matches
+- [ ] T033 [P] [US2] Write `radio-kit/src/dxcc/wpx.test.ts` from contracts/dxcc.md's WPX table verbatim (`N8BJQ→N8`, `WD8ABC→WD8`, `OE25ABC→OE25`, `LY1000X→LY1000`, `N8BJQ/W1→W1`, `EA8/DL1ABC→EA8`, `PA/N8BJQ→PA0`, `F/M1DST→F0`, `XEFTJW→XE0`, `RAEM→RA0`, `N8BJQ/P`/`/M`/`/MM`/`/AM`/`/A`/`/E`/`/J`/`/QRP`→`N8`, `N8BJQ/3→N3`)
+- [ ] T034 [P] [US2] Write `radio-kit/src/dxcc/compile.test.ts`: `compileCountryTable` is deterministic (byte-identical `JSON.stringify` across runs, sorted keys, `format: "radio-kit/cty-compiled@1"`); `loadCompiledTable` rejects other formats; and a fast-check **property**: for generated calls, `lookup(loadCompiledTable(compile(f)), c)` deep-equals `lookup(f, c)`
+- [ ] T035 [P] [US2] Write `radio-kit/src/dxcc/diff.test.ts`: added/removed entities, prefixes and exact calls; zone and name changes; `continentMoves` lists a prefix whose override changes `EU→AS` and an exact call moved between entities on different continents
+- [ ] T036 [P] [US2] Write `radio-kit/src/dxcc/update.test.ts` with `fakeFetch`: `not-modified` on 304; `updated` with diff when newer; `rejected` with reasons `unreachable` (fetch throws), `parse-error`, `not-newer` (same or older version), `sanity-failed` (entities < 95% or aliases < 90% of current, data-model UpdateResult); sends `If-Modified-Since` when given and `User-Agent: radio-kit-cty-updater` by default; never mutates `current`
+
+### Implementation for User Story 2
+
+- [ ] T037 [P] [US2] Implement `radio-kit/src/dxcc/types.ts` (Entity, Alias, CountryFile, CompiledCountryTable, LookupResult, CountryFileDiff, UpdateResult exactly as data-model.md) and `radio-kit/src/dxcc/dxcc-codes.ts` (primary prefix → ARRL DXCC number table, with source and date in a header comment; unknown → null)
+- [ ] T038 [US2] Implement `parseCountryFile` in `radio-kit/src/dxcc/parse.ts` per the grammar in contracts/dxcc.md (T031 green)
+- [ ] T039 [US2] Implement `lookup` in `radio-kit/src/dxcc/lookup.ts` per the 6-step algorithm, with suffix designator sets `P M A QRP QRPP LH B J E`, no-entity `MM AM`, and deterministic prefix comparison (length, then code-unit order) (T032 green)
+- [ ] T040 [P] [US2] Implement `wpxPrefix` in `radio-kit/src/dxcc/wpx.ts` (T033 green)
+- [ ] T041 [US2] Implement `compileCountryTable` / `loadCompiledTable` in `radio-kit/src/dxcc/compile.ts`, with lookup working over both representations (T034 green)
+- [ ] T042 [P] [US2] Implement `diffCountryFiles` in `radio-kit/src/dxcc/diff.ts` (T035 green)
+- [ ] T043 [US2] Implement `checkForUpdate` in `radio-kit/src/dxcc/update.ts` (default URL `https://www.country-files.com/cty/cty.dat`, injected `fetch`, no personal data, sanity thresholds 95%/90%) (T036 green)
+- [ ] T044 [US2] Create `radio-kit/src/dxcc/index.ts` exporting the API in contracts/dxcc.md, and `radio-kit/src/dxcc/cli.ts` (`fetch --out <path>`, `info <path>` printing version and entity counts, `lookup <path> <call…>`), run with `tsx`
+- [ ] T045 [US2] Add the workerd benchmark `radio-kit/bench/dxcc.bench.ts` (Workers pool) using a compiled table generated at bench time from a locally fetched `cty.dat` (`.cache/cty.dat`, gitignored; skip with a notice if absent): assert table load < 2 ms and 500 lookups < 1 ms (FR-026, SC-004); `npm run bench`
+- [ ] T046 [US2] Create the .NET parity harness `radio-kit/tools/parity-sdarcfunctions/` (`Parity.csproj` referencing `PrefixProcessorService.cs`, `Country.cs` and `Prefix.cs` by path from `--sdarc <checkout>`, never copying them; `Program.cs` reads a cty file and a corpus and writes JSON `{call, name, continent}`), plus `radio-kit/tools/parity/run.ts`, which builds the corpus (every alias prefix + synthetic suffix, every exact call, spec 001 edge cases; ≥ 2,000 calls; optional `--extra data/private/wae2025-calls.txt` per D4), runs both lookups over the **same** file, and prints agreement by category, listing deliberate differences (suffix handling, position overrides, `=VER` marker) (FR-025, research R9)
+- [ ] T047 [US2] Run the parity harness against the current `cty.dat`, triage every difference as a kit bug (fix it) or a deliberate difference (document it), and commit the summary only to `radio-kit/docs/parity/2026-12-cty-VERyyyymmdd.md` (SC-003)
+
+**Checkpoint**: US2 complete; `dxcc` ready for v0.1.0.
+
+---
+
+## Phase 5: User Story 5 - Safe release and adoption process (P2)
+
+**Goal**: tags, changelog discipline, the pin check and forkability. Needed **before** tagging v0.1.0.
+**Independent Test**: the pin check fails on `file:`; release drill v0.1.1 (quickstart US5).
+
+### Tests for User Story 5
+
+- [ ] T048 [P] [US5] Write `radio-kit/src/ops/check-kit-pin.test.ts` with fixture `package.json`/`package-lock.json` pairs: passes for `github:m1dst/radio-kit#v0.1.0` with a 40-hex SHA in the lock; fails, naming the problem, for `file:../radio-kit`, `link:`, a bare path, `latest`, `#main`, `#semver:^0.1`, a missing lock entry, a lock without SHA, and two kit copies in the lock (contracts/releases.md)
+- [ ] T049 [P] [US5] Write `radio-kit/test/forkability.test.ts`: `grep`-style scan of `src/**` finds no `m1dst` except the default country-file URL constant and no account IDs, URLs or secrets (SC-006, constitution II)
+
+### Implementation for User Story 5
+
+- [ ] T050 [US5] Implement `radio-kit/src/ops/check-kit-pin.ts` (reads `package.json` and `package-lock.json` from cwd; exit code 1 with one line per problem), export it from `radio-kit/src/ops/index.ts`, and make it runnable as `tsx node_modules/@sdarc/radio-kit/src/ops/check-kit-pin.ts`
+- [ ] T051 [P] [US5] Add a `radio-kit/.github/pull_request_template.md` with sections Summary, Modules touched, **Consumer impact** (none / additive / breaking + action), Tests, and a CHANGELOG checkbox
+- [ ] T052 [P] [US5] Add `radio-kit/scripts/release.ts` (tsx): refuses unless on a clean `main` with green local checks, moves CHANGELOG "Unreleased" to `## vX.Y.Z (date)`, commits, creates an annotated tag, and prints (does not run) the `git push --follow-tags` command
+- [ ] T053 [P] [US5] In `WorkedAll/`, add `"check:kit-pin": "tsx node_modules/@sdarc/radio-kit/src/ops/check-kit-pin.ts"` to `WorkedAll/package.json`, and a CI workflow `WorkedAll/.github/workflows/ci.yml` running install, lint, typecheck, tests and `check:kit-pin`
+- [ ] T054 [P] [US5] In `WarMachines/` (011 branch), add `check:kit-pin` to `WarMachines/package.json` and a step in `WarMachines/.github/workflows/ci.yml` and `scripts/ci-local.ts`
+
+**Checkpoint**: release machinery in place.
+
+---
+
+## Release v0.1.0 (US1 + US2 + US5)
+
+- [ ] T055 Update `radio-kit/CHANGELOG.md` Unreleased: `adif` (extended fields, feature), `ham` (extracted; new `locatorCentre`, `distanceKm`), `dxcc` (new), `ops/check-kit-pin` (new), `testing` (new)
+- [ ] T056 OWNER GATE: confirm AD1C country-file terms in a browser (plan gate 2; research R6) and record the outcome in `radio-kit/docs/decisions/0005-country-file-not-committed.md`
+- [ ] T057 Run the steps of `radio-kit/.github/workflows/ci.yml` locally (lint, typecheck, all tests, bench) and confirm green
+- [ ] T058 Run `npx tsx scripts/release.ts 0.1.0` in `radio-kit/`, then push the tag (with owner approval for the push)
+- [ ] T059 Re-point `WarMachines/package.json` (011 branch) and `WorkedAll/package.json` to `#v0.1.0`, run their CIs (T028, T029, T053, T054), and open the War Machines PR with the Rollback section; merge only when green and approved by the owner
+
+---
+
+## Phase 6: User Story 3 - Shared sign-in, request handling and import protocol (P2)
+
+**Goal**: `auth`, `http`, `imports` parameterised by `ProductIdentity`; War Machines credentials keep working.
+**Independent Test**: War Machines' integration and e2e suites unchanged; a key and session from before the switch work after it (quickstart US3).
+
+### Tests for User Story 3 (write first, must fail)
+
+- [ ] T060 [P] [US3] Create `radio-kit/test/schema.sql` from `contracts/schema.md` (War Machines' exact table and index definitions for `players, player_aliases, credentials, sessions, registration_allowlist, imports, import_batches, rate_limits, audit_log`), and the CI check `radio-kit/scripts/check-schema-parity.ts`, which fails if any column, constraint or index in `test/schema.sql` differs from `WarMachines/migrations/0001_initial.sql` (fetched at a pinned commit)
+- [ ] T061 [P] [US3] Copy `WarMachines/apps/worker/test/auth.test.ts` and the auth helpers in `helpers.ts` to `radio-kit/src/auth/auth.test.ts`, parameterised over two identities (War Machines' and a test identity), changing only imports and setup
+- [ ] T062 [P] [US3] Write `radio-kit/src/auth/compat.test.ts`: verifiers computed by the kit with War Machines' identity equal **golden verifiers** captured from War Machines' current code for fixed keys, recovery codes and session tokens (capture script `WarMachines/scripts/characterise-auth.ts`, research R11); `formatAccessKey`/`normalizeAccessKey` round-trip with `WM` and `WA`; a `WA-` key fails verification under War Machines' identity and vice versa (US3 AS1–AS2)
+- [ ] T063 [P] [US3] Write `radio-kit/src/http/http.test.ts` from War Machines' router, body-limit, error-envelope, CSRF and header behaviour (`apps/worker/test/api.test.ts` cases), including `defineErrorCodes` merging kit and product codes with a type-level test that product codes cannot redefine kit codes
+- [ ] T064 [P] [US3] Write `radio-kit/src/imports/imports.test.ts` from `WarMachines/apps/worker/test/imports.test.ts` protocol cases (same batch token twice → applied once; batch out of order; replace-mode finalisation calls the product's removal hook; counters), with a fake `apply()` (US3 AS3)
+- [ ] T065 [P] [US3] Write `radio-kit/src/auth/identity.test.ts`: `ProductIdentity` validation per data-model ("`productId` `[a-z][a-z0-9-]{2,30}`", "`keyPrefix` 2 uppercase letters", "`sessionCookie` must start `__Host-`", "`backup.extension` starts with `.`"), with no defaults: a missing field is a type error and a runtime error
+
+### Implementation for User Story 3
+
+- [ ] T066 [US3] Implement `radio-kit/src/auth/identity.ts` (`ProductIdentity` type, `defineProductIdentity()` validator) and `radio-kit/src/auth/identities.md` documenting War Machines' and Worked All's values from contracts/product-identity.md
+- [ ] T067 [US3] Move `WarMachines/packages/shared/src/keys.ts` and `apps/worker/src/auth/{crypto,session,guards}.ts` to `radio-kit/src/auth/`, replacing every literal (`WM`, `war-machines/...\0` domains, `__Host-wm_session`, the `unsalted:` fallback) with `identity` fields; expose `createAuth(identity, env)` per contracts/modules.md (T061, T062, T065 green)
+- [ ] T068 [US3] Move `WarMachines/apps/worker/src/http/*` and the generic part of `packages/shared/src/errors.ts` to `radio-kit/src/http/`; implement `KIT_ERROR_STATUS` (all current codes except `GAME_NOT_OPEN` and `GAME_COMPLETED`) and `defineErrorCodes` (T063 green)
+- [ ] T069 [US3] Extract the batch protocol from `WarMachines/apps/worker/src/routes/imports.ts` into `radio-kit/src/imports/protocol.ts` (`handleImportBatch({db, player, batch, identity, apply})`, `finaliseReplace`), treating `replace_games_json`/`affected_games_json` as opaque scope ids (T064 green)
+- [ ] T070 [US3] Create `radio-kit/src/{auth,http,imports}/index.ts` per contracts/modules.md; update the CHANGELOG (breaking: none for War Machines given its identity)
+- [ ] T071 [US3] In `WarMachines/` (branch `011-adopt-radio-kit-v0.2`), add `WarMachines/apps/worker/src/identity.ts` with War Machines' frozen identity (contracts/product-identity.md), switch the Worker to the kit's `auth`/`http`/`imports`, delete the moved files, and keep game codes in `packages/shared/src/errors.ts` via `defineErrorCodes`
+- [ ] T072 [US3] In `WarMachines/`, perform the credential-continuity check from quickstart US3 (register `G0TST` on the pre-adoption build, keep the key and cookie, switch builds, then verify login and `/api/v1/auth/me`), then run `npm run test:integration && npm run test:e2e` unchanged; record the evidence in the PR
+- [ ] T073 [US3] Release `v0.2.0` (`scripts/release.ts`), bump War Machines (PR with Rollback section) and Worked All, and run both CIs
+
+**Checkpoint**: US3 complete; Worked All features 004/005 unblocked.
+
+---
+
+## Phase 7: User Story 4 - Shared organiser tooling (P3)
+
+**Goal**: `ops` (setup, deploy, doctor, backup, restore) and `web` plumbing, parameterised; War Machines' behaviour identical.
+**Independent Test**: dry-run snapshots identical; a pre-adoption backup restores; Worked All setup touches only its own resources (quickstart US4).
+
+### Tests for User Story 4 (write first, must fail)
+
+- [ ] T074 [US4] In `WarMachines/`, add characterisation snapshots before extraction: `WarMachines/scripts/test/characterise-ops.test.ts` capturing `deploy --dry-run` output, the generated `wrangler.jsonc`, manifest JSON shape and the backup header bytes for a fixed input (research R11); commit them to War Machines' 011 branch
+- [ ] T075 [P] [US4] Copy `WarMachines/scripts/test/{unit,integration,ci-checks}.test.ts` to `radio-kit/src/ops/*.test.ts`, parameterised by War Machines' identity, expecting identical output to the T074 snapshots
+- [ ] T076 [P] [US4] Write `radio-kit/src/ops/isolation.test.ts`: with two manifests (`.wm/` and `.wa/`) in one fake account, `provision`/`doctor`/`deploy` for one identity never reads, writes or deletes the other's resources, and doctor reports an identity clash when `productId`, `keyPrefix`, `cryptoDomain`, `sessionCookie` or `manifestDir` collide (FR-042, contracts/product-identity.md rule 1)
+- [ ] T077 [P] [US4] Write `radio-kit/src/ops/backup-compat.test.ts`: a `.wmbak` produced by the War Machines tooling at `cc0b1c7` (fixture committed) restores with the kit under War Machines' identity; a `.wabak` cannot be restored under War Machines' identity (US4 AS2)
+- [ ] T078 [P] [US4] Copy the web tests covering `router`, `api`, `remembered-key`, `KeyDialog` and `RememberKey` from `WarMachines/apps/web/src/web.test.tsx` to `radio-kit/src/web/web.test.tsx`, parameterised by `webStoragePrefix`
+
+### Implementation for User Story 4
+
+- [ ] T079 [US4] Move `WarMachines/scripts/lib/*.ts` (except `geo.ts` and `qso-sources.ts`, which are product-specific) to `radio-kit/src/ops/lib/`, replacing product literals (`.wm`, `war-machines`, `.wmbak`, backup crypto strings) with `ProductIdentity` and an `OpsProductConfig { identity, migrationsDir, wranglerTemplate, productChecks? }`
+- [ ] T080 [US4] Move the entry logic of `WarMachines/scripts/{setup,deploy,doctor,backup,restore,check-migrations,check-portability}.ts` into `radio-kit/src/ops/{setup,deploy,doctor,backup,restore,check-migrations,check-portability}.ts` as `run*(config, argv)` functions; implement the "refuse to deploy if the identity differs from the manifest" rule (contracts/product-identity.md rule 3) (T075–T077 green)
+- [ ] T081 [US4] Move `WarMachines/apps/web/src/lib/{router.tsx,api.ts,remembered-key.ts}`, `components/{KeyDialog,RememberKey}.tsx` and the parser-worker plumbing from `features/upload/parser.worker.ts` to `radio-kit/src/web/`, with no CSS and product names from props or identity (T078 green)
+- [ ] T082 [US4] In `WarMachines/` (branch `011-adopt-radio-kit-v0.3`), replace `scripts/{setup,deploy,doctor,backup,restore,check-migrations,check-portability}.ts` with thin wrappers calling the kit with War Machines' config, switch the web imports, delete the moved files, and verify the T074 snapshots are unchanged
+- [ ] T083 [US4] In `WarMachines/`, run the quickstart US4 drill: a backup **before** the bump restores to a copy **after** it; `deploy:dry-run` output is identical; `doctor` is green; record the evidence in `WarMachines/specs/011-adopt-radio-kit/evidence.md` and the PR with a Rollback section
+- [ ] T084 [US4] Release `v0.3.0` with `radio-kit/scripts/release.ts`, bump `WarMachines/package.json` and `WorkedAll/package.json`, and run both CIs
+
+**Checkpoint**: all stories complete.
+
+---
+
+## Phase 8: Polish & cross-cutting
+
+- [ ] T085 [P] Verify SC-002: `radio-kit/scripts/check-no-duplicates.ts` scans `WarMachines/` and `WorkedAll/` for the kit's extracted function names and file names outside `node_modules` and fails on any copy
+- [ ] T086 [P] Update `WarMachines/docs/ARCHITECTURE.md` (repository layout, kit dependency) and add `WarMachines/docs/decisions/0019-adopt-radio-kit.md`
+- [ ] T087 [P] Update `WorkedAll/WORKED_ALL_SPEC.md` §3 with the final module list, and add `WorkedAll/docs/decisions/0001-radio-kit-dependency.md`
+- [ ] T088 Run the release drill (quickstart US5) with `radio-kit/scripts/release.ts`: a one-line kit fix → `v0.3.1` → bump both products → both CIs green (SC-005)
+- [ ] T089 Run every scenario in `WorkedAll/specs/001-radio-kit-foundations/quickstart.md` and tick SC-001 … SC-007 in the spec's checklist with links to the evidence
+- [ ] T090 Production adoption: with the owner's authorisation, deploy War Machines on the kit; record evidence in `WarMachines/specs/011-adopt-radio-kit/evidence.md`; compare player counts, scores and leaderboards before and after (SC-007)
+
+---
+
+## Dependencies & Execution Order
+
+### Phase dependencies
+
+- **Setup (T001–T010)** → **Foundational (T011–T013)** → stories.
+- **US1 (T014–T029)** and **US2 (T030–T047)** are independent of each other (different modules) and can run in parallel after Foundational.
+- **US5 (T048–T054)** can run in parallel with US1/US2, and must finish before **Release v0.1.0 (T055–T059)**.
+- **US3 (T060–T073)** needs v0.1.0 (it uses `ham`).
+- **US4 (T074–T084)** needs v0.2.0 (ops/web use `auth`/`http` types).
+- **Polish (T085–T090)** after US4.
+
+### External gates
+
+- T001 (create repo), T056 (country-file terms), and the pushes and production deploys in T058, T059, T073, T084, T090 need the **owner's** explicit approval.
+- War Machines PRs (T028/T059, T072/T073, T083/T084) follow War Machines' constitution: its own spec (T026), a Rollback section, and green CI.
+
+### Cross-feature
+
+- Worked All **002** (rules engine) can start once **v0.1.0** exists (or against `npm link` during T030–T047). Its merge to `main` is blocked by the pin check until the tag exists.
+
+## Parallel Examples
+
+```text
+# After T013: run US1 and US2 tests in parallel
+T014, T015, T016, T018   (adif/ham tests)      ‖   T030–T036 (dxcc tests)
+
+# US2 implementation fan-out once T037/T038 exist
+T040 wpx.ts  ‖  T042 diff.ts  ‖  (T039 lookup.ts → T041 compile.ts → T043 update.ts)
+
+# US3 tests
+T060 schema  ‖  T061 auth  ‖  T062 compat  ‖  T063 http  ‖  T064 imports  ‖  T065 identity
+```
+
+## Implementation Strategy
+
+1. **MVP = v0.1.0** (US1 + US2 + US5): unblocks Worked All's engine (002) and reference data (003), and proves the extraction model on the lowest-risk code.
+2. **v0.2.0** (US3) only after War Machines has run v0.1 in production without incident.
+3. **v0.3.0** (US4) last, because it touches live deployment tooling; adopt in a quiet week, never near a month-end game finalisation (War Machines' grace period).
+4. At every stage War Machines can roll back by reverting one dependency bump, with no data migration.
