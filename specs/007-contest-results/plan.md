@@ -10,8 +10,8 @@ The end of a contest's year, built on 002–006:
 - **Lifecycle:** a cheap step on every scheduled tick moves contests through published → open →
   closed → judging on their dates, audited and on the changelog. From judging, entry changes and
   amendments are refused (research R1, R2).
-- **Segment deadlines:** contacts gain the time they arrived, and the engine refuses contacts for a
-  segment whose uploads had closed. That's one engine change, made test-first (R3).
+- **Segment deadlines:** the engine refuses contacts that arrived (005's `contacts.created_at`)
+  after their segment's uploads closed. That's one engine change, made test-first (R3).
 - **Adjustments:** disallowing a contact reuses 005's exclusions and re-scoring, so the next contact
   takes its place and a rebuild agrees (R4). Points and disqualifications are applied at read time
   by one pure function, on top of the engine's scores (constitution V; R5).
@@ -37,7 +37,8 @@ The end of a contest's year, built on 002–006:
 **Storage**: D1 migration 0005:
 - **New tables:** `adjustments`, `result_revisions`, `result_rows`, `award_results` and
   `certificates`.
-- **New columns:** `contacts.received_at` and `contact_exclusions.adjustment_id`.
+- **New column:** `contact_exclusions.adjustment_id`. Segment deadlines use the existing
+  `contacts.created_at`.
 
 **Testing**:
 - Vitest engine tests: segment deadlines and the award decision log, written failing first; the
@@ -110,7 +111,7 @@ apps/worker/src/lifecycle/{transitions,freeze}.ts            # R1, R2
 apps/worker/src/results/{adjust,apply,finalise,revisions,certificates,awards-preview}.ts
 apps/worker/src/public/{results,certificates}.ts             # read models (R8, R11, R12)
 apps/worker/src/public/{boards,entrant,contest,hall-of-fame}.ts   # final contests read the record; adjust()
-apps/worker/src/scoring/{store,jobs,contacts,rebuild}.ts          # received_at, exclusions, final guard
+apps/worker/src/scoring/{store,jobs,contacts,rebuild,map-batch}.ts   # receivedAt, exclusions, final guard
 apps/worker/src/entries/service.ts, refdata/jobs.ts               # freezes; the lifecycle step
 apps/worker/src/http/routes/{results,certificates}.ts
 apps/web/src/pages/{Results,Certificate,Verify}.tsx; Contest.tsx, Account.tsx, Entrant.tsx, Home.tsx, HallOfFame.tsx
@@ -135,7 +136,7 @@ path.
 1. **Foundation:**
    - migration 0005;
    - the engine changes (segment deadline, award decisions), written failing first;
-   - `received_at` on every scoring path;
+   - `created_at` passed as `receivedAt` on every scoring path;
    - the pure `adjust()`, and the final guard in jobs.
 2. **US1 (lifecycle):** the transition step in the scheduled tick; freezes and messages; `results
    status` and `advance`.
@@ -164,7 +165,7 @@ path.
 - **004:** entries are frozen from judging; the account page lists certificates. Deletion leaves
   final results unchanged (already so).
 - **005:** exclusions (`adjustment_id`), re-scoring jobs (cause `organiser`, final guard),
-  explanations and the rebuild (both honour `received_at`).
+  explanations and the rebuild (all pass `created_at` as `receivedAt`).
 - **006:** read models call `adjust()` and read the record once a contest is final; the cache
   version is bumped by adjustments, finalising and corrections; the Results tab and Hall of Fame
   winners.

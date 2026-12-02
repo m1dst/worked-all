@@ -38,24 +38,24 @@ the state after 006 (commit b5fe551).
 - **Rationale:** FR-003. The organiser's own entry changes in judging would silently change the
   standings; adjustments are the audited way to do that.
 
-## R3. Segment upload deadlines need the time a contact arrived
+## R3. Segment upload deadlines use the time a contact arrived
 
 - **Decision:**
-  - **Storage:** `contacts` gains `received_at` (when the contact was first stored; existing rows
-    NULL, read as "before any deadline").
+  - **Storage:** none new. 005's `contacts.created_at` is already the time a contact was first
+    stored: the upsert (`scoring/store.ts` `upsertContactsStmt`) never updates it on conflict, so a
+    re-upload keeps the first value.
   - **Engine:** `EngineQso` gains an optional `receivedAt`, and `mapQso` fails a contact for a
     segment whose `uploadsCloseAt` is before it, with the reason `segment-uploads-closed`
     ("Uploads for Period 1 closed on 7 May"). This is a 002 change, test-first, with a new engine
     version.
-  - **Paths:** every scoring path (finish, jobs, rebuild) passes `received_at`. The browser preview
-    passes the current time.
+  - **Paths:** every scoring path (finish, jobs, rebuild, explanations) passes `created_at` as
+    `receivedAt`. The browser preview passes the current time.
 - **Rationale:**
   - Contacts are stored once per entrant and count in several contests, so a batch can't simply be
     refused for one contest.
   - Recording arrival and judging it in the engine keeps incremental scoring equal to a rebuild
     (constitution IV).
-  - Re-uploading a contact keeps its first `received_at` (insert-or-ignore), so re-sending can't
-    get round a deadline.
+  - Re-uploading a contact keeps its first `created_at`, so re-sending can't get round a deadline.
 - **Alternatives:** filtering in the Worker only, which would have to be repeated on every path
   and in the preview; refusing at intake, which is wrong for contacts that also count elsewhere.
 

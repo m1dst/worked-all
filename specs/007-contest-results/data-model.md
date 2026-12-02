@@ -1,15 +1,14 @@
 # Data Model: Contest Lifecycle and Results (007)
 
-Migration `0005_results.sql`. Existing tables are changed only by adding columns. Constraints quoted
+Migration `0005_results.sql`. Existing tables are changed only by adding a column to `contact_exclusions`. Constraints quoted
 here are the ones the tasks must implement.
 
 ## Changed tables
 
 ### `contacts` (005)
 
-| Column | Type | Rule |
-|---|---|---|
-| `received_at` | INTEGER NULL | When the contact was first stored (epoch seconds). Set on insert, never updated; a re-upload of the same fingerprint keeps the first value. NULL for contacts stored before 0005, read as "before any deadline" (research R3). |
+Unchanged. `created_at` (set on first insert, kept on re-upload) is the contact's arrival time for
+segment deadlines (research R3).
 
 ### `contact_exclusions` (005)
 
