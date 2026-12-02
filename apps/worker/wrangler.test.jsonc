@@ -1,0 +1,12 @@
+// Test-only Wrangler config for the Worked All Worker (003). No real ids, URLs or secrets:
+// feature 009's setup generates the real config per installation (constitution II).
+{
+  "name": "worked-all-test",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "triggers": { "crons": ["23 * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "worked-all-test", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../../migrations" }
+  ],
+  "vars": { "MEMBERS_CSV_COLUMN": "Callsign", "COUNTRY_FILE_URL": "https://www.country-files.com/cty/cty.dat" }
+}

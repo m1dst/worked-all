@@ -16,66 +16,45 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { adif } from '@sdarc/radio-kit/testing';
+import { csvRecords, parseCsv } from '@worked-all/refdata';
 
 const csvPath = process.argv[2];
 if (!csvPath) throw new Error('usage: import-scrabble.ts <csv>');
 const OUT = 'data/private/scrabble-2026';
 
-/** RFC 4180 CSV (quoted fields may contain commas, quotes and newlines). */
-const BOM = new RegExp(`^${String.fromCharCode(0xfeff)}`);
-
-function parseCsv(text: string): Record<string, string>[] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = '';
-  let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!;
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else if (ch === '"') quoted = false;
-      else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') {
-      row.push(field);
-      field = '';
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = '';
-    } else field += ch;
-  }
-  if (field || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  const [head, ...body] = rows;
-  return body.filter((r) => r.length > 1).map((r) => Object.fromEntries(head!.map((h, i) => [h.replace(BOM, ''), r[i] ?? ''])));
-}
-
-const rows = parseCsv(readFileSync(csvPath, 'utf8'));
+// The shared RFC 4180 reader (003 T017); this export is ~41k rows, so the sheet limits are raised.
+const table = parseCsv(readFileSync(csvPath, 'utf8'), { maxBytes: 100_000_000, maxRows: 1_000_000 });
+const rows = csvRecords({ header: table.header, rows: table.rows.filter((r) => r.length > 1) });
 
 // --- Oracle rules (independent of the engine) ---------------------------------------------------
 // A licence callsign, including special-event calls (LY100RADIO) and digit-led ones (4UNR): club decision 2026-12-01.
 const VALID_CALL = /^(?:[A-Z0-9]{1,4}[0-9][A-Z0-9]{0,7}[A-Z]|[0-9][A-Z]{2,5})$/;
 /** Base callsign: the longest `/`-separated part that looks like a licence callsign. */
-const base = (call: string) => call.toUpperCase().split('/').filter((p) => VALID_CALL.test(p)).sort((a, b) => b.length - a.length)[0] ?? null;
+const base = (call: string) =>
+  call
+    .toUpperCase()
+    .split('/')
+    .filter((p) => VALID_CALL.test(p))
+    .sort((a, b) => b.length - a.length)[0] ?? null;
 const usableMode = (m: string) => /^[A-Z0-9][A-Z0-9-]{0,19}$/.test(m.toUpperCase());
 const VOICE = new Set(['SSB', 'USB', 'LSB', 'AM', 'FM', 'DIGITALVOICE']);
 const modeGroup = (m: string) => (m === 'CW' ? 'CW' : VOICE.has(m) ? 'VOICE' : 'DATA');
 // Members 2022's own groups.
-const wamMode = (m: string) => (['SSB', 'USB', 'LSB'].includes(m) ? 'SSB' : m === 'CW' ? 'CW' : ['FM', 'DIGITALVOICE', 'DMR', 'DSTAR', 'C4FM', 'FREEDV', 'M17'].includes(m) ? 'FM' : 'DATA');
+const wamMode = (m: string) =>
+  ['SSB', 'USB', 'LSB'].includes(m) ? 'SSB' : m === 'CW' ? 'CW' : ['FM', 'DIGITALVOICE', 'DMR', 'DSTAR', 'C4FM', 'FREEDV', 'M17'].includes(m) ? 'FM' : 'DATA';
 const wamBand = (b: string) => (['6m', '4m', '2m'].includes(b) ? 'VHF' : b === '70cm' ? 'UHF' : ['33cm', '23cm', '13cm'].includes(b) ? 'SHF' : 'HF');
 const LOCATOR = /^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$/;
 
 const entrantCalls = [...new Set(rows.map((r) => r.PartitionKey!))].sort();
 const usableEntrants = entrantCalls.filter((c) => VALID_CALL.test(c));
 const skippedEntrants = entrantCalls.filter((c) => !VALID_CALL.test(c));
-const memberBases = new Set([...usableEntrants, ...rows.filter((r) => r.IsMember === 'true').map((r) => base(r.Callsign!)).filter((b): b is string => !!b)]);
+const memberBases = new Set([
+  ...usableEntrants,
+  ...rows
+    .filter((r) => r.IsMember === 'true')
+    .map((r) => base(r.Callsign!))
+    .filter((b): b is string => !!b),
+]);
 
 type Sets = Record<string, Record<string, Set<string>>>; // board → entrant → keys
 const boards: Sets = {};
@@ -94,7 +73,14 @@ for (const r of rows) {
   const mode = r.Mode!.toUpperCase();
   const band = r.BandTx!.toLowerCase();
   const date = r.QsoDate!.slice(0, 10);
-  calls[call] ??= { country: r.CountryName!, primaryPrefix: r.PrimaryPrefix!, continent: r.Continent!, cq: Number(r.CqZone), itu: Number(r.ItuZone), prefix: r.Prefix! };
+  calls[call] ??= {
+    country: r.CountryName!,
+    primaryPrefix: r.PrimaryPrefix!,
+    continent: r.Continent!,
+    cq: Number(r.CqZone),
+    itu: Number(r.ItuZone),
+    prefix: r.Prefix!,
+  };
 
   (logs[who] ??= []).push({
     STATION_CALLSIGN: who,
@@ -125,7 +111,16 @@ for (const r of rows) {
   const grid = r.GridSquare!.toUpperCase() === 'RR73' ? '' : r.GridSquare!.toUpperCase();
   if (LOCATOR.test(grid)) add('was/overall', who, grid.slice(0, 4));
   const memberKey = memberBases.has(worked) ? `${worked}|${wamMode(mode)}|${wamBand(band)}|${date}` : undefined;
-  qsos.push({ w: who, c: call, b: band, m: mg, d: date, ...(r.Prefix ? { p: r.Prefix[0]! } : {}), ...(LOCATOR.test(grid) ? { g: grid.slice(0, 4) } : {}), ...(memberKey ? { k: memberKey } : {}) });
+  qsos.push({
+    w: who,
+    c: call,
+    b: band,
+    m: mg,
+    d: date,
+    ...(r.Prefix ? { p: r.Prefix[0]! } : {}),
+    ...(LOCATOR.test(grid) ? { g: grid.slice(0, 4) } : {}),
+    ...(memberKey ? { k: memberKey } : {}),
+  });
   // Members: a member's base callsign, per mode group, band group and UTC day.
   if (memberKey) add('wam/overall', who, memberKey);
   // Prefix initials (2019): the first character of the prefix, on the CW/phone and data boards.
@@ -135,16 +130,38 @@ for (const r of rows) {
 }
 
 const totals = Object.fromEntries(
-  Object.entries(boards).map(([b, byWho]) => [b, Object.fromEntries(Object.entries(byWho).sort(([a], [z]) => a.localeCompare(z)).map(([w, keys]) => [w, keys.size]))]),
+  Object.entries(boards).map(([b, byWho]) => [
+    b,
+    Object.fromEntries(
+      Object.entries(byWho)
+        .sort(([a], [z]) => a.localeCompare(z))
+        .map(([w, keys]) => [w, keys.size]),
+    ),
+  ]),
 );
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}/lists`, { recursive: true });
-writeFileSync(`${OUT}/entrants.json`, JSON.stringify(usableEntrants.map((callsign) => ({ callsign, lists: ['members'], declarations: { power: '100W' } })), null, 2));
-writeFileSync(`${OUT}/lists/members.json`, JSON.stringify({ name: 'members', version: 'scrabble-2026', entries: [...memberBases].sort().map((value) => ({ value })) }, null, 2));
+writeFileSync(
+  `${OUT}/entrants.json`,
+  JSON.stringify(
+    usableEntrants.map((callsign) => ({ callsign, lists: ['members'], declarations: { power: '100W' } })),
+    null,
+    2,
+  ),
+);
+writeFileSync(
+  `${OUT}/lists/members.json`,
+  JSON.stringify({ name: 'members', version: 'scrabble-2026', entries: [...memberBases].sort().map((value) => ({ value })) }, null, 2),
+);
 for (const [who, recs] of Object.entries(logs)) writeFileSync(`${OUT}/log-${who}.adi`, adif(recs, `SDARC Scrabble 2026 export, ${who}`));
-writeFileSync(`${OUT}/oracle.json`, JSON.stringify({ source: 'SDARC Scrabble 2026 - Qso.csv', rows: rows.length, skippedEntrants, unusable, totals, calls, qsos }, null, 1));
+writeFileSync(
+  `${OUT}/oracle.json`,
+  JSON.stringify({ source: 'SDARC Scrabble 2026 - Qso.csv', rows: rows.length, skippedEntrants, unusable, totals, calls, qsos }, null, 1),
+);
 
-console.log(`${rows.length} rows, ${usableEntrants.length} entrants (skipped: ${skippedEntrants.join(', ') || 'none'}), ${Object.keys(calls).length} distinct calls, ${unusable} unusable QSOs`);
+console.log(
+  `${rows.length} rows, ${usableEntrants.length} entrants (skipped: ${skippedEntrants.join(', ') || 'none'}), ${Object.keys(calls).length} distinct calls, ${unusable} unusable QSOs`,
+);
 console.log(`members list: ${memberBases.size} callsigns`);
 for (const [b, t] of Object.entries(totals)) console.log(`  ${b}: ${Object.keys(t).length} entrants, top ${Math.max(...Object.values(t))}`);

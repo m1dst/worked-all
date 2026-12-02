@@ -22,7 +22,13 @@ export function toEngineQso(input: QsoInput, player: { callsign: string; aliases
   if (!n.ok) throw new Error(`fixture QSO rejected by radio-kit: ${n.reason} ${JSON.stringify(input)}`);
   const s = resolveStation(n.qso, player);
   if (!s.ok) throw new Error(`fixture QSO station mismatch: ${JSON.stringify(input)}`);
-  return { qso: n.qso, stationCall: s.stationCallsign, stationSource: s.source, fingerprint: qsoFingerprint(n.qso, s.stationBase), ...(custom ? { custom } : {}) };
+  return {
+    qso: n.qso,
+    stationCall: s.stationCallsign,
+    stationSource: s.source,
+    fingerprint: qsoFingerprint(n.qso, s.stationBase),
+    ...(custom ? { custom } : {}),
+  };
 }
 
 /** Custom field values travel in fixture logs as APP_WA_<ID> fields. */
@@ -45,10 +51,32 @@ export interface Fixture {
   ref: RefData;
 }
 
-/** Builds a fixture from file contents: entrants.json, lists/*.json, log-<CALL>.adi and the country file. */
+/** A shipped list file (`contests/lists/*.json`, worked-all/list@1), current version only. */
+interface ShippedListFile {
+  schema: 'worked-all/list@1';
+  name: string;
+  version: number;
+  entries: { value: string; group?: string }[];
+}
+
+/** Fixture lists are engine snapshots; shipped list files (003) are converted to one (`<name>@<version>`). */
+function toSnapshot(l: ListSnapshot | ShippedListFile): ListSnapshot {
+  if ('schema' in l && l.schema === 'worked-all/list@1')
+    return {
+      name: l.name,
+      version: `${l.name}@${l.version}`,
+      entries: l.entries.map((e) => (e.group ? { value: e.value, group: e.group } : { value: e.value })),
+    };
+  return l as ListSnapshot;
+}
+
+/** Builds a fixture from file contents: entrants.json, lists/*.json (fixture and shipped), log-<CALL>.adi and the country file. */
 export function fixtureFrom(contest: Contest, files: { entrants: string; lists: string[]; logs: Record<string, string>; cty: string }): Fixture {
   const entrants = (JSON.parse(files.entrants) as Array<Partial<EntrantContext> & { callsign: string }>).map((e) => entrant(e.callsign, e));
-  const ref = refFrom(files.cty, files.lists.map((l) => JSON.parse(l) as ListSnapshot));
+  const ref = refFrom(
+    files.cty,
+    files.lists.map((l) => toSnapshot(JSON.parse(l) as ListSnapshot | ShippedListFile)),
+  );
   const logs = new Map(entrants.map((e) => [e.entrantId, files.logs[e.callsign] ? logFromAdif(files.logs[e.callsign]!, e) : []]));
   return { contest, entrants, logs, ref };
 }
@@ -67,7 +95,14 @@ export function scoreFixture(f: Fixture): ScoredFixture {
   for (const e of f.entrants) {
     const w = winnersOf((f.logs.get(e.entrantId) ?? []).flatMap((eq) => mapQso(cc, enrichQso(cc, eq), e)));
     winners.set(e.entrantId, w);
-    for (const b of cc.boards) if (isOnBoard(cc, b.id, e)) scores[b.id]![e.entrantId] = reduceBoard(cc, b.id, [...w.values()].filter((c) => c.board === b.id), e);
+    for (const b of cc.boards)
+      if (isOnBoard(cc, b.id, e))
+        scores[b.id]![e.entrantId] = reduceBoard(
+          cc,
+          b.id,
+          [...w.values()].filter((c) => c.board === b.id),
+          e,
+        );
   }
   return { scores, winners };
 }
@@ -81,7 +116,9 @@ export function fullResults(f: Fixture) {
   const awards = allocateAwards(cc, standings);
   const pick = (s: Score) => ({ total: s.total, credits: s.credits, entities: s.entities, breakdown: s.breakdown, reachedAt: s.reachedAt });
   return {
-    boards: Object.fromEntries(Object.entries(scores).map(([b, byEntrant]) => [b, Object.fromEntries(Object.entries(byEntrant).map(([e, s]) => [e, pick(s)]))])),
+    boards: Object.fromEntries(
+      Object.entries(scores).map(([b, byEntrant]) => [b, Object.fromEntries(Object.entries(byEntrant).map(([e, s]) => [e, pick(s)]))]),
+    ),
     standings: Object.fromEntries(Object.entries(standings).map(([b, st]) => [b, st.map((x) => [x.entrantId, x.rank])])),
     awards: awards.map((a) => [a.awardId, a.place, a.entrantId]),
   };

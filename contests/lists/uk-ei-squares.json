@@ -1,0 +1,211 @@
+{
+  "$schema": "../schema/list@1.schema.json",
+  "schema": "worked-all/list@1",
+  "name": "uk-ei-squares",
+  "version": 1,
+  "title": "UK and Irish locator squares on the 2018 Worked All UK/EI Squares progress form",
+  "source": "SDARC Worked All UK Squares Progress Form 2018 (linked from the 2018 scheme page)",
+  "sourceUrl": "https://sdarc.net/worked-all-uk-ei-locators-2018/",
+  "retrieved": "2026-12-01",
+  "licence": "Facts taken from the club's own scheme documents",
+  "note": "The 2016 scheme page shows its squares only on a map (\"all UK and EI squares, including GJ, GU\"); this 2018 list is used for 2016 too. Includes the Channel Islands and Isle of Man squares.",
+  "entries": [
+    {
+      "value": "IP80",
+      "label": "IP80"
+    },
+    {
+      "value": "IP90",
+      "label": "IP90"
+    },
+    {
+      "value": "IO89",
+      "label": "IO89"
+    },
+    {
+      "value": "IO99",
+      "label": "IO99"
+    },
+    {
+      "value": "IO68",
+      "label": "IO68"
+    },
+    {
+      "value": "IO78",
+      "label": "IO78"
+    },
+    {
+      "value": "IO88",
+      "label": "IO88"
+    },
+    {
+      "value": "IO98",
+      "label": "IO98"
+    },
+    {
+      "value": "IO67",
+      "label": "IO67"
+    },
+    {
+      "value": "IO77",
+      "label": "IO77"
+    },
+    {
+      "value": "IO87",
+      "label": "IO87"
+    },
+    {
+      "value": "IO97",
+      "label": "IO97"
+    },
+    {
+      "value": "IO66",
+      "label": "IO66"
+    },
+    {
+      "value": "IO76",
+      "label": "IO76"
+    },
+    {
+      "value": "IO86",
+      "label": "IO86"
+    },
+    {
+      "value": "IO55",
+      "label": "IO55"
+    },
+    {
+      "value": "IO65",
+      "label": "IO65"
+    },
+    {
+      "value": "IO75",
+      "label": "IO75"
+    },
+    {
+      "value": "IO85",
+      "label": "IO85"
+    },
+    {
+      "value": "IO95",
+      "label": "IO95"
+    },
+    {
+      "value": "IO54",
+      "label": "IO54"
+    },
+    {
+      "value": "IO64",
+      "label": "IO64"
+    },
+    {
+      "value": "IO74",
+      "label": "IO74"
+    },
+    {
+      "value": "IO84",
+      "label": "IO84"
+    },
+    {
+      "value": "IO94",
+      "label": "IO94"
+    },
+    {
+      "value": "JO04",
+      "label": "JO04"
+    },
+    {
+      "value": "IO53",
+      "label": "IO53"
+    },
+    {
+      "value": "IO63",
+      "label": "IO63"
+    },
+    {
+      "value": "IO73",
+      "label": "IO73"
+    },
+    {
+      "value": "IO83",
+      "label": "IO83"
+    },
+    {
+      "value": "IO93",
+      "label": "IO93"
+    },
+    {
+      "value": "JO03",
+      "label": "JO03"
+    },
+    {
+      "value": "IO52",
+      "label": "IO52"
+    },
+    {
+      "value": "IO62",
+      "label": "IO62"
+    },
+    {
+      "value": "IO72",
+      "label": "IO72"
+    },
+    {
+      "value": "IO82",
+      "label": "IO82"
+    },
+    {
+      "value": "IO92",
+      "label": "IO92"
+    },
+    {
+      "value": "JO02",
+      "label": "JO02"
+    },
+    {
+      "value": "IO51",
+      "label": "IO51"
+    },
+    {
+      "value": "IO61",
+      "label": "IO61"
+    },
+    {
+      "value": "IO71",
+      "label": "IO71"
+    },
+    {
+      "value": "IO81",
+      "label": "IO81"
+    },
+    {
+      "value": "IO91",
+      "label": "IO91"
+    },
+    {
+      "value": "JO01",
+      "label": "JO01"
+    },
+    {
+      "value": "IO70",
+      "label": "IO70"
+    },
+    {
+      "value": "IO80",
+      "label": "IO80"
+    },
+    {
+      "value": "IO90",
+      "label": "IO90"
+    },
+    {
+      "value": "JO00",
+      "label": "JO00"
+    },
+    {
+      "value": "IN89",
+      "label": "IN89"
+    }
+  ],
+  "history": []
+}

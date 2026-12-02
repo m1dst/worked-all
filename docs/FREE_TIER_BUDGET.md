@@ -75,6 +75,45 @@ Measuring notes: local workerd's clock advances during computation (production f
 1 ms resolution, so each figure is the median of 15 samples of repeated runs. Baselines are in
 `packages/rules-engine/bench/baseline.json`; a metric failing by more than 20% fails `npm run bench`.
 
+## Reference-data stages, measured (003 T030, T033)
+
+One cron trigger (`23 * * * *`) runs at most one step per invocation (ADR-0007). With the real
+AD1C file (`VER20261130`, 105 KB, 346 entities) the update didn't fit one step per stage, so the
+heavy stages were split, never skipped. Measured 2026-12-01 with the CPU budget per step at 8 ms
+(2 ms headroom):
+
+| Step | workerd (wall, machine 40–70% busy) | Node (process CPU time) |
+|---|---|---|
+| check: fetch, peek marker, SHA-256 | 0.35–0.55 ms | — |
+| parse 1/3: first half of the file, parse + compile + serialise | 3.8–4.3 ms | 4.1–4.5 ms |
+| parse 2/3: second half | 2.7–3.2 ms | 2.7 ms |
+| parse 3/3: merge halves, serialise the whole table, store | 4.0–4.2 ms | 3.4–3.9 ms |
+| diff 1/2: entities and prefixes (both tables JSON-parsed, no lookup maps) | 6.4–6.7 ms | 4.7–5.6 ms |
+| diff 2/2: exact calls, merge, summary | 5.5–6.8 ms | 3.7–5.0 ms |
+| apply: 20 contests' changelog entries and rescore requests | < 0.1 ms | — |
+
+A new file is therefore in use about 7 hours after the 6-hourly check that finds it (well inside
+SC-001's 48 hours). Before splitting: parse in one step 6.9–9.1 ms CPU, diff in one step
+9–12.8 ms (workerd). Gains came from not building lookup maps to diff, native `sort()`,
+sorting only results, a parser fast path for plain prefixes, and a merge that extends the first
+half's records in place. workerd figures are wall-clock and inflate with load from other
+applications (see 002's SC-003 note); Node's `process.cpuUsage()` is the load-independent check.
+
+Other reference-data budgets (003 T066, T075, T076; `npm run bench`, project `bench-worker`):
+
+| What | Measured | Budget |
+|---|---|---|
+| Plan a members sync of 1,000 rows (read CSV, validate callsigns, plan) | 1.6–1.7 ms workerd; 0.8–1.0 ms Node CPU | ≤ 2 ms |
+| `refDataFor`, cold: load the compiled country table | 3.75–4.75 ms workerd (load-sensitive; 3.3 ms in 002) | ≤ 4 ms (radio-kit 001 T045 aims for 2 ms) |
+| `refDataFor`: snapshot of a 5,000-member list | 1.05–1.15 ms | ≤ 2 ms |
+| Rows written on a normal day (country file unchanged, 10 member changes, one invited club) | **179** | ≤ 10,000 (SC-006) |
+| Rows written on a country-update day (new file applied to 20 open contests) | 171 | ≤ 10,000 |
+| Rows written on the very first day (first file, 5,000 members, one club) | 20,614 | < 100,000 |
+| Most D1 queries in one invocation | 29 | ≤ 45 |
+
+Rows written are D1's own `rows_written` figures (index updates included), from 24 simulated
+hourly invocations in Miniflare (`apps/worker/bench/daily-budget.bench-test.ts`).
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

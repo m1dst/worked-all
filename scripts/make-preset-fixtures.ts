@@ -1,6 +1,7 @@
 /**
  * Writes the hand-designed fixture logs, lists and HAND-COMPUTED expectations for the presets
- * (002 T063–T066). Nothing here calls the engine: `expected` values are worked out by hand from
+ * (002 T063–T066). Shipped lists (uk-counties-2015 and others) aren't written: the golden tests
+ * use the full files in contests/lists/ (003 T059). Nothing here calls the engine: `expected` values are worked out by hand from
  * the commented logs, and the golden tests check the engine against them.
  *
  *   npx tsx scripts/make-preset-fixtures.ts
@@ -22,7 +23,15 @@ function fixture(id: string, f: { entrants: object[]; lists: object[]; logs: Rec
     writeFileSync(
       `${dir}/log-${station}.adi`,
       adif(
-        qsos.map(([call, date, time, band, mode, extra]) => ({ STATION_CALLSIGN: station, CALL: call, QSO_DATE: date, TIME_ON: time, BAND: band, MODE: mode, ...extra })),
+        qsos.map(([call, date, time, band, mode, extra]) => ({
+          STATION_CALLSIGN: station,
+          CALL: call,
+          QSO_DATE: date,
+          TIME_ON: time,
+          BAND: band,
+          MODE: mode,
+          ...extra,
+        })),
         `${id} fixture: ${station}`,
       ),
     );
@@ -62,8 +71,19 @@ function fixture(id: string, f: { entrants: object[]; lists: object[]; logs: Rec
     },
     expected: {
       boards: { overall: { G0TST, G4AND }, swindon: { G0TST }, andover: { G4AND } },
-      standings: { overall: [['G0TST', 1], ['G4AND', 2]], swindon: [['G0TST', 1]], andover: [['G4AND', 1]] },
-      awards: [['winner', 1, 'G0TST'], ['swindon-winner', 1, 'G0TST'], ['andover-winner', 1, 'G4AND']],
+      standings: {
+        overall: [
+          ['G0TST', 1],
+          ['G4AND', 2],
+        ],
+        swindon: [['G0TST', 1]],
+        andover: [['G4AND', 1]],
+      },
+      awards: [
+        ['winner', 1, 'G0TST'],
+        ['swindon-winner', 1, 'G0TST'],
+        ['andover-winner', 1, 'G4AND'],
+      ],
     },
   });
 }
@@ -100,16 +120,28 @@ function fixture(id: string, f: { entrants: object[]; lists: object[]; logs: Rec
   const M0KYB: S = { total: 1, credits: 1, entities: 1, breakdown: { 'VHF · FM': 1 }, reachedAt: t(2022, 2, 1, 10) };
   const one = (reachedAt: number): S => ({ total: 1, credits: 1, entities: 1, breakdown: {}, reachedAt });
   const boards: Record<string, Record<string, S>> = { overall: { G0TST, M0KYB } };
-  const standings: Record<string, [string, number][]> = { overall: [['G0TST', 1], ['M0KYB', 2]] };
+  const standings: Record<string, [string, number][]> = {
+    overall: [
+      ['G0TST', 1],
+      ['M0KYB', 2],
+    ],
+  };
   for (const c of combos) {
     boards[c] = { G0TST: zero, M0KYB: zero };
-    standings[c] = [['G0TST', 1], ['M0KYB', 1]];
+    standings[c] = [
+      ['G0TST', 1],
+      ['M0KYB', 1],
+    ];
   }
   boards['vhf-fm'] = { G0TST: { total: 4, credits: 4, entities: 2, breakdown: {}, reachedAt: t(2022, 7, 1, 10) }, M0KYB: one(t(2022, 2, 1, 10)) };
   boards['vhf-ssb'] = { G0TST: one(t(2022, 3, 1, 11)), M0KYB: zero };
   boards['hf-ssb'] = { G0TST: one(t(2022, 3, 3, 10)), M0KYB: zero };
   boards['uhf-fm'] = { G0TST: one(t(2022, 8, 1, 10)), M0KYB: zero };
-  for (const c of ['vhf-fm', 'vhf-ssb', 'hf-ssb', 'uhf-fm']) standings[c] = [['G0TST', 1], ['M0KYB', 2]];
+  for (const c of ['vhf-fm', 'vhf-ssb', 'hf-ssb', 'uhf-fm'])
+    standings[c] = [
+      ['G0TST', 1],
+      ['M0KYB', 2],
+    ];
   fixture('wam-2022', {
     entrants: [
       { callsign: 'G0TST', group: 'SWINDON' },
@@ -178,8 +210,19 @@ function fixture(id: string, f: { entrants: object[]; lists: object[]; logs: Rec
     },
     expected: {
       boards: { overall: { G0TST, G4AND }, swindon: { G0TST }, andover: { G4AND } },
-      standings: { overall: [['G4AND', 1], ['G0TST', 2]], swindon: [['G0TST', 1]], andover: [['G4AND', 1]] },
-      awards: [['winner', 1, 'G4AND'], ['swindon-winner', 1, 'G0TST'], ['andover-winner', 1, 'G4AND']],
+      standings: {
+        overall: [
+          ['G4AND', 1],
+          ['G0TST', 2],
+        ],
+        swindon: [['G0TST', 1]],
+        andover: [['G4AND', 1]],
+      },
+      awards: [
+        ['winner', 1, 'G4AND'],
+        ['swindon-winner', 1, 'G0TST'],
+        ['andover-winner', 1, 'G4AND'],
+      ],
     },
   });
 }
@@ -193,7 +236,8 @@ function powerBoards(given: Record<string, Record<string, S>>, periods = ['p1', 
   for (const pw of POWERS) for (const b of ['year', ...periods]) boards[`${pw}-${b}`] = given[`${pw}-${b}`] ?? {};
   return boards;
 }
-const standingsOf = (boards: Record<string, Record<string, S>>, order: Record<string, [string, number][]>) => Object.fromEntries(Object.keys(boards).map((b) => [b, order[b] ?? []]));
+const standingsOf = (boards: Record<string, Record<string, S>>, order: Record<string, [string, number][]>) =>
+  Object.fromEntries(Object.keys(boards).map((b) => [b, order[b] ?? []]));
 const notAwarded = (ids: string[]) => ids.map((id) => [id, 1, null]);
 
 // ── Worked All Counties 2015 ───────────────────────────────────────────────────────────────
@@ -205,20 +249,29 @@ const notAwarded = (ids: string[]) => ids.map((id) => [id, 1, null]);
     '10w-p3': { G0TST: one(1, t(2015, 8, 12, 10)), M0KYB: zero },
   });
   const order = {
-    '10w-year': [['M0KYB', 1], ['G0TST', 2]],
-    '10w-p1': [['M0KYB', 1], ['G0TST', 2]],
-    '10w-p2': [['G0TST', 1], ['M0KYB', 2]],
-    '10w-p3': [['G0TST', 1], ['M0KYB', 2]],
+    '10w-year': [
+      ['M0KYB', 1],
+      ['G0TST', 2],
+    ],
+    '10w-p1': [
+      ['M0KYB', 1],
+      ['G0TST', 2],
+    ],
+    '10w-p2': [
+      ['G0TST', 1],
+      ['M0KYB', 2],
+    ],
+    '10w-p3': [
+      ['G0TST', 1],
+      ['M0KYB', 2],
+    ],
   } as Record<string, [string, number][]>;
   fixture('wac-2015', {
     entrants: [
       { callsign: 'G0TST', declarations: { power: '10W' } },
       { callsign: 'M0KYB', declarations: { power: '10W' } },
     ],
-    lists: [
-      { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] },
-      { name: 'uk-counties-2015', version: 'fixture-subset', entries: ['WILTSHIRE', 'BERKSHIRE', 'OXFORDSHIRE', 'GLOUCESTERSHIRE', 'HAMPSHIRE'].map((value) => ({ value })) },
-    ],
+    lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] }],
     logs: {
       G0TST: [
         ['G4ABC', '20150210', '1000', '20m', 'SSB', { APP_WA_COUNTY: 'Wiltshire' }], //     year · P1
@@ -260,10 +313,7 @@ const notAwarded = (ids: string[]) => ids.map((id) => [id, 1, null]);
   });
   fixture('wapc-2017', {
     entrants: [{ callsign: 'G0TST', declarations: { power: '100W' } }],
-    lists: [
-      { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] },
-      { name: 'uk-postcode-areas', version: 'fixture-subset', entries: ['SN', 'OX', 'RG', 'BA'].map((value) => ({ value })) },
-    ],
+    lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] }],
     logs: {
       G0TST: [
         ['G4ABC', '20170305', '1000', '20m', 'SSB', { APP_WA_POSTCODE: 'SN' }], //  year · P1
@@ -290,10 +340,7 @@ const notAwarded = (ids: string[]) => ids.map((id) => [id, 1, null]);
   });
   fixture('ukei-2016', {
     entrants: [{ callsign: 'G0TST', declarations: { power: '50W' } }],
-    lists: [
-      { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] },
-      { name: 'uk-ei-squares', version: 'fixture-subset', entries: ['IO91', 'IO81', 'IO92', 'JO01', 'IO63', 'IN89'].map((value) => ({ value })) },
-    ],
+    lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] }],
     logs: {
       G0TST: [
         ['G4ABC', '20160210', '1000', '20m', 'SSB', { GRIDSQUARE: 'IO91' }], //            year · P1
@@ -313,10 +360,7 @@ const notAwarded = (ids: string[]) => ids.map((id) => [id, 1, null]);
 // ── Worked All UK/EI Locators 2018 ─────────────────────────────────────────────────────────
 fixture('ukei-2018', {
   entrants: [{ callsign: 'G0TST' }, { callsign: 'M0KYB' }],
-  lists: [
-    { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] },
-    { name: 'uk-ei-squares', version: 'fixture-subset', entries: ['IO91', 'IO81', 'IO92', 'JO01', 'IO63'].map((value) => ({ value })) },
-  ],
+  lists: [{ name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }, { value: 'M0KYB' }] }],
   logs: {
     G0TST: [
       ['G4ABC', '20180210', '1000', '40m', 'CW', { GRIDSQUARE: 'IO91' }], //   P1
@@ -338,9 +382,18 @@ fixture('ukei-2018', {
       p3: { G0TST: one(1, t(2018, 9, 10, 10)), M0KYB: zero },
     },
     standings: {
-      p1: [['M0KYB', 1], ['G0TST', 2]],
-      p2: [['G0TST', 1], ['M0KYB', 2]],
-      p3: [['G0TST', 1], ['M0KYB', 2]],
+      p1: [
+        ['M0KYB', 1],
+        ['G0TST', 2],
+      ],
+      p2: [
+        ['G0TST', 1],
+        ['M0KYB', 2],
+      ],
+      p3: [
+        ['G0TST', 1],
+        ['M0KYB', 2],
+      ],
     },
     awards: [
       ['p1', 1, 'M0KYB'],
@@ -382,7 +435,16 @@ fixture('wap-2019', {
       'cw-phone-400w': {},
       mgm: { G0TST: one(1, t(2019, 3, 4, 10)), M0KYB: one(3, t(2019, 4, 3, 10)) },
     },
-    standings: { 'cw-phone-10w': [], 'cw-phone-50w': [], 'cw-phone-100w': [['G0TST', 1]], 'cw-phone-400w': [], mgm: [['M0KYB', 1], ['G0TST', 2]] },
+    standings: {
+      'cw-phone-10w': [],
+      'cw-phone-50w': [],
+      'cw-phone-100w': [['G0TST', 1]],
+      'cw-phone-400w': [],
+      mgm: [
+        ['M0KYB', 1],
+        ['G0TST', 2],
+      ],
+    },
     awards: [
       ['cw-phone-10w', 1, null],
       ['cw-phone-50w', 1, null],
@@ -491,11 +553,26 @@ fixture('wam-2016', {
       data: { G0TST: one(1, t(2016, 6, 7, 10)), M0KYB: zero },
     },
     standings: {
-      overall: [['G0TST', 1], ['M0KYB', 2]],
-      'phone-simplex': [['G0TST', 1], ['M0KYB', 2]],
-      'phone-repeater': [['G0TST', 1], ['M0KYB', 2]],
-      cw: [['M0KYB', 1], ['G0TST', 2]],
-      data: [['G0TST', 1], ['M0KYB', 2]],
+      overall: [
+        ['G0TST', 1],
+        ['M0KYB', 2],
+      ],
+      'phone-simplex': [
+        ['G0TST', 1],
+        ['M0KYB', 2],
+      ],
+      'phone-repeater': [
+        ['G0TST', 1],
+        ['M0KYB', 2],
+      ],
+      cw: [
+        ['M0KYB', 1],
+        ['G0TST', 2],
+      ],
+      data: [
+        ['G0TST', 1],
+        ['M0KYB', 2],
+      ],
     },
     // One award each: simplex → G0TST; repeater: G0TST already holds one, M0KYB scored 0; CW → M0KYB; data: as repeater.
     awards: [
@@ -513,18 +590,17 @@ fixture('wapa-2023', {
   lists: [
     { name: 'members', version: 'fixture-1', entries: [{ value: 'G0TST' }] },
     { name: 'invited', version: 'fixture-1', entries: [] },
-    { name: 'parishes-2023', version: 'fixture-subset', entries: ['WEST SWINDON', 'HIGHWORTH', 'STRATTON', 'WESTLEA'].map((value) => ({ value })) },
   ],
   logs: {
     G0TST: [
-      ['G4AAA', '20230301', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea', PROP_MODE: 'RPT' }], //        repeater: 1
-      ['G4BBB', '20230302', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          direct: 3
-      ['G4CCC', '20230303', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          direct: 3
-      ['G4DDD', '20230304', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea', PROP_MODE: 'RPT' }], //        repeater: 1
-      ['G4EEE', '20230305', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea', APP_WA_ACTIVATION: 'yes' }], // activation: 10
-      //                                         Westlea in March now has 5 credits: (1+3+3+1+10) × 10 = 180
-      ['G4AAA', '20230306', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          same station, parish, month: 0
-      ['G4AAA', '20230401', '1000', '2m', 'FM', { APP_WA_PARISH: 'Westlea' }], //                          April: a new month, 3
+      ['G4AAA', '20230301', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon', PROP_MODE: 'RPT' }], //        repeater: 1
+      ['G4BBB', '20230302', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon' }], //                          direct: 3
+      ['G4CCC', '20230303', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon' }], //                          direct: 3
+      ['G4DDD', '20230304', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon', PROP_MODE: 'RPT' }], //        repeater: 1
+      ['G4EEE', '20230305', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon', APP_WA_ACTIVATION: 'yes' }], // activation: 10
+      //                                         West Swindon in March now has 5 credits: (1+3+3+1+10) × 10 = 180
+      ['G4AAA', '20230306', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon' }], //                          same station, parish, month: 0
+      ['G4AAA', '20230401', '1000', '2m', 'FM', { APP_WA_PARISH: 'West Swindon' }], //                          April: a new month, 3
       ['G4FFF', '20230307', '1000', '2m', 'FM', { APP_WA_PARISH: 'Highworth' }], //                        Highworth: 3
       ['G4GGG', '20230308', '1000', '2m', 'FM', { APP_WA_PARISH: 'Narnia' }], //                           not a parish on the list
       ['G4HHH', '20230309', '1000', '2m', 'FM'], //                                                       no parish given

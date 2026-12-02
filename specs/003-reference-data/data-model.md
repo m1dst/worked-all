@@ -25,9 +25,12 @@ Rules: `id` strictly increases with each accepted version (FR-001). Rows referen
 
 ### `country_file_staging` (at most one row)
 
-`marker`, `source_url`, `retrieved_at`, `etag`, `last_modified`, `raw_text`, `stage`
-(`fetched` → `parsed` → `diffed` → `applied`), `version_id` (once parsed). Deleted when stage
-`applied` completes or a refusal is recorded.
+`id` (always 1), `marker`, `source_url`, `retrieved_at`, `etag`, `last_modified`, `raw_text`,
+`sha256` (of the raw file, taken at check time), `stage` (`fetched` → `parsed` → `diffed` →
+`applied`), `version_id` (once parsed), `cursor` (work in progress between invocations: the
+compiled halves of the file while parsing, one JSON line each; the first part of the diff while
+diffing). Deleted when stage `applied` completes or a refusal is recorded; the weekly prune
+removes one stuck for more than 7 days.
 
 ### `country_file_refusals`
 
@@ -58,7 +61,7 @@ earlier versions in `history` (research R12), so any recorded `<name>@<version>`
 | `id` | INTEGER PK | |
 | `list` | TEXT FK → lists | |
 | `value` | TEXT | base callsign (validated, R6) |
-| `grp` | TEXT NULL | club, upper case `[A-Z0-9 -]{1,30}` (invited lists) |
+| `grp` | TEXT NOT NULL DEFAULT '' | club, upper case `[A-Z0-9 -]{1,30}` (invited lists); `''` for none, so the one-open-period rule can't be dodged by NULLs |
 | `valid_from` | INTEGER | 0 = from the start of recorded history |
 | `valid_to` | INTEGER NULL | null = still a member |
 | `opened_rev`, `closed_rev` | INTEGER | list revisions that opened and closed the period |
@@ -72,7 +75,7 @@ treated as open if `> rev`) for any revision `rev` (FR-030, FR-032).
 
 ### `list_overrides`
 
-`id` PK, `list`, `value`, `grp` NULL, `action` (`add` · `remove`), `effective_from`
+`id` PK, `list`, `value`, `grp` (`''` for none), `action` (`add` · `remove`), `effective_from`
 (INTEGER), `reason` (1–200 chars), `author` (organiser identity), `created_at`, `withdrawn_at`
 NULL, `withdrawn_by` NULL. Active = not withdrawn. Overrides win over the sheet (FR-014).
 
@@ -100,7 +103,7 @@ superseded`.
 | `list_policies_json` | TEXT | `{ "<list>": { "policy": "follow" } | { "policy": "pinned", "version": "<name>@<rev>" } }` for each list the rules use; a pinned list names the version it is pinned to, which must exist (`assertCanOpen`) |
 | `uploads_close_at` | INTEGER | from the rules period |
 | `status` | TEXT | `draft` · `open` · `closed` (maintained by 007; 003 reads it) |
-| `frozen_at` | INTEGER NULL | set once `uploads_close_at ≤ now` (FR-006) |
+| `frozen_at` | INTEGER NULL | set to `uploads_close_at` by the first scheduled run at or after it (FR-006); versions in force are then read at that instant |
 
 ### `contest_refdata_applied`
 
@@ -126,7 +129,8 @@ diff's changed prefixes and exact calls, or `{list, revision, values[]}`), `crea
 ### `job_state`
 
 `job` PK (`country-check` · `country-stage` · `members-sync` · `invited-sync` · `freeze` ·
-`prune`), `next_run_at`, `last_run_at`, `last_status`, `cursor` (≤ 1 KB). Lets one hourly
+`prune`), `next_run_at`, `last_run_at`, `last_status`, `last_reason` (≤ 300 chars, scrubbed of URLs
+and callsigns), `cursor` (≤ 1 KB). Lets one hourly
 trigger run at most one heavy step per invocation (R1).
 
 ### `audit_log`
@@ -138,10 +142,16 @@ features.
 
 ## Pure types (`packages/refdata`)
 
-- `CsvTable` (header + rows), `readCallsignColumn(csv, column) → { values, rejected[], normalised[] }`
-- `SyncPlan { open: Period[], close: {id, at}[], counts, held?: reason }` from `planSync(current,
-  overrides, sheet, now, firstSync)`: pure and idempotent
-- `snapshotAt(periods, rev) → ListSnapshot`
-- `resolvesDifferently(oldTable, newTable, call): boolean` and `diffFilter(summary) → (call) => boolean`
+- `CsvTable` (header, rows, and each data row's line in the source), `readCallsignColumn(csv,
+  column, lineOffset?) → { values, rejected[], normalised[] }` (rejected free text is reported as
+  "(not a callsign)", never echoed)
+- `SyncPlan { open[], close[], counts, notes[], held? }` from `planSync({ open, overrides, sheet,
+  now, firstSync, by, closedUntil? })`: pure and idempotent; `planOverride` and `planImport` for an
+  organiser override and one club's import. An earlier joining date re-dates a period by closing
+  it with zero length and opening a new one, so earlier revisions read unchanged
+- `snapshotAt(name, periods, rev) → ListSnapshot`, `memberAt(periods, value, at)`
+- `resolvesDifferently(oldTable, newTable, call): boolean` and `changedCallFilter(summary) → (call) => boolean`
+- `entrantContext(contest, refData, call, at) → { group, lists }` (an invited club's group)
 - `ShippedList { name, version, title, source, sourceUrl, retrieved, licence, note?, entries, history: { version, retrieved, note?, sha256, added[], removed[] }[] }`
-- `RefStore` interface (implemented by the D1 store in the Worker and by the CLI's D1 adapter)
+- `RefStore`: the type of `createD1RefStore(db)` in `apps/worker`. With the CLI on the same prepared-
+  statement store (research R14), there is one implementation, so no separate interface was needed

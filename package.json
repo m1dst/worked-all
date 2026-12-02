@@ -9,20 +9,22 @@
     "node": ">=22.12.0"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser",
+    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser --project refdata --project worker",
     "test:watch": "vitest --project rules-engine",
-    "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p scripts/tsconfig.json",
+    "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p packages/refdata/tsconfig.json && tsc -p apps/worker/tsconfig.json && tsc -p scripts/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "contest": "tsx scripts/contest.ts",
     "gen:schema": "tsx scripts/gen-schema.ts",
-    "bench": "vitest run --project bench-workers --project bench-node",
+    "bench": "vitest run --project bench-workers --project bench-node --project bench-worker",
     "bench:preview": "tsx scripts/bench-preview.ts",
-    "real-data:import": "tsx scripts/real-data/import-scrabble.ts"
+    "real-data:import": "tsx scripts/real-data/import-scrabble.ts",
+    "refdata": "tsx scripts/refdata.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"

@@ -1,5 +1,9 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": ["node"] },
-  "include": ["*.ts", "real-data/*.ts"]
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node", "@cloudflare/workers-types"]
+  },
+  "include": ["*.ts", "real-data/*.ts", "refdata/*.ts"],
+  "exclude": ["refdata/*.test.ts"]
 }

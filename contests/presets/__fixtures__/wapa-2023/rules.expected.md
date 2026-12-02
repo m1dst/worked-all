@@ -5,7 +5,7 @@ _Work Swindon parishes: direct contacts and parish activations score more, and b
 ## At a glance
 
 - Dates: 1 March 2023 to 30 November 2023 (UTC)
-- Collect: parishes on the parishes-2023 list (4)
+- Collect: parishes on the parishes-2023 list (20)
 - Score: 1 point for each new parish, once per station worked and month
 - Upload your log by the end of 4 December 2023
 - Entry: your callsign is on the members or invited list
@@ -24,7 +24,7 @@ Upload your log by the end of 4 December 2023. You can upload as often as you li
 
 ## What counts
 
-You collect parishes: the 4 on the parishes-2023 list.
+You collect parishes: the 20 on the parishes-2023 list.
 
 You give each contact's parish yourself when you upload.
 
@@ -52,13 +52,13 @@ Parish multiplier: once you have 5 or more credits for the same parish in the sa
 
 A repeat (the same parish with the same station worked and month) doesn't score again: your earliest contact counts.
 
-**Example: contacts with WEST SWINDON**
+**Example: contacts with UPPER INGLESHAM**
 
 | Contact | Counts as | Points |
 |---|---|---|
-| G4ABC · 20m · CW | WEST SWINDON | +3 |
+| G4ABC · 20m · CW | UPPER INGLESHAM | +3 |
 | G3XYZ · 20m · CW | HIGHWORTH | +3 |
-| 2E0ABC · 20m · CW | Already counted: WEST SWINDON | 0 |
+| 2E0ABC · 20m · CW | Already counted: UPPER INGLESHAM | 0 |
 
 ## Leaderboards and awards
 

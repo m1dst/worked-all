@@ -54,7 +54,7 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-070 historical presets | `test/golden/presets.test.ts` | covered (12 historical schemes; full reference lists arrive with feature 003) |
 | FR-071 WAE 2027 preset | `test/golden/presets.test.ts` (wae-2027) | covered |
 | FR-072 fixtures, expected results and rules text per preset | `test/golden/presets.test.ts`, `scripts/make-preset-fixtures.ts` | covered (13 presets) |
-| SC-001 every scheme as data, 100% of fixture results | `test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts` | covered (12 historical schemes and WAE 2027; no scheme-specific code) |
+| SC-001 every scheme as data, 100% of fixture results | `test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts` | covered (12 historical schemes and WAE 2027; no scheme-specific code; scored against the full shipped lists since 003 T059) |
 | SC-002 incremental equality | `test/property/partition.test.ts` | covered (1,000 runs) |
 | SC-003 server budget | `bench/engine.bench-test.ts` (`npm run bench`), docs/FREE_TIER_BUDGET.md | covered, load-sensitive: workerd 3.3–4.0 ms < 4 ms on a quiet workstation; 4.0–5.5 ms while other programs load the CPU (2026-12-01, same code). Run on a quiet machine or a dedicated CI runner |
 | SC-004 browser preview | `scripts/bench-preview.ts` (`npm run bench:preview`) | covered (1.7–2.3 s < 5 s at 4× throttling) |
@@ -62,3 +62,48 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | SC-006 organiser builds a scheme in under an hour | — | planned (T083, organiser drill) |
 | SC-007 club review of the WAE 2027 rules page | — | planned (T084) |
 | SC-008 reproduce the 2025 table | — | blocked: no historic contest data exists (T082). Substitute evidence: `test/real-data/scrabble-2026.test.ts` (T087) replays 41,859 real 2026 club QSOs with every difference attributed to a cause |
+
+## 003 reference data
+
+Worker tests run in workerd over Miniflare D1 (`apps/worker/test/`, `scripts/refdata/`); pure tests
+in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/bench/`).
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 check at least daily, accept only complete, newer, sane files | `apps/worker/test/jobs.test.ts`, `country-stages.test.ts`, `country-faults.test.ts`; `radio-kit/src/dxcc/update.test.ts` | covered |
+| FR-002 version, date, source, time, change summary | `country-stages.test.ts`, `radio-kit/src/dxcc/diff.test.ts` | covered |
+| FR-003 refusals kept, version in force unchanged | `country-faults.test.ts` | covered |
+| FR-004 apply to following open contests, re-score affected contacts | `country-stages.test.ts`, `country-two-versions.test.ts`, `packages/refdata/test/{unit,property}/country*.test.ts` | partial by design: changelog, version applied and rescore request done; re-scoring itself is feature 005 |
+| FR-005 pinned versions kept; can't open on a missing version | `contest-policy.test.ts`, `country-stages.test.ts`, `versions-in-force.test.ts` | covered |
+| FR-006 frozen when uploads close | `contest-policy.test.ts`, `versions-in-force.test.ts`, `reproducible.test.ts` | covered |
+| FR-007 real country file never committed | `.gitignore` (`*.dat`, `.cache/`); synthetic fixtures only | covered |
+| FR-010 daily members sync from the configured sheet | `members-sync.test.ts`, `jobs.test.ts` | covered |
+| FR-011 callsigns only; URL secret | `privacy.test.ts`, `packages/refdata/test/unit/callsigns.test.ts` | covered |
+| FR-012 validation, normalisation, duplicates | `callsigns.test.ts`, `members-sync.test.ts` | covered |
+| FR-013 sync report | `members-sync.test.ts`, `scripts/refdata/commands.test.ts` | covered |
+| FR-014 organiser overrides survive syncs | `overrides.test.ts`, `packages/refdata/test/unit/sync.test.ts` | covered |
+| FR-015 hold syncs removing more than 20% (per club for invited) | `sync.test.ts`, `import.test.ts`, `members-sync.test.ts` | covered |
+| FR-016 dated history; QSO time or now | `sync.test.ts`, `property/sync.property.test.ts`, `snapshot.test.ts`, `members-sync.test.ts` | covered |
+| FR-017 invited clubs with groups | `invited.test.ts`, `import.test.ts`, `invited-groups.test.ts` | covered |
+| FR-018 list changes re-score affected contests | `members-sync.test.ts`, `overrides.test.ts` | partial by design: changelog and rescore request done; re-scoring is feature 005 |
+| FR-019 lists visible to signed-in entrants only | `versions-in-force.test.ts` (`listSizes`, `listMembersAt`) | partial by design: the HTTP access rules come with features 004 and 006 |
+| FR-020 shipped lists with version, source, count | `packages/refdata/test/unit/shipped.test.ts` | covered |
+| FR-021 full lists for the historical presets | `packages/rules-engine/test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts` | covered (002 T081) |
+| FR-022 Maidenhead sets computed from the definition | `packages/rules-engine/test/unit/maidenhead-set.test.ts` | covered |
+| FR-023 a changed shipped list is a new version; old versions kept | `shipped.test.ts` | covered |
+| FR-030 snapshot for any contest and moment | `versions-in-force.test.ts`, `assemble.test.ts` | covered |
+| FR-031 results record the versions they were scored with | `versions-in-force.test.ts` | partial by design: versions in force are recorded per contest; storing them with results is feature 005 |
+| FR-032 rebuild reproduces results exactly | `reproducible.test.ts` | covered |
+| FR-033 versions in use never deleted | `prune.test.ts` | covered |
+| FR-040 organiser operations | `scripts/refdata/commands.test.ts` | covered |
+| FR-041 who, when, what, why | `audit.test.ts`, `overrides.test.ts`, `commands.test.ts` | covered |
+| FR-042 available without the public website | `scripts/refdata/commands.test.ts` (runtime-neutral commands; `npm run refdata`) | covered |
+| FR-050 within Free-plan limits | `apps/worker/bench/{country-stages,sync,refdatafor,daily-budget}.bench-test.ts` | covered (see docs/FREE_TIER_BUDGET.md; the cold table load is load-sensitive) |
+| SC-001 new file in use within 48 h, in changelogs | `country-stages.test.ts` (about 7 h from the check that finds it) | partial by design: results re-scored by 005 |
+| SC-002 bad files and sheets never replace data in force | `country-faults.test.ts`, `members-faults.test.ts` | covered |
+| SC-003 sheet changes within 24 h; overrides survive | `members-sync.test.ts`, `overrides.test.ts` | covered |
+| SC-004 rebuild a closed contest exactly | `reproducible.test.ts` | covered |
+| SC-005 presets score with full lists | `presets.test.ts`, `presets.runtime.test.ts` | covered |
+| SC-006 ≤ 10% of daily writes; per-invocation limits | `daily-budget.bench-test.ts` (179 rows on a normal day), `country-stages.bench-test.ts` | covered |
+| SC-007 no personal data but callsigns | `privacy.test.ts` | covered |
+| SC-008 why a callsign is a member, or its country changed | `scripts/refdata/why.test.ts` | covered |

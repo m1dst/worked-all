@@ -1,0 +1,499 @@
+{
+  "$schema": "../schema/list@1.schema.json",
+  "schema": "worked-all/list@1",
+  "name": "uk-postcode-areas",
+  "version": 1,
+  "title": "Postcode areas of England, Wales, Scotland and Northern Ireland",
+  "source": "Wikipedia, \"List of postcode areas in the United Kingdom\" (revision 1385804367)",
+  "sourceUrl": "https://en.wikipedia.org/w/index.php?title=List_of_postcode_areas_in_the_United_Kingdom&oldid=1385804367",
+  "retrieved": "2026-12-01",
+  "licence": "Postcode area codes are facts; source cited",
+  "note": "The 121 geographic postcode areas. Excluded: the Crown dependencies (GY Guernsey, JE Jersey, IM Isle of Man) and non-geographic codes (BF, BX, GIR, XX, XM).",
+  "entries": [
+    {
+      "value": "AB",
+      "label": "AB"
+    },
+    {
+      "value": "AL",
+      "label": "AL"
+    },
+    {
+      "value": "B",
+      "label": "B"
+    },
+    {
+      "value": "BA",
+      "label": "BA"
+    },
+    {
+      "value": "BB",
+      "label": "BB"
+    },
+    {
+      "value": "BD",
+      "label": "BD"
+    },
+    {
+      "value": "BH",
+      "label": "BH"
+    },
+    {
+      "value": "BL",
+      "label": "BL"
+    },
+    {
+      "value": "BN",
+      "label": "BN"
+    },
+    {
+      "value": "BR",
+      "label": "BR"
+    },
+    {
+      "value": "BS",
+      "label": "BS"
+    },
+    {
+      "value": "BT",
+      "label": "BT"
+    },
+    {
+      "value": "CA",
+      "label": "CA"
+    },
+    {
+      "value": "CB",
+      "label": "CB"
+    },
+    {
+      "value": "CF",
+      "label": "CF"
+    },
+    {
+      "value": "CH",
+      "label": "CH"
+    },
+    {
+      "value": "CM",
+      "label": "CM"
+    },
+    {
+      "value": "CO",
+      "label": "CO"
+    },
+    {
+      "value": "CR",
+      "label": "CR"
+    },
+    {
+      "value": "CT",
+      "label": "CT"
+    },
+    {
+      "value": "CV",
+      "label": "CV"
+    },
+    {
+      "value": "CW",
+      "label": "CW"
+    },
+    {
+      "value": "DA",
+      "label": "DA"
+    },
+    {
+      "value": "DD",
+      "label": "DD"
+    },
+    {
+      "value": "DE",
+      "label": "DE"
+    },
+    {
+      "value": "DG",
+      "label": "DG"
+    },
+    {
+      "value": "DH",
+      "label": "DH"
+    },
+    {
+      "value": "DL",
+      "label": "DL"
+    },
+    {
+      "value": "DN",
+      "label": "DN"
+    },
+    {
+      "value": "DT",
+      "label": "DT"
+    },
+    {
+      "value": "DY",
+      "label": "DY"
+    },
+    {
+      "value": "E",
+      "label": "E"
+    },
+    {
+      "value": "EC",
+      "label": "EC"
+    },
+    {
+      "value": "EH",
+      "label": "EH"
+    },
+    {
+      "value": "EN",
+      "label": "EN"
+    },
+    {
+      "value": "EX",
+      "label": "EX"
+    },
+    {
+      "value": "FK",
+      "label": "FK"
+    },
+    {
+      "value": "FY",
+      "label": "FY"
+    },
+    {
+      "value": "G",
+      "label": "G"
+    },
+    {
+      "value": "GL",
+      "label": "GL"
+    },
+    {
+      "value": "GU",
+      "label": "GU"
+    },
+    {
+      "value": "HA",
+      "label": "HA"
+    },
+    {
+      "value": "HD",
+      "label": "HD"
+    },
+    {
+      "value": "HG",
+      "label": "HG"
+    },
+    {
+      "value": "HP",
+      "label": "HP"
+    },
+    {
+      "value": "HR",
+      "label": "HR"
+    },
+    {
+      "value": "HS",
+      "label": "HS"
+    },
+    {
+      "value": "HU",
+      "label": "HU"
+    },
+    {
+      "value": "HX",
+      "label": "HX"
+    },
+    {
+      "value": "IG",
+      "label": "IG"
+    },
+    {
+      "value": "IP",
+      "label": "IP"
+    },
+    {
+      "value": "IV",
+      "label": "IV"
+    },
+    {
+      "value": "KA",
+      "label": "KA"
+    },
+    {
+      "value": "KT",
+      "label": "KT"
+    },
+    {
+      "value": "KW",
+      "label": "KW"
+    },
+    {
+      "value": "KY",
+      "label": "KY"
+    },
+    {
+      "value": "L",
+      "label": "L"
+    },
+    {
+      "value": "LA",
+      "label": "LA"
+    },
+    {
+      "value": "LD",
+      "label": "LD"
+    },
+    {
+      "value": "LE",
+      "label": "LE"
+    },
+    {
+      "value": "LL",
+      "label": "LL"
+    },
+    {
+      "value": "LN",
+      "label": "LN"
+    },
+    {
+      "value": "LS",
+      "label": "LS"
+    },
+    {
+      "value": "LU",
+      "label": "LU"
+    },
+    {
+      "value": "M",
+      "label": "M"
+    },
+    {
+      "value": "ME",
+      "label": "ME"
+    },
+    {
+      "value": "MK",
+      "label": "MK"
+    },
+    {
+      "value": "ML",
+      "label": "ML"
+    },
+    {
+      "value": "N",
+      "label": "N"
+    },
+    {
+      "value": "NE",
+      "label": "NE"
+    },
+    {
+      "value": "NG",
+      "label": "NG"
+    },
+    {
+      "value": "NN",
+      "label": "NN"
+    },
+    {
+      "value": "NP",
+      "label": "NP"
+    },
+    {
+      "value": "NR",
+      "label": "NR"
+    },
+    {
+      "value": "NW",
+      "label": "NW"
+    },
+    {
+      "value": "OL",
+      "label": "OL"
+    },
+    {
+      "value": "OX",
+      "label": "OX"
+    },
+    {
+      "value": "PA",
+      "label": "PA"
+    },
+    {
+      "value": "PE",
+      "label": "PE"
+    },
+    {
+      "value": "PH",
+      "label": "PH"
+    },
+    {
+      "value": "PL",
+      "label": "PL"
+    },
+    {
+      "value": "PO",
+      "label": "PO"
+    },
+    {
+      "value": "PR",
+      "label": "PR"
+    },
+    {
+      "value": "RG",
+      "label": "RG"
+    },
+    {
+      "value": "RH",
+      "label": "RH"
+    },
+    {
+      "value": "RM",
+      "label": "RM"
+    },
+    {
+      "value": "S",
+      "label": "S"
+    },
+    {
+      "value": "SA",
+      "label": "SA"
+    },
+    {
+      "value": "SE",
+      "label": "SE"
+    },
+    {
+      "value": "SG",
+      "label": "SG"
+    },
+    {
+      "value": "SK",
+      "label": "SK"
+    },
+    {
+      "value": "SL",
+      "label": "SL"
+    },
+    {
+      "value": "SM",
+      "label": "SM"
+    },
+    {
+      "value": "SN",
+      "label": "SN"
+    },
+    {
+      "value": "SO",
+      "label": "SO"
+    },
+    {
+      "value": "SP",
+      "label": "SP"
+    },
+    {
+      "value": "SR",
+      "label": "SR"
+    },
+    {
+      "value": "SS",
+      "label": "SS"
+    },
+    {
+      "value": "ST",
+      "label": "ST"
+    },
+    {
+      "value": "SW",
+      "label": "SW"
+    },
+    {
+      "value": "SY",
+      "label": "SY"
+    },
+    {
+      "value": "TA",
+      "label": "TA"
+    },
+    {
+      "value": "TD",
+      "label": "TD"
+    },
+    {
+      "value": "TF",
+      "label": "TF"
+    },
+    {
+      "value": "TN",
+      "label": "TN"
+    },
+    {
+      "value": "TQ",
+      "label": "TQ"
+    },
+    {
+      "value": "TR",
+      "label": "TR"
+    },
+    {
+      "value": "TS",
+      "label": "TS"
+    },
+    {
+      "value": "TW",
+      "label": "TW"
+    },
+    {
+      "value": "UB",
+      "label": "UB"
+    },
+    {
+      "value": "W",
+      "label": "W"
+    },
+    {
+      "value": "WA",
+      "label": "WA"
+    },
+    {
+      "value": "WC",
+      "label": "WC"
+    },
+    {
+      "value": "WD",
+      "label": "WD"
+    },
+    {
+      "value": "WF",
+      "label": "WF"
+    },
+    {
+      "value": "WN",
+      "label": "WN"
+    },
+    {
+      "value": "WR",
+      "label": "WR"
+    },
+    {
+      "value": "WS",
+      "label": "WS"
+    },
+    {
+      "value": "WV",
+      "label": "WV"
+    },
+    {
+      "value": "YO",
+      "label": "YO"
+    },
+    {
+      "value": "ZE",
+      "label": "ZE"
+    }
+  ],
+  "history": []
+}

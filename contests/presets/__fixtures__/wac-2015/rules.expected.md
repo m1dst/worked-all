@@ -5,7 +5,7 @@ _One point per UK county in each period._
 ## At a glance
 
 - Dates: 1 February 2015 to 31 October 2015 (UTC)
-- Collect: counties on the uk-counties-2015 list (5)
+- Collect: counties on the uk-counties-2015 list (88)
 - Score: 1 point for each new county, once per period
 - Upload your log by the end of 30 November 2015
 - Entry: your callsign is on the members list
@@ -34,7 +34,7 @@ Upload your log by the end of 30 November 2015. You can upload as often as you l
 
 ## What counts
 
-You collect counties: the 5 on the uk-counties-2015 list.
+You collect counties: the 88 on the uk-counties-2015 list.
 
 You give each contact's county yourself when you upload.
 
@@ -54,13 +54,13 @@ Your score is the total of your points.
 
 A repeat (the same county with the same period) doesn't score again: your earliest contact counts.
 
-**Example: contacts with WILTSHIRE**
+**Example: contacts with ARRAN**
 
 | Contact | Counts as | Points |
 |---|---|---|
-| G4ABC · 20m · CW | WILTSHIRE | +1 |
-| G3XYZ · 20m · CW | BERKSHIRE | +1 |
-| 2E0ABC · 20m · CW | Already counted: WILTSHIRE | 0 |
+| G4ABC · 20m · CW | ARRAN | +1 |
+| G3XYZ · 20m · CW | BORDERS | +1 |
+| 2E0ABC · 20m · CW | Already counted: ARRAN | 0 |
 
 ## Leaderboards and awards
 

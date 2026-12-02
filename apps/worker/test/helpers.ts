@@ -1,0 +1,98 @@
+/**
+ * Shared helpers for the Worker tests (003). Windows note: run the Workers projects from a path
+ * with an upper-case drive letter (`L:\...`); with `l:\...` the Workers pool fails to find the
+ * Vitest runner (affects the 002 rules-engine-workers project too).
+ */
+import { env } from 'cloudflare:test';
+
+const TABLES = [
+  'rescore_requests',
+  'changelog_entries',
+  'contest_refdata_applied',
+  'contest_refdata',
+  'sync_runs',
+  'list_overrides',
+  'list_periods',
+  'lists',
+  'country_file_refusals',
+  'country_file_staging',
+  'country_file_versions',
+  'job_state',
+];
+
+/** Empties every table and restores the migration's seed rows. */
+export async function resetDb(db: D1Database = env.DB): Promise<void> {
+  await db.batch([
+    ...TABLES.map((t) => db.prepare(`DELETE FROM ${t}`)),
+    // audit_log is append-only in production; tests lift the guard only to reset it.
+    db.prepare('DROP TRIGGER IF EXISTS audit_log_no_delete'),
+    db.prepare('DELETE FROM audit_log'),
+    db.prepare("CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END"),
+    db.prepare("INSERT INTO lists (name, kind, revision, updated_at) VALUES ('members', 'synced', 0, 0), ('invited', 'managed', 0, 0)"),
+    db.prepare("INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune')"),
+  ]);
+}
+
+/** 2027-01-15T12:00:00Z. */
+export const JAN_15 = Date.UTC(2027, 0, 15, 12) / 1000;
+export const DAY = 86_400;
+export const HOUR = 3_600;
+
+/**
+ * Wraps a D1 database to count what D1 bills per invocation: each `first`/`all`/`run`/`raw` on a
+ * statement and each `batch` is one query (a batch counts once, docs/FREE_TIER_BUDGET.md), and
+ * the rows written (`meta.changes` of every write).
+ */
+export function countingDb(db: D1Database): { db: D1Database; queries: () => number; rowsWritten: () => number; reset: () => void } {
+  let queries = 0;
+  let written = 0;
+  // D1 bills rows written including index updates (meta.rows_written); fall back to changed rows.
+  const addMeta = (r: unknown) => {
+    const meta = (r as { meta?: { changes?: number; rows_written?: number } } | null)?.meta;
+    const n = meta?.rows_written ?? meta?.changes;
+    if (typeof n === 'number') written += n;
+  };
+  const counted =
+    (target: D1PreparedStatement, fn: (...a: unknown[]) => Promise<unknown>) =>
+    async (...args: unknown[]) => {
+      queries++;
+      const r = await fn.apply(target, args);
+      addMeta(r);
+      return r;
+    };
+  const wrapStmt = (s: D1PreparedStatement): D1PreparedStatement =>
+    new Proxy(s, {
+      get(target, prop, recv) {
+        if (prop === '__target') return target;
+        const v = Reflect.get(target, prop, recv);
+        if (prop === 'bind') return (...args: unknown[]) => wrapStmt((v as (...a: unknown[]) => D1PreparedStatement).apply(target, args));
+        if (prop === 'first' || prop === 'all' || prop === 'raw' || prop === 'run') return counted(target, v as (...a: unknown[]) => Promise<unknown>);
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+  const unwrap = (s: D1PreparedStatement) => (s as unknown as { __target?: D1PreparedStatement }).__target ?? s;
+  const wrapped = new Proxy(db, {
+    get(target, prop, recv) {
+      const v = Reflect.get(target, prop, recv);
+      if (prop === 'prepare') return (sql: string) => wrapStmt(target.prepare(sql));
+      if (prop === 'batch') {
+        return async (stmts: D1PreparedStatement[]) => {
+          queries++;
+          const res = await target.batch(stmts.map(unwrap));
+          for (const r of res) addMeta(r);
+          return res;
+        };
+      }
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+  return {
+    db: wrapped,
+    queries: () => queries,
+    rowsWritten: () => written,
+    reset: () => {
+      queries = 0;
+      written = 0;
+    },
+  };
+}

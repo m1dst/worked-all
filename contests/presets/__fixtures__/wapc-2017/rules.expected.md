@@ -5,7 +5,7 @@ _One point per UK postcode area in each period._
 ## At a glance
 
 - Dates: 1 March 2017 to 30 November 2017 (UTC)
-- Collect: postcode areas on the uk-postcode-areas list (4)
+- Collect: postcode areas on the uk-postcode-areas list (121)
 - Score: 1 point for each new postcode area, once per period
 - Upload your log by the end of 30 November 2017
 - Entry: your callsign is on the members list
@@ -34,7 +34,7 @@ Upload your log by the end of 30 November 2017. You can upload as often as you l
 
 ## What counts
 
-You collect postcode areas: the 4 on the uk-postcode-areas list.
+You collect postcode areas: the 121 on the uk-postcode-areas list.
 
 You give each contact's postcode area yourself when you upload.
 
@@ -54,13 +54,13 @@ Your score is the total of your points.
 
 A repeat (the same postcode area with the same period) doesn't score again: your earliest contact counts.
 
-**Example: contacts with SN**
+**Example: contacts with AB**
 
 | Contact | Counts as | Points |
 |---|---|---|
-| G4ABC · 20m · CW | SN | +1 |
-| G3XYZ · 20m · CW | OX | +1 |
-| 2E0ABC · 20m · CW | Already counted: SN | 0 |
+| G4ABC · 20m · CW | AB | +1 |
+| G3XYZ · 20m · CW | AL | +1 |
+| 2E0ABC · 20m · CW | Already counted: AB | 0 |
 
 ## Leaderboards and awards
 

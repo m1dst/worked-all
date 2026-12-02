@@ -9,10 +9,13 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 [War Machines](https://github.com/m1dst/warmachines), with which it shares code through
 `@sdarc/radio-kit`.
 
-> **Status:** specification. No application code yet. Start with:
+> **Status:** in development, not yet deployable. The rules engine (`packages/rules-engine`, spec
+> 002) and reference data (`packages/refdata` and the Worker's scheduled jobs, spec 003) are built;
+> uploads, sign-in and the website follow. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
+> - [Reference data: a guide for organisers](docs/reference-data.md)
 
 ## How changes are made
 

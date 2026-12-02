@@ -10,8 +10,21 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
 import { baseCallsign, isoUtc, normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
-import { compileContest, enrichQso, evaluateQso, explainQso, mapQso, reduceBoard, renderRules, rulesViewToMarkdown, validateContest, winnerKey, winnersOf } from '../packages/rules-engine/src/index.js';
+import {
+  compileContest,
+  enrichQso,
+  evaluateQso,
+  explainQso,
+  mapQso,
+  reduceBoard,
+  renderRules,
+  rulesViewToMarkdown,
+  validateContest,
+  winnerKey,
+  winnersOf,
+} from '../packages/rules-engine/src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, RefData } from '../packages/rules-engine/src/index.js';
+import { validateShippedList } from '@worked-all/refdata';
 
 const SYNTHETIC_CTY = 'contests/presets/__fixtures__/_shared/cty-test.dat';
 
@@ -47,7 +60,16 @@ function load(argv: string[], command: string) {
   const contest: Contest = checked.contest;
   const ref = loadRef(arg(argv, 'cty'));
   const cc = compileContest(contest, ref);
-  const entrant: EntrantContext = { entrantId: call, callsign: baseCallsign(call) ?? call, aliases: [], swl: false, group: null, declarations: {}, lists: [], firstUploadAt: null };
+  const entrant: EntrantContext = {
+    entrantId: call,
+    callsign: baseCallsign(call) ?? call,
+    aliases: [],
+    swl: false,
+    group: null,
+    declarations: {},
+    lists: [],
+    firstUploadAt: null,
+  };
   const parsed = parseAdif(readFileSync(logPath));
   let rejected = 0;
   const qsos: EngineQso[] = [];
@@ -72,7 +94,8 @@ function explain(argv: string[]): void {
   for (const e of [...enriched].sort((a, b) => a.qsoAt - b.qsoAt || (a.fingerprint < b.fingerprint ? -1 : 1))) {
     const q = e.source.qso;
     const head = `${isoUtc(e.qsoAt).slice(0, 16).replace('T', ' ')}  ${q.workedCallsign.padEnd(12)} ${q.band.padEnd(5)} ${q.mode.padEnd(6)}`;
-    for (const x of explainQso(cc, e, entrant, winners)) console.log(`${head} ${x.outcome === 'counted' ? '✓' : '·'} ${multi ? `[${x.board}] ` : ''}${x.message}`);
+    for (const x of explainQso(cc, e, entrant, winners))
+      console.log(`${head} ${x.outcome === 'counted' ? '✓' : '·'} ${multi ? `[${x.board}] ` : ''}${x.message}`);
   }
 }
 
@@ -95,7 +118,9 @@ function score(argv: string[]): void {
   for (const b of cc.boards) {
     const s = reduceBoard(cc, b.id, winners.values(), entrant);
     const parts = Object.entries(s.breakdown).map(([k, v]) => `${k} ${v}`);
-    console.log(`${b.title}: ${s.total} point${s.total === 1 ? '' : 's'} from ${s.entities} ${contest.entity.labelPlural ?? contest.entity.label}${parts.length ? `  (${parts.join(' · ')})` : ''}`);
+    console.log(
+      `${b.title}: ${s.total} point${s.total === 1 ? '' : 's'} from ${s.entities} ${contest.entity.labelPlural ?? contest.entity.label}${parts.length ? `  (${parts.join(' · ')})` : ''}`,
+    );
     if (s.reachedAt !== null) console.log(`  final score reached ${isoUtc(s.reachedAt)}`);
   }
   console.log(`\nNot counted: ${duplicates} already credited${[...reasons].map(([k, v]) => `, ${v} ${k}`).join('')}`);
@@ -105,9 +130,9 @@ function score(argv: string[]): void {
   }
 }
 
-/** validate <files…>: exit 1 if any file has an error (002 T033). */
-function validate(files: string[]): void {
-  if (files.length === 0) fail('usage: npm run contest -- validate <rules.json>…');
+/** validate <files…>: rules documents and shipped lists (003 T052); exit 1 if any file has an error (002 T033). */
+async function validate(files: string[]): Promise<void> {
+  if (files.length === 0) fail('usage: npm run contest -- validate <rules.json | list.json>…');
   let failed = 0;
   for (const file of files) {
     let doc: unknown;
@@ -116,6 +141,13 @@ function validate(files: string[]): void {
     } catch (e) {
       console.log(`✗ ${file}\n    not valid JSON: ${(e as Error).message}`);
       failed++;
+      continue;
+    }
+    if ((doc as { schema?: unknown } | null)?.schema === 'worked-all/list@1') {
+      const listIssues = await validateShippedList(doc, file);
+      console.log(`${listIssues.length ? '✗' : '✓'} ${file}`);
+      for (const i of listIssues) console.log(`    error   ${i.path}: ${i.message}`);
+      if (listIssues.length) failed++;
       continue;
     }
     const r = validateContest(doc);
@@ -140,7 +172,7 @@ function rules(argv: string[]): void {
 }
 
 const USAGE = `usage:
-  npm run contest -- validate <rules.json>…
+  npm run contest -- validate <rules.json | list.json>…
   npm run contest -- rules <rules.json> [--cty <cty.dat>]
   npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]
   npm run contest -- explain <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]`;
@@ -151,7 +183,7 @@ switch (command) {
     explain(rest);
     break;
   case 'validate':
-    validate(rest);
+    await validate(rest);
     break;
   case 'rules':
     rules(rest);

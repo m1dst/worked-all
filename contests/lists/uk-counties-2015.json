@@ -1,0 +1,455 @@
+{
+  "$schema": "../schema/list@1.schema.json",
+  "schema": "worked-all/list@1",
+  "name": "uk-counties-2015",
+  "version": 1,
+  "title": "Counties on the 2015 Worked All UK Counties progress form",
+  "source": "SDARC Worked All UK Counties Progress Form 2015",
+  "sourceUrl": "http://m1dst.blob.core.windows.net/sdarc-media/2015/01/SDARC-Worked-all-UK-Counties-Progress-Form-2015.docx",
+  "retrieved": "2026-12-01",
+  "licence": "Facts taken from the club's own scheme documents",
+  "note": "Form order and names, grouped by nation as on the form (England includes the Isle of Man). Spacing fixed where the form splits words (\"D umfries & G alloway\" is \"Dumfries & Galloway\"); the form's \"Neath, Port Talbot\" is written \"Neath Port Talbot\".",
+  "entries": [
+    {
+      "value": "ARRAN",
+      "group": "SCOTLAND",
+      "label": "Arran"
+    },
+    {
+      "value": "BORDERS",
+      "group": "SCOTLAND",
+      "label": "Borders"
+    },
+    {
+      "value": "CENTRAL",
+      "group": "SCOTLAND",
+      "label": "Central"
+    },
+    {
+      "value": "DUMFRIES & GALLOWAY",
+      "group": "SCOTLAND",
+      "label": "Dumfries & Galloway"
+    },
+    {
+      "value": "FIFE",
+      "group": "SCOTLAND",
+      "label": "Fife"
+    },
+    {
+      "value": "GRAMPIAN",
+      "group": "SCOTLAND",
+      "label": "Grampian"
+    },
+    {
+      "value": "HIGHLAND",
+      "group": "SCOTLAND",
+      "label": "Highland"
+    },
+    {
+      "value": "ISLAY",
+      "group": "SCOTLAND",
+      "label": "Islay"
+    },
+    {
+      "value": "LOTHIAN",
+      "group": "SCOTLAND",
+      "label": "Lothian"
+    },
+    {
+      "value": "MULL",
+      "group": "SCOTLAND",
+      "label": "Mull"
+    },
+    {
+      "value": "ORKNEY",
+      "group": "SCOTLAND",
+      "label": "Orkney"
+    },
+    {
+      "value": "SHETLANDS",
+      "group": "SCOTLAND",
+      "label": "Shetlands"
+    },
+    {
+      "value": "SKYE",
+      "group": "SCOTLAND",
+      "label": "Skye"
+    },
+    {
+      "value": "STRATHCLYDE",
+      "group": "SCOTLAND",
+      "label": "Strathclyde"
+    },
+    {
+      "value": "TAYSIDE",
+      "group": "SCOTLAND",
+      "label": "Tayside"
+    },
+    {
+      "value": "WESTERN ISLES",
+      "group": "SCOTLAND",
+      "label": "Western Isles"
+    },
+    {
+      "value": "ANTRIM",
+      "group": "NORTHERN-IRELAND",
+      "label": "Antrim"
+    },
+    {
+      "value": "ARMAGH",
+      "group": "NORTHERN-IRELAND",
+      "label": "Armagh"
+    },
+    {
+      "value": "DERRY",
+      "group": "NORTHERN-IRELAND",
+      "label": "Derry"
+    },
+    {
+      "value": "DOWN",
+      "group": "NORTHERN-IRELAND",
+      "label": "Down"
+    },
+    {
+      "value": "FERMANAGH",
+      "group": "NORTHERN-IRELAND",
+      "label": "Fermanagh"
+    },
+    {
+      "value": "TYRONE",
+      "group": "NORTHERN-IRELAND",
+      "label": "Tyrone"
+    },
+    {
+      "value": "ANGLESEY",
+      "group": "WALES",
+      "label": "Anglesey"
+    },
+    {
+      "value": "BRIDGEND",
+      "group": "WALES",
+      "label": "Bridgend"
+    },
+    {
+      "value": "BLAENAU GWENT",
+      "group": "WALES",
+      "label": "Blaenau Gwent"
+    },
+    {
+      "value": "CAERPHILLY",
+      "group": "WALES",
+      "label": "Caerphilly"
+    },
+    {
+      "value": "CARDIFF",
+      "group": "WALES",
+      "label": "Cardiff"
+    },
+    {
+      "value": "CARMARTHENSHIRE",
+      "group": "WALES",
+      "label": "Carmarthenshire"
+    },
+    {
+      "value": "CEREDIGION",
+      "group": "WALES",
+      "label": "Ceredigion"
+    },
+    {
+      "value": "CONWY",
+      "group": "WALES",
+      "label": "Conwy"
+    },
+    {
+      "value": "DENBIGHSHIRE",
+      "group": "WALES",
+      "label": "Denbighshire"
+    },
+    {
+      "value": "FLINTSHIRE",
+      "group": "WALES",
+      "label": "Flintshire"
+    },
+    {
+      "value": "GLAMORGAN (VALE OF)",
+      "group": "WALES",
+      "label": "Glamorgan (Vale of)"
+    },
+    {
+      "value": "GWYNEDD",
+      "group": "WALES",
+      "label": "Gwynedd"
+    },
+    {
+      "value": "MERTHYR TYDFIL",
+      "group": "WALES",
+      "label": "Merthyr Tydfil"
+    },
+    {
+      "value": "MONMOUTHSHIRE",
+      "group": "WALES",
+      "label": "Monmouthshire"
+    },
+    {
+      "value": "NEATH PORT TALBOT",
+      "group": "WALES",
+      "label": "Neath Port Talbot"
+    },
+    {
+      "value": "NEWPORT",
+      "group": "WALES",
+      "label": "Newport"
+    },
+    {
+      "value": "PEMBROKESHIRE",
+      "group": "WALES",
+      "label": "Pembrokeshire"
+    },
+    {
+      "value": "POWYS",
+      "group": "WALES",
+      "label": "Powys"
+    },
+    {
+      "value": "RHONDDA CYNON TAFF",
+      "group": "WALES",
+      "label": "Rhondda Cynon Taff"
+    },
+    {
+      "value": "SWANSEA",
+      "group": "WALES",
+      "label": "Swansea"
+    },
+    {
+      "value": "TORFAEN",
+      "group": "WALES",
+      "label": "Torfaen"
+    },
+    {
+      "value": "WREXHAM",
+      "group": "WALES",
+      "label": "Wrexham"
+    },
+    {
+      "value": "AVON",
+      "group": "ENGLAND",
+      "label": "Avon"
+    },
+    {
+      "value": "BEDFORDSHIRE",
+      "group": "ENGLAND",
+      "label": "Bedfordshire"
+    },
+    {
+      "value": "BERKSHIRE",
+      "group": "ENGLAND",
+      "label": "Berkshire"
+    },
+    {
+      "value": "BUCKINGHAMSHIRE",
+      "group": "ENGLAND",
+      "label": "Buckinghamshire"
+    },
+    {
+      "value": "CAMBRIDGESHIRE",
+      "group": "ENGLAND",
+      "label": "Cambridgeshire"
+    },
+    {
+      "value": "CHESHIRE",
+      "group": "ENGLAND",
+      "label": "Cheshire"
+    },
+    {
+      "value": "CLEVELAND",
+      "group": "ENGLAND",
+      "label": "Cleveland"
+    },
+    {
+      "value": "CORNWALL",
+      "group": "ENGLAND",
+      "label": "Cornwall"
+    },
+    {
+      "value": "CUMBRIA",
+      "group": "ENGLAND",
+      "label": "Cumbria"
+    },
+    {
+      "value": "DERBYSHIRE",
+      "group": "ENGLAND",
+      "label": "Derbyshire"
+    },
+    {
+      "value": "DEVON",
+      "group": "ENGLAND",
+      "label": "Devon"
+    },
+    {
+      "value": "DORSET",
+      "group": "ENGLAND",
+      "label": "Dorset"
+    },
+    {
+      "value": "DURHAM",
+      "group": "ENGLAND",
+      "label": "Durham"
+    },
+    {
+      "value": "ESSEX",
+      "group": "ENGLAND",
+      "label": "Essex"
+    },
+    {
+      "value": "GLOUCESTERSHIRE",
+      "group": "ENGLAND",
+      "label": "Gloucestershire"
+    },
+    {
+      "value": "GREATER LONDON",
+      "group": "ENGLAND",
+      "label": "Greater London"
+    },
+    {
+      "value": "HAMPSHIRE",
+      "group": "ENGLAND",
+      "label": "Hampshire"
+    },
+    {
+      "value": "HEREFORD & WORCESTER",
+      "group": "ENGLAND",
+      "label": "Hereford & Worcester"
+    },
+    {
+      "value": "HERTFORDSHIRE",
+      "group": "ENGLAND",
+      "label": "Hertfordshire"
+    },
+    {
+      "value": "HUMBERSIDE",
+      "group": "ENGLAND",
+      "label": "Humberside"
+    },
+    {
+      "value": "ISLE OF MAN",
+      "group": "ENGLAND",
+      "label": "Isle of Man"
+    },
+    {
+      "value": "KENT",
+      "group": "ENGLAND",
+      "label": "Kent"
+    },
+    {
+      "value": "LANCASHIRE",
+      "group": "ENGLAND",
+      "label": "Lancashire"
+    },
+    {
+      "value": "LEICESTERSHIRE",
+      "group": "ENGLAND",
+      "label": "Leicestershire"
+    },
+    {
+      "value": "LINCOLNSHIRE",
+      "group": "ENGLAND",
+      "label": "Lincolnshire"
+    },
+    {
+      "value": "MERSEYSIDE",
+      "group": "ENGLAND",
+      "label": "Merseyside"
+    },
+    {
+      "value": "GREATER MANCHESTER",
+      "group": "ENGLAND",
+      "label": "Greater Manchester"
+    },
+    {
+      "value": "NORFOLK",
+      "group": "ENGLAND",
+      "label": "Norfolk"
+    },
+    {
+      "value": "NORTHAMPTONSHIRE",
+      "group": "ENGLAND",
+      "label": "Northamptonshire"
+    },
+    {
+      "value": "NORTHUMBERLAND",
+      "group": "ENGLAND",
+      "label": "Northumberland"
+    },
+    {
+      "value": "NOTTINGHAMSHIRE",
+      "group": "ENGLAND",
+      "label": "Nottinghamshire"
+    },
+    {
+      "value": "OXFORDSHIRE",
+      "group": "ENGLAND",
+      "label": "Oxfordshire"
+    },
+    {
+      "value": "SHROPSHIRE",
+      "group": "ENGLAND",
+      "label": "Shropshire"
+    },
+    {
+      "value": "SOMERSET",
+      "group": "ENGLAND",
+      "label": "Somerset"
+    },
+    {
+      "value": "STAFFORDSHIRE",
+      "group": "ENGLAND",
+      "label": "Staffordshire"
+    },
+    {
+      "value": "SUFFOLK",
+      "group": "ENGLAND",
+      "label": "Suffolk"
+    },
+    {
+      "value": "SURREY",
+      "group": "ENGLAND",
+      "label": "Surrey"
+    },
+    {
+      "value": "SUSSEX",
+      "group": "ENGLAND",
+      "label": "Sussex"
+    },
+    {
+      "value": "TYNE & WEAR",
+      "group": "ENGLAND",
+      "label": "Tyne & Wear"
+    },
+    {
+      "value": "WARWICKSHIRE",
+      "group": "ENGLAND",
+      "label": "Warwickshire"
+    },
+    {
+      "value": "WEST MIDLANDS",
+      "group": "ENGLAND",
+      "label": "West Midlands"
+    },
+    {
+      "value": "WIGHT (ISLE OF)",
+      "group": "ENGLAND",
+      "label": "Wight (Isle of)"
+    },
+    {
+      "value": "WILTSHIRE",
+      "group": "ENGLAND",
+      "label": "Wiltshire"
+    },
+    {
+      "value": "YORKSHIRE",
+      "group": "ENGLAND",
+      "label": "Yorkshire"
+    }
+  ],
+  "history": []
+}

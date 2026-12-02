@@ -1,0 +1,95 @@
+{
+  "$schema": "../schema/list@1.schema.json",
+  "schema": "worked-all/list@1",
+  "name": "parishes-2023",
+  "version": 1,
+  "title": "Swindon parishes on the 2023 Worked All Parishes score sheet",
+  "source": "SDARC Parish Contest 2023 score sheet (Simple-Parish-Score-Sheet-New.xlsx, linked from the 2023 scheme page)",
+  "sourceUrl": "https://sdarc.net/worked-all-parishes-2023/",
+  "retrieved": "2026-12-01",
+  "licence": "Facts taken from the club's own scheme documents",
+  "note": "Score-sheet order and names, with three misspellings corrected: \"Blunsden St Andrew\", \"Stratton St Margret\" and \"South Marsdon\" on the sheet are Blunsdon St Andrew, Stratton St Margaret and South Marston. Westlea (named in the 2023 page's examples) lies within West Swindon and is not a separate entry.",
+  "entries": [
+    {
+      "value": "UPPER INGLESHAM",
+      "label": "Upper Inglesham"
+    },
+    {
+      "value": "HIGHWORTH",
+      "label": "Highworth"
+    },
+    {
+      "value": "HANNINGTON",
+      "label": "Hannington"
+    },
+    {
+      "value": "CASTLE EATON",
+      "label": "Castle Eaton"
+    },
+    {
+      "value": "BROAD BLUNSDON",
+      "label": "Broad Blunsdon"
+    },
+    {
+      "value": "SEVENHAMPTON",
+      "label": "Sevenhampton"
+    },
+    {
+      "value": "BLUNSDON ST ANDREW",
+      "label": "Blunsdon St Andrew"
+    },
+    {
+      "value": "HAYDON WICK",
+      "label": "Haydon Wick"
+    },
+    {
+      "value": "STRATTON ST MARGARET",
+      "label": "Stratton St Margaret"
+    },
+    {
+      "value": "SOUTH MARSTON",
+      "label": "South Marston"
+    },
+    {
+      "value": "CENTRAL SWINDON NORTH",
+      "label": "Central Swindon North"
+    },
+    {
+      "value": "WEST SWINDON",
+      "label": "West Swindon"
+    },
+    {
+      "value": "CENTRAL SWINDON SOUTH",
+      "label": "Central Swindon South"
+    },
+    {
+      "value": "ELDENE LIDEN & NYTHE",
+      "label": "Eldene Liden & Nythe"
+    },
+    {
+      "value": "COVINGHAM",
+      "label": "Covingham"
+    },
+    {
+      "value": "WANBOROUGH",
+      "label": "Wanborough"
+    },
+    {
+      "value": "BISHOPSTONE",
+      "label": "Bishopstone"
+    },
+    {
+      "value": "LIDDINGTON",
+      "label": "Liddington"
+    },
+    {
+      "value": "CHISELDON",
+      "label": "Chiseldon"
+    },
+    {
+      "value": "WROUGHTON",
+      "label": "Wroughton"
+    }
+  ],
+  "history": []
+}

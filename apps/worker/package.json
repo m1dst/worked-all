@@ -1,0 +1,16 @@
+{
+  "name": "@worked-all/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Worked All Cloudflare Worker. 003: scheduled reference-data jobs; HTTP arrives with 004-006.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@worked-all/refdata": "*",
+    "@worked-all/rules-engine": "*"
+  }
+}

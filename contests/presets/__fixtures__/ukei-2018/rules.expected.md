@@ -5,7 +5,7 @@ _UK and Irish squares on low bands, VHF and HF, one period each._
 ## At a glance
 
 - Dates: 1 February 2018 to 30 November 2018 (UTC)
-- Collect: squares on the uk-ei-squares list (5)
+- Collect: squares on the uk-ei-squares list (49)
 - Score: 1 point for each new square, once per period
 - Upload your log by the end of 4 December 2018
 - Entry: your callsign is on the members list
@@ -32,7 +32,7 @@ Upload your log by the end of 4 December 2018. You can upload as often as you li
 
 ## What counts
 
-You collect squares: the 5 on the uk-ei-squares list.
+You collect squares: the 49 on the uk-ei-squares list.
 
 Each contact's square is the first four characters of the worked station's locator (GRIDSQUARE in your log), such as IO91. Contacts without a locator don't count.
 

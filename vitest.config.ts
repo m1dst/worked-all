@@ -1,15 +1,41 @@
 import { fileURLToPath } from 'node:url';
-import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
 
 const runtimeTests = ['packages/rules-engine/test/runtime/**/*.test.ts'];
 const benchTests = ['packages/rules-engine/bench/**/*.bench-test.ts'];
+const workerBench = ['apps/worker/bench/**/*.bench-test.ts'];
 // The local radio-kit link lives beside this repository (file:../radio-kit).
 const fs = { allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../radio-kit', import.meta.url))] };
+
+// 003: the Worker's D1 schema, applied to Miniflare's D1 before each test file.
+const migrations = await readD1Migrations(fileURLToPath(new URL('./migrations', import.meta.url)));
+// Migrates D1 and resets it before each test. Windows: run Workers projects from an upper-case
+// drive path (L:\...); a lower-case one (l:\...) makes the pool lose the Vitest runner.
+const workerSetup = fileURLToPath(new URL('./apps/worker/test/setup.ts', import.meta.url));
+const workerPlugin = () =>
+  cloudflareTest({ wrangler: { configPath: './apps/worker/wrangler.test.jsonc' }, miniflare: { bindings: { TEST_MIGRATIONS: migrations } } });
 
 export default defineConfig({
   test: {
     projects: [
+      {
+        // 003: pure reference-data logic, in Node.
+        server: { fs },
+        test: { name: 'refdata', include: ['packages/refdata/test/**/*.test.ts'], environment: 'node' },
+      },
+      {
+        // 003: the Worker's scheduled jobs and the organiser CLI's commands, over Miniflare D1 in workerd.
+        server: { fs },
+        plugins: [workerPlugin()],
+        test: { name: 'worker', include: ['apps/worker/test/**/*.test.ts', 'scripts/refdata/**/*.test.ts'], setupFiles: [workerSetup] },
+      },
+      {
+        // 003 budgets: each scheduled step in workerd (opt-in with `npm run bench`).
+        server: { fs },
+        plugins: [workerPlugin()],
+        test: { name: 'bench-worker', include: workerBench, setupFiles: [workerSetup], testTimeout: 120_000 },
+      },
       {
         // Everything, in Node.
         server: { fs },

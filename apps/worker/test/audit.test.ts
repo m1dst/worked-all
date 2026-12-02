@@ -1,0 +1,39 @@
+/** 003 T024: the audit trail records who, when, what and why, and is append-only (FR-041). */
+import { env } from 'cloudflare:test';
+import { describe, expect, it } from 'vitest';
+import * as audit from '../src/refdata/audit.js';
+import { createD1RefStore } from '../src/refdata/d1-store.js';
+
+const store = () => createD1RefStore(env.DB);
+
+describe('audit', () => {
+  it('records an organiser change with actor, action, target, reason and detail', async () => {
+    await audit.recordAudit(store(), {
+      at: 10,
+      actor: 'organiser@club',
+      action: 'list.add',
+      target: 'members/M7NEW',
+      reason: 'joined 3 March',
+      detail: { effectiveFrom: 5 },
+    });
+    expect((await store().audit())[0]).toMatchObject({
+      at: 10,
+      actor: 'organiser@club',
+      action: 'list.add',
+      target: 'members/M7NEW',
+      reason: 'joined 3 March',
+      detailJson: '{"effectiveFrom":5}',
+    });
+  });
+
+  it('refuses unknown actions and a blank actor', async () => {
+    await expect(audit.recordAudit(store(), { at: 1, actor: 'x', action: 'list.delete' as never, target: 't' })).rejects.toThrow(/Unknown audit action/);
+    await expect(audit.recordAudit(store(), { at: 1, actor: ' ', action: 'list.add', target: 't' })).rejects.toThrow(/actor/);
+  });
+
+  it('offers no way to change or delete entries, and the table refuses both', async () => {
+    expect(Object.keys(audit).sort()).toEqual(['AUDIT_ACTIONS', 'auditStmt', 'recordAudit']);
+    await audit.recordAudit(store(), { at: 1, actor: 'system', action: 'country.check', target: 'country' });
+    await expect(env.DB.prepare('DELETE FROM audit_log').run()).rejects.toThrow(/append-only/);
+  });
+});

@@ -1,0 +1,111 @@
+/**
+ * The hourly reference-data dispatcher (research R1, contracts/scheduled-jobs.md). Each invocation
+ * freezes contests whose uploads have closed, then runs at most one heavy step: the first due of
+ * country-stage, country-check, members-sync, invited-sync, prune. `job_state` records when each
+ * is next due, its last outcome and an optional cursor, so work too large for one run resumes.
+ */
+import type { JobName, JobSummary } from '@worked-all/refdata';
+import { createD1RefStore, type RefStore } from './d1-store.js';
+import type { WorkerEnv } from '../env.js';
+
+export const HOUR = 3_600;
+export const DAY = 86_400;
+
+export interface JobContext {
+  store: RefStore;
+  env: WorkerEnv;
+  now: number;
+  fetch: typeof fetch;
+  cursor: string | null;
+}
+
+export interface JobResult {
+  outcome: string;
+  counts: Record<string, number>;
+  /** Saved for the next run of this job. */
+  cursor?: string | null;
+  /** True: more work remains, so the job stays due (runs again next invocation). */
+  again?: boolean;
+}
+
+export type HeavyJob = Exclude<JobName, 'freeze'>;
+export type JobHandlers = Record<HeavyJob, (ctx: JobContext) => Promise<JobResult>>;
+
+/** The next instant at `hourUtc`:00 UTC strictly after `now`. */
+export function nextDailyAt(now: number, hourUtc: number): number {
+  const day = Math.floor(now / DAY) * DAY;
+  const today = day + hourUtc * HOUR;
+  return today > now ? today : today + DAY;
+}
+
+const hasInvited = (env: WorkerEnv) => {
+  try {
+    return Object.keys(JSON.parse(env.INVITED_CSV_URLS ?? '{}') as object).length > 0;
+  } catch {
+    return false;
+  }
+};
+
+/** Order matters: the first due job runs. `due` gets the job's state; `next` is the schedule after a run. */
+const SCHEDULE: { job: HeavyJob; due: (c: { env: WorkerEnv; now: number; nextRunAt: number; staging: boolean }) => boolean; next: (now: number) => number }[] =
+  [
+    { job: 'country-stage', due: (c) => c.staging, next: (now) => now },
+    { job: 'country-check', due: (c) => c.now >= c.nextRunAt, next: (now) => now + 6 * HOUR },
+    { job: 'members-sync', due: (c) => !!c.env.MEMBERS_CSV_URL && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 3) },
+    { job: 'invited-sync', due: (c) => hasInvited(c.env) && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 3) },
+    { job: 'prune', due: (c) => c.now >= c.nextRunAt, next: (now) => now + 7 * DAY },
+  ];
+
+/** Removes anything that could identify a person or a secret from an error message. */
+export function scrub(message: string): string {
+  return message
+    .replace(/https?:\/\/\S+/g, '<url>')
+    .replace(/\b[A-Z0-9]{1,4}\d[A-Z0-9]{0,7}[A-Z](?:\/[A-Z0-9]+)*\b/g, '<call>')
+    .slice(0, 300);
+}
+
+export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?: typeof fetch; jobs?: JobHandlers } = {}): Promise<JobSummary> {
+  const started = performance.now();
+  const store = createD1RefStore(env.DB);
+  const jobs = deps.jobs ?? (await import('./registry.js')).JOBS;
+
+  // 1. Freeze (always; cheap): contests whose uploads have closed keep the versions in force then.
+  const frozen = await store.freezeStmt(now).run();
+  const frozenCount = frozen.meta.changes ?? 0;
+
+  // 2. At most one heavy job.
+  const states = await store.jobStates();
+  const staging = (await store.getStaging()) !== null;
+  const pick = SCHEDULE.find((s) => s.due({ env, now, nextRunAt: states.get(s.job)?.nextRunAt ?? 0, staging }));
+
+  let summary: JobSummary;
+  if (!pick) {
+    summary = { event: 'refdata_jobs', job: 'none', outcome: 'idle', ms: 0, counts: { frozen: frozenCount } };
+  } else {
+    const state = states.get(pick.job);
+    try {
+      const r = await jobs[pick.job]({ store, env, now, fetch: deps.fetch ?? fetch, cursor: state?.cursor ?? null });
+      const cursor = r.cursor === undefined ? (state?.cursor ?? null) : r.cursor;
+      await store.batch([store.jobStateStmt({ job: pick.job, nextRunAt: r.again ? now : pick.next(now), lastRunAt: now, lastStatus: r.outcome, cursor })]);
+      summary = { event: 'refdata_jobs', job: pick.job, outcome: r.outcome, ms: 0, counts: { ...r.counts, frozen: frozenCount } };
+    } catch (e) {
+      const reason = scrub(e instanceof Error ? e.message : String(e));
+      await store.batch([
+        store.jobStateStmt({
+          job: pick.job,
+          nextRunAt: pick.next(now),
+          lastRunAt: now,
+          lastStatus: 'error',
+          lastReason: reason,
+          cursor: state?.cursor ?? null,
+        }),
+      ]);
+      summary = { event: 'refdata_jobs', job: pick.job, outcome: 'error', ms: 0, counts: { frozen: frozenCount } };
+    }
+  }
+  if (frozenCount > 0) await store.batch([store.jobStateStmt({ job: 'freeze', nextRunAt: now, lastRunAt: now, lastStatus: 'ok' })]);
+  summary.ms = Math.round(performance.now() - started);
+  // Counts only: never callsigns, URLs or sheet contents (constitution VII).
+  console.log(JSON.stringify(summary));
+  return summary;
+}

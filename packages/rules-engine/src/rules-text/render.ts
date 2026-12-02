@@ -8,10 +8,33 @@ import { groupLabel } from '../registry/dimensions.js';
 import type { ChangeEntry } from '../types.js';
 import { describeEntrantPredicate, describePredicate, subjectOf } from './describe.js';
 import { workedExample } from './example.js';
-import { byDeadline, capitalise, lowerFirst, DIMENSION_WORDS, formatDate, formatDeadline, formatEndInclusive, formatStart, joinAnd, plural, PROPAGATION } from './phrases.js';
+import {
+  byDeadline,
+  capitalise,
+  lowerFirst,
+  DIMENSION_WORDS,
+  formatDate,
+  formatDeadline,
+  formatEndInclusive,
+  formatStart,
+  joinAnd,
+  plural,
+  PROPAGATION,
+} from './phrases.js';
 import type { Block, RulesSection, RulesView } from './view.js';
 
-const CONTINENT_NAMES: Record<string, string> = { AF: 'Africa', AN: 'Antarctica', AS: 'Asia', EU: 'Europe', NA: 'North America', OC: 'Oceania', SA: 'South America' };
+/** 57600 → "57,600" (fixed, not locale-dependent: the page must read the same in every runtime). */
+const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+const CONTINENT_NAMES: Record<string, string> = {
+  AF: 'Africa',
+  AN: 'Antarctica',
+  AS: 'Asia',
+  EU: 'Europe',
+  NA: 'North America',
+  OC: 'Oceania',
+  SA: 'South America',
+};
 const TIE_BREAKS: Record<string, (plural: string) => string> = {
   'entities:desc': (p) => `more ${p}`,
   'reachedAt:asc': () => 'reaching the final score first',
@@ -49,7 +72,11 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     collectShort = `${labelPlural}${where} (${cc.validSet?.size} to find)`;
     collectLong =
       `${labelPlural}${where}: every ${label} the AD1C country file places ${where ? 'there' : 'anywhere'} (${cc.validSet?.size} as of version ${cc.ref.countryVersion})` +
-      (wae.length ? (includeWae ? `, including entities on the CQ/WAE list only, such as ${joinAnd(wae.slice(0, 3))}` : ', not counting entities on the CQ/WAE list only') : '');
+      (wae.length
+        ? includeWae
+          ? `, including entities on the CQ/WAE list only, such as ${joinAnd(wae.slice(0, 3))}`
+          : ', not counting entities on the CQ/WAE list only'
+        : '');
   } else if (vs && 'list' in vs) {
     collectShort = `${labelPlural} on the ${vs.list} list (${cc.validSet?.size})`;
     collectLong = `${labelPlural}: the ${cc.validSet?.size} on the ${vs.list} list`;
@@ -57,8 +84,8 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     collectShort = `the 34 prefix initials`;
     collectLong = `${labelPlural}: the 34 prefix initials, A to Z except Q, and 1 to 9`;
   } else if (vs && 'maidenhead' in vs) {
-    collectShort = `${labelPlural} in ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))}`;
-    collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))}`;
+    collectShort = `${labelPlural} in ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${cc.validSet?.size})`;
+    collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${thousands(cc.validSet?.size ?? 0)} in all)`;
   } else if (vs && 'values' in vs) {
     collectShort = `${vs.values.length} ${labelPlural}`;
     collectLong = vs.values.length <= 20 ? `${labelPlural}: ${joinAnd(vs.values.map(String))}` : `${labelPlural}: ${vs.values.length} listed`;
@@ -66,7 +93,11 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
 
   const value = c.points.value;
   const pointsPhrase = typeof value === 'number' ? plural(value, 'point') : value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
-  const onceSentence = hasEntity ? (keyWords.length ? `Each ${label} counts once per ${joinAnd(keyWords)}.` : `Each ${label} counts once.`) : `Each different ${joinAnd(keyWords)} counts once.`;
+  const onceSentence = hasEntity
+    ? keyWords.length
+      ? `Each ${label} counts once per ${joinAnd(keyWords)}.`
+      : `Each ${label} counts once.`
+    : `Each different ${joinAnd(keyWords)} counts once.`;
 
   const sections: RulesSection[] = [];
 
@@ -94,7 +125,11 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   who.push(p(c.entry.swl ? 'Short-wave listeners may enter too, logging the stations they hear.' : "Short-wave listeners can't enter this contest."));
   if (c.entry.groups) who.push(p(`Entrants are grouped by ${lowerFirst(c.entry.groups.label)}.`));
   for (const d of c.entry.declarations ?? [])
-    who.push(p(`When you first upload, you choose your ${lowerFirst(d.label)}: ${joinOr(d.options)}. ${d.lock === 'on-first-upload' ? "You can't change it afterwards." : 'You can change it at any time.'}`));
+    who.push(
+      p(
+        `When you first upload, you choose your ${lowerFirst(d.label)}: ${joinOr(d.options)}. ${d.lock === 'on-first-upload' ? "You can't change it afterwards." : 'You can change it at any time.'}`,
+      ),
+    );
   sections.push({ id: 'who-can-enter', heading: 'Who can enter', blocks: who });
 
   // When.
@@ -157,7 +192,13 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   if (f.where) what.push(p(`A contact only counts if ${describePredicate(f.where, cc)}.`));
   for (const cf of (c.customFields ?? []).filter((x) => c.entity.of !== 'custom.' + x.id)) {
     const yesOnly = 'values' in cf.validSet && cf.validSet.values.length === 1 && String(cf.validSet.values[0]).toUpperCase() === 'YES';
-    what.push(p(yesOnly ? `Mark the contacts that count as "${cf.label}" when you upload.` : `For each contact you also give its ${lowerFirst(cf.label)}${cf.required ? '' : ' where you know it'}.`));
+    what.push(
+      p(
+        yesOnly
+          ? `Mark the contacts that count as "${cf.label}" when you upload.`
+          : `For each contact you also give its ${lowerFirst(cf.label)}${cf.required ? '' : ' where you know it'}.`,
+      ),
+    );
   }
   const used = new Set(cc.boards.flatMap((b) => [...b.keyDims, ...b.breakdown]));
   // A table for every classification the scoring uses, so its groups are never a mystery.
@@ -169,19 +210,35 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   ] as const) {
     const d = cc.dimensions[dimName];
     if (!used.has(dimName) || !d) continue;
-    what.push({ kind: 'table', caption, head: [capitalise(d.label), 'Includes'], rows: [...Object.entries(d.map).map(([g, members]) => [groupLabel(g), members.join(', ')]), [groupLabel(d.else), other]] });
+    what.push({
+      kind: 'table',
+      caption,
+      head: [capitalise(d.label), 'Includes'],
+      rows: [...Object.entries(d.map).map(([g, members]) => [groupLabel(g), members.join(', ')]), [groupLabel(d.else), other]],
+    });
   }
   sections.push({ id: 'what-counts', heading: 'What counts', blocks: what });
 
   // How you score.
   const how: Block[] = [p(`${onceSentence.slice(0, -1)}, scoring ${pointsPhrase} each time.`)];
   for (const m of c.points.multipliers ?? []) how.push(p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
-  if ((c.points.multipliers?.length ?? 0) > 1) how.push(p(c.points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
+  if ((c.points.multipliers?.length ?? 0) > 1)
+    how.push(p(c.points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
   const agg = c.aggregate;
   if (agg.kind === 'count')
-    how.push(p(agg.of === 'entity' ? `Your score is the number of different ${labelPlural} you work.` : `Your score is the number of different ${dimWord(agg.of, cc)}s you work.`));
+    how.push(
+      p(
+        agg.of === 'entity'
+          ? `Your score is the number of different ${labelPlural} you work.`
+          : `Your score is the number of different ${dimWord(agg.of, cc)}s you work.`,
+      ),
+    );
   else if (agg.kind === 'best')
-    how.push(p(`Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`));
+    how.push(
+      p(
+        `Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`,
+      ),
+    );
   else how.push(p('Your score is the total of your points.'));
   if (agg.kind !== 'count' && agg.groupMultiplier) {
     const gm = agg.groupMultiplier;
@@ -209,8 +266,10 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
       const parts: string[] = [src.entrants ? `open to you if ${describeEntrantPredicate(src.entrants, cc)}` : 'open to every entrant'];
       if (src.contacts?.bands && src.contacts.bands !== 'all') parts.push(`counting ${joinAnd(src.contacts.bands)} only`);
       if (src.contacts?.modes && src.contacts.modes !== 'all') parts.push(`counting ${joinAnd(src.contacts.modes)} only`);
-      if (src.contacts?.propagation?.exclude?.length) parts.push(`not counting contacts via ${joinOr(src.contacts.propagation.exclude.map((x) => PROPAGATION[x] ?? x))}`);
-      if (src.contacts?.propagation?.only?.length) parts.push(`counting only contacts via ${joinOr(src.contacts.propagation.only.map((x) => PROPAGATION[x] ?? x))}`);
+      if (src.contacts?.propagation?.exclude?.length)
+        parts.push(`not counting contacts via ${joinOr(src.contacts.propagation.exclude.map((x) => PROPAGATION[x] ?? x))}`);
+      if (src.contacts?.propagation?.only?.length)
+        parts.push(`counting only contacts via ${joinOr(src.contacts.propagation.only.map((x) => PROPAGATION[x] ?? x))}`);
       if (src.contacts?.where) parts.push(`counting only contacts where ${describePredicate(src.contacts.where, cc)}`);
       if (b.segment) parts.push(`${b.segment.title} only`);
       const ownKeys = (src.countOncePer ?? c.countOncePer).map(asKey);
@@ -254,7 +313,11 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   // Changes (constitution V), only when there are some.
   if (opts.changelog?.length) {
     const sorted = [...opts.changelog].sort((a, b) => a.at - b.at);
-    sections.push({ id: 'changes', heading: 'Changes', blocks: [{ kind: 'table', caption: 'Changes since publication', head: ['Date', 'Change'], rows: sorted.map((e) => [formatDate(e.at), e.summary]) }] });
+    sections.push({
+      id: 'changes',
+      heading: 'Changes',
+      blocks: [{ kind: 'table', caption: 'Changes since publication', head: ['Date', 'Change'], rows: sorted.map((e) => [formatDate(e.at), e.summary]) }],
+    });
   }
 
   const view: RulesView = { title: c.title, sections };

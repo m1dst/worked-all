@@ -11,10 +11,17 @@ import { fixtureFrom, fullResults } from '../helpers/pipeline.js';
 
 const ROOT = '../../../../contests/presets/';
 const presets = import.meta.glob('../../../../contests/presets/*.json', { eager: true, import: 'default' }) as Record<string, Contest>;
-const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,dat,md}', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,dat,md}', { eager: true, query: '?raw', import: 'default' }) as Record<
+  string,
+  string
+>;
+// The full shipped lists (003 T059): every fixture scores against them.
+const shipped = Object.values(
+  import.meta.glob('../../../../contests/lists/*.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>,
+);
 
 const cty = files[`${ROOT}__fixtures__/_shared/cty-test.dat`]!;
-const fixtureNames = [...new Set(Object.keys(files).flatMap((p) => (/__fixtures__\/([^/_][^/]*)\/expected\.json$/.exec(p)?.slice(1) ?? [])))].sort();
+const fixtureNames = [...new Set(Object.keys(files).flatMap((p) => /__fixtures__\/([^/_][^/]*)\/expected\.json$/.exec(p)?.slice(1) ?? []))].sort();
 
 function contestFor(name: string): Contest {
   return presets[`${ROOT}${name}.json`] ?? (JSON.parse(files[`${ROOT}__fixtures__/${name}/contest.json`]!) as Contest);
@@ -23,7 +30,7 @@ function contestFor(name: string): Contest {
 function fixture(name: string) {
   const dir = `${ROOT}__fixtures__/${name}/`;
   const logs: Record<string, string> = {};
-  const lists: string[] = [];
+  const lists: string[] = [...shipped];
   for (const [path, text] of Object.entries(files)) {
     if (!path.startsWith(dir)) continue;
     const log = /log-([A-Z0-9]+)\.adi$/.exec(path);

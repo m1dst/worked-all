@@ -5,7 +5,7 @@ _One point per UK or Irish Maidenhead square in each period._
 ## At a glance
 
 - Dates: 1 February 2016 to 31 October 2016 (UTC)
-- Collect: squares on the uk-ei-squares list (6)
+- Collect: squares on the uk-ei-squares list (49)
 - Score: 1 point for each new square, once per period
 - Upload your log by the end of 28 November 2016
 - Entry: your callsign is on the members list
@@ -34,7 +34,7 @@ Upload your log by the end of 28 November 2016. You can upload as often as you l
 
 ## What counts
 
-You collect squares: the 6 on the uk-ei-squares list.
+You collect squares: the 49 on the uk-ei-squares list.
 
 Each contact's square is the first four characters of the worked station's locator (GRIDSQUARE in your log), such as IO91. Contacts without a locator don't count.
 
