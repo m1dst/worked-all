@@ -177,7 +177,18 @@ the state after 007 (commit 36725f8).
     a SHA-256 of the SQL and the manifest. Whether `d1 export` accepts `--local --persist-to` is
     verified first (T023's first step) with the installed Wrangler. If it doesn't, local exports
     dump through `openD1` instead (the schema from `sqlite_master`, then `INSERT` rows per table
-    in pages), producing the same SQL shape. The manifest holds:
+    in pages), producing the same SQL shape.
+    **Checked 2026-12-02 (T023), Wrangler 4.170:**
+    - `d1 export` has no `--persist-to`, so local exports use the `openD1` dump.
+    - `d1 execute --file` refused a 300 KB statement. The compiled country file is far larger, so
+      restore doesn't execute the dump: it parses each `INSERT` and binds its values through
+      `openD1`, which has no statement-size limit.
+    - Wrangler's export writes newlines as `replace('…
+…','
+',char(10))`; the parser evaluates
+      that as SQLite would.
+
+    The manifest holds:
     - format, version, kit version;
     - database name and environment;
     - `createdAt`, `sizeBytes`, `sha256`;

@@ -13,7 +13,7 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser --project refdata --project worker --project web",
+    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser --project refdata --project worker --project admin-node --project web",
     "test:watch": "vitest --project rules-engine",
     "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p packages/refdata/tsconfig.json && tsc -p apps/worker/tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p apps/web/tsconfig.json",
     "lint": "eslint .",
@@ -32,6 +32,9 @@
     "scoring": "tsx scripts/scoring.ts",
     "archive": "tsx scripts/archive.ts",
     "results": "tsx scripts/results.ts",
+    "admin": "tsx scripts/admin.ts",
+    "backup": "tsx scripts/admin.ts backup",
+    "restore": "tsx scripts/admin.ts restore",
     "make-test-log": "tsx scripts/make-test-log.ts"
   },
   "dependencies": {

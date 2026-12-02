@@ -225,3 +225,27 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-007 Free plan with 200 entrants and 17 boards | `apps/worker/bench/results.bench-test.ts` | covered |
 | SC-008 privacy | `apps/worker/test/privacy-007.test.ts` | covered |
 | SC-009 accessibility | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` | covered |
+
+## 008 organiser operations
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001, FR-002 one front door, delegation unchanged, help, "did you mean" | `scripts/admin/dispatch.test.ts`, `scripts/admin/is-main.node.test.ts`; the existing commands' tests | covered |
+| FR-003, FR-004 common options, remote-write confirmation | `scripts/admin/dispatch.test.ts` (`writes`); `scripts/admin.ts` | covered |
+| FR-005 status | `scripts/admin/status.test.ts` | covered |
+| FR-006 contest new (presets and registered contests, git-ignored output) | `scripts/admin/contest-new.test.ts`, `scripts/admin/no-private-files.node.test.ts` | covered |
+| FR-007, FR-008 check, rules, draft, publish | `scripts/admin/contest-check.test.ts` | covered |
+| FR-009–FR-011 preview (logs, stored, read only, paged) | `scripts/admin/preview.test.ts` | covered |
+| FR-012–FR-015 amendments, rules page, re-scoring every entry | `apps/worker/test/contests/amend.test.ts`, `apps/worker/test/public/rules-amendments.test.ts`, `scripts/admin/amend.test.ts`, `apps/worker/test/migration-0006.test.ts`; `tests/e2e/amend.spec.ts` | covered |
+| FR-016–FR-020 backup and restore in radio-kit (manifest, encryption, guards, newer-site check, recovery output) | radio-kit `src/ops/backup.test.ts`, `backup-crypto.test.ts`, `sql-dump.test.ts`; `scripts/admin/backup.node.test.ts`; `tests/e2e/restore.spec.ts` | covered |
+| FR-021 runbook | `docs/OPERATIONS.md`; `scripts/admin/runbook.test.ts` | covered |
+| FR-022 Free plan | `docs/FREE_TIER_BUDGET.md` (008 section); `scripts/admin/status.test.ts`, `preview.test.ts` (query and page bounds) | covered |
+| FR-023 nothing personal or club-specific in version control | `scripts/admin/no-private-files.node.test.ts` | covered |
+| SC-001 runbook commands exist | `scripts/admin/runbook.test.ts` | covered |
+| SC-002 next year's contest in under 10 minutes | `specs/008-organiser-operations/checklists/requirements.md` (17 s) | covered (manual) |
+| SC-003 stored preview equals the live boards | `scripts/admin/preview.test.ts` | covered |
+| SC-004 rebuild agrees after an amendment | `apps/worker/test/contests/amend.test.ts` (with a withdrawn entrant); quickstart at 100,000 contacts | covered |
+| SC-005 a restored database serves the same boards | `scripts/admin/backup.node.test.ts`, `tests/e2e/restore.spec.ts` | covered |
+| SC-006 restore guards | radio-kit `src/ops/backup.test.ts`; `scripts/admin/backup.node.test.ts` | covered |
+| SC-007 a season's backup under 2 minutes | `specs/008-organiser-operations/checklists/requirements.md` (5 s) | covered (manual) |
+| SC-008 no personal data in version control | `scripts/admin/no-private-files.node.test.ts` | covered |

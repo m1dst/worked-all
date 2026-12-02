@@ -1,0 +1,52 @@
+/**
+ * 008's own commands, by group and command (contracts/cli.md "New commands"). Runtime-neutral:
+ * the CLI (scripts/admin.ts) and the tests both call `runAdminCommand` with a context.
+ */
+import { parseArgs, UsageError, type CommandResult } from './args.js';
+import { contestCheck, contestDraft, contestPublish, contestRules } from './contest.js';
+import { contestNew } from './contest-new.js';
+import type { AdminContext } from './context.js';
+import { statusReport, statusText, type BackupSeen } from './status.js';
+
+export interface AdminDeps {
+  /** Backup manifests in the backups folder. */
+  backups(): BackupSeen[] | Promise<BackupSeen[]>;
+}
+
+export async function runAdminCommand(
+  c: AdminContext,
+  group: string,
+  command: string | null,
+  argv: readonly string[],
+  deps: AdminDeps,
+): Promise<CommandResult> {
+  try {
+    if (group === 'status') {
+      parseArgs(argv);
+      const r = await statusReport(c.db, c.now, await deps.backups(), c.environment);
+      return { code: 0, text: statusText(r, c.database), json: r };
+    }
+    if (group === 'contest') {
+      switch (command) {
+        case 'new':
+          return await contestNew(c, argv);
+        case 'check':
+          return await contestCheck(c, argv);
+        case 'rules':
+          return await contestRules(c, argv);
+        case 'draft':
+          return await contestDraft(c, argv);
+        case 'publish':
+          return await contestPublish(c, argv);
+        case 'preview':
+          return await (await import('./preview.js')).contestPreview(c, argv);
+        case 'amend':
+          return await (await import('./amend.js')).contestAmend(c, argv);
+      }
+    }
+    throw new UsageError(`admin ${group}${command ? ` ${command}` : ''} isn't a command (npm run admin -- help ${group}).`);
+  } catch (e) {
+    if (e instanceof UsageError) return { code: 2, text: e.message, json: { error: e.message } };
+    throw e;
+  }
+}

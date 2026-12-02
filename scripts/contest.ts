@@ -25,6 +25,7 @@ import {
 } from '../packages/rules-engine/src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, RefData } from '../packages/rules-engine/src/index.js';
 import { validateShippedList } from '@worked-all/refdata';
+import { runIfMain } from './lib/is-main.js';
 
 const SYNTHETIC_CTY = 'contests/presets/__fixtures__/_shared/cty-test.dat';
 
@@ -176,20 +177,26 @@ const USAGE = `usage:
   npm run contest -- score <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]
   npm run contest -- explain <rules.json> --log <file.adi> --entrant <CALL> [--cty <cty.dat>]`;
 
-const [command, ...rest] = process.argv.slice(2);
-switch (command) {
-  case 'explain':
-    explain(rest);
-    break;
-  case 'validate':
-    await validate(rest);
-    break;
-  case 'rules':
-    rules(rest);
-    break;
-  case 'score':
-    score(rest);
-    break;
-  default:
-    fail(USAGE);
+/** Runs one command (008: exported for `npm run admin -- contest …`). Failures exit the process. */
+export async function main(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
+  const [command, ...rest] = argv;
+  switch (command) {
+    case 'explain':
+      explain(rest);
+      break;
+    case 'validate':
+      await validate(rest);
+      break;
+    case 'rules':
+      rules(rest);
+      break;
+    case 'score':
+      score(rest);
+      break;
+    default:
+      fail(USAGE);
+  }
+  return 0;
 }
+
+runIfMain(import.meta.url, main);

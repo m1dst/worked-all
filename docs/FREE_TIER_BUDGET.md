@@ -267,6 +267,24 @@ Finalising and corrections run in the organiser's command, not in a request (con
 revision is written in chunks and published by one batch. A final contest's pages read its
 recorded results, so later engine or reference-data changes cost nothing there.
 
+## 008 organiser operations, measured (008 T031)
+
+Every 008 command runs in the organiser's command on their own computer, never in a Worker request
+(constitution I). Measured 2026-12-02 on a synthetic season-sized local database (200 entrants,
+100,000 contacts, 100,418 rows in 48 tables):
+
+| What | Cost | Budget |
+|---|---|---|
+| `admin status` | 1 D1 batch of 10 small queries (≤ 12, tested) plus a local folder scan | none to speak of |
+| `admin backup` | 5 s; every row read once by the export plus one `COUNT(*)` per table: about 0.2 million rows read (4% of 5 million) | under 2 minutes (SC-007); ≤ 10% of a day's reads |
+| `admin restore` | 194 s locally; writes every row again (about 100,000) | a season is over a day's 100,000 writes on the live site: the command warns first, and point-in-time recovery is the other route |
+| `contest preview --stored` | 7 s; reads each entrant's contacts once, in pages of at most 1,000 rows (tested) | ≤ 100,000 rows read (2%) |
+| `contest amend` | one batch (≈ 6 statements plus a job per entry), then normal re-scoring; `--now` re-scored 200 entrants in 31 s here | as 005's re-scoring capacity |
+| Rules page after an amendment | one more query (the amendments) when its cache is rebuilt | ≤ 45 |
+
+A remote backup blocks the live database while Wrangler exports it (Cloudflare's documentation),
+so the runbook says to take backups at quiet times.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -286,6 +304,9 @@ recorded results, so later engine or reference-data changes cost nothing there.
 
 ## History
 
+- 2026-12-02: 008 organiser operations measured (008 section above): backup 5 s and about 4% of a
+  day's reads for a season; restores replay every row, so the live site's second route is
+  point-in-time recovery.
 - 2026-12-02: 007 results measured (007 section above): finalising 200 entrants × 17 boards writes
   ≈ 4,000 rows; results and certificate requests ≤ 1 ms and ≤ 7 queries.
 - 2026-12-02: 006 public pages measured (006 section above): shared standings, per-entrant

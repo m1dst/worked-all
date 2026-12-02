@@ -8,8 +8,8 @@ import { dirname, resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 
 const port = Number(process.env.WA_E2E_PORT ?? 8788);
-const CONFIG = resolve('wrangler.e2e.generated.jsonc');
-const STATE = resolve('.wrangler', `e2e-state-${port}`);
+export const CONFIG = resolve('wrangler.e2e.generated.jsonc');
+export const STATE = resolve('.wrangler', `e2e-state-${port}`);
 const wranglerJs = resolve(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');
 
 let n = Math.floor(Math.random() * 600);
@@ -36,7 +36,7 @@ export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'clos
 }
 
 /** Runs an organiser CLI command (`npm run entrants` or `npm run refdata`) against the e2e database; returns stdout. */
-export function cli(tool: 'entrants' | 'refdata' | 'archive' | 'scoring' | 'results', args: string[]): string {
+export function cli(tool: 'entrants' | 'refdata' | 'archive' | 'scoring' | 'results' | 'admin', args: string[]): string {
   return execFileSync(
     process.execPath,
     [resolve('node_modules/tsx/dist/cli.mjs'), resolve(`scripts/${tool}.ts`), ...args, '--config', CONFIG, '--persist-to', STATE, '--as', 'e2e'],

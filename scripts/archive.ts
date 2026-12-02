@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
 import { OFFLINE, parseArgs, runCommand, UsageError } from './archive/commands.js';
+import { runIfMain } from './lib/is-main.js';
 
 function takeOption(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(`--${name}`);
@@ -31,8 +32,8 @@ async function confirm(question: string): Promise<boolean> {
   }
 }
 
-async function main(): Promise<number> {
-  const argv = process.argv.slice(2);
+export async function main(input: readonly string[] = process.argv.slice(2)): Promise<number> {
+  const argv = [...input];
   const envName = takeOption(argv, 'env') ?? 'local';
   if (envName !== 'local' && envName !== 'remote') throw new UsageError('--env must be local or remote');
   const actor = takeOption(argv, 'as') ?? process.env.WA_ORGANISER ?? 'organiser';
@@ -64,10 +65,4 @@ async function main(): Promise<number> {
   }
 }
 
-main().then(
-  (code) => process.exit(code),
-  (e: unknown) => {
-    console.error(e instanceof Error ? e.message : String(e));
-    process.exit(e instanceof UsageError ? 2 : 1);
-  },
-);
+runIfMain(import.meta.url, main, (e) => e instanceof UsageError);

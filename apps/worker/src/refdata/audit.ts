@@ -36,6 +36,9 @@ export const AUDIT_ACTIONS = [
   'allowlist.add',
   'allowlist.remove',
   'settings.club-name',
+  // 008 (data-model.md)
+  'contest.amend',
+  'backup.restore',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

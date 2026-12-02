@@ -7,6 +7,7 @@ import { isoUtc } from '@sdarc/radio-kit/ham';
 import { ruleSentence } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFor } from '../scoring/contest-cache.js';
+import { amendmentChangelog } from '../contests/amend.js';
 import { recentActivity, type ActivityLine } from './activity.js';
 import { boardView, cachedStandings, type BoardView } from './boards.js';
 import { cachedJson } from './cache.js';
@@ -173,7 +174,8 @@ export async function rulesView(db: D1Database, refStore: RefStore, id: string, 
   const r = await contestRow(db, id);
   if (!r) return null;
   const sc = await compiledFor(refStore, db, id, now);
-  return sc ? renderRules(sc.cc) : null;
+  // 008: the contest's amendments, shown as the rules page's "Changes" section (constitution V).
+  return sc ? renderRules(sc.cc, { changelog: await amendmentChangelog(db, id) }) : null;
 }
 
 export async function changelogView(db: D1Database, id: string): Promise<{ at: string; kind: string; text: string }[] | null> {

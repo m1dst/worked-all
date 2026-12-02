@@ -29,7 +29,12 @@ export default defineConfig({
         // 003: the Worker's scheduled jobs and the organiser CLI's commands, over Miniflare D1 in workerd.
         server: { fs },
         plugins: [workerPlugin()],
-        test: { name: 'worker', include: ['apps/worker/test/**/*.test.ts', 'scripts/refdata/**/*.test.ts', 'scripts/entrants/**/*.test.ts', 'scripts/scoring/**/*.test.ts', 'scripts/archive/**/*.test.ts', 'scripts/results/**/*.test.ts'], setupFiles: [workerSetup], testTimeout: 30_000 },
+        test: { name: 'worker', include: ['apps/worker/test/**/*.test.ts', 'scripts/refdata/**/*.test.ts', 'scripts/entrants/**/*.test.ts', 'scripts/scoring/**/*.test.ts', 'scripts/archive/**/*.test.ts', 'scripts/results/**/*.test.ts', 'scripts/admin/**/*.test.ts'], exclude: ['**/*.node.test.ts', '**/node_modules/**'], setupFiles: [workerSetup], testTimeout: 30_000 },
+      },
+      {
+        // 008: admin commands that need Node (files, git, Wrangler, a local D1 through openD1).
+        server: { fs },
+        test: { name: 'admin-node', include: ['scripts/admin/**/*.node.test.ts'], environment: 'node', testTimeout: 180_000, hookTimeout: 180_000 },
       },
       {
         // 003 budgets: each scheduled step in workerd (opt-in with `npm run bench`).

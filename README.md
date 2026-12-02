@@ -16,10 +16,13 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > the organiser's rebuild, spec 005), and the public site (home, contest pages, leaderboards,
 > entrant pages, the Hall of Fame with archived past schemes, and Help, spec 006), and the contest
 > lifecycle and results (automatic transitions, judges' adjustments, awards, published results
-> with corrections, and printable certificates, spec 007). Organiser tooling follows. Start with:
+> with corrections, and printable certificates, spec 007), and the organiser's tooling (one `npm run admin`
+> front door with a status check, next year's contest from this year's, previews, audited rules
+> amendments, and backup and restore, spec 008). Deployment follows. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
+> - [Running a season: the organiser's runbook](docs/OPERATIONS.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)
 > - [Scoring: a guide for organisers](docs/scoring.md)

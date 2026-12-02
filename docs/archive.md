@@ -1,5 +1,8 @@
 # Past results (the archive): a guide for organisers
 
+> Every command here also runs as `npm run admin -- …`. The season's calendar and what to do when
+> something goes wrong are in [the runbook](OPERATIONS.md).
+
 The Hall of Fame lists every Worked All scheme by year. Schemes run on this site appear by
 themselves. Schemes from before the site (before 2026) come from **the results tables published at
 the time**, loaded by you from a file. They are shown exactly as published, with the note "Shown as

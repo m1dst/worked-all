@@ -1,0 +1,254 @@
+/**
+ * Rules amendments (008 research R6; FR-012–FR-015; constitution V): a published, open or closed
+ * contest's rules replaced through one audited batch, with both hashes, the rules before, a public
+ * changelog entry, and every entry queued for re-scoring under the new rules. Judging contests use
+ * adjustments and final ones corrections (007), so both are refused.
+ */
+import { listsUsed, RefdataError, uploadsCloseAt } from '@worked-all/refdata';
+import { rulesHash, validateContest, type ChangeEntry, type Contest } from '@worked-all/rules-engine';
+import { utcText } from '../lifecycle/transitions.js';
+import { bumpScoresStmt } from '../public/versions.js';
+import { auditStmt } from '../refdata/audit.js';
+import { registerContest } from '../refdata/contest-policy.js';
+import type { RefStore } from '../refdata/d1-store.js';
+import { createJobsStmts } from '../scoring/jobs.js';
+import { refdataStatus, type ContestRow, type ContestStatus } from './store.js';
+
+export const SUMMARY_MAX = 500;
+const AMENDABLE: readonly string[] = ['published', 'open', 'closed'];
+
+const toEpoch = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+const deadlines = (c: Contest) => JSON.stringify([c.period.uploadsCloseAt ?? null, ...(c.period.segments ?? []).map((s) => [s.id, s.uploadsCloseAt ?? null])]);
+
+export interface AmendmentCheck {
+  ok: boolean;
+  /** Why it is refused (plain language), when not ok. */
+  reason?: string;
+  contest?: Contest;
+  fromHash?: string;
+  toHash?: string;
+}
+
+/** Validates a proposed amendment against the contest's status at `now` (FR-012). */
+export async function validateAmendment(row: ContestRow, doc: unknown, now: number, frozenAt: number | null): Promise<AmendmentCheck> {
+  const refuse = (reason: string): AmendmentCheck => ({ ok: false, reason });
+  if (row.status === 'judging')
+    return refuse(`Contest ${row.id} is in judging; its rules can't be amended. Judges use adjustments (npm run admin -- results adjust).`);
+  if (row.status === 'final')
+    return refuse(`Contest ${row.id} is final; its rules can't be amended. Published results change only by a correction (npm run admin -- results correct).`);
+  if (!AMENDABLE.includes(row.status))
+    return refuse(`Contest ${row.id} is a ${row.status}; a draft is replaced with npm run admin -- contest draft <file>, not amended.`);
+  const v = validateContest(doc);
+  if (!v.ok) return refuse(['The amended rules have errors:', ...v.errors.map((i) => `  ${i.path || '/'}: ${i.message}`)].join('\n'));
+  const next = v.contest;
+  if (next.id !== row.id) return refuse(`The file is for contest ${next.id}, not ${row.id}; an amendment keeps the contest's id.`);
+  const fromHash = row.rules_hash;
+  const toHash = await rulesHash(next);
+  if (fromHash === toHash) return refuse('The rules are identical; there is nothing to amend.');
+  const start = toEpoch(next.period.start);
+  const end = toEpoch(next.period.end);
+  if (row.starts_at <= now && start > now)
+    return refuse(`Contest ${row.id} is ${row.status} and started on ${utcText(row.starts_at)}; its start can't move into the future (${utcText(start)}).`);
+  if (row.ends_at <= now && end > now)
+    return refuse(`Contest ${row.id} is ${row.status} and ended on ${utcText(row.ends_at)}; its end can't move into the future (${utcText(end)}).`);
+  if (row.status === 'open' && end <= start) return refuse(`The amended end (${utcText(end)}) is not after the start (${utcText(start)}).`);
+  if (frozenAt !== null) {
+    const before = JSON.parse(row.rules_json) as Contest;
+    if (deadlines(before) !== deadlines(next))
+      return refuse(`Contest ${row.id}'s reference data froze when uploads closed (${utcText(frozenAt)}); its uploads-close time can't change any more.`);
+    if (JSON.stringify(listsUsed(before)) !== JSON.stringify(listsUsed(next)))
+      return refuse(`Contest ${row.id}'s reference data froze when uploads closed (${utcText(frozenAt)}); it can't start using other lists.`);
+  }
+  return { ok: true, contest: next, fromHash, toHash };
+}
+
+// ── The readable diff ────────────────────────────────────────────────────────────────────────
+
+const dateText = (iso: string | undefined) => (iso ? utcText(toEpoch(iso)) : 'none');
+const listOf = (v: unknown): string[] | 'all' => (v === 'all' || v === undefined ? 'all' : (v as string[]));
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function setDiff(label: string, a: unknown, b: unknown, out: string[]) {
+  const x = listOf(a);
+  const y = listOf(b);
+  if (same(x, y)) return;
+  if (x === 'all' || y === 'all') {
+    out.push(`${label}: ${x === 'all' ? 'all' : x.join(', ')} → ${y === 'all' ? 'all' : y.join(', ')}`);
+    return;
+  }
+  const added = y.filter((v) => !x.includes(v));
+  const removed = x.filter((v) => !y.includes(v));
+  out.push(
+    `${label}: ${[added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ') || 'reordered'}`,
+  );
+}
+
+function byIdDiff<T extends { id: string; title?: string }>(label: string, a: readonly T[] | undefined, b: readonly T[] | undefined, out: string[]) {
+  const x = new Map((a ?? []).map((i) => [i.id, i]));
+  const y = new Map((b ?? []).map((i) => [i.id, i]));
+  for (const [id, i] of y) if (!x.has(id)) out.push(`${label}: added ${i.title ?? id}`);
+  for (const [id, i] of x) if (!y.has(id)) out.push(`${label}: removed ${i.title ?? id}`);
+  for (const [id, i] of y) if (x.has(id) && !same(x.get(id), i)) out.push(`${label}: ${i.title ?? id} changed`);
+}
+
+/** The changes between two rules documents as plain lines (dates, contacts, entity and scoring, boards, awards, entry). */
+export function diffRules(a: Contest, b: Contest): string[] {
+  const out: string[] = [];
+  if (a.title !== b.title) out.push(`Title: "${a.title}" → "${b.title}"`);
+  for (const [k, label] of [
+    ['start', 'Start'],
+    ['end', 'End'],
+    ['uploadsCloseAt', 'Uploads close'],
+  ] as const)
+    if (a.period[k] !== b.period[k]) out.push(`${label}: ${dateText(a.period[k])} → ${dateText(b.period[k])}`);
+  byIdDiff('Periods', a.period.segments, b.period.segments, out);
+
+  setDiff('Bands', a.contacts.bands, b.contacts.bands, out);
+  setDiff('Modes', a.contacts.modes, b.contacts.modes, out);
+  const otherContacts = new Set([...Object.keys(a.contacts), ...Object.keys(b.contacts)].filter((k) => k !== 'bands' && k !== 'modes'));
+  for (const k of [...otherContacts].sort())
+    if (!same((a.contacts as unknown as Record<string, unknown>)[k], (b.contacts as unknown as Record<string, unknown>)[k])) out.push(`Contacts: ${k} changed`);
+
+  if (!same(a.entity, b.entity))
+    out.push(`What counts: ${a.entity.label} → ${b.entity.label}${a.entity.label === b.entity.label ? ' (definition changed)' : ''}`);
+  if (!same(a.countOncePer, b.countOncePer)) out.push(`Counted once per: ${a.countOncePer.join(', ')} → ${b.countOncePer.join(', ')}`);
+  if (!same(a.points, b.points)) out.push('Scoring: points changed');
+  if (!same(a.aggregate, b.aggregate)) out.push('Scoring: how scores add up changed');
+  if (!same(a.ranking, b.ranking)) out.push('Ranking and tie-breaks changed');
+  byIdDiff('Boards', a.leaderboards, b.leaderboards, out);
+  byIdDiff('Awards', a.awards, b.awards, out);
+  if (!same(a.awardPolicy, b.awardPolicy)) out.push('Award policy changed');
+  if (!same(a.entry, b.entry)) out.push('Entry rules changed');
+  if (!same(a.referenceData, b.referenceData)) out.push('Reference data policy changed');
+  if (!same(a.text, b.text) || a.tagline !== b.tagline) out.push('Rules text changed');
+  const covered = new Set([
+    '$schema',
+    'schema',
+    'id',
+    'title',
+    'tagline',
+    'period',
+    'contacts',
+    'entity',
+    'countOncePer',
+    'points',
+    'aggregate',
+    'ranking',
+    'leaderboards',
+    'awards',
+    'awardPolicy',
+    'entry',
+    'referenceData',
+    'text',
+  ]);
+  for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort())
+    if (!covered.has(k) && !same((a as unknown as Record<string, unknown>)[k], (b as unknown as Record<string, unknown>)[k])) out.push(`${k} changed`);
+  return out;
+}
+
+/** The public summary: whole lines joined until the next won't fit, then "and N more changes" (≤ 500 characters). */
+export function summaryOf(lines: readonly string[], max = SUMMARY_MAX): string {
+  if (lines.length === 0) return 'Rules updated';
+  const all = lines.join('; ');
+  if (all.length <= max) return all;
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const rest = lines.length - k;
+    const text = [...lines.slice(0, k), `and ${rest} more change${rest === 1 ? '' : 's'}`].join('; ');
+    if (text.length <= max) return text;
+  }
+  return `${lines.length} changes`;
+}
+
+// ── Applying ────────────────────────────────────────────────────────────────────────────────
+
+export interface AmendmentInput {
+  row: ContestRow;
+  contest: Contest;
+  fromHash: string;
+  toHash: string;
+  lines: readonly string[];
+  reason: string;
+  actor: string;
+  now: number;
+}
+
+/** Every entry of the contest, whatever its status: withdrawn entrants keep their credits (005), so they are re-scored too. */
+export async function entryPlayerIds(db: D1Database, contestId: string): Promise<number[]> {
+  return (await db.prepare('SELECT player_id FROM entries WHERE contest_id = ?1 ORDER BY player_id').bind(contestId).all<{ player_id: number }>()).results.map(
+    (r) => r.player_id,
+  );
+}
+
+/** The one batch (research R6 step 2). */
+export function amendmentStmts(db: D1Database, store: RefStore, a: AmendmentInput, playerIds: readonly number[]): D1PreparedStatement[] {
+  const summary = summaryOf(a.lines);
+  const c = a.contest;
+  return [
+    db
+      .prepare(
+        'UPDATE contests SET title = ?2, rules_json = ?3, rules_hash = ?4, starts_at = ?5, ends_at = ?6, uploads_close_at = ?7, updated_at = ?8 WHERE id = ?1 AND rules_hash = ?9',
+      )
+      .bind(c.id, c.title, JSON.stringify(c), a.toHash, toEpoch(c.period.start), toEpoch(c.period.end), uploadsCloseAt(c), a.now, a.fromHash),
+    db
+      .prepare(
+        `INSERT INTO contest_amendments (contest_id, from_hash, to_hash, from_rules_json, summary, reason, amended_by, amended_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM contests WHERE id = ?1 AND rules_hash = ?3 AND updated_at = ?8)`,
+      )
+      .bind(c.id, a.fromHash, a.toHash, a.row.rules_json, summary, a.reason, a.actor, a.now),
+    db
+      .prepare(
+        `INSERT INTO changelog_entries (contest_id, at, kind, text, detail_json)
+         SELECT ?1, ?2, 'amendment', ?3, json_object('fromHash', ?4, 'toHash', ?5, 'amendment', id) FROM contest_amendments
+          WHERE contest_id = ?1 AND to_hash = ?5 AND amended_at = ?2 ORDER BY id DESC LIMIT 1`,
+      )
+      .bind(c.id, a.now, `Rules amended: ${summary}`, a.fromHash, a.toHash),
+    auditStmt(store, {
+      at: a.now,
+      actor: a.actor,
+      action: 'contest.amend',
+      target: c.id,
+      reason: a.reason,
+      detail: { fromHash: a.fromHash, toHash: a.toHash, changes: a.lines },
+    }),
+    bumpScoresStmt(db, c.id, a.now),
+    ...createJobsStmts(db, { contestId: c.id, playerIds: [...playerIds], cause: 'organiser', requestId: null, now: a.now }),
+  ];
+}
+
+export class AmendError extends Error {}
+
+/**
+ * Applies a validated amendment: refreshes the reference-data policy (003 `registerContest`,
+ * unless frozen), then the one batch. Returns the amendment's id and the entries queued.
+ */
+export async function applyAmendment(db: D1Database, store: RefStore, a: AmendmentInput): Promise<{ id: number; summary: string; queued: number }> {
+  const policy = await store.getPolicy(a.row.id);
+  if (policy?.frozenAt == null) {
+    try {
+      await registerContest(store, { contest: a.contest, status: refdataStatus(a.row.status as ContestStatus), now: a.now });
+    } catch (e) {
+      if (e instanceof RefdataError) throw new AmendError(e.message);
+      throw e;
+    }
+  }
+  const ids = await entryPlayerIds(db, a.row.id);
+  const results = await db.batch(amendmentStmts(db, store, a, ids));
+  if ((results[0]!.meta.changes ?? 0) !== 1)
+    throw new AmendError(`Contest ${a.row.id}'s rules changed while this amendment was being prepared; nothing was changed. Run it again.`);
+  const row = await db
+    .prepare('SELECT id, summary FROM contest_amendments WHERE contest_id = ?1 AND to_hash = ?2 ORDER BY id DESC LIMIT 1')
+    .bind(a.row.id, a.toHash)
+    .first<{ id: number; summary: string }>();
+  return { id: row!.id, summary: row!.summary, queued: ids.length };
+}
+
+/** A contest's amendments as the engine's changelog entries for the rules page (oldest first). */
+export async function amendmentChangelog(db: D1Database, contestId: string): Promise<ChangeEntry[]> {
+  const rows = (
+    await db
+      .prepare('SELECT amended_at, summary, from_hash, to_hash FROM contest_amendments WHERE contest_id = ?1 ORDER BY amended_at, id')
+      .bind(contestId)
+      .all<{ amended_at: number; summary: string; from_hash: string; to_hash: string }>()
+  ).results;
+  return rows.map((r) => ({ at: r.amended_at, kind: 'amendment', summary: r.summary, fromHash: r.from_hash, toHash: r.to_hash }));
+}

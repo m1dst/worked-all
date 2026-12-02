@@ -1,5 +1,8 @@
 # Scoring: a guide for organisers
 
+> Every command here also runs as `npm run admin -- …`. The season's calendar and what to do when
+> something goes wrong are in [the runbook](OPERATIONS.md).
+
 How Worked All turns entrants' logs into scores, how scores stay right when things change, and
 what you can do from your own computer. For entrants and entries see [entrants.md](entrants.md);
 for the country file and lists see [reference-data.md](reference-data.md).

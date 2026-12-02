@@ -1,0 +1,274 @@
+# Running a season: the organiser's runbook
+
+This runbook covers each step of a Worked All season and what to do when something goes wrong.
+Every command runs on your own computer from the Worked All folder. Add `--env remote` to work on
+the club's live site; without it, a command works on your local copy.
+
+```text
+npm run admin                       # every group of commands, one line each
+npm run admin -- help <group>       # a group's commands and their arguments
+npm run admin -- status             # what needs attention, on one screen
+```
+
+Options that work everywhere:
+- `--env local|remote`: which database to use. The default is local.
+- `--as <your name>`: your name, recorded in the audit trail.
+- `--reason "…"`: required for every change, and recorded with it.
+- `--yes`: skips the "Continue?" question. It never skips typing a contest or database name.
+- `--json`: machine-readable output.
+
+Before changing the live site, a command names the database and asks you to confirm.
+
+The detailed guides are still the reference for each area:
+[reference data](reference-data.md), [entrants](entrants.md), [scoring](scoring.md),
+[past results](archive.md) and [results](results.md).
+
+## The season calendar
+
+### Before the contest opens (a month ahead)
+
+1. **Back up** the live site before you change anything:
+   ```text
+   npm run admin -- backup --env remote --encrypt
+   ```
+2. **Create next year's rules from this year's.** The file is written to
+   `data/private/contests/`, which git ignores: a club's own contests are its data, not part of
+   the code.
+   ```text
+   npm run admin -- contest new --from wae-2027 --id wae-2028
+   ```
+3. **Edit the file if needed, then check it.** Every problem is listed with where it is.
+   ```text
+   npm run admin -- contest check data/private/contests/wae-2028.json
+   ```
+4. **Read the rules page exactly as entrants will see it:**
+   ```text
+   npm run admin -- contest rules data/private/contests/wae-2028.json --env remote
+   ```
+5. **Try the rules on real logs** (optional). This writes nothing anywhere:
+   ```text
+   npm run admin -- contest preview data/private/contests/wae-2028.json --logs data/private/logs --env remote
+   ```
+6. **Register it as a draft**, then **publish** it when you're ready. Publishing asks you to
+   confirm, and fixes the rules: later changes need an audited amendment.
+   ```text
+   npm run admin -- contest draft data/private/contests/wae-2028.json --reason "2028 season" --env remote
+   npm run admin -- contest publish wae-2028 --reason "Rules agreed at the AGM" --env remote
+   ```
+   The contest opens by itself at its start time.
+
+### During the season (weekly)
+
+- **Check the status.** Lines that need you start with "Action:".
+  ```text
+  npm run admin -- status --env remote
+  ```
+- **Confirm country-file updates** when status says one is waiting. See "The country file changed"
+  below.
+- **Confirm held members syncs.** A sync that would remove many members waits for you:
+  ```text
+  npm run admin -- members confirm <run> --reason "Checked against the membership secretary's list" --env remote
+  ```
+- **Deal with alias requests:**
+  ```text
+  npm run admin -- aliases pending --env remote
+  npm run admin -- aliases approve <request-id> --reason "Same operator" --env remote
+  ```
+- **Amend the rules** only if the committee decides to. See "The rules need changing" below.
+- **Back up once a month**, and before any risky change.
+
+### When it closes
+
+The contest closes by itself at its end time. Uploads stay open until the uploads-close time, and
+then judging starts. Take a backup once uploads have closed:
+
+```text
+npm run admin -- backup --env remote --encrypt
+```
+
+### Results night (judging)
+
+```text
+npm run admin -- results status wae-2027 --env remote
+npm run admin -- results adjust wae-2027 points G4OED overall -10 --public "Duplicate contacts" --reason "Log check" --env remote
+npm run admin -- results awards wae-2027 --env remote
+npm run admin -- results finalise wae-2027 --reason "Results agreed by the committee" --env remote
+```
+
+Finalising publishes the results and the certificates. [results.md](results.md) explains each
+step.
+
+### After the season
+
+- Corrections are made with `results correct`. Each one publishes a new revision and keeps the
+  earlier ones.
+- Past results from before this site go in the archive (see [archive.md](archive.md)).
+- **Take a final backup** and keep a copy off your computer, for example on the club's shared
+  drive. Encrypt it if it leaves your computer.
+
+## What to do when…
+
+### An entrant says their upload failed
+
+1. Check the status for paused uploads. Uploads pause for the rest of the day when the site has
+   used 70% of the Free plan's daily writes:
+   ```text
+   npm run admin -- status --env remote
+   ```
+   If they're paused, ask the entrant to try again after midnight UTC.
+2. Look at the entrant's account and entries:
+   ```text
+   npm run admin -- entrants show G4OED --env remote
+   ```
+3. If contacts are missing from their score, ask them to run the preview on their upload page.
+   It explains each contact that doesn't count. For one contact, ask for its fingerprint (shown
+   on their page):
+   ```text
+   npm run admin -- scoring explain wae-2027 G4OED <fingerprint> --env remote
+   ```
+4. Tell the entrant what you found.
+
+### The country file changed
+
+The site checks for new country files itself. When status says an update is waiting:
+
+```text
+npm run admin -- country versions --env remote
+npm run admin -- country diff <old version> <new version> --env remote
+```
+
+Read the diff. Then apply the update with `country check --env remote`, or leave it if the change
+looks wrong and ask on the club's list first. Open contests are re-scored automatically, and
+status shows the re-scoring until it finishes. [reference-data.md](reference-data.md) has the
+details.
+
+### A member asks to recover their account
+
+Check it's really them, for example from their club email address. Then issue a one-time
+recovery code and send it to them privately:
+
+```text
+npm run admin -- recovery issue G4OED --reason "Lost key; confirmed by email" --env remote
+```
+
+### A member asks for their account to be deleted
+
+```text
+npm run admin -- entrants delete G4OED --confirm G4OED --reason "Asked by email on 3 March" --env remote
+```
+
+This withdraws them from contests that aren't final and removes their keys and sessions. Final
+results already published keep their place, and the callsign stays reserved
+([entrants.md](entrants.md)). If they also want to leave published results, see the next
+section. Tell them when it's done.
+
+### A member asks to be removed from past results
+
+For a table in the archive (results from before this site):
+
+```text
+npm run admin -- archive remove-row <scheme id> <table> G4OED --reason "Asked by email" --env remote
+```
+
+For a contest this site finalised, use a correction. [results.md](results.md) explains how.
+
+### The rules need changing during the season
+
+Only published, open or closed contests can be amended. In judging, use adjustments; once final,
+use corrections.
+
+1. Edit a copy of the rules: start from `contest rules` output or your file in
+   `data/private/contests/`.
+2. Run the amendment. It shows:
+   - every change;
+   - the rules page's changed lines;
+   - how each entrant's rank and total would move, and who would win each award.
+
+   Nothing changes until you type the contest's id.
+   ```text
+   npm run admin -- contest amend wae-2027 data/private/contests/wae-2027.json --reason "4m added at the AGM" --env remote
+   ```
+3. The amendment is recorded with the old and new rules. "Rules amended: …" appears on the rules
+   page, and every entrant is re-scored over the next few minutes (`status` shows progress).
+   Add `--now` to re-score at once from your computer.
+
+### Results need correcting
+
+See [results.md](results.md): adjust, check with `results awards`, then `results correct`. Each
+correction is a new revision. The published one never changes.
+
+### You've lost a backup passphrase
+
+That backup can't be read; nobody can recover it. Take a new encrypted backup now, and keep the
+passphrase in the club's password manager.
+
+## Backups
+
+- **Where they go:** `data/private/backups/`, which git ignores. The command refuses any folder
+  inside the project that git would commit.
+- **What's in them:** everything, including callsigns, contacts, sessions and key hashes. That is
+  personal data: keep backups off shared folders, chat and email unless they're encrypted.
+- **Encrypting:** `--encrypt` asks for a passphrase twice (12 characters or more) and never
+  stores it. Use it for any backup that leaves your computer. A backup of the live site without
+  it prints a warning.
+- **When:** before the season, before an amendment or a big import, when uploads close, after
+  results, and monthly. Status says when the last one is over 30 days old.
+- **When not:** a backup blocks the live site while it's being taken, so choose a quiet time, not
+  results night. It reads every row once, a small part of the Free plan's 5 million reads a day.
+- **The manifest:** each backup has a `.manifest.json` beside it with its checksum, row counts
+  and migrations. It holds no personal data.
+
+## Restoring
+
+There are two ways back. Which one to use depends on what went wrong.
+
+### 1. From a backup file
+
+Use this when you need data from a backup you took, or to move the site.
+
+```text
+npm run admin -- restore --file data/private/backups/<file> --dry-run --env remote
+npm run admin -- restore --file data/private/backups/<file> --force-overwrite --env remote
+```
+
+- `--dry-run` checks the file and says what's in the target database. It changes nothing.
+- The file's checksum is checked before anything changes. A damaged file or a wrong passphrase
+  stops it.
+- A backup made by a newer version of the site (with migrations this copy doesn't have) is
+  refused: update first.
+- A database that already holds data is replaced only with `--force-overwrite` and its name typed.
+  A backup of what was there is taken first.
+- Restoring writes every row again. A season is about 300,000 rows, more than the Free plan's
+  100,000 writes a day, so the command warns you first. Restoring the whole live site from a file
+  may need the second way.
+- **If it fails part-way**, it prints the pre-restore backup's path and the exact command that
+  puts the old data back. Run that command, or use the second way.
+
+### 2. The platform's point-in-time recovery (Time Travel)
+
+Cloudflare keeps the live database's history. On the Free plan you can go back to any minute in
+the last 7 days (30 on Workers Paid). It restores inside Cloudflare rather than replaying rows
+through your computer. Cloudflare says restoring costs nothing extra; its documentation doesn't
+say whether a restore counts against the day's write allowance.
+
+```text
+npx wrangler d1 time-travel info <database name>
+npx wrangler d1 time-travel restore <database name> --timestamp=2027-12-05T09:00:00Z
+```
+
+A restore overwrites the live database at once and cancels queries in progress. It prints a
+bookmark: restoring to that bookmark undoes it. Restores are limited to 10 in 10 minutes.
+
+Source: Cloudflare's documentation, checked on 2 December 2026:
+- [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+- [Limits](https://developers.cloudflare.com/d1/platform/limits/)
+- [Pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+- [Import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
+
+## Follow-ups for the owner
+
+- **War Machines** has its own copy of the backup and restore scripts. The shared kit
+  (radio-kit) now has the same code, made product-neutral. Moving War Machines to the kit's
+  version is its owner's decision; until then there are two copies.
+- **radio-kit has no tagged release yet.** Worked All uses the local kit as a recorded exception to
+  the constitution's "released with a version". When the first tag exists, pin Worked All to it.

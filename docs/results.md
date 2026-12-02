@@ -1,5 +1,8 @@
 # Results: a guide for organisers
 
+> Every command here also runs as `npm run admin -- …`. The season's calendar and what to do when
+> something goes wrong are in [the runbook](OPERATIONS.md).
+
 How a contest ends: it closes by itself, you check and correct the standings, publish the results,
 and winners print their certificates. Everything here uses one command, `npm run results`, with the
 same options as the other organiser commands: `--env local|remote` (default local), `--as <your

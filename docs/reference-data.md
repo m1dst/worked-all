@@ -1,5 +1,8 @@
 # Reference data: a guide for organisers
 
+> Every command here also runs as `npm run admin -- …`. The season's calendar and what to do when
+> something goes wrong are in [the runbook](OPERATIONS.md).
+
 Worked All scores contacts against data the club doesn't write itself: the AD1C country file
 (which country and continent a callsign counts as), the membership list, invited clubs' lists, and
 fixed lists such as UK counties. This page explains what the site does with each, what it stores,

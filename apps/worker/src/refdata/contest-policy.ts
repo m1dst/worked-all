@@ -168,6 +168,22 @@ export function versionsFrom(
   return { country: p.countryPolicy === 'pinned' ? p.pinnedVersion : latest('country', 'country'), lists, at: t };
 }
 
+/**
+ * The versions an unregistered rules document would use now (008 previews and `contest rules`):
+ * its pinned country file or the latest, and each list it uses at its current revision.
+ */
+export async function currentVersionsFor(store: RefStore, contest: Contest, at: number): Promise<VersionsInForce> {
+  const rd = contest.referenceData ?? {};
+  const country = rd.countryFile === 'pinned' && rd.countryFileVersion ? rd.countryFileVersion : ((await store.latestVersion())?.id ?? null);
+  const lists: Record<string, string> = {};
+  for (const name of listsUsed(contest)) {
+    const v = await currentListVersion(store, name);
+    if (v === null) throw new RefdataError('REFDATA_LIST_NOT_FOUND', `Contest ${contest.id} uses list "${name}", which this installation doesn't have.`);
+    lists[name] = v;
+  }
+  return { country, lists, at };
+}
+
 /** A list's current version from its `lists` row revision (shipped lists by their file version). */
 export function listVersionFrom(name: string, revision: number | undefined): string | null {
   const shipped = SHIPPED_LISTS[name];

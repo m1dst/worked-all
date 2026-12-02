@@ -1,5 +1,8 @@
 # Entrants: a guide for organisers
 
+> Every command here also runs as `npm run admin -- …`. The season's calendar and what to do when
+> something goes wrong are in [the runbook](OPERATIONS.md).
+
 How people sign in to your Worked All site, enter contests, and what you can do for them
 (feature 004). Every command below records who did it, when, and why: `--reason` is always
 required. Add `--env remote` to work on your club's live site (you'll be asked to confirm), and
