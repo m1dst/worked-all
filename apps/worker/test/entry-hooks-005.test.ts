@@ -55,7 +55,7 @@ describe('entry hooks', () => {
     const { c } = await registerAs('G4OED', { now: NOW });
     const r = await upload(c, records.slice(0, 250));
     expect(r.responses[0].contests).toEqual([{ id: 'wae-power', newCredits: 0, entered: true, held: 'incomplete' }]);
-    expect(r.responses[0].batch.accepted).toBeGreaterThan(200);
+    expect(r.responses[0].batch.accepted).toBeGreaterThan(100);
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM credits').first<{ n: number }>())!.n).toBe(0);
     expect(await env.DB.prepare("SELECT status FROM entries WHERE contest_id = 'wae-power'").first()).toEqual({ status: 'incomplete' });
   });

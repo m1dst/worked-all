@@ -11,13 +11,15 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 
 > **Status:** in development, not yet deployable. Built so far: the rules engine
 > (`packages/rules-engine`, spec 002), reference data (`packages/refdata` and the Worker's scheduled
-> jobs, spec 003), and entrants and entry (sign-in, entries, the site's frame and entrant pages,
-> spec 004). Uploads, the public contest pages and results follow. Start with:
+> jobs, spec 003), entrants and entry (sign-in, entries, the site's frame and entrant pages,
+> spec 004), and log upload and scoring (preview, upload, replace, custom values, re-scoring and
+> the organiser's rebuild, spec 005). The public contest pages and results follow. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)
+> - [Scoring: a guide for organisers](docs/scoring.md)
 
 ## Running it locally
 
@@ -31,8 +33,9 @@ npm run test:e2e       # Playwright: journeys, accessibility, keyboard (first: n
 npm run entrants -- registration show --config wrangler.dev.generated.jsonc
 ```
 
-The organiser tools are `npm run refdata` (reference data and the contest registry) and
-`npm run entrants` (entrants, recovery, aliases, entries, registration).
+The organiser tools are `npm run refdata` (reference data and the contest registry),
+`npm run entrants` (entrants, recovery, aliases, entries, registration) and `npm run scoring`
+(rebuild and compare results, re-score progress, scoring jobs, explanations).
 
 ## How changes are made
 

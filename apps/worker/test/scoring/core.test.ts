@@ -17,7 +17,7 @@ beforeEach(() => resetDb());
 
 describe('limits', () => {
   it('are the documented sizes', () => {
-    expect([RECORDS_PER_BATCH, CONTACTS_PER_STEP]).toEqual([250, 1000]);
+    expect([RECORDS_PER_BATCH, CONTACTS_PER_STEP]).toEqual([125, 1000]);
   });
 });
 

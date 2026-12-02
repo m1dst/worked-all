@@ -6,7 +6,11 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign } from './helpers.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
+import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
 
 test.beforeAll(() => {
   cli('refdata', ['contest', 'register', 'contests/presets/wae-2027.json', '--status', 'open', '--reason', 'e2e']);
@@ -55,6 +59,45 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('checkbox', { name: /I have saved my access key/ }).check();
     await page.getByRole('button', { name: 'Continue' }).click();
     for (const path of ROUTES_SIGNED_IN) {
+      await page.goto(path);
+      await checkPage(page, `${scheme} ${path}`);
+    }
+  });
+}
+
+// 005 T053: the upload journey (choose, preview, result), my contacts and the hand-entry form.
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the 005 pages pass axe in the ${scheme} scheme`, async ({ page }) => {
+    test.setTimeout(90_000);
+    try {
+      cli('refdata', ['country', 'import', 'packages/refdata/test/fixtures/cty-newer.dat']);
+    } catch {
+      /* already imported */
+    }
+    await page.emulateMedia({ colorScheme: scheme });
+    const call = uniqueCallsign('G');
+    setRegistrationMode('lists');
+    sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', '${call}', '', 0, 1, 'e2e')`);
+    const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
+    await useClock(page, NOW);
+    await registerViaUi(page, call);
+    await useClock(page, NOW);
+    const file = join(mkdtempSync(join(tmpdir(), 'wa-a11y-')), 'log.adi');
+    writeFileSync(file, toAdif(makeTestRecords({ count: 300, seed: 9, call })));
+
+    await page.goto('/upload');
+    await expect(page.getByLabel('Log file (ADIF)')).toBeEnabled();
+    await checkPage(page, `${scheme} /upload (choose)`);
+    await page.getByLabel('Log file (ADIF)').setInputFiles(file);
+    await expect(page.getByRole('heading', { name: 'What this log adds (preview)' })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('radio', { name: /Replace my earlier contacts/ }).check();
+    await expect(page.getByRole('group', { name: 'Contests to replace' })).toBeVisible();
+    await checkPage(page, `${scheme} /upload (preview, replace)`);
+    await page.getByRole('radio', { name: "Add to what I've uploaded" }).check();
+    await page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ }).click();
+    await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
+    await checkPage(page, `${scheme} /upload (result)`);
+    for (const path of ['/contests/wae-2027/my-contacts', '/contacts/new', '/account']) {
       await page.goto(path);
       await checkPage(page, `${scheme} ${path}`);
     }

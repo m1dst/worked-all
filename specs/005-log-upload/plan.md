@@ -54,7 +54,7 @@ Node (CLI)
 - Batch ≤ 8 ms CPU and ≤ 20 queries, cold included.
 - Finish ≤ 8 ms per contest; job step ≤ 8 ms with ≤ 1,000 maps.
 - Preview of 20,000 contacts < 10 s at 4× slowdown.
-- Re-score capacity ≈ 500,000 contact-contest maps a day.
+- Re-score capacity ≈ 144,000–288,000 contact-contest maps a day (measured, T050; SC-005 restated).
 
 **Constraints**:
 - Free plan: 10 ms CPU and 45 queries per invocation; 100,000 rows written a day, guarded at

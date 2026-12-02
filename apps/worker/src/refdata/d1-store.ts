@@ -209,7 +209,7 @@ function syncRow(r: Row): SyncRunRow {
   };
 }
 
-function policyRow(r: Row): ContestRefPolicy {
+export function policyRow(r: Row): ContestRefPolicy {
   return {
     contestId: str(r.contest_id),
     countryPolicy: str(r.country_policy) as 'follow' | 'pinned',
@@ -220,6 +220,10 @@ function policyRow(r: Row): ContestRefPolicy {
     status: str(r.status) as ContestRefPolicy['status'],
     frozenAt: nnum(r.frozen_at),
   };
+}
+
+export function appliedRow(r: Row): AppliedRow {
+  return { contestId: str(r.contest_id), kind: str(r.kind) as AppliedRow['kind'], name: str(r.name), version: str(r.version), appliedAt: num(r.applied_at) };
 }
 
 export type RefStore = ReturnType<typeof createD1RefStore>;
@@ -379,6 +383,17 @@ export function createD1RefStore(db: D1Database) {
           ? await all('SELECT * FROM list_periods WHERE list = ? ORDER BY value, grp, valid_from, id', list)
           : await all('SELECT * FROM list_periods WHERE list = ? AND value = ? ORDER BY grp, valid_from, id', list, value);
       return rows.map(periodRow);
+    },
+    /** Periods of several lists in one query, by list, each in `periods` order. */
+    async periodsOf(lists: readonly string[]): Promise<Map<string, Period[]>> {
+      const out = new Map<string, Period[]>(lists.map((l) => [l, []]));
+      if (!lists.length) return out;
+      const rows = await all(
+        'SELECT * FROM list_periods WHERE list IN (SELECT value FROM json_each(?)) ORDER BY list, value, grp, valid_from, id',
+        JSON.stringify(lists),
+      );
+      for (const r of rows) out.get(str(r.list))?.push(periodRow(r));
+      return out;
     },
     async countOpen(list: string): Promise<number> {
       return num((await one('SELECT count(*) AS n FROM list_periods WHERE list = ? AND valid_to IS NULL', list))!.n);
@@ -586,13 +601,7 @@ export function createD1RefStore(db: D1Database) {
       );
     },
     async applied(contestId: string): Promise<AppliedRow[]> {
-      return (await all('SELECT * FROM contest_refdata_applied WHERE contest_id = ? ORDER BY applied_at, id', contestId)).map((r) => ({
-        contestId: str(r.contest_id),
-        kind: str(r.kind) as AppliedRow['kind'],
-        name: str(r.name),
-        version: str(r.version),
-        appliedAt: num(r.applied_at),
-      }));
+      return (await all('SELECT * FROM contest_refdata_applied WHERE contest_id = ? ORDER BY applied_at, id', contestId)).map(appliedRow);
     },
     /** Country versions any contest has used or is pinned to (never pruned, FR-033). */
     async versionsInUse(): Promise<Set<string>> {

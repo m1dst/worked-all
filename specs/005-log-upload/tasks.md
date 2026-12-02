@@ -253,22 +253,22 @@ test task it turns green.
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T049 [P] Add `apps/worker/bench/scoring.bench-test.ts`. It measures CPU (wall minus D1 I/O, as 004 T079) and queries for:
+- [X] T049 [P] Add `apps/worker/bench/scoring.bench-test.ts`. It measures CPU (wall minus D1 I/O, as 004 T079) and queries for:
   - a cold and a warm 250-record batch against WAE 2027, Squares 2023 and Members 2022 (17 boards) with 5,000 members;
   - finish for Members 2022;
   - a 1,000-contact job step, cold.
 
   Each must be ≤ 8 ms and ≤ 20 queries (finish and step ≤ 45). If over, apply research R4/R15's fallbacks (125-record batches, 500-contact steps) and record which applied, changing only the constants in `apps/worker/src/scoring/limits.ts` and the `limits` example in `contracts/http-api.md`. Write the figures to `docs/FREE_TIER_BUDGET.md` (SC-006).
-- [ ] T050 [P] Add `apps/worker/bench/busy-day.bench-test.ts` (100 entrants × 2,000 contacts × 3 contests through the real handlers: rows written < 100,000 with headroom, SC-007) and `apps/worker/bench/rescore-capacity.bench-test.ts`, which measures contact-contest maps per step and projects the re-score capacity at 288 steps a day (≥ 300,000, SC-005)
-- [ ] T051 [P] Extend `scripts/bench-preview.ts` (002) to run the real `previewLog` on a generated 20,000-contact log in Chromium at 4× CPU slowdown. It must finish in < 10 s (SC-001), and the result is recorded in `docs/FREE_TIER_BUDGET.md`.
-- [ ] T052 [P] Write `apps/worker/test/privacy-005.test.ts` (SC-009). After uploads of logs whose ADIF carries `COMMENT`, `NAME`, `QTH`, `ADDRESS` and `EMAIL` fields, a scan of every table and log line finds none of their values. The upload request bodies (captured with a fetch spy in `apps/web/src/pages/upload.test.tsx`, which sends through the kit's `sendImport`) contain only `QsoInput` fields and `custom`.
-- [ ] T053 [P] Extend `tests/e2e/a11y.spec.ts` with `/upload` (choose, preview, result), `/contests/wae-2027/my-contacts` and `/contacts/new`, in both themes and both projects, and add an upload journey to `tests/e2e/keyboard.spec.ts` (SC-010)
-- [ ] T054 [P] Update the docs:
+- [X] T050 [P] Add `apps/worker/bench/busy-day.bench-test.ts` (100 entrants × 2,000 contacts × 3 contests through the real handlers: rows written < 100,000 with headroom, SC-007) and `apps/worker/bench/rescore-capacity.bench-test.ts`, which measures contact-contest maps per step and projects the re-score capacity at 288 steps a day (≥ 300,000, SC-005)
+- [X] T051 [P] Extend `scripts/bench-preview.ts` (002) to run the real `previewLog` on a generated 20,000-contact log in Chromium at 4× CPU slowdown. It must finish in < 10 s (SC-001), and the result is recorded in `docs/FREE_TIER_BUDGET.md`.
+- [X] T052 [P] Write `apps/worker/test/privacy-005.test.ts` (SC-009). After uploads of logs whose ADIF carries `COMMENT`, `NAME`, `QTH`, `ADDRESS` and `EMAIL` fields, a scan of every table and log line finds none of their values. The upload request bodies (captured with a fetch spy in `apps/web/src/pages/upload.test.tsx`, which sends through the kit's `sendImport`) contain only `QsoInput` fields and `custom`.
+- [X] T053 [P] Extend `tests/e2e/a11y.spec.ts` with `/upload` (choose, preview, result), `/contests/wae-2027/my-contacts` and `/contacts/new`, in both themes and both projects, and add an upload journey to `tests/e2e/keyboard.spec.ts` (SC-010)
+- [X] T054 [P] Update the docs:
   - `README.md`: status, and `npm run scoring`.
   - A new `docs/scoring.md` for organisers: how scores are computed, re-scoring, the daily allowance and the rebuild. It credits the country file to AD1C (country-files.com) and records that the compiled table is served to entrants' browsers. Check the site's terms and note them.
   - `docs/TRACEABILITY.md`: 005 rows with their tests. Mark 003 FR-004, FR-018, FR-031 and SC-001, and 004 FR-013, FR-018, FR-020, FR-028 and FR-030, as covered by the 005 tests.
-- [ ] T055 Run every scenario in [quickstart.md](quickstart.md) against a fresh local database, and record the evidence in `specs/005-log-upload/checklists/requirements.md`.
-- [ ] T056 Run the full gate:
+- [X] T055 Run every scenario in [quickstart.md](quickstart.md) against a fresh local database, and record the evidence in `specs/005-log-upload/checklists/requirements.md`.
+- [X] T056 Run the full gate:
   - In WorkedAll: `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run build` (bundle budget), `npm run bench` (serially) and `npm run bench:preview`.
   - In `../radio-kit`: tests and typecheck.
   - `git status` in both repositories shows no forbidden files.

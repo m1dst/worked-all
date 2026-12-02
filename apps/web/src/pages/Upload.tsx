@@ -222,11 +222,14 @@ export function Upload() {
     setCanRetry(false);
     setPhase('sending');
     try {
-      // Choices a contest still needs go first, so the contacts can count straight away.
+      // Enter contests this log can count in first (with any choices they still need), so the
+      // upload batches don't have to (keeps each batch within the Free plan's CPU budget).
       for (const c of preview.contests) {
         const chosen = choices[c.id];
+        const entry = boot.contests.find((x) => x.id === c.id)?.entry;
         if (c.held === 'incomplete' && chosen && Object.keys(chosen).length)
           await api.post(`/contests/${encodeURIComponent(c.id)}/entry`, { declarations: chosen });
+        else if (entry?.status === null && entry.eligible && !c.held && c.inWindow > 0) await api.post(`/contests/${encodeURIComponent(c.id)}/entry`, {});
       }
       const s = send.current;
       const r = await sendImport({

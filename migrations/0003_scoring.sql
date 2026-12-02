@@ -43,9 +43,9 @@ CREATE TABLE import_batches (
 );
 
 -- Minimal contact fields only (constitution VII, FR-009, SC-009): no comments, names, QTH,
--- addresses, emails or raw ADIF.
+-- addresses, emails or raw ADIF. WITHOUT ROWID with one secondary index: D1 counts every index
+-- entry as a row written, and the Free plan allows 100,000 a day (005 T050).
 CREATE TABLE contacts (
-  id              INTEGER PRIMARY KEY,
   player_id       INTEGER NOT NULL REFERENCES players (id),
   fingerprint     TEXT    NOT NULL,
   station_call    TEXT    NOT NULL,
@@ -76,10 +76,9 @@ CREATE TABLE contacts (
   last_import_id  TEXT,
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL,
-  UNIQUE (player_id, fingerprint)
-);
+  PRIMARY KEY (player_id, fingerprint)
+) WITHOUT ROWID;
 CREATE INDEX contacts_player_time ON contacts (player_id, qso_at);
-CREATE INDEX contacts_worked ON contacts (worked_call);
 
 -- Contacts a replace upload left out, per contest. Deleted when the same contact is uploaded again.
 CREATE TABLE contact_exclusions (

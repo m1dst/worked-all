@@ -200,6 +200,10 @@ All decisions below were made on 2026-12-02. War Machines facts come from a surv
 - **Consequence for the spec**: SC-005 is restated as "work of up to 300,000 contact-contest
   re-maps completes within 24 h". Larger re-scores are reported to the organiser with an
   estimate, and the local rebuild (R10) applies them at once.
+- **Measured (005 T049–T050, superseding the estimate above)**: a step also reads and writes
+  D1 (contacts, job state, credits), so a step fits 1,000 maps warm (≈ 6–7 ms) and 500 when it
+  must first compile the contest (≈ 3–4 ms). That is 144,000–288,000 maps a day; SC-005 is
+  restated to 140,000 guaranteed (all steps cold).
 - **Alternatives**:
   - A second cron trigger: uses the account's budget for no gain.
   - Piggy-backing steps on entrant requests: unpredictable CPU.

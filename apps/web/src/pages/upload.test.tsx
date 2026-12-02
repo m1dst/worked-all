@@ -1,5 +1,6 @@
 /** 005 T020: the upload page, with a fake API and the in-thread preview (no Web Worker in jsdom). */
 import { compileCountryTable, parseCountryFile } from '@sdarc/radio-kit/dxcc';
+import { QSO_EXTENDED_FIELDS } from '@sdarc/radio-kit/ham';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -122,6 +123,10 @@ describe('Upload', () => {
     expect(screen.getByText(/31 new credits, score 31/)).toBeTruthy();
     expect(r.received).toEqual([0, 1, 2, 3, 4]);
     expect(api.calls.filter((c) => c.path === '/imports').every((c) => (c.body as { batchCount: number }).batchCount === 5)).toBe(true);
+    // SC-009: batch bodies carry only QsoInput fields (and custom values), never the log's other fields.
+    const allowed = new Set(['call', 'station', 'operator', 'date', 'time', 'mode', 'submode', 'band', 'freq', 'grid', ...QSO_EXTENDED_FIELDS, 'custom']);
+    for (const call of api.calls.filter((c) => c.path === '/imports'))
+      for (const rec of (call.body as { records: Record<string, unknown>[] }).records) for (const k of Object.keys(rec)) expect(allowed.has(k), k).toBe(true);
   });
 
   it('a second preview does not fetch the country table again', async () => {

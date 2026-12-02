@@ -72,8 +72,9 @@ describe('idempotence', () => {
 
 describe('concurrency', () => {
   it('two imports with interleaved batches end equal to a full rebuild', async () => {
-    const a = records.slice(0, 600);
-    const b = records.slice(500);
+    // Three batches each, overlapping.
+    const a = records.slice(0, 3 * BATCH);
+    const b = records.slice(2 * BATCH, 5 * BATCH);
     const ta = token();
     const tb = token();
     const send = (t: string, recs: typeof records, i: number) =>
@@ -106,7 +107,7 @@ describe('finish', () => {
     expect(row!.engine_version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(JSON.parse(row!.versions_json!)).toMatchObject({ country: expect.any(String), lists: { members: expect.any(String) } });
     expect((await c.get('/me/imports')).json.imports[0]).toMatchObject({ id: importId, status: 'completed' });
-    expect((await c.get(`/imports/${importId}`)).json).toMatchObject({ id: importId, batchesReceived: [0, 1, 2, 3, 4] });
+    expect((await c.get(`/imports/${importId}`)).json).toMatchObject({ id: importId, batchesReceived: [...Array(Math.ceil(records.length / BATCH)).keys()] });
   });
 });
 
@@ -118,7 +119,7 @@ describe('refusals', () => {
     const huge = JSON.stringify({ ...batch(), source: 'x', records: [{ call: 'X'.repeat(129 * 1024) }] });
     expect((await c.req('POST', '/imports', huge)).json.error.code).toBe('PAYLOAD_TOO_LARGE');
     const ws = NOW - (NOW % 3600);
-    await env.DB.prepare('INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 300)').bind(`import-player:${pid}`, ws).run();
+    await env.DB.prepare('INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 1000)').bind(`import-player:${pid}`, ws).run();
     expect((await c.post('/imports', batch())).json.error.code).toBe('RATE_LIMITED');
     await env.DB.prepare("UPDATE players SET status = 'suspended'").run();
     expect((await c.post('/imports', batch())).json.error.code).toBe('ACCOUNT_SUSPENDED');

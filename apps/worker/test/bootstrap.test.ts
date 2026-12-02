@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import g4oed1200 from './fixtures/logs/g4oed-1200.adi?raw';
 import { client, registerAs, registerContest } from './client.js';
 import { resetDb } from './helpers.js';
+import { MAX_BATCHES, RECORDS_PER_BATCH } from '../src/scoring/limits.js';
 import { finishAll, NOW, recordsOf, setupWae, upload, wae2027 } from './scoring-helpers.js';
 
 beforeEach(async () => {
@@ -29,7 +30,7 @@ describe('GET /scoring/bootstrap', () => {
       uploadsCloseAt: '2027-12-05T00:00:00Z',
     });
     expect(w.rules.id).toBe('wae-2027');
-    expect(before.json).toMatchObject({ limits: { recordsPerBatch: 250, maxBatches: 400 }, uploadsOpen: true });
+    expect(before.json).toMatchObject({ limits: { recordsPerBatch: RECORDS_PER_BATCH, maxBatches: MAX_BATCHES }, uploadsOpen: true });
 
     const { importId } = await upload(c, recordsOf(g4oed1200).slice(0, 300));
     await finishAll(c, importId);

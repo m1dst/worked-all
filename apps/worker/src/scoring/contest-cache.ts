@@ -13,6 +13,8 @@ export interface ScoringContest {
   row: ContestRow;
   cc: CompiledContest;
   versions: { country: string; lists: Record<string, string> };
+  /** True when this call compiled the contest (not cached in this isolate). */
+  fresh: boolean;
   rulesHash: string;
   engineVersion: string;
   uploadsCloseAt: number;
@@ -44,12 +46,13 @@ export async function compiledFrom(store: RefStore, row: ContestRow, contest: Co
   const v = known ?? (await versionsInForce(store, row.id, at));
   const key = keyOf(row, v);
   let cc = cache.get(key);
+  const fresh = !cc;
   if (!cc) {
-    cc = compileContest(contest, await refDataFor(store, row.id, at));
+    cc = compileContest(contest, await refDataFor(store, row.id, at, v));
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
     cache.set(key, cc);
   }
-  return { row, cc, versions: versionsOf(cc), rulesHash: row.rules_hash, engineVersion: ENGINE_VERSION, uploadsCloseAt: row.uploads_close_at };
+  return { row, cc, versions: versionsOf(cc), fresh, rulesHash: row.rules_hash, engineVersion: ENGINE_VERSION, uploadsCloseAt: row.uploads_close_at };
 }
 
 /** For tests and benches: forget compiled contests (simulates a cold isolate). */

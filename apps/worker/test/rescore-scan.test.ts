@@ -133,7 +133,9 @@ describe('list and country requests', () => {
   it('a country change creates jobs only for entrants with matching contacts, 40 prefixes per step', async () => {
     await db().prepare("DELETE FROM contacts WHERE player_id = ?1 AND (worked_call GLOB 'R9X*' OR worked_call = 'GM3ZET')").bind(mid).run();
     await db()
-      .prepare("UPDATE contacts SET worked_call = 'GM3ZET' WHERE id = (SELECT MIN(id) FROM contacts WHERE player_id = ?1 AND worked_call GLOB 'GM3*')")
+      .prepare(
+        "UPDATE contacts SET worked_call = 'GM3ZET' WHERE player_id = ?1 AND fingerprint = (SELECT MIN(fingerprint) FROM contacts WHERE player_id = ?1 AND worked_call GLOB 'GM3*')",
+      )
       .bind(gid)
       .run();
     const fillers = Array.from({ length: 45 }, (_, i) => `QQ${i}`);

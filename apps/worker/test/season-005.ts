@@ -16,7 +16,7 @@ import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { addOverride } from '../src/refdata/lists.js';
 import { scoringStep } from '../src/scoring/scheduled.js';
 import { registerAs } from './client.js';
-import { finishAll, NOW, playerId, recordsOf, setupWae, token, upload } from './scoring-helpers.js';
+import { BATCH, finishAll, NOW, playerId, recordsOf, setupWae, token, upload } from './scoring-helpers.js';
 
 const noFetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
 const store = () => createD1RefStore(env.DB);
@@ -51,11 +51,11 @@ export async function scriptedSeason(): Promise<void> {
 
   // G4OED's import is split by a country-file update between its batches.
   const t = token();
-  const batch = (i: number, n: number) => g.post('/imports', { importToken: t, batchIndex: i, batchCount: n, records: g4.slice(i * 250, (i + 1) * 250) });
-  await batch(0, 5);
+  const batch = (i: number, n: number) => g.post('/imports', { importToken: t, batchIndex: i, batchCount: n, records: g4.slice(i * BATCH, (i + 1) * BATCH) });
+  await batch(0, Math.ceil(g4.length / BATCH));
   await applyCountry(ctyGermanyInAsia, NOW + 10);
   g.now = NOW + 20;
-  for (let i = 1; i < 5; i++) await batch(i, 5);
+  for (let i = 1; i < Math.ceil(g4.length / BATCH); i++) await batch(i, Math.ceil(g4.length / BATCH));
   const imp = (await g.get('/me/imports')).json.imports[0].id as string;
   await finishAll(g, imp);
 

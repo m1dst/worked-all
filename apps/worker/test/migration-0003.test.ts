@@ -37,7 +37,6 @@ describe('migration 0003_scoring', () => {
         'idx_imports_player',
         'contacts',
         'contacts_player_time',
-        'contacts_worked',
         'contact_exclusions',
         'credits',
         'credits_player',
@@ -73,7 +72,7 @@ describe('migration 0003_scoring', () => {
         .bind(id)
         .run();
     await ins();
-    await expect(ins()).rejects.toThrow(/UNIQUE/);
+    await expect(ins()).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
     await expect(
       db()
         .prepare(

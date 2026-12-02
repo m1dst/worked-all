@@ -4,6 +4,8 @@
  * Vitest runner (affects the 002 rules-engine-workers project too).
  */
 import { env } from 'cloudflare:test';
+import { clearCountryTableCache, clearListSnapshotCache } from '../src/refdata/contest-policy.js';
+import { clearContestCache } from '../src/scoring/contest-cache.js';
 
 const TABLES = [
   // 005 (children first)
@@ -45,6 +47,10 @@ const TABLES = [
 
 /** Empties every table and restores the migration's seed rows. */
 export async function resetDb(db: D1Database = env.DB): Promise<void> {
+  // Per-isolate caches are keyed by version ids, which a reset database reuses with other contents.
+  clearContestCache();
+  clearCountryTableCache();
+  clearListSnapshotCache();
   await db.batch([
     ...TABLES.map((t) => db.prepare(`DELETE FROM ${t}`)),
     // audit_log is append-only in production; tests lift the guard only to reset it.
@@ -53,9 +59,13 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     db.prepare("CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END"),
     db.prepare('DROP TRIGGER IF EXISTS declaration_changes_no_delete'),
     db.prepare('DELETE FROM declaration_changes'),
-    db.prepare("CREATE TRIGGER declaration_changes_no_delete BEFORE DELETE ON declaration_changes BEGIN SELECT RAISE(ABORT, 'declaration_changes is append-only'); END"),
+    db.prepare(
+      "CREATE TRIGGER declaration_changes_no_delete BEFORE DELETE ON declaration_changes BEGIN SELECT RAISE(ABORT, 'declaration_changes is append-only'); END",
+    ),
     db.prepare("INSERT INTO lists (name, kind, revision, updated_at) VALUES ('members', 'synced', 0, 0), ('invited', 'managed', 0, 0)"),
-    db.prepare("INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune'), ('scoring')"),
+    db.prepare(
+      "INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune'), ('scoring')",
+    ),
   ]);
 }
 

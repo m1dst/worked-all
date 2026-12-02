@@ -1,6 +1,6 @@
 /**
  * 005 T035 (SC-002, master acceptance 4): incremental scoring equals a full rebuild. Random
- * contacts for 3 entrants go through the real Worker in random batch splits (1–250) and random
+ * contacts for 3 entrants go through the real Worker in random batch splits (1 to the batch size) and random
  * interleavings, are finished, and must equal `rebuildContest` byte for byte. WAE 2027, and the
  * Worked All Members preset (members-only entities, 17 boards) moved to 2027 so the same reference
  * data is in force.
@@ -13,6 +13,7 @@ import { client, registerContest, type Client } from '../client.js';
 import { NOW, setupWae, token } from '../scoring-helpers.js';
 import { createD1RefStore } from '../../src/refdata/d1-store.js';
 import { compareResults, rebuildContest, storedContest } from '../../src/scoring/rebuild.js';
+import { RECORDS_PER_BATCH } from '../../src/scoring/limits.js';
 
 const ENTRANTS = ['G4OED', 'M1DST', 'G4ABC'];
 const MEMBERS = ['G4MAA', 'G4MBB', 'M0MCC', 'G3MDD', '2E0MEE', 'G4MFF'];
@@ -56,8 +57,8 @@ function record(x: { call: string; day: number; minute: number; band: string; mo
 
 async function clear() {
   await env.DB.batch(
-    ['import_finishes', 'import_batches', 'imports', 'contact_exclusions', 'contacts', 'credits', 'scores', 'scoring_jobs', 'usage_daily', 'rate_limits'].map((t) =>
-      env.DB.prepare(`DELETE FROM ${t}`),
+    ['import_finishes', 'import_batches', 'imports', 'contact_exclusions', 'contacts', 'credits', 'scores', 'scoring_jobs', 'usage_daily', 'rate_limits'].map(
+      (t) => env.DB.prepare(`DELETE FROM ${t}`),
     ),
   );
 }
@@ -68,7 +69,7 @@ describe('incremental equals rebuild (property)', () => {
     await fc.assert(
       fc.asyncProperty(
         fc.tuple(log, log, log),
-        fc.tuple(fc.integer({ min: 1, max: 250 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 5 })),
+        fc.tuple(fc.integer({ min: 1, max: RECORDS_PER_BATCH }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 5 })),
         fc.array(fc.nat(), { minLength: 60, maxLength: 60 }),
         async (logs, sizes, keys) => {
           await clear();

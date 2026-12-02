@@ -73,7 +73,7 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | FR-001 check at least daily, accept only complete, newer, sane files | `apps/worker/test/jobs.test.ts`, `country-stages.test.ts`, `country-faults.test.ts`; `radio-kit/src/dxcc/update.test.ts` | covered |
 | FR-002 version, date, source, time, change summary | `country-stages.test.ts`, `radio-kit/src/dxcc/diff.test.ts` | covered |
 | FR-003 refusals kept, version in force unchanged | `country-faults.test.ts` | covered |
-| FR-004 apply to following open contests, re-score affected contacts | `country-stages.test.ts`, `country-two-versions.test.ts`, `packages/refdata/test/{unit,property}/country*.test.ts` | partial by design: changelog, version applied and rescore request done; re-scoring itself is feature 005 |
+| FR-004 apply to following open contests, re-score affected contacts | `country-stages.test.ts`, `country-two-versions.test.ts`, `packages/refdata/test/{unit,property}/country*.test.ts` | covered (re-scoring by 005: `rescore-scan.test.ts`, `reproducible-005.test.ts`) |
 | FR-005 pinned versions kept; can't open on a missing version | `contest-policy.test.ts`, `country-stages.test.ts`, `versions-in-force.test.ts` | covered |
 | FR-006 frozen when uploads close | `contest-policy.test.ts`, `versions-in-force.test.ts`, `reproducible.test.ts` | covered |
 | FR-007 real country file never committed | `.gitignore` (`*.dat`, `.cache/`); synthetic fixtures only | covered |
@@ -85,21 +85,21 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | FR-015 hold syncs removing more than 20% (per club for invited) | `sync.test.ts`, `import.test.ts`, `members-sync.test.ts` | covered |
 | FR-016 dated history; QSO time or now | `sync.test.ts`, `property/sync.property.test.ts`, `snapshot.test.ts`, `members-sync.test.ts` | covered |
 | FR-017 invited clubs with groups | `invited.test.ts`, `import.test.ts`, `invited-groups.test.ts` | covered |
-| FR-018 list changes re-score affected contests | `members-sync.test.ts`, `overrides.test.ts` | partial by design: changelog and rescore request done; re-scoring is feature 005 |
+| FR-018 list changes re-score affected contests | `members-sync.test.ts`, `overrides.test.ts` | covered (re-scoring by 005: `rescore-scan.test.ts`) |
 | FR-019 lists visible to signed-in entrants only | `versions-in-force.test.ts` (`listSizes`, `listMembersAt`) | partial by design: the HTTP access rules come with features 004 and 006 |
 | FR-020 shipped lists with version, source, count | `packages/refdata/test/unit/shipped.test.ts` | covered |
 | FR-021 full lists for the historical presets | `packages/rules-engine/test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts` | covered (002 T081) |
 | FR-022 Maidenhead sets computed from the definition | `packages/rules-engine/test/unit/maidenhead-set.test.ts` | covered |
 | FR-023 a changed shipped list is a new version; old versions kept | `shipped.test.ts` | covered |
 | FR-030 snapshot for any contest and moment | `versions-in-force.test.ts`, `assemble.test.ts` | covered |
-| FR-031 results record the versions they were scored with | `versions-in-force.test.ts` | partial by design: versions in force are recorded per contest; storing them with results is feature 005 |
+| FR-031 results record the versions they were scored with | `versions-in-force.test.ts` | covered (`scores.versions_json`, `imports-005.test.ts`, `reproducible-005.test.ts`) |
 | FR-032 rebuild reproduces results exactly | `reproducible.test.ts` | covered |
 | FR-033 versions in use never deleted | `prune.test.ts` | covered |
 | FR-040 organiser operations | `scripts/refdata/commands.test.ts` | covered |
 | FR-041 who, when, what, why | `audit.test.ts`, `overrides.test.ts`, `commands.test.ts` | covered |
 | FR-042 available without the public website | `scripts/refdata/commands.test.ts` (runtime-neutral commands; `npm run refdata`) | covered |
 | FR-050 within Free-plan limits | `apps/worker/bench/{country-stages,sync,refdatafor,daily-budget}.bench-test.ts` | covered (see docs/FREE_TIER_BUDGET.md; the cold table load is load-sensitive) |
-| SC-001 new file in use within 48 h, in changelogs | `country-stages.test.ts` (about 7 h from the check that finds it) | partial by design: results re-scored by 005 |
+| SC-001 new file in use within 48 h, in changelogs | `country-stages.test.ts` (about 7 h from the check that finds it) | covered (005 `rescore-scan.test.ts` completes the changelog) |
 | SC-002 bad files and sheets never replace data in force | `country-faults.test.ts`, `members-faults.test.ts` | covered |
 | SC-003 sheet changes within 24 h; overrides survive | `members-sync.test.ts`, `overrides.test.ts` | covered |
 | SC-004 rebuild a closed contest exactly | `reproducible.test.ts` | covered |
@@ -118,14 +118,14 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | FR-010–FR-011 organiser-issued recovery | `scripts/entrants/recovery.test.ts`; `apps/worker/test/recover.test.ts`; `tests/e2e/recover.spec.ts` | covered |
 | FR-012–FR-014 aliases | `apps/worker/test/aliases.test.ts`; `scripts/entrants/aliases.test.ts` | covered (the re-score itself is 005's) |
 | FR-015–FR-017, FR-019, FR-021–FR-023 entries, eligibility, groups, declarations, first upload, entrant context | `apps/worker/test/entries.test.ts`, `declarations.test.ts`, `entry-services.test.ts`; `packages/rules-engine/test/unit/check-entry.test.ts`; `apps/web/src/pages/enter.test.tsx`; `tests/e2e/enter-contest.spec.ts` | covered |
-| FR-018 an incomplete entry's contacts are not scored | `entry-services.test.ts` (`activeEntries` excludes incomplete entries) | partial until 005's scorer uses `activeEntries` |
-| FR-020 automatic entry on first upload | `entry-services.test.ts` (`ensureEntry`) | partial until 005 calls it |
+| FR-018 an incomplete entry's contacts are not scored | `entry-services.test.ts` (`activeEntries` excludes incomplete entries) | covered (`entry-hooks-005.test.ts`, `standings.test.ts`) |
+| FR-020 automatic entry on first upload | `entry-services.test.ts` (`ensureEntry`) | covered (`entry-hooks-005.test.ts`) |
 | FR-024–FR-025 short-wave listener entry withdrawn (D12) | `packages/rules-engine/test/unit/d12.test.ts`; golden presets unchanged (`test/golden/*`) | covered |
 | FR-026–FR-027 organiser operations, audit | `scripts/entrants/{entrants,entries-admin,registration,aliases,recovery}.test.ts` | covered |
-| FR-028 suspension | `scripts/entrants/entrants.test.ts`; `sessions.test.ts` | partial until 005's upload routes use `requireSession` |
+| FR-028 suspension | `scripts/entrants/entrants.test.ts`; `sessions.test.ts` | covered (`imports-005.test.ts` refusals) |
 | FR-029 own data | `apps/worker/test/account.test.ts`; `apps/web/src/pages/account.test.tsx`; `tests/e2e/account.spec.ts` | covered |
-| FR-030 deletion | `apps/worker/test/deletion.test.ts`; `tests/e2e/account.spec.ts` | covered up to the re-score request (005 deletes contacts) |
-| FR-013 re-score on alias change | `aliases.test.ts` (request written) | partial until 005 consumes `entrant` requests |
+| FR-030 deletion | `apps/worker/test/deletion.test.ts`; `tests/e2e/account.spec.ts` | covered (`rescore-scan.test.ts` deletes contacts and results) |
+| FR-013 re-score on alias change | `aliases.test.ts` (request written) | covered (`rescore-scan.test.ts`) |
 | FR-031–FR-033 privacy, secrets, origin checks, sizes, headers | `apps/worker/test/privacy-004.test.ts`, `http-skeleton.test.ts`; `radio-kit/src/http/http.test.ts`; `tests/e2e/a11y.spec.ts` (page CSP) | covered |
 | FR-034 budget and clean-up | `apps/worker/bench/endpoints.bench-test.ts`; `apps/worker/test/prune.test.ts` | covered |
 | FR-035 no public entrant list | `apps/worker/test/entries.test.ts` | covered |
@@ -147,20 +147,21 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 
 | Requirement | Test file(s) | Status |
 |---|---|---|
-| FR-001–FR-005 reading and previewing a log in the browser | — | planned |
-| FR-006–FR-014 sending, storing, mapping, winners, finish, limits | — | planned |
-| FR-015–FR-017 entry hooks | — | planned |
-| FR-018–FR-020 re-scoring and the organiser's rebuild | — | planned |
-| FR-021 Free-plan budget and the daily write guard | — | planned |
-| FR-022–FR-023 custom values and hand entry | — | planned |
-| FR-024–FR-026 history, explanations, accessibility | — | planned |
-| SC-001 preview and upload times | — | planned |
-| SC-002 incremental equals rebuild | — | planned |
-| SC-003 preview equals result | — | planned |
-| SC-004 idempotent | — | planned |
-| SC-005 re-scoring capacity | — | planned |
-| SC-006 per-request budget | — | planned |
-| SC-007 busy day's writes | — | planned |
-| SC-008 byte-identical rebuild | — | planned |
-| SC-009 privacy | — | planned |
-| SC-010 accessibility | — | planned |
+| FR-001–FR-005 reading and previewing a log in the browser | `apps/web/src/upload/preview.test.ts`, `apps/web/src/pages/upload.test.tsx`; `tests/e2e/upload.spec.ts`; `npm run bench:preview` | covered |
+| FR-006–FR-014 sending, storing, mapping, winners, finish, limits | `apps/worker/test/imports-005.test.ts`, `scoring/winners.test.ts`, `scoring/core.test.ts`, `bootstrap.test.ts`, `migration-0003.test.ts`; radio-kit `src/imports/imports.test.ts`, `src/web/send-import.test.ts` | covered |
+| FR-008 replace | `apps/worker/test/replace.test.ts`; `tests/e2e/replace.spec.ts` | covered |
+| FR-015–FR-017 entry hooks | `apps/worker/test/entry-hooks-005.test.ts`, `rescore-scan.test.ts` (declarations completed later); `apps/web/src/pages/upload.test.tsx` | covered |
+| FR-018–FR-020 re-scoring and the organiser's rebuild | `apps/worker/test/scoring-jobs.test.ts`, `rescore-scan.test.ts`, `cron-005.test.ts`, `reproducible-005.test.ts`; `scripts/scoring/commands.test.ts` | covered |
+| FR-021 Free-plan budget and the daily write guard | `apps/worker/test/quota.test.ts`; `apps/worker/bench/{scoring,busy-day,rescore-capacity}.bench-test.ts` | covered (figures in `docs/FREE_TIER_BUDGET.md`) |
+| FR-022–FR-023 custom values and hand entry | `apps/worker/test/custom-values.test.ts`; `apps/web/src/pages/custom-values.test.tsx`; `tests/e2e/custom-values.spec.ts` | covered |
+| FR-024–FR-026 history, explanations, accessibility | `apps/worker/test/my-contacts.test.ts`; `apps/web/src/pages/my-contacts.test.tsx`; `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` | covered |
+| SC-001 preview and upload times | `npm run bench:preview` (2.3 s at 4×); `tests/e2e/upload.spec.ts` (2,000 contacts in ≈ 3 s locally) | covered |
+| SC-002 incremental equals rebuild | `apps/worker/test/scoring/property.test.ts` (200 runs, WAE 2027 and Members), `scoring/winners.test.ts` | covered |
+| SC-003 preview equals result | `apps/worker/test/imports-005.test.ts`, `replace.test.ts` (preview against the live endpoints) | covered |
+| SC-004 idempotent | `apps/worker/test/imports-005.test.ts`; radio-kit `imports.test.ts` | covered |
+| SC-005 re-scoring capacity (restated: 140,000 a day) | `apps/worker/bench/rescore-capacity.bench-test.ts` | covered as restated |
+| SC-006 per-request budget | `apps/worker/bench/scoring.bench-test.ts` | covered (batches of 125; adaptive job steps) |
+| SC-007 daily writes (restated: ≈ 24,000 contacts a day) | `apps/worker/bench/busy-day.bench-test.ts`, `apps/worker/test/quota.test.ts` | covered as restated |
+| SC-008 byte-identical rebuild | `apps/worker/test/reproducible-005.test.ts`; `scripts/scoring/commands.test.ts` | covered |
+| SC-009 privacy | `apps/worker/test/privacy-005.test.ts`; `apps/web/src/pages/upload.test.tsx` (batch bodies) | covered |
+| SC-010 accessibility | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` (both themes, desktop and phone) | covered |

@@ -25,9 +25,8 @@ All times are INTEGER Unix seconds (UTC). The migration is `migrations/0003_scor
 
 | Column | Type | Rules |
 |---|---|---|
-| `id` | INTEGER PK | |
 | `player_id` | INTEGER NOT NULL → players | |
-| `fingerprint` | TEXT NOT NULL | radio-kit `qsoFingerprint`; `UNIQUE (player_id, fingerprint)` |
+| `fingerprint` | TEXT NOT NULL | radio-kit `qsoFingerprint`; `PRIMARY KEY (player_id, fingerprint)`, `WITHOUT ROWID` |
 | `station_call` | TEXT NOT NULL | Resolved station callsign |
 | `station_source` | TEXT NOT NULL CHECK IN (`station_callsign`,`operator`,`assumed`) | |
 | `operator` | TEXT | ADIF OPERATOR when present (normalised) |
@@ -48,7 +47,10 @@ All times are INTEGER Unix seconds (UTC). The migration is `migrations/0003_scor
 | `first_import_id`, `last_import_id` | TEXT | → imports |
 | `created_at`, `updated_at` | INTEGER NOT NULL | |
 
-Indexes: `contacts_player_time (player_id, qso_at)`, `contacts_worked (worked_call)`.
+Index: `contacts_player_time (player_id, qso_at)` only. D1 counts every index entry as a row
+written, so the table is `WITHOUT ROWID` and has no worked-call index (the re-score scans filter
+each entrant's contacts instead); changed after the 005 T050 bench (4.9 → about 3 rows written per
+contact).
 
 There are no comment, name, QTH, address, email or raw-ADIF columns (constitution VII, SC-009).
 
@@ -89,7 +91,6 @@ PK `(contest_id, board, player_id)`; index `scores_board (contest_id, board, tot
 
 | Column | Type | Rules |
 |---|---|---|
-| `id` | INTEGER PK | |
 | `contest_id`, `player_id` | | One active job per pair: partial unique index on `(contest_id, player_id) WHERE status IN ('pending','running')` |
 | `cause` | TEXT NOT NULL CHECK IN (`replace`,`country`,`list`,`alias`,`group`,`declaration`,`restore`,`custom`,`organiser`) | |
 | `request_id` | INTEGER | → rescore_requests (when created from one) |

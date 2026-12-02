@@ -339,17 +339,24 @@ check the history entries and the explanation of a counted, a duplicate and a no
 - **SC-003**: The confirmed result of an upload equals its preview for every contest in 100% of the
   fixture logs.
 - **SC-004**: Re-uploading or retrying any part changes nothing (zero duplicate contacts or credits).
-- **SC-005**: Re-scoring work of up to 300,000 contact-contest re-checks (for example, a country-file
-  update touching the contacts of 50 entrants with 2,000 contacts each in 3 open contests) completes
-  on its own within 24 hours of being applied, within the scheduled work's budget. Larger re-scores
-  are shown to the organiser with an estimate, and the organiser's local rebuild applies them at
-  once. (Revised in planning, research R8: the original 20-contest, 200,000-contact figure exceeds
-  what the Free plan's per-invocation CPU allows in a day.)
+- **SC-005**: Re-scoring work of up to 140,000 contact-contest re-checks (for example, a country-file
+  update touching the contacts of 25 entrants with 2,000 contacts each in 3 open contests, or 70
+  entrants in one contest) completes on its own within 24 hours of being applied, within the
+  scheduled work's budget, even if every scheduled step starts cold (up to about 280,000 when the
+  isolate stays warm). Larger re-scores are shown to the organiser with an estimate, and the
+  organiser's local `npm run scoring -- step` or rebuild applies them at once. (Revised twice: in
+  planning, research R8, from 200,000 contacts × 20 contests; and after the 005 T050 bench, from
+  300,000, which needs about 1,040 re-checks per 5-minute step while a step fits 500 cold or 1,000
+  warm within 10 ms.)
 - **SC-006**: Every upload part and scheduled step stays within 10 ms CPU and 45 database queries,
   measured in the Workers runtime, including a cold start, with measurements recorded in
   `docs/FREE_TIER_BUDGET.md`.
-- **SC-007**: A busy day (100 entrants each uploading 2,000 contacts to 3 contests) writes fewer than
-  100,000 database rows, with headroom for the scheduled work.
+- **SC-007**: Uploads stay within the Free plan's daily writes: about 24,000 new contacts a day are
+  accepted (a stored contact costs about 2.9 rows written, and uploads stop at 70,000 of the
+  100,000-row allowance, leaving the rest for scheduled work and sign-ins). Uploads beyond that are
+  refused with "uploads resume at 00:00 UTC", lose nothing already sent, and resume the next day.
+  (Revised after the 005 T050 bench: the original "100 entrants × 2,000 contacts in one day under
+  100,000 rows" can't hold, since every stored contact is at least one row written.)
 - **SC-008**: The organiser's rebuild of every preset fixture and of a simulated WAE 2027 season
   matches the site's stored results byte for byte.
 - **SC-009**: No stored contact holds a comment, name or address field, and the raw log never reaches

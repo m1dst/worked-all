@@ -20,7 +20,7 @@ import {
   type ListPolicy,
   type ListSnapshot,
 } from '@worked-all/refdata';
-import type { RefStore } from './d1-store.js';
+import type { AppliedRow, RefStore } from './d1-store.js';
 
 export interface RegisterInput {
   contest: Contest;
@@ -144,15 +144,35 @@ export interface VersionsInForce {
 export async function versionsInForce(store: RefStore, contestId: string, at: number): Promise<VersionsInForce> {
   const p = await store.getPolicy(contestId);
   if (!p) throw new RefdataError('REFDATA_NOT_FOUND', `No reference-data policy is registered for contest ${contestId}.`);
+  const applied = await store.applied(contestId);
+  const current: Record<string, string | null> = {};
+  for (const name of Object.keys(p.listPolicies)) current[name] = await currentListVersion(store, name);
+  return versionsFrom(p, applied, (name) => current[name] ?? null, at);
+}
+
+/** `versionsInForce` from rows already loaded: the policy, its applied versions (in order) and the lists' current versions. */
+export function versionsFrom(
+  p: ContestRefPolicy,
+  appliedAll: readonly AppliedRow[],
+  currentList: (name: string) => string | null,
+  at: number,
+): VersionsInForce {
   const t = p.frozenAt != null ? Math.min(at, p.frozenAt) : at;
-  const applied = (await store.applied(contestId)).filter((a) => a.appliedAt <= t);
+  const applied = appliedAll.filter((a) => a.appliedAt <= t);
   const latest = (kind: 'country' | 'list', name: string) => applied.filter((a) => a.kind === kind && a.name === name).at(-1)?.version ?? null;
   const lists: Record<string, string> = {};
   for (const [name, lp] of Object.entries(p.listPolicies)) {
-    const v = lp.policy === 'pinned' ? lp.version : (latest('list', name) ?? (await currentListVersion(store, name)));
+    const v = lp.policy === 'pinned' ? lp.version : (latest('list', name) ?? currentList(name));
     if (v) lists[name] = v;
   }
   return { country: p.countryPolicy === 'pinned' ? p.pinnedVersion : latest('country', 'country'), lists, at: t };
+}
+
+/** A list's current version from its `lists` row revision (shipped lists by their file version). */
+export function listVersionFrom(name: string, revision: number | undefined): string | null {
+  const shipped = SHIPPED_LISTS[name];
+  if (shipped) return `${name}@${shipped.version}`;
+  return revision === undefined ? null : `${name}@${revision}`;
 }
 
 /**
@@ -161,29 +181,72 @@ export async function versionsInForce(store: RefStore, contestId: string, at: nu
  */
 const tableCache = new Map<string, CountryTable>();
 
+/** For benches and tests: forget loaded country tables (simulates a cold isolate). */
+export function clearCountryTableCache(): void {
+  tableCache.clear();
+  recentlyChecked.clear();
+}
+
+/** Tables checked against the database in the last few seconds, by version id (one request touching several contests checks once). */
+const recentlyChecked = new Map<string, { table: CountryTable; at: number }>();
+const RECHECK_MS = 10_000;
+
 async function countryTable(store: RefStore, id: string): Promise<CountryTable> {
+  const recent = recentlyChecked.get(id);
+  if (recent && Date.now() - recent.at < RECHECK_MS) return recent.table;
   const meta = await store.getVersion(id);
   if (!meta) throw new RefdataError('REFDATA_VERSION_MISSING', `Country file ${id} isn't held by this installation.`);
   const key = `${id}:${meta.sha256}`;
-  const hit = tableCache.get(key);
-  if (hit) return hit;
-  const v = (await store.getVersion(id, { compiled: true }))!;
-  const table = loadCompiledTable(JSON.parse(v.compiledJson!) as CompiledCountryTable);
-  tableCache.set(key, table);
+  let table = tableCache.get(key);
+  if (!table) {
+    const v = (await store.getVersion(id, { compiled: true }))!;
+    table = loadCompiledTable(JSON.parse(v.compiledJson!) as CompiledCountryTable);
+    tableCache.set(key, table);
+  }
+  recentlyChecked.set(id, { table, at: Date.now() });
   return table;
+}
+
+/**
+ * List snapshots, cached per isolate by version: a stored list's revision `n` is rebuilt from the
+ * periods opened at or before `n` (FR-032), so it never changes once taken.
+ */
+const listCache = new Map<string, ListSnapshot>();
+const MAX_LISTS = 32;
+
+export function clearListSnapshotCache(): void {
+  listCache.clear();
 }
 
 /** A list snapshot at a recorded version: shipped lists from their files, others from their periods. */
 export async function listSnapshot(store: RefStore, version: string): Promise<ListSnapshot> {
   const { name, n } = splitVersion(version);
   if (SHIPPED_LISTS[name]) return shippedSnapshot(name, n);
-  return snapshotAt(name, await store.periods(name), n);
+  const hit = listCache.get(version);
+  if (hit) return hit;
+  const snap = snapshotAt(name, await store.periods(name), n);
+  if (listCache.size >= MAX_LISTS) listCache.delete(listCache.keys().next().value!);
+  listCache.set(version, snap);
+  return snap;
 }
 
 /** The engine's reference snapshot for a contest at `at` (FR-030), built from the recorded versions. */
-export async function refDataFor(store: RefStore, contestId: string, at: number): Promise<RefData> {
-  const v = await versionsInForce(store, contestId, at);
+export async function refDataFor(store: RefStore, contestId: string, at: number, known?: VersionsInForce): Promise<RefData> {
+  const v = known ?? (await versionsInForce(store, contestId, at));
   if (!v.country) throw new RefdataError('REFDATA_VERSION_MISSING', `Contest ${contestId} has no country file applied yet.`);
+  // Stored lists not yet cached are read in one query; shipped and cached ones cost nothing.
+  const missing = Object.values(v.lists).filter((lv) => {
+    const { name } = splitVersion(lv);
+    return !SHIPPED_LISTS[name] && !listCache.has(lv);
+  });
+  if (missing.length) {
+    const periods = await store.periodsOf([...new Set(missing.map((lv) => splitVersion(lv).name))]);
+    for (const lv of missing) {
+      const { name, n } = splitVersion(lv);
+      if (listCache.size >= MAX_LISTS) listCache.delete(listCache.keys().next().value!);
+      listCache.set(lv, snapshotAt(name, periods.get(name) ?? [], n));
+    }
+  }
   const lists = await Promise.all(Object.values(v.lists).map((lv) => listSnapshot(store, lv)));
   return assembleRefData({ countryTable: await countryTable(store, v.country), countryVersion: v.country, lists });
 }

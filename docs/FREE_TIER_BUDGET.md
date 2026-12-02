@@ -135,12 +135,71 @@ Entering never loads the country table: eligibility reads only the entrant's own
 (one small query; no cache, so an organiser's change applies at once). Sign-in leftovers are
 cleared by 003's weekly prune, at most 1,000 rows of each kind per run.
 
+## 005 uploads and scoring, measured (005 T049–T051)
+
+`apps/worker/bench/scoring.bench-test.ts` runs each request end to end through the Worker in
+workerd, with 5,000 members loaded and three open contests: WAE 2027, Worked All Squares 2023 and
+Worked All Members 2022 (17 boards), the last two moved to 2027. CPU is wall time less D1 waiting
+time, reported as the **median** of 6–15 runs because this machine's timings vary by up to 50%
+between runs; "cold" first empties the per-isolate caches (country table, list snapshots,
+compiled contests). Measured 2026-12-02:
+
+| Request | CPU (median) | D1 queries | Budget |
+|---|---|---|---|
+| Upload batch of 125, cold | 5–6 ms | 20 | ≤ 8 ms, ≤ 20 |
+| Upload batch of 125, warm | 4 ms | 17 | ≤ 8 ms, ≤ 20 |
+| Finish (Members, 17 boards), cold / warm | 2–3 ms / 1–2 ms | 24 / 21 | ≤ 8 ms, ≤ 45 |
+| Job step, 500 contacts (cold size) | 3–4 ms | 18 | ≤ 8 ms, ≤ 45 |
+| Job step, 1,000 contacts (warm size) | 6–7 ms | 17 | ≤ 8 ms, ≤ 45 |
+| *(not budgeted)* a first batch that also enters 3 contests | 21–34 ms | 38 | see below |
+
+What it took to get there, with the figures before each change:
+
+- **Batches of 125, not 250** (research R4's fallback): a cold 250-record batch took ≈ 9 ms.
+  `RECORDS_PER_BATCH` is 125, `MAX_BATCHES` 800 (100,000 contacts) and the per-entrant limit
+  1,000 batches an hour.
+- **Adaptive job steps** (R15's fallback, only where needed): 1,000 contacts when the contest is
+  already compiled in the isolate, 500 when the step compiles it (`COLD_CONTACTS_PER_STEP`).
+- **One D1 batch for an upload's context** (`scoring/snapshot.ts`): versions in force, list
+  revisions, the entrant's list periods, entries and aliases for every open contest. A batch went
+  from 41 queries (75 cold) to 17 (20 cold).
+- **List snapshots cached per isolate by version** (a revision never changes) and read in one query.
+- **List membership indexed** in the engine (`listMember` scanned every entry): mapping 250
+  contacts for Worked All Members with 5,000 members went from 10.1 ms to 1.4 ms (Node). Results
+  are unchanged; the engine's goldens pass.
+- **Entering happens before the batches.** A batch that also enters the entrant in three contests
+  (004 `ensureEntry`) costs 21–34 ms and 38 queries, over budget. The upload page enters the
+  contests the log counts in (`POST /contests/:id/entry`) before sending; the server's auto-entry
+  stays as a fallback for other clients.
+
+### Rows written (SC-007, `busy-day.bench-test.ts`)
+
+A stored contact costs **2.9 rows written** (8 entrants, 8,648 contacts, 3 contests, uploads and
+finishes): D1 counts every index entry. Before the `contacts` table became `WITHOUT ROWID` with a
+single secondary index it cost 4.9. Uploads stop at 70,000 rows a day, so the Free plan accepts
+**≈ 24,000 new contacts a day** (≈ 12 logs of 2,000); later uploads get "uploads resume at 00:00
+UTC" and continue the next day. SC-007 was restated to this.
+
+### Re-score capacity (SC-005, `rescore-capacity.bench-test.ts`)
+
+One scoring step per 5-minute cron invocation (288 a day), 500 maps cold or 1,000 warm:
+**≈ 144,000 contact-contest maps a day if every step is cold, ≈ 288,000 if all are warm.** SC-005
+was restated to 140,000 guaranteed; larger re-scores show the organiser an estimate (`npm run
+scoring -- requests`), and `npm run scoring -- step` finishes them locally with no CPU limit.
+
+### Browser preview (005 SC-001, `npm run bench:preview`)
+
+The upload page's real preview (`previewLog`, the compiled country table as the site serves it,
+three contests) of a 20,000-contact log on the main thread at 4× CPU throttling: **2.3 s**
+(target < 10 s); it gives the same new-credit counts as 002's pipeline.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
    table (3.3 ms) *and* scoring its batch (up to 3.7 ms at 500 QSOs × 3 heavy contests), about
    7 ms of the 10 ms before D1 and JSON work. Options, in order of preference:
    - **Upload batches of 250 QSOs** (not War Machines' 500): halves the scoring cost per request.
+     (005 went further, to 125: see the 005 section above.)
    - Make the compiled country table smaller or faster to load (radio-kit 001 T045's 2 ms target
      isn't met yet: 3.3 ms measured).
    - Load the table lazily only when a contest needs country fields.
@@ -153,6 +212,8 @@ cleared by 003's weekly prune, at most 1,000 rows of each kind per run.
 
 ## History
 
+- 2026-12-02: 005 uploads, scoring, rows written, re-score capacity and the browser preview
+  measured (005 section above); batches of 125; SC-005 and SC-007 restated.
 - 2026-12-02: 004 entrant endpoints measured (table above).
 
 - 2026-12-01: Free-plan limits verified against the four Cloudflare pages above (002 T085); all

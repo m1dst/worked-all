@@ -19,7 +19,7 @@ signed-in sessions, security headers). Every endpoint below needs a signed-in **
     "scores": { "overall": 412 },
     "uploadsCloseAt": "…"
   }],
-  "limits": { "recordsPerBatch": 250, "maxBatches": 400 },
+  "limits": { "recordsPerBatch": 125, "maxBatches": 800 },
   "uploadsOpen": true
 }
 ```
@@ -41,18 +41,18 @@ signed-in sessions, security headers). Every endpoint below needs a signed-in **
 **`POST /imports`** sends one batch.
 - **Request:**
   - `importToken`: `[A-Za-z0-9-]{8,64}`;
-  - `batchIndex` and `batchCount` (≤ 400);
+  - `batchIndex` and `batchCount` (≤ 800);
   - `mode`: `merge` or `replace`;
   - `replaceContests`: contest ids, ≤ 20, only with `replace`;
   - `source`: ≤ 120 characters;
-  - `records`: ≤ 250 radio-kit `QsoInput` objects, plus `custom?: { <contest>: { <field>: value } }`.
+  - `records`: ≤ 125 radio-kit `QsoInput` objects (R4's fallback, applied after the T049 bench), plus `custom?: { <contest>: { <field>: value } }`.
 - **Body limit:** 128 KB.
 - **Response:**
   `{ import: ImportStatus, batch: { index, accepted, duplicate, rejected, alreadyReceived }, rejections: [{ index, code }] (≤ 200), contests: [{ id, newCredits, entered?: true, held?: "incomplete" | "not-eligible", rule? }] }`.
 - **Errors:**
   - `IMPORT_CONFLICT` (the same token with a different `batchCount`, `mode` or scope);
   - `VALIDATION_FAILED`;
-  - `RATE_LIMITED` (300 batches an hour per entrant);
+  - `RATE_LIMITED` (1,000 batches an hour per entrant);
   - `QUOTA_EXCEEDED` (the daily allowance, with `details.resumesAt`);
   - `ACCOUNT_SUSPENDED`.
 

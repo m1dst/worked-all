@@ -98,15 +98,17 @@ async function setCustom(c: RequestContext<WorkerEnv>): Promise<Response> {
     if (typeof v !== 'string' || !v.trim() || v.length > 40) throw codes.fail('VALIDATION_FAILED', `Choose a value for ${k}.`, { field: k });
     clean[k] = v.trim().toUpperCase();
   }
-  const row = await c.env.DB.prepare('SELECT id FROM contacts WHERE player_id = ?1 AND fingerprint = ?2').bind(p.playerId, fingerprint).first<{ id: number }>();
+  const row = await c.env.DB.prepare('SELECT fingerprint FROM contacts WHERE player_id = ?1 AND fingerprint = ?2')
+    .bind(p.playerId, fingerprint)
+    .first<{ fingerprint: string }>();
   if (!row) throw codes.fail('NOT_FOUND', 'No such contact.');
   const open = (await openContestsFor(c.env.DB, p.playerId, c.now)).filter((o) => o.row.id === contest);
   if (!open.length) throw codes.fail('NOT_FOUND', "That contest isn't taking uploads.");
   const custom: Custom = { [contest]: clean };
   const problem = customProblem(custom, await customFieldsOf(createD1RefStore(c.env.DB), open, c.now));
   if (problem) throw codes.fail('VALIDATION_FAILED', "Choose a value from the contest's list.", { field: problem.field });
-  await c.env.DB.prepare('UPDATE contacts SET custom_json = json_patch(custom_json, ?2), updated_at = ?3 WHERE id = ?1')
-    .bind(row.id, JSON.stringify(custom), c.now)
+  await c.env.DB.prepare('UPDATE contacts SET custom_json = json_patch(custom_json, ?3), updated_at = ?4 WHERE player_id = ?1 AND fingerprint = ?2')
+    .bind(p.playerId, row.fingerprint, JSON.stringify(custom), c.now)
     .run();
   const job = await createJob(c.env.DB, { contestId: contest, playerId: p.playerId, cause: 'custom', now: c.now });
   return jsonResponse({ job: { id: job.id } });

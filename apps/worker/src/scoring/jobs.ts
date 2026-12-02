@@ -13,7 +13,7 @@ import { scrub } from '../refdata/jobs.js';
 import { compiledFrom } from './contest-cache.js';
 import { CONTACT_COLUMNS, engineQsoOf, type ContactRow } from './contacts.js';
 import { reduceAll, writeScoresStmts } from './finish.js';
-import { CONTACTS_PER_STEP } from './limits.js';
+import { COLD_CONTACTS_PER_STEP, CONTACTS_PER_STEP } from './limits.js';
 import { mapForContest } from './map-batch.js';
 import { mainBoard, mainBoardFor, scores } from './store.js';
 import { applyDiffStmts, decodeWinners, diffWinners, encodeWinners, mergeWinners, storedWinners } from './winners.js';
@@ -120,7 +120,7 @@ export async function contactsInContest(db: D1Database, playerId: number, contes
 /** Runs one step of a job. Errors are counted; the third marks the job failed. */
 export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, now: number, opts: { maxContacts?: number } = {}): Promise<StepResult> {
   try {
-    return await step(db, refStore, job, now, opts.maxContacts ?? CONTACTS_PER_STEP);
+    return await step(db, refStore, job, now, opts.maxContacts);
   } catch (e) {
     const attempts = job.attempts + 1;
     const status = attempts >= MAX_ATTEMPTS ? 'failed' : job.status;
@@ -133,7 +133,7 @@ export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, n
   }
 }
 
-async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number, max: number): Promise<StepResult> {
+async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number, maxContacts?: number): Promise<StepResult> {
   if (job.status === 'done' || job.status === 'failed')
     return { job: job.id, status: job.status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 0 };
   const loaded = await getContest(db, job.contest_id);
@@ -141,6 +141,7 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
   const entry = await getEntry(db, job.contest_id, job.player_id);
   const sc = await compiledFrom(refStore, loaded.row, loaded.contest, now);
   const period = { start: sc.cc.period.start, end: sc.cc.period.end };
+  const max = maxContacts ?? (sc.fresh ? COLD_CONTACTS_PER_STEP : CONTACTS_PER_STEP);
   const player = await db.prepare('SELECT status FROM players WHERE id = ?1').bind(job.player_id).first<{ status: string }>();
   const entrant = scores(entry?.status) && player?.status !== 'deleted' ? await entrantContextFor(db, job.contest_id, job.player_id, now) : null;
   const board = entrant ? mainBoardFor(sc.cc, entrant) : mainBoard(loaded.contest);

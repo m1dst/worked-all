@@ -12,11 +12,31 @@ const isScalar = (x: unknown): x is Scalar => typeof x === 'string' || typeof x 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const show = (x: unknown) => String(x);
 
+/** Entries by value, built once per snapshot (snapshots are immutable): membership is a lookup, not a scan. */
+const byValue = new WeakMap<ListSnapshot, Map<string, ListSnapshot['entries']>>();
+function entriesFor(list: ListSnapshot, value: string): ListSnapshot['entries'] {
+  let index = byValue.get(list);
+  if (!index) {
+    index = new Map();
+    for (const e of list.entries) {
+      const xs = index.get(e.value);
+      if (xs) xs.push(e);
+      else index.set(e.value, [e]);
+    }
+    byValue.set(list, index);
+  }
+  return index.get(value) ?? [];
+}
+
 /** Is `value` a member of `list` at time `t` (membership "qso") or currently (membership "now")? */
 export function listMember(list: ListSnapshot | undefined, value: string, t: Epoch, at: 'qso' | 'now'): boolean {
   if (!list) return false;
-  return list.entries.some((e) => e.value === value && (at === 'now' ? e.validTo === undefined : (e.validFrom ?? -Infinity) <= t && t < (e.validTo ?? Infinity)));
+  // Small lists are cheaper to scan than to look up; large ones (a club's members) use the index.
+  const entries = list.entries.length > SCAN_UP_TO ? entriesFor(list, value) : list.entries;
+  for (const e of entries) if (e.value === value && (at === 'now' ? e.validTo === undefined : (e.validFrom ?? -Infinity) <= t && t < (e.validTo ?? Infinity))) return true;
+  return false;
 }
+const SCAN_UP_TO = 64;
 
 export function makeOperatorEnv(ref: RefData, membershipAt: 'qso' | 'now'): OperatorEnv {
   return {

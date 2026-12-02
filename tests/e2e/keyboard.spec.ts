@@ -4,7 +4,11 @@
  * navigation, and the key dialog keeps focus inside and returns it to the button that opened it.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { cli, ownAddress, setRegistrationMode, sql, uniqueCallsign } from './helpers.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
+import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
 
 test.beforeAll(() => {
   cli('refdata', ['contest', 'register', 'contests/presets/wae-2027.json', '--status', 'open', '--reason', 'e2e']);
@@ -79,4 +83,41 @@ test('keyboard only: register, replace the key, enter and withdraw', async ({ pa
   await tabTo(page, page.getByRole('button', { name: 'Withdraw' }));
   await page.keyboard.press('Enter');
   await expect(page.getByText('Withdrawn. You can enter again until uploads close.')).toBeVisible();
+});
+
+// 005 T053 (SC-010): choose a log, preview it and upload it with the keyboard alone.
+test('keyboard only: upload a log', async ({ page }) => {
+  test.setTimeout(90_000);
+  try {
+    cli('refdata', ['country', 'import', 'packages/refdata/test/fixtures/cty-newer.dat']);
+  } catch {
+    /* already imported */
+  }
+  const call = uniqueCallsign('G');
+  setRegistrationMode('lists');
+  sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', '${call}', '', 0, 1, 'e2e')`);
+  const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
+  await useClock(page, NOW);
+  await registerViaUi(page, call);
+  await useClock(page, NOW);
+  const file = join(mkdtempSync(join(tmpdir(), 'wa-kb-')), 'log.adi');
+  writeFileSync(file, toAdif(makeTestRecords({ count: 200, seed: 11, call })));
+
+  await page.goto('/upload');
+  const input = page.getByLabel('Log file (ADIF)');
+  await expect(input).toBeEnabled();
+  await tabTo(page, input);
+  const chooser = page.waitForEvent('filechooser');
+  await page.keyboard.press('Space');
+  await (await chooser).setFiles(file);
+  await expect(page.getByRole('heading', { name: 'What this log adds (preview)' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('status').filter({ hasText: 'Preview ready' })).toBeVisible();
+  const send = page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ });
+  await tabTo(page, send);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
+  const mine = page.getByRole('link', { name: /Your contacts in Worked All Europe 2027/ });
+  await tabTo(page, mine);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Your contacts', level: 1 })).toBeVisible();
 });

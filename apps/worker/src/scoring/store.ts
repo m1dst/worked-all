@@ -13,10 +13,11 @@ import type { ImportStore, StoreContext } from '@sdarc/radio-kit/imports';
 import { isOnBoard, type CompiledContest, type Contest, type EngineQso, type EntrantContext, type Scalar } from '@worked-all/rules-engine';
 import type { ContestRow } from '../contests/store.js';
 import { createJobsStmts } from './jobs.js';
-import { ensureEntry, entrantContextFor, markFirstUploadStmt } from '../entries/service.js';
-import { aliasesOf } from '../entries/store.js';
+import { loadUploadSnapshot, type SnapshotContest, type UploadSnapshot } from './snapshot.js';
+import type { VersionsInForce } from '../refdata/contest-policy.js';
+import { ensureEntry, markFirstUploadStmt } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
-import { compiledFrom, openContestsFor, type OpenContest } from './contest-cache.js';
+import { compiledFrom } from './contest-cache.js';
 import { contactRowOf, type ContactRow } from './contacts.js';
 import { mapForContest, windowOf, couldCount } from './map-batch.js';
 import { recordWrites } from './usage.js';
@@ -76,7 +77,10 @@ export function createScoringStore(
   now: number,
   opts: { handEntered?: boolean } = {},
 ): ScoringStore {
-  let open: OpenContest[] = [];
+  let open: SnapshotContest[] = [];
+  let snap: UploadSnapshot | null = null;
+  /** Entry facts for contests entered during this request (ensureEntry). */
+  const entered = new Map<string, SnapshotContest['entry']>();
   const outcome = new Map<string, ContestOutcome>();
   /** Contest id → the entrant's main board (for new-credit counts). */
   const boardOf = new Map<string, string>();
@@ -89,8 +93,9 @@ export function createScoringStore(
     outcomes: () => [...outcome.values()],
 
     async prepare(records) {
-      const aliases = await aliasesOf(db, player.playerId);
-      open = await openContestsFor(db, player.playerId, now);
+      snap = await loadUploadSnapshot(db, player, now);
+      open = snap.open;
+      const aliases = snap.aliases;
       const windows = open.map((c) => ({ c, w: windowOf(c.contest) }));
       const rejections: { index: number; code: string }[] = [];
       const candidates: { index: number; eq: EngineQso; row: ContactRow; contests: string[] }[] = [];
@@ -115,7 +120,7 @@ export function createScoringStore(
 
       // Custom values (§7.3): each must name a field of an open contest and be in its list.
       if (withCustomValues.length) {
-        const fields = await customFieldsOf(refStore, open, now);
+        const fields = await customFieldsOf(refStore, open, now, (id) => open.find((o) => o.row.id === id)?.versions ?? undefined);
         for (let i = candidates.length - 1; i >= 0; i--) {
           const cd = candidates[i]!;
           if (!withCustomValues.includes(cd.index)) continue;
@@ -155,6 +160,7 @@ export function createScoringStore(
         const r = await ensureEntry(db, c.row.id, player, now);
         if (r.ok) {
           status.set(c.row.id, r.entry.status);
+          entered.set(c.row.id, { grp: r.entry.group, declarations: r.entry.declarations, firstUploadAt: null });
           outcome.set(c.row.id, { id: c.row.id, newCredits: 0, ...(r.created ? { entered: true as const } : {}) });
         } else outcome.set(c.row.id, { id: c.row.id, newCredits: 0, held: 'not-eligible', rule: r.rule });
       }
@@ -203,8 +209,8 @@ export function createScoringStore(
         if (!mine.length) continue;
         stmts.push(markFirstUploadStmt(db, id, ctx.playerId, ctx.now));
         if (!scores(status.get(id))) continue;
-        const sc = await compiledFrom(refStore, c.row, c.contest, ctx.now);
-        const entrant = await entrantContextFor(db, id, ctx.playerId, ctx.now);
+        const sc = await compiledFrom(refStore, c.row, c.contest, ctx.now, c.versions ?? undefined);
+        const entrant = snap!.contextFor(id, entered.get(id) ?? undefined);
         if (!entrant) continue;
         boardOf.set(id, mainBoardFor(sc.cc, entrant));
         const s = upsertWinnersStmt(
@@ -229,9 +235,11 @@ export function createScoringStore(
         await db.batch(
           rebuild.flatMap((id) => createJobsStmts(db, { contestId: id, playerIds: [ctx.playerId], cause: 'custom', requestId: null, now: ctx.now })),
         );
-      for (const o of outcome.values()) {
-        const c = open.find((x) => x.row.id === o.id);
-        if (!o.held && c) o.newCredits = await newCreditsOf(db, o.id, boardOf.get(o.id) ?? mainBoard(c.contest), ctx.playerId, ctx.importId);
+      const counts = [...outcome.values()].filter((o) => !o.held && open.some((x) => x.row.id === o.id));
+      if (counts.length) {
+        const pairs = counts.map((o) => ({ c: o.id, b: boardOf.get(o.id) ?? mainBoard(open.find((x) => x.row.id === o.id)!.contest) }));
+        const n = await newCreditsMany(db, pairs, ctx.playerId, ctx.importId);
+        for (const o of counts) o.newCredits = n.get(o.id) ?? 0;
       }
     },
 
@@ -303,11 +311,16 @@ function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepare
 /** Custom fields per open contest: field id → allowed values (null when any value is allowed). */
 export type CustomFields = Map<string, Map<string, ReadonlySet<Scalar> | null>>;
 
-export async function customFieldsOf(refStore: RefStore, contests: { row: ContestRow; contest: Contest }[], now: number): Promise<CustomFields> {
+export async function customFieldsOf(
+  refStore: RefStore,
+  contests: { row: ContestRow; contest: Contest }[],
+  now: number,
+  versions?: (id: string) => VersionsInForce | undefined,
+): Promise<CustomFields> {
   const out: CustomFields = new Map();
   for (const c of contests) {
     if (!c.contest.customFields?.length) continue;
-    const sc = await compiledFrom(refStore, c.row, c.contest, now);
+    const sc = await compiledFrom(refStore, c.row, c.contest, now, versions?.(c.row.id));
     out.set(c.row.id, new Map(sc.cc.customFields.map((f) => [f.id, f.members])));
   }
   return out;
@@ -330,6 +343,20 @@ function clearExclusionsStmt(db: D1Database, playerId: number, accepted: Prepare
   return db
     .prepare('DELETE FROM contact_exclusions WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))')
     .bind(playerId, JSON.stringify(accepted.map((a) => a.eq.fingerprint)));
+}
+
+/** `newCreditsOf` for several (contest, board) pairs in one query. */
+export async function newCreditsMany(db: D1Database, pairs: { c: string; b: string }[], playerId: number, importId: string): Promise<Map<string, number>> {
+  const r = await db
+    .prepare(
+      `SELECT c.contest_id AS id, COUNT(*) AS n FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
+        WHERE c.player_id = ?1 AND k.first_import_id = ?2
+          AND (c.contest_id || '|' || c.board) IN (SELECT json_extract(value, '$.c') || '|' || json_extract(value, '$.b') FROM json_each(?3))
+        GROUP BY c.contest_id`,
+    )
+    .bind(playerId, importId, JSON.stringify(pairs))
+    .all<{ id: string; n: number }>();
+  return new Map(r.results.map((x) => [x.id, x.n]));
 }
 
 /** The contest's main leaderboard: the first listed. */

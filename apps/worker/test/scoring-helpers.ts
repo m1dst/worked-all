@@ -11,6 +11,7 @@ import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { compiledFor } from '../src/scoring/contest-cache.js';
 import { CONTACT_COLUMNS, engineQsoOf, type ContactRow } from '../src/scoring/contacts.js';
 import { reduceAll } from '../src/scoring/finish.js';
+import { RECORDS_PER_BATCH } from '../src/scoring/limits.js';
 import { mapForContest } from '../src/scoring/map-batch.js';
 import { mergeWinners, type Winners } from '../src/scoring/winners.js';
 import { DAY, loadLists, registerContest, T0, type Client } from './client.js';
@@ -18,7 +19,7 @@ import { DAY, loadLists, registerContest, T0, type Client } from './client.js';
 export { wae2027 };
 /** After WAE 2027 ends (1 Dec) and before its uploads close (5 Dec): every 2027 contact is in the past. */
 export const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
-export const BATCH = 250;
+export const BATCH = RECORDS_PER_BATCH;
 
 const noFetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch;
 
