@@ -60,9 +60,9 @@ Same process as War Machines: constitution → `/speckit-specify` → `/speckit-
 | 001 | **radio-kit shared foundations**: new `@sdarc/radio-kit` repo extracted from War Machines; War Machines migrated onto it | — | Cross-repo (§3) |
 | 002 | **Contest rules engine**: rules schema, validator, predicates, entity kinds, map/reduce scoring, leaderboards, tie-breaks, awards, rules-text generator, historical presets with golden tests | 001 (normalisation, DXCC) | Heart of the product |
 | 003 | **Reference data**: versioned country file (DXCC/continent/zones/WPX), Maidenhead sets, named lists (members, invited clubs, UK/EI squares, EU countries, UK postcode areas, UK counties), membership CSV sync | 001, 002 | |
-| 004 | **Entrants and entry**: registration via access keys (kit), entry declarations (power category, club), SWL entrants, groups/clubs | 001 | |
+| 004 | **Entrants and entry**: registration via access keys (kit), entry declarations (power category, club), groups/clubs, aliases; the site frame, theme and entrant pages (register, sign in, recover, account, enter); SWL entry withdrawn (D12) | 001, 003 | |
 | 005 | **Log upload and multi-contest imports**: browser ADIF parse, preview per contest, batched idempotent imports, merge/replace, manual QSO entry for fields ADIF lacks | 002, 003, 004 | |
-| 006 | **Public site**: home, contest pages, generated rules, live leaderboards, entrant progress grid/map, hall of fame; blue-and-white theme | 002, 005 | |
+| 006 | **Public site** (in 004's frame and theme): home, contest pages, generated rules, live leaderboards, entrant progress grid/map, hall of fame; blue-and-white theme | 002, 005 | |
 | 007 | **Contest lifecycle and results**: draft → published → open → closed (grace) → judging → final; adjustments; award allocation; winners page; certificates | 002, 006 | |
 | 008 | **Organiser operations**: admin CLI (create from preset/file, validate, preview against logs, open, amend, adjust, finalise, lists, members, recovery), backup/restore | 002–007 | |
 | 009 | **Bootstrap and CI/CD** (from radio-kit tooling): setup, deploy, doctor, GitHub Actions | 001 | |
@@ -195,7 +195,6 @@ JSON, validated by a published JSON Schema plus semantic checks. Shown here with
   "entry": {
     "entrants": { "any": [ { "callsign": { "inList": "members" } }, { "callsign": { "inList": "invited" } } ] }, // or "anyone"
     "groups": { "label": "Club", "from": "list-group" },  // e.g. SWINDON / ANDOVER from the lists
-    "swl": true,                                           // SWL1066-style entrants allowed
     "declarations": [                                      // entrant-chosen categories
       // { "id": "power", "label": "Power category", "options": ["10W","50W","100W","400W"], "lock": "on-first-upload" }
     ]
@@ -305,7 +304,7 @@ may narrow the contact filter (the 2018 LF/VHF/HF periods).
 
 ### 5.7 Leaderboards and awards
 
-- A leaderboard = `entrants` predicate (list membership, group, declarations, SWL) ×
+- A leaderboard = `entrants` predicate (list membership, group, declarations) ×
   `contacts` override (e.g. `modeGroup in [CW, VOICE]` for the CW/Phone award) × optional
   `countOncePer`/`aggregate`/`segment` overrides. Each has its own credits and ranking, so one
   upload can rank an entrant on many boards.
@@ -462,7 +461,7 @@ All final values are checked by an automated contrast test (as War Machines does
 | **Upload** | Drag and drop, per-contest preview, fill-in for missing custom fields, merge/replace |
 | **Results** | Podium per award, full final tables, adjustments listed, printable certificates (HTML/CSS print, A4 landscape) |
 | **Hall of Fame** | Every scheme by year with winners, including archived pre-2026 results |
-| **Help** | How to export ADIF from common loggers, SCC/operator rules, SWL entry, FAQs |
+| **Help** | How to export ADIF from common loggers, SCC/operator rules, FAQs |
 
 ---
 
@@ -526,8 +525,9 @@ Answered by the product owner ("go with the recommendations"); feature specs bui
 - **D1. First live contest: Worked All Europe 2027** (1 Jan – 30 Nov 2027, uploads close 5 Dec).
   Fully automatic from callsigns via the country file, no locators or manual entry needed, and
   the 2025 table exists to validate the engine against.
-- **D2. Entrants: members plus invited clubs** (Swindon, Andover), as in 2022–2023, with SWL
-  entry. Lists come from the membership CSV sync plus admin edits (§8).
+- **D2. Entrants: members plus invited clubs** (Swindon, Andover), as in 2022–2023. Lists come
+  from the membership CSV sync plus admin edits (§8). (SWL entry, originally part of D2, is
+  withdrawn by D12.)
 - **D3. No power categories** for WAE 2027 (dropped since 2022). The engine still supports entry
   declarations so the 2015–2021 presets remain expressible.
 - **D4. Historical data:** if the SdarcFunctions Azure Table data (2022–2025) can be exported,
@@ -556,6 +556,12 @@ Answered by the product owner ("go with the recommendations"); feature specs bui
   the old contests had used it too) and current mode groups. Exact reproduction of past results,
   and parity with SdarcFunctions' old lookup, are not goals. Differences are noted in each
   preset's interpretations.
+
+Added 2026-12-02 (feature 004 clarification):
+
+- **D12. No short-wave listener entry.** Every entrant is a licensed amateur identified by a
+  callsign. Listener entry is removed from the rules vocabulary, presets and generated rules
+  pages; the historical presets keep their scores (D11). Supersedes the SWL part of D2.
 
 ---
 
