@@ -8,6 +8,13 @@ never printed. Every command works on Windows, macOS and Linux.
 Interactive by default; `--yes` takes defaults and refuses to ask, stopping with exit 2 naming
 any value that has no default.
 
+Options marked "on prompt" are flags without a value: the value is read from a hidden prompt or
+the named environment variable, never from the command line.
+
+Setup, deploy and doctor first check that radio-kit is installed; if not, they exit 1 with
+"radio-kit isn't installed: see docs/INSTALL.md#radio-kit-access" before any Cloudflare call.
+When publishing hits the account's Worker limit, setup prints a plain message naming the limit.
+
 | Option | Meaning | Default |
 |---|---|---|
 | `--account-id <id>` | Cloudflare account when several | the only one |
@@ -17,6 +24,7 @@ any value that has no default.
 | `--custom-domain <host>\|none` | Workers Custom Domain | none |
 | `--turnstile-site-key <key>` + secret on prompt or `TURNSTILE_SECRET_KEY` env | registration challenge | none |
 | `--members-csv-url` on prompt or `MEMBERS_CSV_URL` env, `--members-column <name>` | members sync | none |
+| `--invited-csv-urls` on prompt or `INVITED_CSV_URLS` env | invited clubs' member lists (004) | none |
 | `--first-contest yes\|no` | WAE <year> draft from the preset | yes when no contest exists |
 | `--country-file <path>` | import this file instead of fetching | fetch |
 | `--update-settings` | replace existing club settings | keep them |

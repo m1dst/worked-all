@@ -162,7 +162,8 @@ The shared kit's repository is private by the owner's choice. CI and a club's in
 with a read-only token the owner issues, held as a secret and never written to a file in the
 repository or printed. Until the kit's first tagged release, the owner's own development keeps the
 local link; switching Worked All to the tagged kit is the owner's decision. The installation guide
-explains how a club asks for access.
+says that other clubs can install once the kit is public or published (FR-016a); until then the
+token route serves the owner's repository and SDARC only.
 
 **Why this priority**: Without it CI cannot install dependencies; but it is configuration and
 documentation, not a site feature.
@@ -175,10 +176,14 @@ the dependency check refuses a committed local link once the tag is adopted.
 
 1. **Given** the token secret, **When** CI installs dependencies, **Then** it reaches the private kit
    and the token never appears in logs or tracked files.
-2. **Given** no token secret, **When** CI runs, **Then** it fails at the install step with a message
-   naming the missing secret and pointing to the guide.
+2. **Given** no token secret (including a fork's pull request, which gets no secrets), **When** CI
+   runs, **Then** it fails at the install step with a message naming the missing secret and
+   pointing to the guide.
 3. **Given** the owner adopts a kit tag, **When** a change commits a local link to the kit instead,
    **Then** CI fails naming it.
+4. **Given** no kit beside Worked All on an organiser's computer, **When** setup or deploy runs,
+   **Then** it stops before any Cloudflare call with a message naming the kit and the guide's
+   section.
 
 ---
 
@@ -210,8 +215,11 @@ names exists and does what it says.
 - **An installation name already used by another product's database:** setup refuses and asks for
   another name; it never adopts or alters a database it didn't create.
 - **Sign-in expired mid-setup:** stops at that step saying how to sign in again; re-running continues.
-- **Free-plan limits reached** (the account's Worker or database count): setup stops before creating
-  anything, naming the limit.
+- **Free-plan limits reached:** when the account already has the Free plan's maximum of databases,
+  setup stops before creating anything, naming the limit. The Worker count (100 per account) isn't
+  listed by Wrangler; if it is reached, the publish step fails and setup turns Cloudflare's error
+  into a plain message naming the limit (the database already created is kept, and re-running
+  continues).
 - **Custom domain not on the account:** setup explains and uses the default address; nothing fails.
 - **Re-running setup with a different club name or registration mode:** changed only with
   `--update-settings` (or confirming the question); otherwise existing settings stay.
@@ -219,8 +227,11 @@ names exists and does what it says.
   continuity); re-running setup keeps it.
 - **Deploy with migrations that fail part-way:** stops before publishing the new site, prints the
   rollback point and the point-in-time restore command (008 runbook).
-- **CI on a fork without secrets:** CI passes (it needs none, apart from the kit token while the kit
-  is private; see Assumptions); Deploy is skipped.
+- **CI on a fork:** GitHub gives no secrets to workflows run for a fork's pull request. While the
+  kit is private, CI for such a pull request therefore fails at the kit step, with the message
+  naming the missing token and explaining that fork pull requests can be checked only once the kit
+  is public (the maintainer can re-run the checks from a branch in the main repository). CI in a
+  club's own fork, with its own kit token, passes. Deploy never runs for a fork's pull request.
 - **Version of the site:** every deploy reports a version (release plus commit) that the smoke check
   and doctor read back.
 - **Windows, macOS and Linux:** every command works on all three (organisers use all of them).
@@ -248,7 +259,9 @@ names exists and does what it says.
 - **FR-005**: Setup MUST record an installation manifest locally (installation name, account,
   database name and id, address, custom domain, chosen settings, versions; no secrets), git-ignored.
 - **FR-006**: Setup MUST refuse an installation name whose database exists but isn't recognisably a
-  Worked All database, and stop before creating anything when a Free-plan limit would be exceeded.
+  Worked All database, and stop before creating anything when the account's database limit would be
+  exceeded; a Worker-count limit reported by the publish step MUST be shown as a plain message naming
+  the limit.
 
 **Deploy**
 
@@ -291,6 +304,11 @@ names exists and does what it says.
   never written to a tracked file or printed; without the token, installing MUST fail with a message
   naming the secret and the guide.
 - **FR-016**: Once the owner adopts a kit tag, a committed local link to the kit MUST fail CI.
+- **FR-016a** (release condition, constitution II): an installation by a club other than SDARC MUST
+  NOT depend on access granted by the original authors. Until radio-kit is public or published, the
+  guide MUST say that Worked All isn't yet released for other clubs, and the token route is for the
+  owner's own repository, CI and SDARC's installation. Making the kit public or published is the
+  release step that lifts this, and is the owner's action.
 
 **Shared tooling**
 
@@ -334,6 +352,10 @@ names exists and does what it says.
 - **SC-005**: No secret value appears in any command output, log, workflow or tracked file (checked
   by test).
 - **SC-006**: The full CI run for a pull request finishes in under 20 minutes.
+
+SC-001 and SC-006 can only be measured on a real account and a pushed repository (FR-020): they are
+checked at the owner's first real install and first CI run, and recorded in
+`checklists/requirements.md` then. During development, T033 gives a local indication only.
 - **SC-007**: The installed site stays within the Free plan: one Worker, one database, no paid
   feature enabled by setup.
 
@@ -341,9 +363,11 @@ names exists and does what it says.
 
 - **The owner's GitHub repository and Cloudflare account are not touched during development**:
   workflows are written and checked locally; the owner pushes and configures secrets when ready.
-- **Clubs need kit access while the kit is private**: until it is public or published, a forking
-  club asks the owner for a read-only token (the guide says so). This is the owner's chosen
-  trade-off (memory: radio-kit repo private).
+- **The kit is private until release** (the owner's choice): while it is, only the owner's
+  repository, CI and SDARC's installation use it, through an owner-issued read-only token. Other
+  clubs install once the kit is public or published (FR-016a), so no club's installation ever
+  depends on the authors (constitution II); the token is the owner's own access, not a dependency
+  for clubs.
 - **Kit work** is committed locally in radio-kit, not pushed or tagged; Worked All keeps its local
   link until the owner tags a release (the recorded constitution VI exception from 008).
 - **War Machines is read only**: its scripts are the reference; adopting the kit's version there is

@@ -85,6 +85,9 @@ state after 008 (commit 702cb67) and to War Machines' scripts. War Machines is r
 4. **Free-plan room and conflicts:**
    - before creating anything, count the account's D1 databases (the Free plan allows 10) and
      stop if the new one wouldn't fit;
+   - the Worker count (100) isn't listed by Wrangler without the Cloudflare API, so it isn't
+     pre-checked: `deployWorker` recognises Cloudflare's script-limit error and setup prints a
+     plain message naming the limit (the database is kept; a re-run continues);
    - if `<id>-db` exists, adopt it only when it is empty or its `d1_migrations` begins with
      Worked All's `0001_refdata.sql`; otherwise refuse (FR-006).
 5. **Database:** `ensureD1(<id>-db)`, which creates it only if missing.
@@ -109,7 +112,8 @@ state after 008 (commit 702cb67) and to War Machines' scripts. War Machines is r
     - build the SPA, check the bundle budget, then `deployWorker` with the missing secrets
       (`IP_HASH_SALT`: 32 random bytes as hex, generated only if `secret list` lacks it);
     - optional secrets (`TURNSTILE_SECRET_KEY`, `MEMBERS_CSV_URL`, `INVITED_CSV_URLS`) go with
-      `putSecret`, the value on stdin, after the Worker exists;
+      `putSecret`, the value on stdin, after the Worker exists; their values come from a hidden
+      prompt or the environment variable of the same name, never a command-line argument;
     - a custom domain becomes a route with `custom_domain: true`.
 12. **Smoke:** `waitForHealthy`, `waitForVersion`, home page and `/api/v1/config` show the club's
     name. Write the manifest, print the address and next steps (`contest publish`, `backup`,
@@ -229,13 +233,26 @@ state after 008 (commit 702cb67) and to War Machines' scripts. War Machines is r
     runs `git config --global url."https://x-access-token:${RADIO_KIT_TOKEN}@github.com/m1dst/radio-kit".insteadOf
     "https://github.com/m1dst/radio-kit"` (the runner's global config, never a tracked file).
     `npm ci` then fetches the tag.
-  - **Clubs:** they clone radio-kit beside Worked All with their token (now), or set the same
-    git `insteadOf` locally (after the tag). The guide covers both. The token is read-only
-    (fine-grained, contents: read, this repository only).
+  - **The owner and SDARC** (while the kit is private): clone radio-kit beside Worked All with
+    the owner's read-only token (now), or set the same git `insteadOf` locally (after the tag).
+    The token is fine-grained, contents: read, this repository only.
+  - **Other clubs** (constitution II, FR-016a): they install once the kit is public or published,
+    so no club depends on access from the authors. The guide says Worked All isn't yet released
+    for other clubs until then. Making the kit public is the owner's release step.
+  - **Fork pull requests:** GitHub gives them no secrets, so while the kit is private their CI
+    fails at the kit step. The guard's message says so and suggests the maintainer re-runs the
+    checks from a branch in the main repository. This ends when the kit is public (the kit step
+    then needs no token).
+  - **Locally:** setup, deploy and doctor check for the kit first (`node_modules/@sdarc/radio-kit`
+    resolves) and stop with "radio-kit isn't installed: see docs/INSTALL.md#radio-kit-access"
+    before any Cloudflare call (FR-015).
   - **The kit-link check** (`scripts/ops/check-kit-link.ts`, FR-016) is forward-only like
     migrations: it fails when the base's `package.json` had a `github:` kit dependency and HEAD
     has a `file:` one.
-- **Rationale:** FR-015, FR-016, and the owner's decision (memory: radio-kit repo private).
+- **Rationale:** FR-015, FR-016, FR-016a, constitution II, and the owner's decision (memory:
+  radio-kit repo private). Making the kit public before other clubs install was chosen over
+  vendoring it (breaks VI's one copy) and over amending the constitution (weakens a promise to
+  clubs).
 - **Known gap, for the owner:** CI can only pass once the kit commits Worked All needs are pushed
   to `m1dst/radio-kit` (they are local now: 008's backup and 009's ops). Pushing is the owner's
   action; the CI guide says so.

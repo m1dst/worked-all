@@ -12,7 +12,9 @@ No workflow uses `pull_request_target`. Default `permissions: contents: read`.
   2. setup-node (`node-version-file: .nvmrc`, npm cache);
   3. **kit:** checkout `m1dst/radio-kit` at `vars.RADIO_KIT_REF || 'main'` with
      `secrets.RADIO_KIT_TOKEN` (`persist-credentials: false`), moved to `../radio-kit`; fails
-     first with a guide link if the secret is empty;
+     first with a guide link if the secret is empty, saying that a fork's pull request gets no
+     secrets and can be checked only once the kit is public (or from a branch in the main
+     repository);
   4. `npm ci`;
   5. lint, typecheck, `npm test`, build (bundle budget);
   6. `check:migrations -- --base <PR base or before>`, `check:portability`, `check:kit-link`,

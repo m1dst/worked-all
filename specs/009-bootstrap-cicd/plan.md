@@ -57,9 +57,10 @@ Cloudflare Workers Free plan for the site
 
 **Constraints**:
 - Constitution I: one Worker, one database.
-- Constitution II: idempotent, never destroys; no ids committed; no dependency on the authors'
-  services (except the kit's repository while it is private: an accepted, documented
-  trade-off).
+- Constitution II: idempotent, never destroys; no ids committed; no club's installation depends
+  on the authors' services. While the kit is private, only the owner's repository, CI and SDARC's
+  installation use it (owner's own access); other clubs install once it is public or published
+  (FR-016a, a release condition).
 - Constitution VI: shared tooling in the kit.
 - Constitution VII: secrets never printed or committed; the salt is generated and kept.
 - Quality gates: CI runs the gates; changes to migrations, scripts and workflows carry a rollback
@@ -75,7 +76,7 @@ Cloudflare Workers Free plan for the site
 | Principle | Compliance | Status |
 |---|---|---|
 | I. Free-Tier First | Setup creates one Worker and one D1 database and checks the account has room. Health is one query, version none. Doctor reports today's write use. Nothing paid is enabled | Pass |
-| II. Portable | Fork, setup, working site; no source edits. Ids, addresses and secrets live only in git-ignored generated files, the manifest and Cloudflare secrets, and the portability check enforces it in CI. Setup and deploy are idempotent and never delete; adopting an existing database requires it to be empty or Worked All's. **Exception:** while radio-kit is private, installs need an owner-issued token (an authors'-service dependency, recorded in Complexity Tracking) | Pass, with a recorded exception |
+| II. Portable | Fork, setup, working site; no source edits. Ids, addresses and secrets live only in git-ignored generated files, the manifest and Cloudflare secrets, and the portability check enforces it in CI. Setup and deploy are idempotent and never delete; adopting an existing database requires it to be empty or Worked All's. While radio-kit is private, the token route serves only the owner's repository, CI and SDARC (the authors' own access, not a dependency for clubs); the guide says other clubs install once the kit is public or published (FR-016a), which is the release condition | Pass |
 | III. Contests Are Data | The first contest comes from the preset through 008's commands; no contest code | Pass |
 | IV. Deterministic | Unaffected | Pass |
 | V. Frozen / Reproducible | Migrations are forward only (checked). The point-in-time bookmark comes before every deploy's migrations | Pass |
@@ -83,6 +84,7 @@ Cloudflare Workers Free plan for the site
 | VII. Privacy and security | Secret values: generated in memory, passed by stdin or a temporary 0600 file deleted at once, never printed (tested). Workflows have least permissions, pinned actions, no secrets in pull-request jobs except the read-only kit token, and no deploys from forks | Pass |
 | VIII. Test-first | Tests before code for the kit modules, setup, deploy, doctor, endpoints and workflow rules | Pass |
 | IX. Accessible | No UI change | Pass |
+| Cross-platform (FR-019) | Commands spawn processes without a shell and join paths with `node:path`; a guard test scans `scripts/` and `package.json` scripts for POSIX-only constructs | Pass |
 | Quality gates | CI runs lint, typecheck, tests, build, e2e, migration, portability and rollback-note checks and an audit. This feature's own changes to scripts and workflows carry rollback notes in the docs | Pass |
 
 **Re-check after Phase 1:** still passing.
@@ -171,5 +173,4 @@ Worked All
 
 | Deviation | Why | Simpler alternative rejected because |
 |---|---|---|
-| II ("no installation may depend on a service operated by the original authors"): while radio-kit is private, CI and club installs need a read-only token issued by the owner | The owner chose to keep the kit private (memory: radio-kit-repo-private). A token is the least disruptive way to install it | Vendoring the kit into Worked All breaks VI (one copy); making it public is the owner's decision. The guide documents the dependency, and it ends when the kit is public or published |
 | VI: unreleased kit use (carried from 008) | No kit tag yet; tagging is the owner's action | As in 008 |
