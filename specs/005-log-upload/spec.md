@@ -338,9 +338,12 @@ check the history entries and the explanation of a counted, a duplicate and a no
 - **SC-003**: The confirmed result of an upload equals its preview for every contest in 100% of the
   fixture logs.
 - **SC-004**: Re-uploading or retrying any part changes nothing (zero duplicate contacts or credits).
-- **SC-005**: A country-file update affecting 1% of contacts across 20 open contests with 200 entrants
-  and 200,000 contacts is fully re-scored within 24 hours of being applied, within the scheduled
-  work's budget.
+- **SC-005**: Re-scoring work of up to 300,000 contact-contest re-checks (for example, a country-file
+  update touching the contacts of 50 entrants with 2,000 contacts each in 3 open contests) completes
+  on its own within 24 hours of being applied, within the scheduled work's budget. Larger re-scores
+  are shown to the organiser with an estimate, and the organiser's local rebuild applies them at
+  once. (Revised in planning, research R8: the original 20-contest, 200,000-contact figure exceeds
+  what the Free plan's per-invocation CPU allows in a day.)
 - **SC-006**: Every upload part and scheduled step stays within 10 ms CPU and 45 database queries,
   measured in the Workers runtime, including a cold start, with measurements recorded in
   `docs/FREE_TIER_BUDGET.md`.
