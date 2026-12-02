@@ -242,12 +242,12 @@ test task it turns green.
 **Goal**: upload history and per-contact explanations.
 **Independent Test**: spec US5 Independent Test; quickstart scenario 7.
 
-- [ ] T046 [P] [US5] Write `apps/worker/test/my-contacts.test.ts`:
+- [X] T046 [P] [US5] Write `apps/worker/test/my-contacts.test.ts`:
   - `GET /contests/:id/me/contacts` pages 100 contacts with the engine's `explainQso` for each visible board ("Counted: …" and "Not counted: duplicate of …" using a `WinnerLookup` over `credits`);
   - the `filter=not-counted` view works;
   - other entrants' contacts are never included.
-- [ ] T047 [P] [US5] Write `apps/web/src/pages/my-contacts.test.tsx` (table, filter, paging, explanations as text) and extend `apps/web/src/pages/account.test.tsx` (an "Uploads" section with the 25 latest imports and their counts)
-- [ ] T048 [US5] Implement `apps/worker/src/scoring/contacts.ts` and the route `GET /contests/:id/me/contacts` (T046 green), then `apps/web/src/pages/MyContacts.tsx` at `/contests/:id/my-contacts` and the uploads section in `apps/web/src/pages/Account.tsx` (T047 green)
+- [X] T047 [P] [US5] Write `apps/web/src/pages/my-contacts.test.tsx` (table, filter, paging, explanations as text) and extend `apps/web/src/pages/account.test.tsx` (an "Uploads" section with the 25 latest imports and their counts)
+- [X] T048 [US5] Implement `apps/worker/src/scoring/contacts.ts` and the route `GET /contests/:id/me/contacts` (T046 green), then `apps/web/src/pages/MyContacts.tsx` at `/contests/:id/my-contacts` and the uploads section in `apps/web/src/pages/Account.tsx` (T047 green)
 
 ---
 

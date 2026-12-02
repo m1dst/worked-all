@@ -14,6 +14,7 @@ import { createD1RefStore } from '../../refdata/d1-store.js';
 import { openContestsFor } from '../../scoring/contest-cache.js';
 import { finishContest } from '../../scoring/finish.js';
 import { createJob } from '../../scoring/jobs.js';
+import { myContacts } from '../../scoring/contacts.js';
 import { createScoringStore, customFieldsOf, customProblem, type Custom } from '../../scoring/store.js';
 import { uploadsOpen } from '../../scoring/usage.js';
 import { codes } from '../errors.js';
@@ -111,7 +112,22 @@ async function setCustom(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse({ job: { id: job.id } });
 }
 
+/** The entrant's own contacts in a contest, explained (FR-025). Pages of 100. */
+async function mine(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const p = await auth.requireSession(c);
+  const url = new URL(c.request.url);
+  const filter = url.searchParams.get('filter');
+  if (filter !== null && filter !== 'counted' && filter !== 'not-counted')
+    throw codes.fail('VALIDATION_FAILED', 'filter must be counted or not-counted.', { field: 'filter' });
+  const cursor = url.searchParams.get('cursor');
+  if (cursor !== null && !/^\d{1,12}~[^~]{1,120}$/.test(cursor)) throw codes.fail('VALIDATION_FAILED', 'Bad cursor.', { field: 'cursor' });
+  const r = await myContacts(c.env.DB, createD1RefStore(c.env.DB), c.params.id!, p.playerId, c.now, { cursor, filter });
+  if (!r) throw codes.fail('NOT_FOUND', "You haven't entered this contest.");
+  return jsonResponse(r);
+}
+
 export function registerContactRoutes(router: Router<WorkerEnv>): void {
+  router.get('/contests/:id/me/contacts', mine);
   router.post('/contacts', addContact);
   router.post('/contacts/:fingerprint/custom', setCustom);
 }

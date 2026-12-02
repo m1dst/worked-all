@@ -533,6 +533,14 @@ export function Upload() {
           </ul>
           <p>
             <Link to="/account">Your account and uploads</Link>
+            {results
+              .filter((x) => x.finish)
+              .map((x) => (
+                <span key={x.finish!.id}>
+                  {' · '}
+                  <Link to={`/contests/${encodeURIComponent(x.finish!.id)}/my-contacts`}>Your contacts in {x.title}</Link>
+                </span>
+              ))}
           </p>
         </section>
       )}

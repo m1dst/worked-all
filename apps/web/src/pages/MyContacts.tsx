@@ -1,0 +1,180 @@
+/**
+ * Your contacts in a contest (005 US5, FR-025; contracts/pages.md): a paged table with the result
+ * of each contact in words, filterable to counted or not counted. A contact missing a custom value
+ * (such as a county) can be given one here, which updates the score.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from '@sdarc/radio-kit/web';
+import { ErrorSummary, Notice } from '../frame/forms.js';
+import { useRequireSignIn } from '../lib/require-sign-in.js';
+import { api, formatUtc } from '../lib/site.js';
+
+interface Explanation {
+  board: string;
+  outcome: 'counted' | 'not-counted';
+  code: string;
+  message: string;
+}
+interface Contact {
+  fingerprint: string;
+  workedCall: string;
+  qsoAt: number;
+  band: string;
+  mode: string;
+  handEntered: boolean;
+  missing: { field: string; label: string }[];
+  explanations: Explanation[];
+}
+type Filter = 'all' | 'counted' | 'not-counted';
+
+function Missing({ contestId, c, onDone }: { contestId: string; c: Contact; onDone: (msg: string) => void }) {
+  const f = c.missing[0]!;
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.post<{ job: { id: number } }>(`/contacts/${encodeURIComponent(c.fingerprint)}/custom`, {
+        contest: contestId,
+        values: { [f.field]: value },
+      });
+      for (let i = 0; i < 200; i++) {
+        const s = await api.post<{ status: string }>(`/scoring-jobs/${r.job.id}/step`, {});
+        if (s.status === 'done' || s.status === 'failed') break;
+      }
+      onDone(`${f.label} saved for ${c.workedCall}.`);
+    } catch (e) {
+      setError(api.errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const id = `miss-${c.fingerprint}`;
+  return (
+    <div className="inline-field">
+      <label htmlFor={id}>Add {f.label.toLowerCase()}</label>{' '}
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-err` : undefined}
+      />{' '}
+      <button type="button" className="btn" disabled={busy || !value.trim()} onClick={() => void save()}>
+        Save
+      </button>
+      {error && (
+        <span id={`${id}-err`} className="field__error">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function MyContacts({ contestId }: { contestId: string }) {
+  const redirecting = useRequireSignIn();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [rows, setRows] = useState<Contact[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  const load = useCallback(
+    async (cursor: string | null, f: Filter) => {
+      try {
+        const q = new URLSearchParams({ ...(f !== 'all' ? { filter: f } : {}), ...(cursor ? { cursor } : {}) });
+        const r = await api.get<{ contacts: Contact[]; next: string | null }>(`/contests/${encodeURIComponent(contestId)}/me/contacts?${q}`);
+        setRows((prev) => (cursor && prev ? [...prev, ...r.contacts] : r.contacts));
+        setNext(r.next);
+        setError(null);
+      } catch (e) {
+        setError(api.errorText(e));
+      }
+    },
+    [contestId],
+  );
+  useEffect(() => {
+    if (!redirecting) void load(null, filter);
+  }, [redirecting, load, filter]);
+
+  if (redirecting) return <h1 tabIndex={-1}>Your contacts</h1>;
+  return (
+    <>
+      <h1 tabIndex={-1}>Your contacts</h1>
+      <ErrorSummary message={error} />
+      {saved && <Notice tone="ok">{saved}</Notice>}
+      <fieldset className="choices choices--inline">
+        <legend>Show</legend>
+        {(
+          [
+            ['all', 'All'],
+            ['counted', 'Counted'],
+            ['not-counted', 'Not counted'],
+          ] as const
+        ).map(([v, label]) => (
+          <label key={v} className="check">
+            <input type="radio" name="filter" value={v} checked={filter === v} onChange={() => setFilter(v)} /> {label}
+          </label>
+        ))}
+      </fieldset>
+      {rows && rows.length === 0 && <p>No contacts to show.</p>}
+      {rows && rows.length > 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <caption className="visually-hidden">Your contacts and whether each counts</caption>
+            <thead>
+              <tr>
+                <th scope="col">Callsign</th>
+                <th scope="col">Time (UTC)</th>
+                <th scope="col">Band</th>
+                <th scope="col">Mode</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.fingerprint}>
+                  <td>
+                    {c.workedCall}
+                    {c.handEntered && <span className="field__hint"> (added by hand)</span>}
+                  </td>
+                  <td>{formatUtc(c.qsoAt)}</td>
+                  <td>{c.band}</td>
+                  <td>{c.mode}</td>
+                  <td>
+                    {c.explanations.map((e) => (
+                      <p key={e.board} className={`result result--${e.outcome}`}>
+                        {e.outcome === 'counted' ? 'Counted' : 'Not counted'}: {e.message.replace(/^(Counts|Already credited): /, '')}
+                      </p>
+                    ))}
+                    {c.missing.length > 0 && (
+                      <Missing
+                        contestId={contestId}
+                        c={c}
+                        onDone={(msg) => {
+                          setSaved(msg);
+                          void load(null, filter);
+                        }}
+                      />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {next && (
+        <button type="button" className="btn" onClick={() => void load(next, filter)}>
+          Show more
+        </button>
+      )}
+      <p>
+        <Link to="/account">Your account</Link> · <Link to="/upload">Upload a log</Link>
+      </p>
+    </>
+  );
+}

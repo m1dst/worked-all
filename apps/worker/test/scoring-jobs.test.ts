@@ -60,8 +60,11 @@ describe('scoring jobs', () => {
     await finishAll(c, importId);
     const job = await createJob(env.DB, { contestId: 'wae-2027', playerId: pid, cause: 'organiser', now: NOW });
     const steps = await runToEnd(job.id, 2000);
-    expect(steps).toHaveLength(1);
-    expect(steps[0]!.rowsWritten).toBeLessThan(12);
+    // The CPU guard may split the work under load (one row per intermediate step); the final
+    // step changes no credits, so it writes only the score rows and the job.
+    expect(steps.at(-1)!.status).toBe('done');
+    expect(steps.at(-1)!.rowsWritten).toBeLessThan(12);
+    expect(steps.slice(0, -1).every((s) => s.rowsWritten === 1)).toBe(true);
   });
 
   it('an upload during a job is reflected; finish skips the contest while the job is active', async () => {

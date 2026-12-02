@@ -16,12 +16,26 @@ interface Me {
   registeredAt: string;
   aliases: { callsign: string; status: string }[];
   aliasRequests: { id: number; callsign: string; status: string; requestedAt: string; decidedAt?: string; reason?: string }[];
-  entries: { contestId: string; title: string; status: string; group: string | null; declarations: Record<string, string>; enteredAt: string; firstUploadAt: string | null }[];
+  entries: {
+    contestId: string;
+    title: string;
+    status: string;
+    group: string | null;
+    declarations: Record<string, string>;
+    enteredAt: string;
+    firstUploadAt: string | null;
+  }[];
   sessions: { current: boolean; createdAt: string; lastSeenAt: string; expiresAt: string }[];
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
-const REQUEST_STATUS: Record<string, string> = { requested: 'Waiting for the organiser', approved: 'Approved ✓', rejected: 'Not approved', withdrawn: 'Withdrawn', revoked: 'Removed' };
+const REQUEST_STATUS: Record<string, string> = {
+  requested: 'Waiting for the organiser',
+  approved: 'Approved ✓',
+  rejected: 'Not approved',
+  withdrawn: 'Withdrawn',
+  revoked: 'Removed',
+};
 
 function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -71,10 +85,17 @@ function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: (
             Delete your account?
           </h2>
           <p>
-            Your access key, recovery codes and sessions are removed, and you are withdrawn from contests that haven't finished. Results of finished contests stay as
-            published. Your callsign stays reserved: only the organiser can restore the account.
+            Your access key, recovery codes and sessions are removed, and you are withdrawn from contests that haven't finished. Results of finished contests
+            stay as published. Your callsign stays reserved: only the organiser can restore the account.
           </p>
-          <Field label={`Type ${callsign} to confirm`} name="confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} error={error} />
+          <Field
+            label={`Type ${callsign} to confirm`}
+            name="confirm"
+            autoComplete="off"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            error={error}
+          />
           <div className="row">
             <button type="submit" className="btn btn--danger" disabled={busy}>
               Delete my account
@@ -209,7 +230,16 @@ export function Account() {
           </ul>
         )}
         <form onSubmit={requestAlias} noValidate className="form form--inline">
-          <Field label="Ask to link another callsign" name="alias" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={alias} onChange={(e) => setAlias(e.target.value)} error={aliasError} />
+          <Field
+            label="Ask to link another callsign"
+            name="alias"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={alias}
+            onChange={(e) => setAlias(e.target.value)}
+            error={aliasError}
+          />
           <button type="submit" className="btn">
             Send request
           </button>
@@ -236,11 +266,19 @@ export function Account() {
                 ))}
                 {e.firstUploadAt && <p>First log accepted {formatUtc(e.firstUploadAt)}</p>}
                 <Link to={`/contests/${encodeURIComponent(e.contestId)}/enter`}>Manage your entry in {e.title}</Link>
+                {e.firstUploadAt && (
+                  <>
+                    {' · '}
+                    <Link to={`/contests/${encodeURIComponent(e.contestId)}/my-contacts`}>Your contacts in {e.title}</Link>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <Uploads />
 
       <section aria-labelledby="acc-sessions">
         <h2 id="acc-sessions">Where you're signed in</h2>
@@ -303,5 +341,76 @@ export function Account() {
         />
       )}
     </>
+  );
+}
+
+interface ImportRow {
+  id: string;
+  mode: 'merge' | 'replace';
+  status: 'receiving' | 'completed';
+  source: string | null;
+  recordsReceived: number;
+  recordsAccepted: number;
+  recordsDuplicate: number;
+  recordsRejected: number;
+  recordsRemoved: number;
+  scopes: string[];
+  createdAt: string;
+}
+
+/** The last 25 uploads (005 US5, FR-024). */
+function Uploads() {
+  const [rows, setRows] = useState<ImportRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    api.get<{ imports: ImportRow[] }>('/me/imports').then(
+      (r) => setRows(r.imports),
+      () => setFailed(true),
+    );
+  }, []);
+  return (
+    <section aria-labelledby="acc-uploads">
+      <h2 id="acc-uploads">Your uploads</h2>
+      {failed && <p>Your uploads couldn't be loaded just now.</p>}
+      {rows && rows.length === 0 && (
+        <p>
+          You haven't uploaded a log yet. <Link to="/upload">Upload a log</Link>.
+        </p>
+      )}
+      {rows && rows.length > 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <caption className="visually-hidden">Your last {rows.length} uploads</caption>
+            <thead>
+              <tr>
+                <th scope="col">When (UTC)</th>
+                <th scope="col">How</th>
+                <th scope="col">Received</th>
+                <th scope="col">New</th>
+                <th scope="col">Already held</th>
+                <th scope="col">Refused</th>
+                <th scope="col">Removed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((u) => (
+                <tr key={u.id}>
+                  <td>{formatUtc(u.createdAt)}</td>
+                  <td>
+                    {u.source === 'hand' ? 'Added by hand' : u.mode === 'replace' ? `Replace (${u.scopes.join(', ')})` : 'Added'}
+                    {u.status === 'receiving' && ' (not finished)'}
+                  </td>
+                  <td>{u.recordsReceived}</td>
+                  <td>{u.recordsAccepted}</td>
+                  <td>{u.recordsDuplicate}</td>
+                  <td>{u.recordsRejected}</td>
+                  <td>{u.recordsRemoved}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
