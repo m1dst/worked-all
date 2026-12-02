@@ -38,6 +38,7 @@ This feature gives entrants an identity, pages to use it, and entries that scori
   `react-dom` (the only new runtime dependencies, as War Machines ADR-0009).
 - **Development:** `vite` 8, `@vitejs/plugin-react`, `@playwright/test`, `@axe-core/playwright`,
   `@testing-library/react`, `@testing-library/user-event`, `@types/react`, `@types/react-dom`,
+  `eslint-plugin-react-hooks`,
   alongside the existing Vitest 4, `@cloudflare/vitest-plugin`, wrangler and fast-check. Versions
   match War Machines'.
 
@@ -58,8 +59,9 @@ browsers on phone and desktop; Node (CLI)
 
 **Project Type**: web application (Worker API + SPA) + library changes + CLI
 
-**Performance Goals**: each entrant endpoint ≤ 5 ms CPU in workerd and ≤ 10 D1 queries; first page
-interactive on a mid-range phone in ≤ 2 s on 4G; SC-001 journey under 2 minutes
+**Performance Goals**: each entrant endpoint ≤ 5 ms CPU in workerd and ≤ 10 D1 queries; the
+largest JavaScript chunk ≤ 150 KB gzipped (checked in the build), so the first page is quick on a
+phone; SC-001 journey under 2 minutes
 
 **Constraints**:
 - Free plan: 10 ms CPU and ≤ 45 queries per invocation; rows written stay far below 100k/day.

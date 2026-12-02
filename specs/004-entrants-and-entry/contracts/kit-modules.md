@@ -17,7 +17,8 @@ interface AuthPolicy {
   limits: Record<string, { max: number; windowSeconds: number }>;   // names used below must exist
   mayRegister(db: D1Database, callsign: string, now: number): Promise<{ ok: true } | { ok: false; code: ErrorCode }>;
   turnstileOn: ReadonlyArray<'register' | 'recover'>;
-  audit(db: D1Database, e: { at: number; actor: string; action: string; target: string; detail?: object }): D1PreparedStatement;
+  // The kit passes facts; the product formats the actor and target (War Machines: `player:<id>`, Worked All: `entrant:<id>`).
+  audit(db: D1Database, e: { at: number; playerId: number | null; callsign: string; action: 'register' | 'rotate-key' | 'recover' | 'logout-all'; detail?: object }): D1PreparedStatement;
   validateCallsign(input: string): { ok: true; callsign: string } | { ok: false; hint?: string };
 }
 
@@ -34,6 +35,8 @@ interface Auth {
 
 - Formats, domains and cookie attributes are as in research R3. War Machines' identity gives
   byte-identical verifiers and cookie strings, pinned by golden tests (001 T062).
+- `credentials.created_by` keeps the kit's values (`player`, `organiser`, `recovery`), so the
+  schema stays identical to War Machines'.
 - `audit_log` is removed from the kit-required tables in 001 `contracts/schema.md`: the kit writes
   audit rows only through `policy.audit`. The remaining required tables are unchanged, so War
   Machines needs no migration.

@@ -27,8 +27,9 @@ and `audit_log`), so `callsign` stays UNIQUE.
 ### `credentials`
 
 `id` PK · `player_id` → players · `kind` CHECK IN (`access_key`,`recovery_code`) · `verifier` TEXT
-NOT NULL UNIQUE (`sha256:<64 hex>`) · `created_at` · `created_by` (`entrant`, `organiser`,
-`recovery`) · `expires_at` (recovery codes: issue + 72 h) · `used_at` · `revoked_at`.
+NOT NULL UNIQUE (`sha256:<64 hex>`) · `created_at` · `created_by` (the kit's values, kept identical
+to War Machines': `player` for self-service registration and key rotation, `organiser` for
+recovery codes, `recovery` for a key issued by redeeming a code) · `expires_at` (recovery codes: issue + 72 h) · `used_at` · `revoked_at`.
 `uq_live_access_key` UNIQUE (`player_id`) WHERE `kind='access_key' AND revoked_at IS NULL`;
 `idx_credentials_player (player_id, kind)`.
 
@@ -116,7 +117,8 @@ Rebuilt by copy → drop → rename inside the migration; existing rows and the 
 
 ### `audit_log` (003, unchanged)
 
-New actions: `entrant.register` (actor `entrant:<id>`), `entrant.rotate-key`, `entrant.recover`,
+New actions: `entrant.register` (actor `entrant:<id>`, formatted by Worked All's `AuthPolicy.audit`
+from the `playerId` the kit passes; the organiser CLI's actor is `organiser:<name>`), `entrant.rotate-key`, `entrant.recover`,
 `entrant.delete`, `entrant.suspend`, `entrant.restore`, `recovery.issue`, `alias.request`,
 `alias.approve`, `alias.reject`, `alias.revoke`, `entry.enter`, `entry.withdraw`, `entry.restore`,
 `entry.set-group`, `entry.set-declaration`, `registration.mode`, `allowlist.add`,

@@ -292,8 +292,9 @@ can't be registered by someone else.
 - **Entering a contest that isn't open**: draft contests can't be entered; published contests can
   be entered ahead of opening; closed contests can be entered until uploads close; after that,
   entry and withdrawal are organiser-only.
-- **Contest amended to a stricter entry rule while open**: existing entries stand and are
-  listed for the organiser to review; new entries use the amended rule.
+- **Contest amended to a stricter entry rule while open**: amending an open contest is feature
+  007's audited amendment command. This feature refuses any change to an open contest's rules,
+  and 007 decides how existing entries are reviewed.
 - **Suspended entrant uploads with an old session**: refused (sessions end on suspension).
 - **Callsign becomes an alias after registration**: an organiser can't approve an alias that is
   another entrant's registered callsign; merging two accounts is out of scope.
