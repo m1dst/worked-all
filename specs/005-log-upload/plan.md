@@ -36,7 +36,7 @@ Entrants' logs become scores.
 
 **Storage**: D1 migration 0003 (`contacts`, `contact_exclusions`, `credits`, `scores`,
 `scoring_jobs`, `rescore_scans`, `usage_daily`, the kit's `imports`/`import_batches`, and the
-`job_state` rebuild); browser caches for the immutable country table and lists
+`job_state` rebuild; `scores` record versions, engine version and rules hash); browser caches for the immutable country table and lists
 
 **Testing**:
 - Unit and property tests: incremental = rebuild (fast-check, ≥ 200 runs), job merge and diff.
@@ -115,7 +115,7 @@ apps/worker/src/
 └── refdata/jobs.ts, registry.ts     # + `scoring` job; cron */5
 apps/worker/test/                    # imports, finish, replace, jobs, rescore-*, quota, privacy-005, property
 apps/worker/bench/                   # batch-cold, finish, job-step, busy-day, rescore-capacity
-apps/web/src/upload/{preview.worker.ts,preview.ts,send.ts}, src/pages/{Upload,MyContacts,NewContact}.tsx
+apps/web/src/upload/{preview.worker.ts,preview.ts}, src/pages/{Upload,MyContacts,NewContact}.tsx   # sending uses radio-kit's sendImport
 tests/e2e/{upload,replace,custom-values,contacts}.spec.ts
 scripts/scoring.ts, scripts/scoring/commands.ts (+ tests), scripts/make-test-log.ts
 docs/decisions/0013-cron-every-five-minutes.md, 0014-winners-and-scoring-jobs.md

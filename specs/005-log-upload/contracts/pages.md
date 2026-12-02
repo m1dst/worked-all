@@ -18,7 +18,7 @@ Signed-in only; signed-out visitors are sent to sign in and back.
 
    Overall, the page shows contacts read, sent and not sent (with reasons). The mode is a radio
    group: "Add to what I've uploaded" (merge, the default) or "Replace my earlier contacts for …"
-   (choose contests); replace shows "N contacts from earlier uploads will be removed from <contest>".
+   (choose contests: the picker starts with every previewed contest ticked, spec FR-008); replace shows "N contacts from earlier uploads will be removed from <contest>".
 3. **Send:** "Upload N contacts". Progress shows batches and contacts sent, in a live region. After
    a dropped connection, "Try again" resumes.
 4. **Result:** the confirmed new credits and score per contest, which match the preview, and links

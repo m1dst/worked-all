@@ -275,8 +275,9 @@ check the history entries and the explanation of a counted, a duplicate and a no
 - **FR-018**: The site MUST work through the re-score requests that features 003 and 004 write
   (country file applied, list changed, entrant alias, group, declaration, withdrawal, deletion,
   restore) in bounded steps of its scheduled work, re-mapping only the contacts each request can
-  affect, and mark each request done. A deletion MUST remove the entrant's contacts in contests that
-  aren't final.
+  affect, and mark each request done. A deletion MUST delete the entrant's contacts (they aren't per contest)
+  and remove their credits and scores from contests that aren't final; final contests' standings
+  stay, and those contests are reported as "not replayable" (004 FR-030).
 - **FR-019**: After a country-file re-score, the contest's public changelog entry (003) MUST record
   how many entrants' totals changed; list changes likewise (003 FR-018).
 - **FR-020**: The organiser MUST be able to rebuild a contest (or all) from the stored contacts, rules

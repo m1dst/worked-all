@@ -81,7 +81,8 @@ fingerprint (engine `compareCredits`).
 ### `scores` (FR-012; read by 006 with the engine's `rankBoard`)
 
 `contest_id`, `board`, `player_id`, `total` REAL, `entities` INTEGER, `credits` INTEGER,
-`reached_at`, `completed_at`, `breakdown_json`, `bonuses_json`, `versions_json`, `computed_at`.
+`reached_at`, `completed_at`, `breakdown_json`, `bonuses_json`, `versions_json`, `engine_version`
+TEXT NOT NULL, `rules_hash` TEXT NOT NULL, `computed_at`.
 PK `(contest_id, board, player_id)`; index `scores_board (contest_id, board, total DESC)`.
 
 ### `scoring_jobs` (research R6, R7)
@@ -132,8 +133,10 @@ renamed, as 0002 did for `rescore_requests`.
 - **Incremental equals rebuild:** credits hold, for every key, the minimum by `(qso_at,
   fingerprint)` over all candidates of the entrant's contributing contacts, whatever the arrival
   order. Scores are `reduceBoard(winners)`.
-- **Versions:** each `scores.versions_json` records the country-file version and list versions it
-  was computed with (003 versions in force at `computed_at`).
+- **Versions:** each `scores` row records what produced it (constitution V; the spec's "scoring
+  state per contest"): `versions_json` (the country-file and list versions in force at
+  `computed_at`), `engine_version` and `rules_hash`. The organiser's rebuild reports any row whose
+  engine or rules differ from the current ones.
 
 ## State transitions
 
