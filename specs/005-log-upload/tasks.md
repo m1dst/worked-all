@@ -224,16 +224,16 @@ test task it turns green.
 **Goal**: custom values in the preview and later, and hand-entered contacts.
 **Independent Test**: spec US4 Independent Test; quickstart scenario 5.
 
-- [ ] T042 [P] [US4] Write `apps/worker/test/custom-values.test.ts` with a test contest copied from `wac-2015` and reopened for 2027 (custom field `county` from `uk-counties-2015`):
+- [X] T042 [P] [US4] Write `apps/worker/test/custom-values.test.ts` with a test contest copied from `wac-2015` and reopened for 2027 (custom field `county` from `uk-counties-2015`):
   - values outside the list give `VALIDATION_FAILED`;
   - contacts without a county are stored but don't score;
   - `POST /contacts/:fingerprint/custom` sets one and creates a job, after which they score;
   - `POST /contacts` adds a hand-entered contact (`hand_entered = 1`) scored like an uploaded one.
-- [ ] T043 [P] [US4] Write `apps/web/src/pages/custom-values.test.tsx` and `tests/e2e/custom-values.spec.ts`:
+- [X] T043 [P] [US4] Write `apps/web/src/pages/custom-values.test.tsx` and `tests/e2e/custom-values.spec.ts`:
   - the preview lists contacts needing a county, with a combobox limited to the list and suggestions, and updates the counts as values are filled in;
   - the `/contacts/new` form validates fields next to them and shows the result.
-- [ ] T044 [US4] Implement custom-value checks in `apps/worker/src/scoring/store.ts`, and `apps/worker/src/http/routes/contacts.ts` (`POST /contacts` as a one-record import with source `hand`; `POST /contacts/:fingerprint/custom`) (T042 green)
-- [ ] T045 [US4] Implement the custom-value table in `apps/web/src/pages/Upload.tsx` and `apps/web/src/pages/NewContact.tsx` at `/contacts/new` (T043 green)
+- [X] T044 [US4] Implement custom-value checks in `apps/worker/src/scoring/store.ts`, and `apps/worker/src/http/routes/contacts.ts` (`POST /contacts` as a one-record import with source `hand`; `POST /contacts/:fingerprint/custom`) (T042 green)
+- [X] T045 [US4] Implement the custom-value table in `apps/web/src/pages/Upload.tsx` and `apps/web/src/pages/NewContact.tsx` at `/contacts/new` (T043 green)
 
 ---
 

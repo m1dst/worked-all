@@ -73,15 +73,28 @@ export interface ContestPreview {
   notCounted: ReasonCount[];
   /** Replace: contacts from earlier uploads that will stop counting in this contest. */
   removed?: number;
+  /** Custom fields (§7.3) still missing on contacts in this contest's window. */
+  needs?: CustomNeed[];
 }
+
+export interface CustomNeed {
+  field: string;
+  label: string;
+  /** Allowed values (sorted), or null when any value is allowed. */
+  options: string[] | null;
+  contacts: { fingerprint: string; call: string; qsoAt: number; band: string; mode: string }[];
+}
+
+/** Values the entrant filled in: fingerprint → contest → field → value. */
+export type CustomValues = Record<string, Record<string, Record<string, string>>>;
 
 export interface PreviewResult {
   records: number;
   /** Records refused before any contest (bad data, another station, outside every contest). */
   refused: ReasonCount[];
   contests: ContestPreview[];
-  /** What to send: unique contacts inside at least one open contest's window. */
-  toSend: QsoInput[];
+  /** What to send: unique contacts inside at least one open contest's window (with any custom values). */
+  toSend: (QsoInput & { custom?: Record<string, Record<string, string>> })[];
 }
 
 export interface PreviewInput {
@@ -94,6 +107,8 @@ export interface PreviewInput {
   now: number;
   /** Replace mode: contest id → fingerprints the server holds for that contest (`GET /scoring/held/:id`). */
   replace?: Record<string, string[]>;
+  /** Custom values filled in on the preview, applied before mapping and sent with the contacts. */
+  custom?: CustomValues;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -151,7 +166,8 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       .filter((l): l is ListSnapshot => !!l);
     const cc = compileContest(b.rules, assembleRefData({ countryTable: input.countryTable, countryVersion: b.versions.country ?? '', lists }));
     const window = windowOf(b.rules);
-    const main = b.rules.leaderboards[0]!.id;
+    // The entrant's main board: the first they are on (e.g. their power category).
+    const main = b.rules.leaderboards.find((l) => isOnBoard(cc, l.id, b.context))?.id ?? b.rules.leaderboards[0]!.id;
     const held = heldOf(b.entry);
     const existing = new Map(b.winners.map((w) => [winnerKey(w), w]));
     const replacing = input.replace?.[b.id];
@@ -161,6 +177,7 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
     const mainCandidates = new Map<string, string>(); // fingerprint → main-board key it maps to
     let inWindow = 0;
     const seen = new Set<string>();
+    const needs = new Map<string, CustomNeed['contacts']>();
     for (const [vi, v] of valid.entries()) {
       if (vi % 1000 === 0) input.onProgress?.(records.length * (1 + ci) + vi, units);
       if (!couldCount(window, v.eq.qso)) continue;
@@ -171,8 +188,14 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       seen.add(v.eq.fingerprint);
       inWindow++;
       if (held !== 'not-eligible') sendable.add(v.eq.fingerprint);
+      const custom = input.custom?.[v.eq.fingerprint]?.[b.id];
+      for (const f of b.rules.customFields ?? []) {
+        if (!f.required || custom?.[f.id]) continue;
+        const need = needs.get(f.id) ?? needs.set(f.id, []).get(f.id)!;
+        need.push({ fingerprint: v.eq.fingerprint, call: v.eq.qso.workedCallsign, qsoAt: v.eq.qso.qsoAt, band: v.eq.qso.band, mode: v.eq.qso.mode });
+      }
       if (held && held !== 'withdrawn') continue;
-      const enriched = enrichQso(cc, v.eq);
+      const enriched = enrichQso(cc, custom ? { ...v.eq, custom } : v.eq);
       for (const r of evaluateQso(cc, enriched, b.context)) {
         if (!r.ok) {
           if (r.board === main) bump(notCounted, r.code);
@@ -205,16 +228,26 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       scoreAfter: computes ? scoreAfter : b.scores,
       notCounted: counts(notCounted),
       ...(replacing ? { removed: replacing.filter((fp) => !seen.has(fp)).length } : {}),
+      ...(needs.size && held !== 'not-eligible'
+        ? {
+            needs: [...needs.entries()].map(([field, contacts]) => {
+              const def = b.rules.customFields!.find((f) => f.id === field)!;
+              const members = cc.customFields.find((f) => f.id === field)?.members;
+              return { field, label: def.label, options: members ? [...members].map(String).sort() : null, contacts };
+            }),
+          }
+        : {}),
     });
   }
 
   // 3. What to send: each fingerprint once, only if some contest's window takes it.
-  const toSend: QsoInput[] = [];
+  const toSend: PreviewResult['toSend'] = [];
   const sent = new Set<string>();
   for (const v of valid) {
     if (!sendable.has(v.eq.fingerprint) || sent.has(v.eq.fingerprint)) continue;
     sent.add(v.eq.fingerprint);
-    toSend.push(v.input);
+    const custom = input.custom?.[v.eq.fingerprint];
+    toSend.push(custom && Object.keys(custom).length ? { ...v.input, custom } : v.input);
   }
   const outside = valid.filter((v) => !sendable.has(v.eq.fingerprint)).length;
   if (outside) refused.set('OUTSIDE_OPEN_CONTESTS', outside);

@@ -4,6 +4,7 @@ import type { WorkerEnv } from '../env.js';
 import { TEST_CLOCK_HEADER } from '../identity.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerConfigRoutes } from './routes/config.js';
+import { registerContactRoutes } from './routes/contacts.js';
 import { registerContestRoutes } from './routes/contests.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerMeRoutes } from './routes/me.js';
@@ -16,7 +17,7 @@ export { MAX_BODY_BYTES } from './limits.js';
 /** Every route of the API. Route modules never import this file. */
 export function buildRouter(): Router<WorkerEnv> {
   const router = new Router<WorkerEnv>();
-  for (const register of [registerConfigRoutes, registerAuthRoutes, registerMeRoutes, registerContestRoutes, registerImportRoutes, registerScoringRoutes, registerRefdataRoutes]) register(router);
+  for (const register of [registerConfigRoutes, registerAuthRoutes, registerMeRoutes, registerContestRoutes, registerImportRoutes, registerScoringRoutes, registerRefdataRoutes, registerContactRoutes]) register(router);
   return router;
 }
 

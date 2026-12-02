@@ -157,6 +157,6 @@ export async function finishContest(
     const entry = await getEntry(db, id, playerId);
     return { contest: { id, score: {}, newCredits: 0, held: entry?.status ?? 'not-entered' }, pending: rest() };
   }
-  const newCredits = await newCreditsOf(db, id, mainBoard(reduced.sc.cc.contest), playerId, importId);
+  const newCredits = await newCreditsOf(db, id, reduced.scores[0]?.board ?? mainBoard(reduced.sc.cc.contest), playerId, importId);
   return { contest: { id, score: reduced.score, newCredits }, pending: rest() };
 }

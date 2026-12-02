@@ -8,8 +8,8 @@ import { ApiClientError, Link, newImportToken, sendImport } from '@sdarc/radio-k
 import { ErrorSummary, Notice } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
-import { api } from '../lib/site.js';
-import type { Bootstrap, ContestPreview, PreviewResult } from '../upload/preview.js';
+import { api, formatUtc } from '../lib/site.js';
+import type { Bootstrap, ContestPreview, CustomNeed, CustomValues, PreviewResult } from '../upload/preview.js';
 import { runPreview } from '../upload/run-preview.js';
 
 const REASONS: Record<string, string> = {
@@ -51,6 +51,89 @@ function HeldNote({ c }: { c: ContestPreview }) {
   return null;
 }
 
+const SHOWN = 50;
+
+/** Contacts missing a contest's custom value (§7.3): a combobox per contact, limited to the list. */
+function CustomNeeds({ contestId, need, onApply }: { contestId: string; need: CustomNeed; onApply: (values: Record<string, string>) => void }) {
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const listId = `opts-${contestId}-${need.field}`;
+  const allowed = need.options ? new Set(need.options) : null;
+  const check = (fp: string, v: string) => {
+    const value = v.trim().toUpperCase();
+    setErrors((e) => {
+      const { [fp]: _old, ...rest } = e;
+      void _old;
+      return !value || !allowed || allowed.has(value) ? rest : { ...rest, [fp]: `Choose a ${need.label.toLowerCase()} from the list.` };
+    });
+  };
+  const apply = () => {
+    const ok = Object.fromEntries(
+      Object.entries(draft)
+        .map(([fp, v]) => [fp, v.trim().toUpperCase()] as const)
+        .filter(([fp, v]) => v && (!allowed || allowed.has(v)) && !errors[fp]),
+    );
+    if (Object.keys(ok).length) onApply(ok);
+  };
+  return (
+    <details open>
+      <summary>
+        {plural(need.contacts.length, 'contact')} need a {need.label.toLowerCase()}
+      </summary>
+      {need.options && (
+        <datalist id={listId}>
+          {need.options.map((o) => (
+            <option key={o} value={o} />
+          ))}
+        </datalist>
+      )}
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Callsign</th>
+              <th scope="col">Time (UTC)</th>
+              <th scope="col">Band</th>
+              <th scope="col">Mode</th>
+              <th scope="col">{need.label}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {need.contacts.slice(0, SHOWN).map((q) => (
+              <tr key={q.fingerprint}>
+                <td>{q.call}</td>
+                <td>{formatUtc(q.qsoAt)}</td>
+                <td>{q.band}</td>
+                <td>{q.mode}</td>
+                <td>
+                  <input
+                    list={need.options ? listId : undefined}
+                    aria-label={`${need.label} for ${q.call} at ${formatUtc(q.qsoAt)}`}
+                    aria-invalid={errors[q.fingerprint] ? true : undefined}
+                    aria-describedby={errors[q.fingerprint] ? `err-${q.fingerprint}` : undefined}
+                    value={draft[q.fingerprint] ?? ''}
+                    onChange={(e) => setDraft((d) => ({ ...d, [q.fingerprint]: e.target.value }))}
+                    onBlur={(e) => check(q.fingerprint, e.target.value)}
+                  />
+                  {errors[q.fingerprint] && (
+                    <span id={`err-${q.fingerprint}`} className="field__error">
+                      {errors[q.fingerprint]}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {need.contacts.length > SHOWN && <p className="field__hint">Showing the first {SHOWN}. Fill these in, then the next ones appear.</p>}
+      <button type="button" className="btn" onClick={apply}>
+        Use these values
+      </button>
+    </details>
+  );
+}
+
 export function Upload() {
   const redirecting = useRequireSignIn();
   const { principal } = useApp();
@@ -71,6 +154,7 @@ export function Upload() {
   const input = useRef<HTMLInputElement>(null);
   const fileRef = useRef<File | null>(null);
   const heldCache = useRef(new Map<string, string[]>());
+  const customRef = useRef<CustomValues>({});
 
   const loadBoot = useCallback(async () => {
     try {
@@ -117,6 +201,7 @@ export function Upload() {
           aliases: principal.aliases,
           now: Math.floor(Date.now() / 1000),
           ...(replace ? { replace } : {}),
+          ...(Object.keys(customRef.current).length ? { custom: customRef.current } : {}),
         },
         (done, total) => setStatus(`Reading ${file.name}: ${Math.round((done / Math.max(1, total)) * 100)}%`),
       );
@@ -206,6 +291,14 @@ export function Upload() {
     }
   };
 
+  /** Filled-in custom values: kept, and the same file previewed again so the counts update. */
+  const applyCustom = (contestId: string, field: string, values: Record<string, string>) => {
+    const next: CustomValues = { ...customRef.current };
+    for (const [fp, v] of Object.entries(values)) next[fp] = { ...next[fp], [contestId]: { ...next[fp]?.[contestId], [field]: v } };
+    customRef.current = next;
+    if (fileRef.current) void choose(fileRef.current, { mode, ids: replaceIds });
+  };
+
   /** Changing the mode or the replaced contests previews the same file again. */
   const changeMode = (m: 'merge' | 'replace', ids: string[] | null) => {
     setMode(m);
@@ -227,7 +320,10 @@ export function Upload() {
   return (
     <>
       <h1 tabIndex={-1}>Upload a log</h1>
-      <p>Choose your log as an ADIF file (.adi). It's read on this device first, so you can see what it adds before anything is sent.</p>
+      <p>
+        Choose your log as an ADIF file (.adi). It's read on this device first, so you can see what it adds before anything is sent. No log file?{' '}
+        <Link to="/contacts/new">Add a contact by hand</Link>.
+      </p>
       <ErrorSummary message={error} />
       {boot && !boot.uploadsOpen && (
         <Notice tone="warn">The club's free daily allowance for uploads has been used up. Uploads open again at {boot.resumesAt ?? '00:00 UTC'}.</Notice>
@@ -321,6 +417,9 @@ export function Upload() {
               <article key={c.id} className="card" aria-labelledby={`pc-${c.id}`}>
                 <h3 id={`pc-${c.id}`}>{c.title}</h3>
                 <HeldNote c={c} />
+                {c.needs?.map((n) => (
+                  <CustomNeeds key={n.field} contestId={c.id} need={n} onApply={(v) => applyCustom(c.id, n.field, v)} />
+                ))}
                 {c.removed !== undefined && c.removed > 0 && (
                   <Notice tone="warn">
                     {plural(c.removed, 'contact')} from your earlier uploads will be removed from {c.title}.

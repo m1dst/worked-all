@@ -10,7 +10,9 @@
  */
 import { isQsoInputShape, normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
 import type { ImportStore, StoreContext } from '@sdarc/radio-kit/imports';
-import type { Contest, EngineQso } from '@worked-all/rules-engine';
+import { isOnBoard, type CompiledContest, type Contest, type EngineQso, type EntrantContext, type Scalar } from '@worked-all/rules-engine';
+import type { ContestRow } from '../contests/store.js';
+import { createJobsStmts } from './jobs.js';
 import { ensureEntry, entrantContextFor, markFirstUploadStmt } from '../entries/service.js';
 import { aliasesOf } from '../entries/store.js';
 import type { RefStore } from '../refdata/d1-store.js';
@@ -43,7 +45,7 @@ export interface ContestOutcome {
   rule?: string;
 }
 
-type Custom = Record<string, Record<string, string>>;
+export type Custom = Record<string, Record<string, string>>;
 
 function customOf(v: unknown): Custom | null {
   if (v === undefined) return {};
@@ -67,9 +69,19 @@ export interface ScoringStore extends ImportStore<Prepared> {
   outcomes(): ContestOutcome[];
 }
 
-export function createScoringStore(db: D1Database, refStore: RefStore, player: { playerId: number; callsign: string }, now: number): ScoringStore {
+export function createScoringStore(
+  db: D1Database,
+  refStore: RefStore,
+  player: { playerId: number; callsign: string },
+  now: number,
+  opts: { handEntered?: boolean } = {},
+): ScoringStore {
   let open: OpenContest[] = [];
   const outcome = new Map<string, ContestOutcome>();
+  /** Contest id → the entrant's main board (for new-credit counts). */
+  const boardOf = new Map<string, string>();
+  /** Contests whose stored custom values this batch changes (rebuilt by a `custom` job). */
+  const changedCustom = new Set<string>();
   /** Contest id → entry status after ensureEntry. */
   const status = new Map<string, 'active' | 'incomplete' | 'withdrawn'>();
 
@@ -82,6 +94,7 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
       const windows = open.map((c) => ({ c, w: windowOf(c.contest) }));
       const rejections: { index: number; code: string }[] = [];
       const candidates: { index: number; eq: EngineQso; row: ContactRow; contests: string[] }[] = [];
+      const withCustomValues: number[] = [];
 
       records.forEach((raw, index) => {
         if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return void rejections.push({ index, code: 'MALFORMED_RECORD' });
@@ -96,8 +109,40 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
         const inWindow = windows.filter(({ w }) => couldCount(w, n.qso)).map(({ c }) => c.row.id);
         if (!inWindow.length) return void rejections.push({ index, code: 'OUTSIDE_OPEN_CONTESTS' });
         const eq: EngineQso = { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase) };
+        if (Object.keys(custom).length) withCustomValues.push(index);
         candidates.push({ index, eq, row: contactRowOf(eq, (input as QsoInput).submode?.trim().toUpperCase() || null, custom), contests: inWindow });
       });
+
+      // Custom values (§7.3): each must name a field of an open contest and be in its list.
+      if (withCustomValues.length) {
+        const fields = await customFieldsOf(refStore, open, now);
+        for (let i = candidates.length - 1; i >= 0; i--) {
+          const cd = candidates[i]!;
+          if (!withCustomValues.includes(cd.index)) continue;
+          const problem = customProblem(JSON.parse(cd.row.custom_json) as Custom, fields);
+          if (problem) {
+            rejections.push({ index: cd.index, code: 'CUSTOM_VALUE_INVALID' });
+            candidates.splice(i, 1);
+          }
+        }
+        // Values that change what's stored need the contest rebuilt (a credit may move).
+        const sent = candidates.filter((cd) => withCustomValues.includes(cd.index));
+        if (sent.length) {
+          const stored = (
+            await db
+              .prepare('SELECT fingerprint, custom_json FROM contacts WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))')
+              .bind(player.playerId, JSON.stringify(sent.map((cd) => cd.eq.fingerprint)))
+              .all<{ fingerprint: string; custom_json: string }>()
+          ).results;
+          const before = new Map(stored.map((x) => [x.fingerprint, JSON.parse(x.custom_json) as Custom]));
+          for (const cd of sent) {
+            const old = before.get(cd.eq.fingerprint);
+            if (!old) continue;
+            for (const [contest, values] of Object.entries(JSON.parse(cd.row.custom_json) as Custom))
+              if (Object.entries(values).some(([k, v]) => old[contest]?.[k] !== undefined && old[contest]![k] !== v)) changedCustom.add(contest);
+          }
+        }
+      }
 
       // Entry hooks (004 FR-018, FR-020): enter eligible entrants on their first upload.
       const touched = new Set(candidates.flatMap((c) => c.contests));
@@ -151,7 +196,7 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
 
     async applyStatements(accepted, ctx) {
       if (!accepted.length) return [];
-      const stmts: D1PreparedStatement[] = [upsertContactsStmt(db, ctx, accepted), clearExclusionsStmt(db, ctx.playerId, accepted)];
+      const stmts: D1PreparedStatement[] = [upsertContactsStmt(db, ctx, accepted, opts.handEntered ? 1 : 0), clearExclusionsStmt(db, ctx.playerId, accepted)];
       for (const c of open) {
         const id = c.row.id;
         const mine = accepted.filter((a) => a.contests.includes(id));
@@ -161,6 +206,7 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
         const sc = await compiledFrom(refStore, c.row, c.contest, ctx.now);
         const entrant = await entrantContextFor(db, id, ctx.playerId, ctx.now);
         if (!entrant) continue;
+        boardOf.set(id, mainBoardFor(sc.cc, entrant));
         const s = upsertWinnersStmt(
           db,
           id,
@@ -178,9 +224,14 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
 
     async afterApply(results, ctx) {
       await recordWrites(db, results, ctx.now, ctx.request.batchIndex === 0 ? 1 : 0);
+      const rebuild = [...changedCustom].filter((id) => scores(status.get(id)));
+      if (rebuild.length)
+        await db.batch(
+          rebuild.flatMap((id) => createJobsStmts(db, { contestId: id, playerIds: [ctx.playerId], cause: 'custom', requestId: null, now: ctx.now })),
+        );
       for (const o of outcome.values()) {
         const c = open.find((x) => x.row.id === o.id);
-        if (!o.held && c) o.newCredits = await newCreditsOf(db, o.id, mainBoard(c.contest), ctx.playerId, ctx.importId);
+        if (!o.held && c) o.newCredits = await newCreditsOf(db, o.id, boardOf.get(o.id) ?? mainBoard(c.contest), ctx.playerId, ctx.importId);
       }
     },
 
@@ -234,19 +285,45 @@ const CONTACT_FIELDS = [
   'custom_json',
 ] as const;
 
-function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepared[]): D1PreparedStatement {
+function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepared[], handEntered: 0 | 1): D1PreparedStatement {
   const cols = CONTACT_FIELDS.join(', ');
   const vals = CONTACT_FIELDS.map((f) => `json_extract(value, '$.${f}')`).join(', ');
   return db
     .prepare(
-      `INSERT INTO contacts (player_id, ${cols}, first_import_id, last_import_id, created_at, updated_at)
-       SELECT ?1, ${vals}, ?2, ?2, ?3, ?3 FROM json_each(?4) WHERE true
+      `INSERT INTO contacts (player_id, ${cols}, hand_entered, first_import_id, last_import_id, created_at, updated_at)
+       SELECT ?1, ${vals}, ?5, ?2, ?2, ?3, ?3 FROM json_each(?4) WHERE true
        ON CONFLICT (player_id, fingerprint) DO UPDATE SET
          last_import_id = excluded.last_import_id,
          custom_json = CASE WHEN excluded.custom_json = '{}' THEN contacts.custom_json ELSE json_patch(contacts.custom_json, excluded.custom_json) END,
          updated_at = excluded.updated_at`,
     )
-    .bind(ctx.playerId, ctx.importId, ctx.now, JSON.stringify(accepted.map((a) => a.row)));
+    .bind(ctx.playerId, ctx.importId, ctx.now, JSON.stringify(accepted.map((a) => a.row)), handEntered);
+}
+
+/** Custom fields per open contest: field id → allowed values (null when any value is allowed). */
+export type CustomFields = Map<string, Map<string, ReadonlySet<Scalar> | null>>;
+
+export async function customFieldsOf(refStore: RefStore, contests: { row: ContestRow; contest: Contest }[], now: number): Promise<CustomFields> {
+  const out: CustomFields = new Map();
+  for (const c of contests) {
+    if (!c.contest.customFields?.length) continue;
+    const sc = await compiledFrom(refStore, c.row, c.contest, now);
+    out.set(c.row.id, new Map(sc.cc.customFields.map((f) => [f.id, f.members])));
+  }
+  return out;
+}
+
+/** Why custom values can't be accepted, or null. */
+export function customProblem(custom: Custom, fields: CustomFields): { contest: string; field: string } | null {
+  for (const [contest, values] of Object.entries(custom)) {
+    const f = fields.get(contest);
+    for (const [field, value] of Object.entries(values)) {
+      if (!f?.has(field)) return { contest, field };
+      const members = f.get(field);
+      if (members && !members.has(value)) return { contest, field };
+    }
+  }
+  return null;
 }
 
 function clearExclusionsStmt(db: D1Database, playerId: number, accepted: Prepared[]): D1PreparedStatement {
@@ -257,6 +334,11 @@ function clearExclusionsStmt(db: D1Database, playerId: number, accepted: Prepare
 
 /** The contest's main leaderboard: the first listed. */
 export const mainBoard = (contest: Contest) => contest.leaderboards[0]!.id;
+
+/** The entrant's main leaderboard: the first one they are on (e.g. their power category), else the first. */
+export function mainBoardFor(cc: CompiledContest, entrant: EntrantContext): string {
+  return cc.contest.leaderboards.find((b) => isOnBoard(cc, b.id, entrant))?.id ?? mainBoard(cc.contest);
+}
 
 /** Credits on a board now held by contacts first sent in this import. */
 export async function newCreditsOf(db: D1Database, contestId: string, board: string, playerId: number, importId: string): Promise<number> {

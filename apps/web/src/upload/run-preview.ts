@@ -9,7 +9,7 @@
 import type { CompiledCountryTable } from '@sdarc/radio-kit/dxcc';
 import type { ListSnapshot } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
-import type { Bootstrap, PreviewResult } from './preview.js';
+import type { Bootstrap, CustomValues, PreviewResult } from './preview.js';
 
 export interface PreviewRequest {
   file: ArrayBuffer;
@@ -18,6 +18,7 @@ export interface PreviewRequest {
   aliases: string[];
   now: number;
   replace?: Record<string, string[]>;
+  custom?: CustomValues;
 }
 
 export interface PreviewWorkerInput extends PreviewRequest {

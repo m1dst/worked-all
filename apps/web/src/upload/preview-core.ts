@@ -14,6 +14,7 @@ export function previewInWorker(input: PreviewWorkerInput, onProgress: (done: nu
     lists: input.lists,
     now: input.now,
     ...(input.replace ? { replace: input.replace } : {}),
+    ...(input.custom ? { custom: input.custom } : {}),
     onProgress(done, total) {
       const t = Date.now();
       if (t - last >= 1000 || done === total) {

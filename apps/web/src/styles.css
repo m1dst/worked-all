@@ -451,3 +451,21 @@ input[type='radio'] {
 section > .card {
   margin: 1rem 0;
 }
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--wa-line);
+  vertical-align: top;
+}
+.table input {
+  min-width: 9rem;
+}

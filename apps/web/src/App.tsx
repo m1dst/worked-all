@@ -6,13 +6,14 @@ import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Account } from './pages/Account.js';
 import { Enter } from './pages/Enter.js';
 import { Home } from './pages/Home.js';
+import { NewContact } from './pages/NewContact.js';
 import { NotFound } from './pages/NotFound.js';
 import { Recover } from './pages/Recover.js';
 import { Register } from './pages/Register.js';
 import { SignIn } from './pages/SignIn.js';
 import { Upload } from './pages/Upload.js';
 
-const TITLES: Record<string, string> = { '/': 'Contests', '/register': 'Register', '/signin': 'Sign in', '/recover': 'Recover your key', '/account': 'Your account', '/upload': 'Upload a log' };
+const TITLES: Record<string, string> = { '/': 'Contests', '/register': 'Register', '/signin': 'Sign in', '/recover': 'Recover your key', '/account': 'Your account', '/upload': 'Upload a log', '/contacts/new': 'Add a contact' };
 
 function Routes() {
   const { path } = useRouter();
@@ -37,6 +38,8 @@ function Routes() {
       return <Account />;
     case '/upload':
       return <Upload />;
+    case '/contacts/new':
+      return <NewContact />;
     default:
       return <NotFound />;
   }

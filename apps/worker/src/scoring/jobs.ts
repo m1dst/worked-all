@@ -15,7 +15,7 @@ import { CONTACT_COLUMNS, engineQsoOf, type ContactRow } from './contacts.js';
 import { reduceAll, writeScoresStmts } from './finish.js';
 import { CONTACTS_PER_STEP } from './limits.js';
 import { mapForContest } from './map-batch.js';
-import { mainBoard, scores } from './store.js';
+import { mainBoard, mainBoardFor, scores } from './store.js';
 import { applyDiffStmts, decodeWinners, diffWinners, encodeWinners, mergeWinners, storedWinners } from './winners.js';
 
 export type JobCause = 'replace' | 'country' | 'list' | 'alias' | 'group' | 'declaration' | 'restore' | 'custom' | 'organiser';
@@ -141,7 +141,9 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
   const entry = await getEntry(db, job.contest_id, job.player_id);
   const sc = await compiledFrom(refStore, loaded.row, loaded.contest, now);
   const period = { start: sc.cc.period.start, end: sc.cc.period.end };
-  const board = mainBoard(loaded.contest);
+  const player = await db.prepare('SELECT status FROM players WHERE id = ?1').bind(job.player_id).first<{ status: string }>();
+  const entrant = scores(entry?.status) && player?.status !== 'deleted' ? await entrantContextFor(db, job.contest_id, job.player_id, now) : null;
+  const board = entrant ? mainBoardFor(sc.cc, entrant) : mainBoard(loaded.contest);
   let oldTotal = job.old_total;
   if (oldTotal === null) {
     const s = await db
@@ -151,8 +153,6 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
     oldTotal = s?.total ?? 0;
   }
 
-  const player = await db.prepare('SELECT status FROM players WHERE id = ?1').bind(job.player_id).first<{ status: string }>();
-  const entrant = scores(entry?.status) && player?.status !== 'deleted' ? await entrantContextFor(db, job.contest_id, job.player_id, now) : null;
   const winners = decodeWinners(job.state_json);
   let mapped = 0;
   let cursor = job.cursor;
