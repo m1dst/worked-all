@@ -1,63 +1,125 @@
-/** Placeholder home (004; feature 006 replaces it): the club's contests, with links to enter. */
+/**
+ * Home (006 US2; contracts/pages.md): the contests running now with the time left to upload and
+ * their top five, contests opening soon, the call to action, and recent activity.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { api, formatUtc } from '../lib/site.js';
 
-interface ContestSummary {
+interface HomeContest {
   id: string;
   title: string;
   status: string;
   startsAt: string;
-  endsAt: string;
   uploadsCloseAt: string;
-  entryOpen: boolean;
+  takingUploads: boolean;
+  entrants: number;
+  board: { id: string; title: string } | null;
+  top: { rank: number; callsign: string; total: number }[];
+}
+interface HomeView {
+  contests: HomeContest[];
+  activity: { contest: string; callsign: string; label: string; on: string }[];
 }
 
-const STATUS: Record<string, string> = { published: 'Starts soon', open: 'Open now', closed: 'Finished: late logs still accepted' };
+/** "12 days left to upload", "1 day left", "Last day to upload". */
+export function timeLeft(untilIso: string, nowMs = Date.now()): string {
+  const days = Math.floor((Date.parse(untilIso) - nowMs) / 86_400_000);
+  if (days >= 2) return `${days} days left to upload`;
+  if (days === 1) return '1 day left to upload';
+  return 'Last day to upload';
+}
+
+const PLACES = ['1st', '2nd', '3rd'];
 
 export function Home() {
   const { config, principal } = useApp();
-  const [contests, setContests] = useState<ContestSummary[] | null>(null);
+  const [view, setView] = useState<HomeView | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api.get<ContestSummary[]>('/contests').then(setContests, (e: unknown) => setError(api.errorText(e)));
+    api.get<HomeView>('/home').then(setView, (e: unknown) => setError(api.errorText(e)));
   }, []);
+  const titleOf = (id: string) => view?.contests.find((c) => c.id === id)?.title ?? id;
+
   return (
     <>
       <h1 tabIndex={-1}>{config?.clubName ?? 'Club'} Worked All</h1>
       <p className="lead">Collect countries, squares, members and more over the year, scored automatically from your log.</p>
-      {!principal && (
-        <p className="row">
-          <Link to="/register" className="btn btn--primary">
-            Register
+      <p className="row">
+        {principal ? (
+          <Link to="/upload" className="btn btn--primary">
+            Upload your log
           </Link>
-          <Link to="/signin" className="btn">
-            Sign in
-          </Link>
-        </p>
-      )}
+        ) : (
+          <>
+            <Link to="/register" className="btn btn--primary">
+              Register
+            </Link>
+            <Link to="/signin" className="btn">
+              Sign in
+            </Link>
+          </>
+        )}
+      </p>
       <h2>Contests</h2>
       <ErrorSummary message={error} />
-      {contests === null && !error && <p>Loading contests…</p>}
-      {contests?.length === 0 && <p>There are no contests to enter at the moment.</p>}
+      {view === null && !error && <p>Loading contests…</p>}
+      {view?.contests.length === 0 && <p>There are no contests to enter at the moment.</p>}
       <ul className="cards">
-        {contests?.map((c) => (
+        {view?.contests.map((c) => (
           <li key={c.id} className="card">
-            <h3>{c.title}</h3>
-            <p className="tag">{STATUS[c.status] ?? c.status}</p>
-            <p>
-              {formatUtc(c.startsAt)} to {formatUtc(c.endsAt)}. Logs by {formatUtc(c.uploadsCloseAt)}.
-            </p>
-            {c.entryOpen && (
-              <Link to={`/contests/${encodeURIComponent(c.id)}/enter`} className="btn btn--primary">
+            <h3>
+              <Link to={`/contests/${encodeURIComponent(c.id)}`}>{c.title}</Link>
+            </h3>
+            {c.status === 'published' ? (
+              <p className="tag">Opens {formatUtc(c.startsAt)}</p>
+            ) : c.takingUploads ? (
+              <p className="tag">{timeLeft(c.uploadsCloseAt)}</p>
+            ) : (
+              <p className="tag">Uploads closed</p>
+            )}
+            {c.top.length > 0 && c.board && (
+              <>
+                <ol className="top5" aria-label={`${c.title}: top ${c.top.length}`}>
+                  {c.top.map((t) => (
+                    <li key={t.callsign}>
+                      <span className="top5__place">{PLACES[t.rank - 1] ?? `${t.rank}th`}</span>{' '}
+                      <Link to={`/contests/${encodeURIComponent(c.id)}/entrants/${encodeURIComponent(t.callsign)}`}>{t.callsign}</Link> {t.total}
+                    </li>
+                  ))}
+                </ol>
+                <p>
+                  <Link to={`/contests/${encodeURIComponent(c.id)}/leaderboards/${encodeURIComponent(c.board.id)}`}>
+                    Full leaderboard ({c.entrants} {c.entrants === 1 ? 'entrant' : 'entrants'})
+                  </Link>
+                </p>
+              </>
+            )}
+            {(c.takingUploads || c.status === 'published') && (
+              <Link to={`/contests/${encodeURIComponent(c.id)}/enter`} className="btn">
                 Enter {c.title}
               </Link>
             )}
           </li>
         ))}
       </ul>
+      {view && view.activity.length > 0 && (
+        <section aria-labelledby="home-activity">
+          <h2 id="home-activity">Recent activity</h2>
+          <ul className="activity">
+            {view.activity.map((a, i) => (
+              <li key={i}>
+                {a.callsign} worked {a.label}{' '}
+                <span className="field__hint">
+                  ({titleOf(a.contest)}, {a.on})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

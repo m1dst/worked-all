@@ -53,6 +53,15 @@ describe('migration 0001_refdata', () => {
         'scores',
         'scoring_jobs',
         'usage_daily',
+        // 006 (migration 0004)
+        'activity',
+        'archive_rows',
+        'archive_schemes',
+        'archive_tables',
+        'contest_versions',
+        'public_cache',
+        'rank_snapshots',
+        'site_versions',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);
@@ -64,7 +73,7 @@ describe('migration 0001_refdata', () => {
       { name: 'invited', kind: 'managed', revision: 0 },
       { name: 'members', kind: 'synced', revision: 0 },
     ]);
-    expect((await db().prepare('SELECT count(*) AS n FROM job_state').first<{ n: number }>())?.n).toBe(7);
+    expect((await db().prepare('SELECT count(*) AS n FROM job_state').first<{ n: number }>())?.n).toBe(8);
   });
 
   it('rejects values outside each enumeration', async () => {

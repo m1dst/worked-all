@@ -1,0 +1,184 @@
+/**
+ * A contest's leaderboard (006 US1; contracts/pages.md): ranks from the server (the engine's
+ * ranking), a board switcher, a callsign search that never re-ranks, sortable columns and weekly
+ * movement in words. Public: no sign-in needed.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useRouter } from '@sdarc/radio-kit/web';
+import { ErrorSummary } from '../frame/forms.js';
+import { api } from '../lib/site.js';
+
+interface Row {
+  rank: number;
+  callsign: string;
+  group: string | null;
+  total: number;
+  breakdown: Record<string, number>;
+  bonuses: { label: string; points: number }[];
+  movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
+}
+export interface BoardView {
+  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  contest: { id: string; title: string; status: string; groupLabel: string | null };
+  boards: { id: string; title: string }[];
+  snapshotWeek: string | null;
+  rows: Row[];
+}
+
+type SortKey = 'rank' | 'callsign' | `b:${string}`;
+
+const ARROWS = { up: '▲', down: '▼', same: '–', new: '★' } as const;
+function movementText(m: Row['movement']): string {
+  if (!m) return '';
+  if (m.kind === 'up') return `up ${m.by} since last week`;
+  if (m.kind === 'down') return `down ${m.by} since last week`;
+  if (m.kind === 'same') return 'no change since last week';
+  return 'new this week';
+}
+const PLACES = ['1st', '2nd', '3rd'];
+
+export function Leaderboard({ contestId, boardId }: { contestId: string; boardId: string }) {
+  const { navigate } = useRouter();
+  const [view, setView] = useState<BoardView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'ascending' | 'descending' }>({ key: 'rank', dir: 'ascending' });
+
+  useEffect(() => {
+    setView(null);
+    setError(null);
+    api.get<BoardView>(`/contests/${encodeURIComponent(contestId)}/boards/${encodeURIComponent(boardId)}`).then(setView, (e) => setError(api.errorText(e)));
+  }, [contestId, boardId]);
+
+  const shown = useMemo(() => {
+    if (!view) return [];
+    const q = query.trim().toUpperCase();
+    const rows = q ? view.rows.filter((r) => r.callsign.includes(q)) : [...view.rows];
+    const val = (r: Row): string | number => (sort.key === 'rank' ? r.rank : sort.key === 'callsign' ? r.callsign : (r.breakdown[sort.key.slice(2)] ?? 0));
+    rows.sort((a, b) => {
+      const x = val(a);
+      const y = val(b);
+      const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+      return (sort.dir === 'ascending' ? c : -c) || a.rank - b.rank;
+    });
+    return rows;
+  }, [view, query, sort]);
+
+  if (!view)
+    return (
+      <>
+        <h1 tabIndex={-1}>Leaderboard</h1>
+        <ErrorSummary message={error} />
+        {!error && <p>Loading…</p>}
+      </>
+    );
+
+  const sortBy = (key: SortKey) =>
+    setSort((s) => ({ key, dir: s.key === key && s.dir === 'ascending' ? 'descending' : key === 'rank' || key === 'callsign' ? 'ascending' : 'descending' }));
+  const header = (key: SortKey, label: string) => (
+    <th scope="col" aria-sort={sort.key === key ? sort.dir : undefined}>
+      <button type="button" className="sort" onClick={() => sortBy(key)}>
+        {label}
+      </button>
+    </th>
+  );
+
+  return (
+    <>
+      <p className="crumbs">
+        <Link to={`/contests/${encodeURIComponent(view.contest.id)}`}>{view.contest.title}</Link>
+      </p>
+      <h1 tabIndex={-1}>{view.board.title} leaderboard</h1>
+      <div className="toolbar">
+        {view.boards.length > 1 && (
+          <label className="field">
+            <span className="field__label">Leaderboard</span>
+            <select
+              value={view.board.id}
+              onChange={(e) => navigate(`/contests/${encodeURIComponent(contestId)}/leaderboards/${encodeURIComponent(e.target.value)}`)}
+            >
+              {view.boards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="field">
+          <span className="field__label">Find a callsign</span>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoCapitalize="characters" />
+        </label>
+      </div>
+      <p aria-live="polite" className="field__hint">
+        {query.trim() ? `${shown.length} of ${view.rows.length} entrants` : ''}
+      </p>
+      {view.rows.length === 0 ? (
+        <p>No scores yet.</p>
+      ) : shown.length === 0 ? (
+        <p>No callsign matches "{query.trim()}".</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <caption>
+              {view.contest.title}: {view.board.title}
+            </caption>
+            <thead>
+              <tr>
+                {header('rank', 'Rank')}
+                {view.snapshotWeek && <th scope="col">Since last week</th>}
+                {header('callsign', 'Callsign')}
+                {view.contest.groupLabel && <th scope="col">{view.contest.groupLabel}</th>}
+                <th scope="col">Total</th>
+                {view.board.breakdown.map((b) => (
+                  <th key={b.key} scope="col" aria-sort={sort.key === `b:${b.key}` ? sort.dir : undefined}>
+                    <button type="button" className="sort" onClick={() => sortBy(`b:${b.key}`)}>
+                      {b.label}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.callsign}>
+                  <td>
+                    {r.rank <= 3 ? (
+                      <span className={`medal medal--${r.rank}`}>
+                        <span aria-hidden="true">● </span>
+                        {PLACES[r.rank - 1]}
+                      </span>
+                    ) : (
+                      r.rank
+                    )}
+                  </td>
+                  {view.snapshotWeek && (
+                    <td>
+                      {r.movement && (
+                        <>
+                          <span aria-hidden="true">{ARROWS[r.movement.kind]} </span>
+                          <span className="movement">{movementText(r.movement)}</span>
+                        </>
+                      )}
+                    </td>
+                  )}
+                  <td>
+                    <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>{r.callsign}</Link>
+                  </td>
+                  {view.contest.groupLabel && <td>{r.group ?? ''}</td>}
+                  <td>
+                    {r.total}
+                    {r.bonuses.length > 0 && <span className="field__hint"> (includes {r.bonuses.map((b) => `${b.label} +${b.points}`).join(', ')})</span>}
+                  </td>
+                  {view.board.breakdown.map((b) => (
+                    <td key={b.key}>{r.breakdown[b.key] ?? 0}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,121 @@
+/**
+ * An entrant's progress in a contest (006 US3): score card per board, progress grid and map, open
+ * to everyone. On their own page, the entrant also sees "What you need next" and a link to their
+ * explained contacts (005). Never contacts, worked callsigns or times.
+ */
+import { useEffect, useState } from 'react';
+import { Link } from '@sdarc/radio-kit/web';
+import { ErrorSummary } from '../frame/forms.js';
+import { useApp } from '../lib/app-state.js';
+import { api } from '../lib/site.js';
+import { ProgressGrid, type GridData } from '../public/grid.js';
+import { ProgressMap, type MapData } from '../public/map.js';
+
+interface EntrantView {
+  callsign: string;
+  group: string | null;
+  contest: { id: string; title: string };
+  boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number }[];
+  grid: GridData | null;
+  map: MapData | null;
+}
+
+export function Entrant({ contestId, callsign }: { contestId: string; callsign: string }) {
+  const { principal } = useApp();
+  const [view, setView] = useState<EntrantView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [next, setNext] = useState<{ label: string; holders: number }[] | null>(null);
+  const own = principal?.callsign === callsign.toUpperCase();
+
+  useEffect(() => {
+    setView(null);
+    setError(null);
+    api
+      .get<EntrantView>(`/contests/${encodeURIComponent(contestId)}/entrants/${encodeURIComponent(callsign)}`)
+      .then(setView, (e) => setError(api.errorText(e)));
+  }, [contestId, callsign]);
+  useEffect(() => {
+    setNext(null);
+    if (own)
+      api.get<{ items: { label: string; holders: number }[] }>(`/contests/${encodeURIComponent(contestId)}/me/next`).then(
+        (r) => setNext(r.items),
+        () => setNext([]),
+      );
+  }, [own, contestId]);
+
+  if (!view)
+    return (
+      <>
+        <h1 tabIndex={-1}>{callsign.toUpperCase()}</h1>
+        {error ? <p>{error.includes('Not entered') ? 'Not entered in this contest.' : error}</p> : <p>Loading…</p>}
+        <ErrorSummary message={error && !error.includes('Not entered') ? error : null} />
+      </>
+    );
+
+  const base = `/contests/${encodeURIComponent(view.contest.id)}`;
+  return (
+    <>
+      <p className="crumbs">
+        <Link to={base}>{view.contest.title}</Link>
+      </p>
+      <h1 tabIndex={-1}>{view.callsign}</h1>
+      {view.group && <p>Club: {view.group}</p>}
+      {view.boards.length === 0 ? (
+        <p>No score yet.</p>
+      ) : (
+        <ul className="cards">
+          {view.boards.map((b) => (
+            <li key={b.id} className="card">
+              <h2 className="h3">
+                <Link to={`${base}/leaderboards/${encodeURIComponent(b.id)}`}>{b.title}</Link>
+              </h2>
+              <p>
+                <strong>{b.total}</strong>, {ordinal(b.rank)} of {b.entrants}
+              </p>
+              {Object.keys(b.breakdown).length > 0 && (
+                <p className="field__hint">
+                  {Object.entries(b.breakdown)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join(' · ')}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {own && (
+        <section aria-labelledby="next-heading">
+          <h2 id="next-heading">What you need next</h2>
+          {next === null ? (
+            <p>Loading…</p>
+          ) : next.length === 0 ? (
+            <p>Nothing to suggest yet.</p>
+          ) : (
+            <ol>
+              {next.map((n) => (
+                <li key={n.label}>
+                  {n.label}{' '}
+                  <span className="field__hint">
+                    ({n.holders} {n.holders === 1 ? 'entrant has' : 'entrants have'} it)
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p>
+            <Link to={`${base}/my-contacts`}>Your contacts</Link>
+          </p>
+        </section>
+      )}
+      {view.map && <ProgressMap data={view.map} title={`${view.callsign}'s ${view.contest.title} map`} />}
+      {view.grid && <ProgressGrid grid={view.grid} caption={`${view.callsign}'s progress`} />}
+    </>
+  );
+}
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd. */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  if (t >= 11 && t <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+}

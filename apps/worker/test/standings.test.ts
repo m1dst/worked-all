@@ -39,3 +39,14 @@ describe('standings', () => {
     ]);
   });
 });
+
+describe('ranking without reference data (006 T009)', () => {
+  it('rankScores gives the same order as standings(), using only the rules', async () => {
+    const { rankScores, scoreRows } = await import('../src/public/boards.js');
+    const { getContest } = await import('../src/contests/store.js');
+    const { contest } = (await getContest(env.DB, 'wae-2027'))!;
+    const viaEngine = await standings(env.DB, createD1RefStore(env.DB), 'wae-2027', 'overall', NOW);
+    const ours = rankScores(contest, 'overall', await scoreRows(env.DB, 'wae-2027', 'overall'));
+    expect(ours.map((s) => [s.rank, s.callsign, s.score.total])).toEqual(viaEngine.map((s) => [s.rank, s.callsign, s.score.total]));
+  });
+});

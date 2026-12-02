@@ -15,3 +15,5 @@ export { entrantContext } from './entrant.js';
 export { assembleRefData } from './assemble.js';
 export { hasShippedVersion, SHIPPED_LISTS, shippedEntries, shippedSnapshot, validateShippedList, valuesHash } from './shipped.js';
 export type { ListIssue } from './shipped.js';
+export { ARCHIVE_LIMITS, ARCHIVE_SCHEMA, validateArchive } from './archive.js';
+export type { Archive, ArchiveProblem, ArchiveResult, ArchiveRow, ArchiveTable } from './archive.js';

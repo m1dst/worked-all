@@ -43,6 +43,12 @@ function Header() {
             <li>
               <Link to="/">Contests</Link>
             </li>
+            <li>
+              <Link to="/hall-of-fame">Hall of Fame</Link>
+            </li>
+            <li>
+              <Link to="/help">Help</Link>
+            </li>
             {principal ? (
               <>
               <li>

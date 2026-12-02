@@ -12,14 +12,17 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > **Status:** in development, not yet deployable. Built so far: the rules engine
 > (`packages/rules-engine`, spec 002), reference data (`packages/refdata` and the Worker's scheduled
 > jobs, spec 003), entrants and entry (sign-in, entries, the site's frame and entrant pages,
-> spec 004), and log upload and scoring (preview, upload, replace, custom values, re-scoring and
-> the organiser's rebuild, spec 005). The public contest pages and results follow. Start with:
+> spec 004), log upload and scoring (preview, upload, replace, custom values, re-scoring and
+> the organiser's rebuild, spec 005), and the public site (home, contest pages, leaderboards,
+> entrant pages, the Hall of Fame with archived past schemes, and Help, spec 006). Results and
+> finalisation follow. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)
 > - [Scoring: a guide for organisers](docs/scoring.md)
+> - [Past results (the archive): a guide for organisers](docs/archive.md)
 
 ## Running it locally
 

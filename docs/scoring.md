@@ -71,6 +71,33 @@ re-scoring and sign-ins always have room. An entrant who hits the limit sees "up
 90,000 rows. A season start can therefore take a few days to absorb if everyone uploads at once.
 The measurements are in [FREE_TIER_BUDGET.md](FREE_TIER_BUDGET.md).
 
+## Leaderboards, movement and activity
+
+**Leaderboards** are ranked when someone looks, from the stored scores, with the contest's own
+tie-breaks: equal entrants share a rank and the next rank is skipped (1, 1, 3). Withdrawn entrants
+and deleted accounts are left out and the ranks close up. Each page is kept ready in the database
+and rebuilt only after a score changes, so a new score shows on the next request; a visitor's
+browser may keep its copy for up to 30 seconds.
+
+**Movement** ("up 2 since last week", "new") compares each row with a weekly snapshot taken on
+Monday at 00:00 UTC. The last 8 weeks are kept. To take one now, for example after a correction:
+
+```sh
+npm run scoring -- snapshot                       # every open, closed or judging contest
+npm run scoring -- snapshot --contest wae-2027    # one contest
+```
+
+A contest whose results are final isn't snapshotted again.
+
+**Activity** ("G4OED worked Andorra on 6m") lists new credits, at most 10 lines per upload, written
+when the upload first finishes; re-scoring writes none. Each contest keeps its latest 200 lines.
+Lines name the entrant and what counts (a country, a band, a square), never the station worked
+or when. An entrant's lines disappear when they withdraw, and are deleted with their account.
+
+**Entrant pages** show the same things publicly: a score card per leaderboard, a grid of what's
+worked and what isn't, and a map drawn on the site itself (no map service). Contacts, times and
+the stations worked are only ever shown to the entrant, on "Your contacts".
+
 ## From your computer: `npm run scoring`
 
 The same options as `npm run entrants`: `--env local|remote` (default local), `--as <your name>`

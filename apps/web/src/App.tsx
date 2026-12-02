@@ -6,6 +6,11 @@ import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Account } from './pages/Account.js';
 import { Enter } from './pages/Enter.js';
 import { Home } from './pages/Home.js';
+import { Contest, type ContestTab } from './pages/Contest.js';
+import { Leaderboard } from './pages/Leaderboard.js';
+import { Entrant } from './pages/Entrant.js';
+import { ArchivedScheme, HallOfFame } from './pages/HallOfFame.js';
+import { Help } from './pages/Help.js';
 import { MyContacts } from './pages/MyContacts.js';
 import { NewContact } from './pages/NewContact.js';
 import { NotFound } from './pages/NotFound.js';
@@ -22,6 +27,8 @@ const TITLES: Record<string, string> = {
   '/account': 'Your account',
   '/upload': 'Upload a log',
   '/contacts/new': 'Add a contact',
+  '/hall-of-fame': 'Hall of Fame',
+  '/help': 'Help',
 };
 
 function Routes() {
@@ -29,13 +36,23 @@ function Routes() {
   const { config } = useApp();
   const enter = matchPath('/contests/:id/enter', path);
   const mine = matchPath('/contests/:id/my-contacts', path);
+  const board = matchPath('/contests/:id/leaderboards/:board', path);
+  const person = matchPath('/contests/:id/entrants/:callsign', path);
+  const archived = matchPath('/hall-of-fame/:id', path);
+  const tabMatch =
+    (['rules', 'leaderboards', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
+    (matchPath('/contests/:id', path) ? { t: 'overview' as const, m: matchPath('/contests/:id', path) } : null);
+  const page = enter ? 'Enter a contest' : mine ? 'Your contacts' : board ? 'Leaderboard' : person ? 'Entrant' : archived ? 'Hall of Fame' : tabMatch ? 'Contest' : (TITLES[path] ?? 'Not found');
   useEffect(() => {
-    const page = enter ? 'Enter a contest' : mine ? 'Your contacts' : (TITLES[path] ?? 'Not found');
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
-  }, [path, enter, mine, config?.clubName]);
+  }, [page, config?.clubName]);
 
   if (enter) return <Enter contestId={enter.id!} />;
   if (mine) return <MyContacts contestId={mine.id!} />;
+  if (board) return <Leaderboard contestId={board.id!} boardId={board.board!} />;
+  if (person) return <Entrant contestId={person.id!} callsign={person.callsign!} />;
+  if (archived) return <ArchivedScheme id={archived.id!} />;
+  if (tabMatch?.m) return <Contest contestId={tabMatch.m.id!} tab={tabMatch.t as ContestTab} />;
   switch (path) {
     case '/':
       return <Home />;
@@ -51,6 +68,10 @@ function Routes() {
       return <Upload />;
     case '/contacts/new':
       return <NewContact />;
+    case '/hall-of-fame':
+      return <HallOfFame />;
+    case '/help':
+      return <Help />;
     default:
       return <NotFound />;
   }

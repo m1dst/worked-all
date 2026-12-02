@@ -193,6 +193,61 @@ The upload page's real preview (`previewLog`, the compiled country table as the 
 three contests) of a 20,000-contact log on the main thread at 4× CPU throttling: **2.3 s**
 (target < 10 s); it gives the same new-credit counts as 002's pipeline.
 
+## 006 public pages, measured (006 T036, T037)
+
+`apps/worker/bench/public.bench-test.ts` serves each public page end to end through the Worker in
+workerd: 200 entrants in each of three contests (WAE 2027, Worked All Squares 2023 and Worked All
+Members 2022 with 17 boards, moved to 2027), one of them with a real 1,200-contact log, and two
+archived schemes. Every page is cached in D1 by a version (research R2), so four states matter:
+
+- **cold:** a new isolate with nothing cached, so the page is built;
+- **after a write:** the first view after a score write in the page's contest, in a warm isolate;
+  the page is rebuilt, and so is anything it shares (the contest's standings);
+- **stored:** a new isolate; the version and the stored JSON are read;
+- **memo:** the same isolate again; only the version is read.
+
+Measured 2026-12-02 (CPU median of 15; rows read the most of 15):
+
+| Page | Cold | After a write | Stored / memo | Budget |
+|---|---|---|---|---|
+| Home | 0–1 ms, 26 queries, 3,176 rows | 0 ms, 16 queries, 1,977 rows | 2 / 1 queries, 8 / 7 rows | ≤ 8 ms, ≤ 45; ≤ 3 queries on a hit |
+| Contest overview (Members) | 4 ms, 9 queries, 4,208 rows | 3–4 ms, 9 queries, 4,212 rows | 3 / 2 rows | as above |
+| Activity (Members) | 0 ms, 5 queries, 54 rows | 0 ms, 56 rows | 3 / 2 rows | as above |
+| Leaderboard, 200 entrants | 0 ms, 6 queries, 604 rows | 0 ms, 606 rows | 3 / 2 rows | as above |
+| Entrant (WAE) | 2 ms, 22 queries, 3,551 rows | 0–1 ms, 10 queries, 622 rows | 3 / 2 rows | as above |
+| Entrant (Members, 17 boards) | 7 ms, 22 queries, 7,662 rows | 5 ms, 10 queries, 3,822 rows | 3 / 2 rows | as above |
+| Entrant (Members), standings already rebuilt | | 2 ms, 8 queries, 19 rows | | as above |
+| Rules (Members) | 1–2 ms, 12 queries, 2,720 rows | 0 ms, 1 query, 8 rows | 9 / 8 rows | as above |
+| Hall of Fame | 0–1 ms, 4 queries, 133 rows | 1 ms, 135 rows | 8 / 7 rows | as above |
+
+**A day of 10,000 views and 200 score writes (SC-004).** Pessimistically, every write is in the
+17-board contest and is followed by views of every shared page of it (home, overview with the
+standings, activity and all 17 boards): 16,547 rows a write. Every other view is counted as an
+entrant page rebuilt from the cached parts (19 rows). Together, **at most 3.5 million rows read a
+day (70% of 5 million) and 14,000 cache rows written (14% of 100,000)**. Realistic days read far
+less: most views are hits (2–9 rows), and only pages someone opens after a write are rebuilt.
+Uploads and scoring (005) also read rows; they were not measured here.
+
+What it took to get there, with the figures before each change:
+
+- **Entrant pages share the contest's standings** (`standings:<contest>`, ranks and totals only) and
+  keep their own part (breakdowns, grid and map, `progress:<contest>:<board>:<player>`) cached by
+  the entrant's own score. Before, every score write in the contest made each entrant page
+  re-rank all 17 boards: 14,015 rows and 6–12 ms per rebuild, and nearly every entrant-page view
+  was a rebuild (about 15 million rows a day). Now a rebuild after a write costs 19 rows.
+- **Ranking skips breakdowns** it never reads (`rankScores(…, { breakdowns: false })`), and a
+  contest's scores and active entrants are read once for all boards (`scoreRowsByBoard`), not
+  joined per board: 10,201 rows down to 3,800 for 17 boards.
+- **The home page's top five comes from the board's own cached page**, so the two share a rebuild.
+- **Recent activity walks its index newest first** (`CROSS JOIN` keeps `activity` as the outer
+  loop; new index `activity_at`): the home page's activity read 8,230 rows, now about 10.
+- **The contest overview counts entrants per board from the shared standings**, not with a
+  join of scores, entries and players per board (10,201 rows).
+
+**Browser timing (SC-001, `tests/e2e/public.spec.ts`).** On the phone project with 4G-like
+throttling (9 Mbit/s, 170 ms latency) and 4× CPU, the leaderboard showed **274 ms** after one click
+from the home page and **335 ms** on a full page load (target 2 s).
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -212,6 +267,8 @@ three contests) of a 20,000-contact log on the main thread at 4× CPU throttling
 
 ## History
 
+- 2026-12-02: 006 public pages measured (006 section above): shared standings, per-entrant
+  progress, ranking without breakdowns, activity index; 10,000 views a day ≤ 70% of rows read.
 - 2026-12-02: 005 uploads, scoring, rows written, re-score capacity and the browser preview
   measured (005 section above); batches of 125; SC-005 and SC-007 restated.
 - 2026-12-02: 004 entrant endpoints measured (table above).

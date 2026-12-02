@@ -1,0 +1,111 @@
+/** 006 T012 (US1): the leaderboard page, with a fake API. */
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App.js';
+import { CONFIG, fakeApi } from '../test-api.js';
+
+const signedOut = { 'GET /config': () => ({ json: CONFIG }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }) };
+const view = (rows: unknown[], board = 'overall') => ({
+  board: {
+    id: board,
+    title: board === 'overall' ? 'Overall' : 'Swindon',
+    breakdown: [
+      { key: 'VOICE', label: 'Voice' },
+      { key: 'CW', label: 'CW' },
+    ],
+  },
+  contest: { id: 'wae-2027', title: 'Worked All Europe 2027', status: 'open', groupLabel: 'Club' },
+  boards: [
+    { id: 'overall', title: 'Overall' },
+    { id: 'swindon', title: 'Swindon' },
+  ],
+  snapshotWeek: '2027-W09',
+  rows,
+});
+const row = (rank: number, callsign: string, total: number, movement?: unknown, group = 'SWINDON') => ({
+  rank,
+  callsign,
+  group,
+  total,
+  breakdown: { VOICE: total - 2, CW: 2 },
+  bonuses: [],
+  ...(movement ? { movement } : {}),
+});
+const ROWS = [
+  row(1, 'G4OED', 30, { kind: 'up', by: 2 }),
+  row(1, 'M1DST', 30, { kind: 'same' }),
+  row(3, 'G4AND', 12, { kind: 'down', by: 1 }),
+  row(4, 'G4NEW', 5, { kind: 'new' }),
+];
+
+beforeEach(() => {
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  });
+  window.scrollTo = () => {};
+  window.history.replaceState(null, '', '/contests/wae-2027/leaderboards/overall');
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Leaderboard', () => {
+  it('shows ranks, breakdown and movement as text, with callsigns linking to entrant pages', async () => {
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(ROWS) }) });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
+    const rows = within(table).getAllByRole('row');
+    expect(rows).toHaveLength(5);
+    expect(within(rows[1]!).getByText('up 2 since last week')).toBeTruthy();
+    expect(within(rows[2]!).getByText('no change since last week')).toBeTruthy();
+    expect(within(rows[3]!).getByText('down 1 since last week')).toBeTruthy();
+    expect(within(rows[4]!).getByText('new this week')).toBeTruthy();
+    expect(within(table).getByRole('columnheader', { name: /Voice/ })).toBeTruthy();
+    expect(within(table).getByRole('columnheader', { name: /Club/ })).toBeTruthy();
+    expect(within(rows[1]!).getByRole('link', { name: 'G4OED' }).getAttribute('href')).toBe('/contests/wae-2027/entrants/G4OED');
+  });
+
+  it('searches without re-ranking, with a polite count, and says when nothing matches', async () => {
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(ROWS) }) });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('table');
+    await user.type(screen.getByLabelText('Find a callsign'), 'g4a');
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[1]!).getByText('3rd')).toBeTruthy();
+    expect(screen.getByText('1 of 4 entrants').getAttribute('aria-live')).toBe('polite');
+    await user.clear(screen.getByLabelText('Find a callsign'));
+    await user.type(screen.getByLabelText('Find a callsign'), 'zz');
+    expect(screen.getByText('No callsign matches "zz".')).toBeTruthy();
+  });
+
+  it('sorts by a column with aria-sort, and switches boards with a labelled select', async () => {
+    const api = fakeApi({
+      ...signedOut,
+      'GET /contests/wae-2027/boards/overall': () => ({ json: view(ROWS) }),
+      'GET /contests/wae-2027/boards/swindon': () => ({ json: view([row(1, 'G4OED', 30)], 'swindon') }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: /Rank/ }).getAttribute('aria-sort')).toBe('ascending');
+    await user.click(within(table).getByRole('button', { name: /Callsign/ }));
+    expect(
+      within(table)
+        .getByRole('columnheader', { name: /Callsign/ })
+        .getAttribute('aria-sort'),
+    ).toBe('ascending');
+    expect(within(within(table).getAllByRole('row')[1]!).getByRole('link').textContent).toBe('G4AND');
+    await user.selectOptions(screen.getByLabelText('Leaderboard'), 'swindon');
+    await waitFor(() => expect(window.location.pathname).toBe('/contests/wae-2027/leaderboards/swindon'));
+    expect(await screen.findByRole('table', { name: /Swindon/ })).toBeTruthy();
+    expect(api.calls.some((c) => c.path === '/contests/wae-2027/boards/swindon')).toBe(true);
+  });
+
+  it('says when there are no scores yet', async () => {
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view([]) }) });
+    render(<App />);
+    expect(await screen.findByText('No scores yet.')).toBeTruthy();
+  });
+});

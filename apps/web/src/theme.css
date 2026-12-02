@@ -4,7 +4,7 @@
  * (data-theme). `contrast.test.ts` checks every pair the site uses, in both themes.
  *
  * --wa-line is a decorative divider (tables, cards); control borders use --wa-control (≥ 3:1).
- * Gold, silver and bronze are reserved for podium medals (006/007) and are not defined here.
+ * Gold, silver and bronze are for podium medals only (006/007; master spec §9), always beside the place in words.
  */
 :root {
   color-scheme: light;
@@ -27,6 +27,9 @@
   --wa-ok-surface: #e7f5ec;
   --wa-warn: #7a4b00;
   --wa-warn-surface: #fff4e0;
+  --wa-gold: #8f6a00;
+  --wa-silver: #5f6b78;
+  --wa-bronze: #8f531f;
   --wa-shadow: rgb(11 37 69 / 12%);
   --wa-backdrop: rgb(11 37 69 / 55%);
 
@@ -57,6 +60,9 @@
     --wa-ok-surface: #12301f;
     --wa-warn: #ffc46b;
     --wa-warn-surface: #33260d;
+    --wa-gold: #e5bf4f;
+    --wa-silver: #c3ccd8;
+    --wa-bronze: #dea06a;
     --wa-shadow: rgb(0 0 0 / 40%);
     --wa-backdrop: rgb(0 0 0 / 65%);
   }
@@ -83,6 +89,9 @@
   --wa-ok-surface: #12301f;
   --wa-warn: #ffc46b;
   --wa-warn-surface: #33260d;
+  --wa-gold: #e5bf4f;
+  --wa-silver: #c3ccd8;
+  --wa-bronze: #dea06a;
   --wa-shadow: rgb(0 0 0 / 40%);
   --wa-backdrop: rgb(0 0 0 / 65%);
 }

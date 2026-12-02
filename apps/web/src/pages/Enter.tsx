@@ -80,7 +80,13 @@ export function Enter({ contestId }: { contestId: string }) {
       else if (what === 'save') await api.post(`${base}/declarations`, { declarations });
       else await api.post(base, { declarations });
       savePending(contestId, null);
-      setDone(what === 'withdraw' ? 'You have withdrawn from this contest. You can enter again until uploads close.' : what === 'save' ? 'Your choices are saved.' : 'You have entered.');
+      setDone(
+        what === 'withdraw'
+          ? 'You have withdrawn from this contest. You can enter again until uploads close.'
+          : what === 'save'
+            ? 'Your choices are saved.'
+            : 'You have entered.',
+      );
       await load();
     } catch (e) {
       if (e instanceof ApiClientError && (e.code === 'SESSION_EXPIRED' || e.code === 'UNAUTHENTICATED')) {
@@ -157,7 +163,8 @@ export function Enter({ contestId }: { contestId: string }) {
                   checked={choices[d.id] === o}
                   disabled={locked || !contest.entryOpen}
                   onChange={() => setChoices((c) => ({ ...c, [d.id]: o }))}
-                /> {o}
+                />{' '}
+                {o}
               </label>
             ))}
           </fieldset>

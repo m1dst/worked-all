@@ -39,7 +39,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('Enter', () => {
   it('shows the rule, and refuses in words (not colour) when not eligible', async () => {
-    fakeApi({ ...signedIn, 'GET /contests/counties/entry': () => ({ json: { contest: contest([]), me: { eligible: false, reason: "G4OED isn't on the list this contest needs.", group: null } } }) });
+    fakeApi({
+      ...signedIn,
+      'GET /contests/counties/entry': () => ({
+        json: { contest: contest([]), me: { eligible: false, reason: "G4OED isn't on the list this contest needs.", group: null } },
+      }),
+    });
     render(<App />);
     // The rule is stated under "Who can enter" and again in the refusal.
     expect(await screen.findAllByText(RULE, { exact: false, selector: 'p' })).toHaveLength(2);
@@ -70,11 +75,14 @@ describe('Enter', () => {
   it('a locked declaration says why and cannot be changed', async () => {
     fakeApi({
       ...signedIn,
-      'GET /contests/counties/entry': () => ({ json: { contest: contest(), me: { eligible: true, group: null, entry: entry({ firstUploadAt: '2027-01-11T10:00:00Z', locked: { power: true } }) } } }),
+      'GET /contests/counties/entry': () => ({
+        json: { contest: contest(), me: { eligible: true, group: null, entry: entry({ firstUploadAt: '2027-01-11T10:00:00Z', locked: { power: true } }) } },
+      }),
     });
     render(<App />);
     expect(await screen.findByText(/Locked: chosen at your first upload/)).toBeTruthy();
-    for (const radio of within(screen.getByRole('group', { name: 'Power category' })).getAllByRole('radio')) expect((radio as HTMLInputElement).disabled).toBe(true);
+    for (const radio of within(screen.getByRole('group', { name: 'Power category' })).getAllByRole('radio'))
+      expect((radio as HTMLInputElement).disabled).toBe(true);
   });
 
   it('signed out: goes to sign in and back to this page', async () => {

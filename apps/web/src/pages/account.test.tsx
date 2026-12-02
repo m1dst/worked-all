@@ -10,7 +10,17 @@ const ME = {
   registeredAt: '2027-01-10T12:00:00Z',
   aliases: [{ callsign: 'M7OED', status: 'approved' }],
   aliasRequests: [{ id: 4, callsign: 'GB2OED', status: 'requested', requestedAt: '2027-01-11T09:00:00Z' }],
-  entries: [{ contestId: 'wae-2027', title: 'Worked All Europe 2027', status: 'active', group: 'ANDOVER', declarations: {}, enteredAt: '2027-01-10T12:00:00Z', firstUploadAt: null }],
+  entries: [
+    {
+      contestId: 'wae-2027',
+      title: 'Worked All Europe 2027',
+      status: 'active',
+      group: 'ANDOVER',
+      declarations: {},
+      enteredAt: '2027-01-10T12:00:00Z',
+      firstUploadAt: null,
+    },
+  ],
   sessions: [
     { current: true, createdAt: '2027-01-10T12:00:00Z', lastSeenAt: '2027-01-10T12:00:00Z', expiresAt: '2027-02-09T12:00:00Z' },
     { current: false, createdAt: '2027-01-09T08:00:00Z', lastSeenAt: '2027-01-09T09:00:00Z', expiresAt: '2027-02-08T08:00:00Z' },
@@ -37,6 +47,13 @@ const routes = (extra = {}) => ({
 });
 
 describe('Account', () => {
+  it('links each active entry to its public progress page (006 FR-016)', async () => {
+    fakeApi(routes());
+    render(<App />);
+    const link = await screen.findByRole('link', { name: 'Your progress in Worked All Europe 2027' });
+    expect(link.getAttribute('href')).toBe('/contests/wae-2027/entrants/G4OED');
+  });
+
   it('shows every item the site holds, and offers the data download', async () => {
     fakeApi(routes());
     render(<App />);
@@ -67,7 +84,12 @@ describe('Account', () => {
   });
 
   it('requests an alias and reports refusals against the field', async () => {
-    fakeApi(routes({ 'POST /me/aliases': () => apiError(409, 'ALIAS_UNAVAILABLE', 'G4XYZ is already in use. Ask the organiser if it should be yours.', { field: 'callsign' }) }));
+    fakeApi(
+      routes({
+        'POST /me/aliases': () =>
+          apiError(409, 'ALIAS_UNAVAILABLE', 'G4XYZ is already in use. Ask the organiser if it should be yours.', { field: 'callsign' }),
+      }),
+    );
     const user = userEvent.setup();
     render(<App />);
     await user.type(await screen.findByLabelText('Ask to link another callsign'), 'G4XYZ');

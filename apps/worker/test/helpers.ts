@@ -6,8 +6,18 @@
 import { env } from 'cloudflare:test';
 import { clearCountryTableCache, clearListSnapshotCache } from '../src/refdata/contest-policy.js';
 import { clearContestCache } from '../src/scoring/contest-cache.js';
+import { clearPublicMemo } from '../src/public/cache.js';
 
 const TABLES = [
+  // 006 (children first)
+  'archive_rows',
+  'archive_tables',
+  'archive_schemes',
+  'activity',
+  'rank_snapshots',
+  'public_cache',
+  'site_versions',
+  'contest_versions',
   // 005 (children first)
   'rescore_scans',
   'import_finishes',
@@ -51,6 +61,7 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
   clearContestCache();
   clearCountryTableCache();
   clearListSnapshotCache();
+  clearPublicMemo();
   await db.batch([
     ...TABLES.map((t) => db.prepare(`DELETE FROM ${t}`)),
     // audit_log is append-only in production; tests lift the guard only to reset it.
@@ -66,6 +77,8 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     db.prepare(
       "INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune'), ('scoring')",
     ),
+    // 006's weekly snapshot isn't due in tests unless a test makes it so (it would otherwise run first).
+    db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('snapshot', 4102444800)"),
   ]);
 }
 
@@ -79,34 +92,56 @@ export const HOUR = 3_600;
  * statement and each `batch` is one query (a batch counts once, docs/FREE_TIER_BUDGET.md), and
  * the rows written (`meta.changes` of every write).
  */
-export function countingDb(db: D1Database): { db: D1Database; queries: () => number; rowsWritten: () => number; ioMs: () => number; reset: () => void } {
+export function countingDb(db: D1Database): {
+  db: D1Database;
+  queries: () => number;
+  rowsWritten: () => number;
+  rowsRead: () => number;
+  heaviest: (n?: number) => { sql: string; rowsRead: number }[];
+  ioMs: () => number;
+  reset: () => void;
+} {
   let queries = 0;
+  // Rows read per statement, so a bench can name the heavy ones.
+  let perSql: { sql: string; rowsRead: number }[] = [];
   let written = 0;
+  let read = 0;
   // Time spent waiting for D1 (I/O, not billed as Worker CPU), so benches can subtract it.
   let io = 0;
   // D1 bills rows written including index updates (meta.rows_written); fall back to changed rows.
-  const addMeta = (r: unknown) => {
-    const meta = (r as { meta?: { changes?: number; rows_written?: number } } | null)?.meta;
+  const addMeta = (r: unknown, sql = '(batch)') => {
+    const meta = (r as { meta?: { changes?: number; rows_written?: number; rows_read?: number } } | null)?.meta;
     const n = meta?.rows_written ?? meta?.changes;
     if (typeof n === 'number') written += n;
+    if (typeof meta?.rows_read === 'number') {
+      read += meta.rows_read;
+      perSql.push({ sql, rowsRead: meta.rows_read });
+    }
   };
   const counted =
-    (target: D1PreparedStatement, fn: (...a: unknown[]) => Promise<unknown>) =>
+    (target: D1PreparedStatement, fn: (...a: unknown[]) => Promise<unknown>, sql: string) =>
     async (...args: unknown[]) => {
       queries++;
       const t0 = performance.now();
       const r = await fn.apply(target, args);
       io += performance.now() - t0;
-      addMeta(r);
+      addMeta(r, sql);
       return r;
     };
-  const wrapStmt = (s: D1PreparedStatement): D1PreparedStatement =>
+  const wrapStmt = (s: D1PreparedStatement, sql: string): D1PreparedStatement =>
     new Proxy(s, {
       get(target, prop, recv) {
         if (prop === '__target') return target;
         const v = Reflect.get(target, prop, recv);
-        if (prop === 'bind') return (...args: unknown[]) => wrapStmt((v as (...a: unknown[]) => D1PreparedStatement).apply(target, args));
-        if (prop === 'first' || prop === 'all' || prop === 'raw' || prop === 'run') return counted(target, v as (...a: unknown[]) => Promise<unknown>);
+        if (prop === 'bind') return (...args: unknown[]) => wrapStmt((v as (...a: unknown[]) => D1PreparedStatement).apply(target, args), sql);
+        // first() runs the whole query as all() does; run it as all() so its rows read are counted.
+        if (prop === 'first')
+          return async (col?: string) => {
+            const r = (await counted(target, target.all as (...a: unknown[]) => Promise<unknown>, sql)()) as { results: Record<string, unknown>[] };
+            const row = r.results[0] ?? null;
+            return col === undefined ? row : row === null ? null : (row[col] ?? null);
+          };
+        if (prop === 'all' || prop === 'raw' || prop === 'run') return counted(target, v as (...a: unknown[]) => Promise<unknown>, sql);
         return typeof v === 'function' ? v.bind(target) : v;
       },
     });
@@ -114,7 +149,7 @@ export function countingDb(db: D1Database): { db: D1Database; queries: () => num
   const wrapped = new Proxy(db, {
     get(target, prop, recv) {
       const v = Reflect.get(target, prop, recv);
-      if (prop === 'prepare') return (sql: string) => wrapStmt(target.prepare(sql));
+      if (prop === 'prepare') return (sql: string) => wrapStmt(target.prepare(sql), sql.replace(/\s+/g, ' ').trim());
       if (prop === 'batch') {
         return async (stmts: D1PreparedStatement[]) => {
           queries++;
@@ -132,10 +167,14 @@ export function countingDb(db: D1Database): { db: D1Database; queries: () => num
     db: wrapped,
     queries: () => queries,
     rowsWritten: () => written,
+    rowsRead: () => read,
+    heaviest: (n = 3) => [...perSql].sort((a, b) => b.rowsRead - a.rowsRead).slice(0, n),
     ioMs: () => io,
     reset: () => {
       queries = 0;
       written = 0;
+      read = 0;
+      perSql = [];
       io = 0;
     },
   };

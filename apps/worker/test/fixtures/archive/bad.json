@@ -1,0 +1,20 @@
+{
+  "schema": "worked-all/archive@1",
+  "id": "Bad Id!",
+  "title": "Broken archive (synthetic test data)",
+  "year": 2015,
+  "tables": [
+    {
+      "title": "Overall",
+      "columns": ["Club"],
+      "rows": [
+        { "place": 1, "callsign": "G0ZAA", "score": "10", "extra": ["Swindon"] },
+        { "place": 3, "callsign": "M0ZBB", "score": "9", "extra": ["Andover"] },
+        { "place": 2, "callsign": "G0ZCC", "score": "8", "extra": ["Swindon"] },
+        { "place": 4, "callsign": "G0ZAA", "score": "7", "extra": ["Swindon"] },
+        { "place": 5, "callsign": "M0ZDD", "extra": ["Swindon"] },
+        { "place": 6, "callsign": "M0ZEE", "score": "5", "extra": [] }
+      ]
+    }
+  ]
+}

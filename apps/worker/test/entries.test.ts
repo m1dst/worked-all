@@ -24,9 +24,19 @@ describe('entering WAE 2027', () => {
     const { c } = await registerAs('M1DST');
     const r = await c.post('/contests/wae-2027/entry', {});
     expect(r.status).toBe(201);
-    expect(r.json.entry).toMatchObject({ contestId: 'wae-2027', title: 'Worked All Europe 2027', status: 'active', group: null, declarations: {}, firstUploadAt: null });
+    expect(r.json.entry).toMatchObject({
+      contestId: 'wae-2027',
+      title: 'Worked All Europe 2027',
+      status: 'active',
+      group: null,
+      declarations: {},
+      firstUploadAt: null,
+    });
     expect(await env.DB.prepare('SELECT entered_by, status, grp FROM entries').first()).toEqual({ entered_by: 'entrant', status: 'active', grp: null });
-    expect(await env.DB.prepare("SELECT actor, target FROM audit_log WHERE action = 'entry.enter'").first()).toEqual({ actor: expect.stringMatching(/^entrant:\d+$/), target: 'wae-2027:M1DST' });
+    expect(await env.DB.prepare("SELECT actor, target FROM audit_log WHERE action = 'entry.enter'").first()).toEqual({
+      actor: expect.stringMatching(/^entrant:\d+$/),
+      target: 'wae-2027:M1DST',
+    });
   });
 
   it('an Andover member gets the ANDOVER group; a Swindon member SWINDON (US2 AS2)', async () => {
@@ -85,7 +95,14 @@ describe('entering WAE 2027', () => {
       expect(text).not.toContain('M1DST');
     }
     expect((await anon.get('/contests/wae-2027/entry')).json).not.toHaveProperty('me');
-    expect(buildRouter().list().filter((r) => /entrant|players/.test(r))).toEqual([]);
+    // 006 adds one public page per entrant, only for those on a public leaderboard: M1DST has
+    // entered but has no score, so has no page.
+    expect(
+      buildRouter()
+        .list()
+        .filter((r) => /entrant|players/.test(r)),
+    ).toEqual(['GET /contests/:id/entrants/:callsign']);
+    expect((await anon.get('/contests/wae-2027/entrants/M1DST')).status).toBe(404);
   });
 
   it('entering needs a signed-in, same-origin request', async () => {

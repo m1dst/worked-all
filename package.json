@@ -30,6 +30,7 @@
     "test:e2e": "playwright test",
     "entrants": "tsx scripts/entrants.ts",
     "scoring": "tsx scripts/scoring.ts",
+    "archive": "tsx scripts/archive.ts",
     "make-test-log": "tsx scripts/make-test-log.ts"
   },
   "dependencies": {

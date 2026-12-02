@@ -30,15 +30,21 @@ export function sql(statement: string): void {
 }
 
 export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'closed'): void {
-  sql(`INSERT INTO settings (key, value_json, updated_at) VALUES ('registration.mode', '"${mode}"', 0) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json`);
+  sql(
+    `INSERT INTO settings (key, value_json, updated_at) VALUES ('registration.mode', '"${mode}"', 0) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json`,
+  );
 }
 
 /** Runs an organiser CLI command (`npm run entrants` or `npm run refdata`) against the e2e database; returns stdout. */
-export function cli(tool: 'entrants' | 'refdata', args: string[]): string {
-  return execFileSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), resolve(`scripts/${tool}.ts`), ...args, '--config', CONFIG, '--persist-to', STATE, '--as', 'e2e'], {
-    encoding: 'utf8',
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
-  });
+export function cli(tool: 'entrants' | 'refdata' | 'archive' | 'scoring', args: string[]): string {
+  return execFileSync(
+    process.execPath,
+    [resolve('node_modules/tsx/dist/cli.mjs'), resolve(`scripts/${tool}.ts`), ...args, '--config', CONFIG, '--persist-to', STATE, '--as', 'e2e'],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+    },
+  );
 }
 
 let ipN = Math.floor(Math.random() * 200);

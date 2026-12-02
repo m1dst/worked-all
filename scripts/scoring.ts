@@ -46,7 +46,7 @@ async function main(): Promise<number> {
   const json = argv.includes('--json');
   const yes = argv.includes('--yes');
   const args = parseArgs(argv); // usage errors before opening anything
-  const writes = args.positional[0] === 'step' || args.flags.has('apply');
+  const writes = args.positional[0] === 'step' || args.positional[0] === 'snapshot' || args.flags.has('apply');
 
   const remote = envName === 'remote';
   if (remote && writes && !yes && !(await confirm(`This writes to the club's live database (${configPath}). Continue?`))) {

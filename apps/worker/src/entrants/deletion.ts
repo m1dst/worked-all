@@ -4,9 +4,12 @@
  * asked to remove the entrant's contacts and rebuild. Final standings stay (constitution V). The
  * callsign stays reserved (status `deleted`); only the organiser's `recovery issue` restores it.
  */
+import { bumpPlayerContestsStmt } from '../public/versions.js';
+
 export async function deleteAccount(db: D1Database, input: { playerId: number; callsign: string; actor: string; reason: string; now: number }): Promise<void> {
   const { playerId, now } = input;
   await db.batch([
+    bumpPlayerContestsStmt(db, playerId, now),
     db
       .prepare(
         `INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at)

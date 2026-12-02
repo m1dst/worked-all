@@ -6,6 +6,7 @@
  * 003's changelog entry gains how many entrants' totals changed.
  */
 import { createJobsStmts, type JobCause } from './jobs.js';
+import { bumpScoresStmt } from '../public/versions.js';
 
 export const LIST_VALUES_PER_STEP = 500;
 export const PREFIXES_PER_STEP = 40;
@@ -184,6 +185,8 @@ async function deletionStep(db: D1Database, req: RescoreRequest, player: number,
       ? []
       : [
           db.prepare('DELETE FROM credits WHERE contest_id = ?1 AND player_id = ?2').bind(req.contest_id, player),
+          bumpScoresStmt(db, req.contest_id, now),
+          db.prepare('DELETE FROM activity WHERE contest_id = ?1 AND player_id = ?2').bind(req.contest_id, player),
           db.prepare('DELETE FROM scores WHERE contest_id = ?1 AND player_id = ?2').bind(req.contest_id, player),
           db.prepare("DELETE FROM scoring_jobs WHERE contest_id = ?1 AND player_id = ?2 AND status IN ('pending', 'running')").bind(req.contest_id, player),
         ]),

@@ -68,6 +68,9 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-on-navy', '--wa-navy', 3, 'focus ring in the header'],
   ['--wa-control', '--wa-white', 3, 'input borders'],
   ['--wa-control', '--wa-sky', 3, 'input borders on panels'],
+  ['--wa-gold', '--wa-white', 3, 'gold medal dot'],
+  ['--wa-silver', '--wa-white', 3, 'silver medal dot'],
+  ['--wa-bronze', '--wa-white', 3, 'bronze medal dot'],
 ];
 
 describe.each([

@@ -108,7 +108,7 @@ describe('migration 0003_scoring', () => {
   });
 
   it("job_state accepts 'scoring' and keeps the rows written before 0003", async () => {
-    const [m1, m2, m3] = env.TEST_MIGRATIONS;
+    const [m1, m2, m3, ...later] = env.TEST_MIGRATIONS;
     const all = await db()
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")
       .all<{ name: string }>();
@@ -125,6 +125,8 @@ describe('migration 0003_scoring', () => {
     });
     expect(await db().prepare("SELECT job FROM job_state WHERE job = 'scoring'").first()).toEqual({ job: 'scoring' });
     await expect(db().prepare("INSERT INTO job_state (job) VALUES ('other')").run()).rejects.toThrow(/CHECK/);
+    // Restore the later migrations for the tests that follow.
+    for (const m of later) for (const q of m.queries) await db().prepare(q).run();
   });
 
   it("imports and import_batches match radio-kit's test schema", async () => {

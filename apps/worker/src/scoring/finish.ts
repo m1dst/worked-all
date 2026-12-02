@@ -16,6 +16,8 @@ import { compiledFrom, type ScoringContest } from './contest-cache.js';
 import { mainBoard, newCreditsOf, scores } from './store.js';
 import { storedWinners, type Winners } from './winners.js';
 import { createJob } from './jobs.js';
+import { bumpScoresStmt } from '../public/versions.js';
+import { activityStmts } from '../public/activity.js';
 
 export interface ReducedScores {
   /** Board id → total, for the boards the entrant is on. */
@@ -55,6 +57,7 @@ export function writeScoresStmts(db: D1Database, sc: ScoringContest, playerId: n
     n: canonicalJson(s.bonuses),
   }));
   return [
+    bumpScoresStmt(db, sc.row.id, now),
     db
       .prepare("DELETE FROM scores WHERE contest_id = ?1 AND player_id = ?2 AND board NOT IN (SELECT json_extract(value, '$.b') FROM json_each(?3))")
       .bind(sc.row.id, playerId, JSON.stringify(rows)),
@@ -151,12 +154,18 @@ export async function finishContest(
   }
 
   const reduced = await reduceContest(db, refStore, id, playerId, now);
-  await mark(null).run();
+  const first = ((await mark(null).run()).meta.changes ?? 0) === 1;
   done.set(id, null);
   if (!reduced) {
     const entry = await getEntry(db, id, playerId);
     return { contest: { id, score: {}, newCredits: 0, held: entry?.status ?? 'not-entered' }, pending: rest() };
   }
-  const newCredits = await newCreditsOf(db, id, reduced.scores[0]?.board ?? mainBoard(reduced.sc.cc.contest), playerId, importId);
+  const board = reduced.scores[0]?.board ?? mainBoard(reduced.sc.cc.contest);
+  const newCredits = await newCreditsOf(db, id, board, playerId, importId);
+  // 006: the first finish of this upload for this contest records its new credits as activity.
+  if (first && newCredits > 0) {
+    const stmts = await activityStmts(db, reduced.sc.cc, id, board, playerId, importId, now);
+    if (stmts.length) await db.batch(stmts);
+  }
   return { contest: { id, score: reduced.score, newCredits }, pending: rest() };
 }

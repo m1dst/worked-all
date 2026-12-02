@@ -54,9 +54,18 @@ const SCHEDULE: { job: HeavyJob; due: (c: { env: WorkerEnv; now: number; nextRun
     { job: 'members-sync', due: (c) => !!c.env.MEMBERS_CSV_URL && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 3) },
     { job: 'invited-sync', due: (c) => hasInvited(c.env) && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 3) },
     { job: 'prune', due: (c) => c.now >= c.nextRunAt, next: (now) => now + 7 * DAY },
+    // 006: weekly rank snapshots for movement arrows, Mondays 00:00 UTC (one contest per step).
+    { job: 'snapshot', due: (c) => c.now >= c.nextRunAt, next: (now) => nextMondayUtc(now) },
     // 005: after 003's due jobs; due while re-score requests or scoring jobs are pending.
     { job: 'scoring', due: (c) => c.scoring, next: (now) => now },
   ];
+
+/** The next Monday 00:00 UTC strictly after `now`. */
+export function nextMondayUtc(now: number): number {
+  const day = Math.floor(now / DAY);
+  const weekday = (new Date(day * DAY * 1000).getUTCDay() + 6) % 7;
+  return (day + (7 - weekday)) * DAY;
+}
 
 /** Removes anything that could identify a person or a secret from an error message. */
 export function scrub(message: string): string {

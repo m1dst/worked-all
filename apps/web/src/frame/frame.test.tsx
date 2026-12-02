@@ -1,7 +1,7 @@
 /** 004 T054 (US3 AS4–AS5, FR-036–FR-038; constitution II): the site frame. */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
@@ -15,7 +15,7 @@ beforeEach(() => {
   window.scrollTo = () => {};
   window.history.replaceState(null, '', '/');
   delete document.documentElement.dataset.theme;
-  fakeApi({ 'GET /config': () => ({ json: { ...CONFIG, clubName: 'Anytown ARC' } }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }), 'GET /contests': () => ({ json: [] }) });
+  fakeApi({ 'GET /config': () => ({ json: { ...CONFIG, clubName: 'Anytown ARC' } }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }), 'GET /contests': () => ({ json: [] }), 'GET /home': () => ({ json: { contests: [], activity: [] } }) });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -23,7 +23,7 @@ describe('the frame', () => {
   it('shows the installation’s club name in the header and the page title', async () => {
     render(<App />);
     expect(await screen.findByText('Anytown ARC', { selector: '.brand__club' })).toBeTruthy();
-    expect(document.title).toBe('Contests · Anytown ARC Worked All');
+    await waitFor(() => expect(document.title).toBe('Contests · Anytown ARC Worked All'));
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Contests' }).getAttribute('aria-current')).toBe('page');
   });

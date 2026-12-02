@@ -26,7 +26,7 @@ archive changes and contest status changes.
 
 | Column | Type | Rules |
 |---|---|---|
-| `key` | TEXT PK | e.g. `board:wae-2027:overall`, `entrant:wae-2027:G4OED`, `rules:wae-2027`, `hof` |
+| `key` | TEXT PK | e.g. `board:wae-2027:overall`, `entrant:wae-2027:G4OED`, `rules:wae-2027`, `hof`; shared parts `standings:wae-2027` (each board's ranks and totals, by the contest's version) and `progress:wae-2027:overall:<player id>` (an entrant's breakdowns, grid and map, by their own score: T037) |
 | `version` | TEXT NOT NULL | The contest's `scores_version`, or a rules hash, or a site version |
 | `json` | TEXT NOT NULL | The response body (≤ 1 MB) |
 | `created_at` | INTEGER NOT NULL | |
@@ -49,7 +49,7 @@ Pruned weekly (003 prune) of rows older than 30 days. Holds only public data.
 | `at` | INTEGER NOT NULL | When the credit was gained (finish time) |
 | `label` | TEXT NOT NULL | Engine `creditLabel`, e.g. "Andorra · 6m · Voice"; ≤ 120 characters; never a worked callsign or time |
 
-- Index `activity_contest (contest_id, at DESC)`.
+- Index `activity_contest (contest_id, at DESC)`, and `activity_at (at DESC)` for the home page's newest lines across contests (T037).
 - The last 200 rows are kept per contest.
 - Deleted with the player's results (005 deletion step).
 

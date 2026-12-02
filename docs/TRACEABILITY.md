@@ -165,3 +165,33 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-008 byte-identical rebuild | `apps/worker/test/reproducible-005.test.ts`; `scripts/scoring/commands.test.ts` | covered |
 | SC-009 privacy | `apps/worker/test/privacy-005.test.ts`; `apps/web/src/pages/upload.test.tsx` (batch bodies) | covered |
 | SC-010 accessibility | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` (both themes, desktop and phone) | covered |
+
+## 006 public site
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-002 home: contests, countdown, top five, calls to action | `apps/worker/test/public/home-contest.test.ts`; `apps/web/src/pages/home-contest.test.tsx`; `tests/e2e/public.spec.ts` | covered |
+| FR-003–FR-004 contest page tabs, rules, changelog | `apps/worker/test/public/home-contest.test.ts` (rules equal the engine's); `apps/web/src/pages/home-contest.test.tsx` | covered |
+| FR-005 activity labels, entrants on a leaderboard only | `apps/worker/test/public/home-contest.test.ts`; `apps/worker/test/privacy-006.test.ts` | covered |
+| FR-006–FR-007 ranked at read time; withdrawn and deleted hidden | `apps/worker/test/public/boards.test.ts`, `apps/worker/test/standings.test.ts`; `tests/e2e/public.spec.ts` (a withdrawal leaves the board) | covered |
+| FR-008, FR-010 board switcher, search, sorting | `apps/web/src/pages/leaderboard.test.tsx`; `tests/e2e/public.spec.ts`, `keyboard.spec.ts` | covered |
+| FR-009 movement against the weekly snapshot | `apps/worker/test/public/snapshot.test.ts`; `apps/web/src/pages/leaderboard.test.tsx` | covered |
+| FR-011 new scores within 1 minute | `apps/worker/test/public/versions.test.ts`, `cache.test.ts`, `boards.test.ts`, `entrant.test.ts` (follows new scores) | covered |
+| FR-012–FR-016 entrant pages: score card, grid, map, what you need next, links | `apps/worker/test/public/entrant.test.ts`; `apps/web/src/pages/entrant.test.tsx`, `account.test.tsx`; `tests/e2e/public.spec.ts` | covered |
+| FR-017 Hall of Fame by year | `apps/worker/test/public/hall-of-fame.test.ts`; `apps/web/src/pages/hall-of-fame.test.tsx`; `tests/e2e/hall-of-fame.spec.ts` | covered |
+| FR-018–FR-020, FR-028 archive import, validation, atomic replace, audit, removal | `packages/refdata/test/unit/archive.test.ts`; `scripts/archive/commands.test.ts`; `apps/worker/test/public/hall-of-fame.test.ts` | covered |
+| FR-021 archived schemes read-only and as imported | `apps/worker/test/public/hall-of-fame.test.ts` (row for row); `tests/e2e/hall-of-fame.spec.ts` | covered |
+| FR-022 archive files outside the repository | `.gitignore` (`data/private/`); T040 `git status` check | covered |
+| FR-023 Help: loggers, station rules, FAQs | `apps/web/src/pages/hall-of-fame.test.tsx` (Help) | covered |
+| FR-024 frame, themes, WCAG 2.2 AA, 320 px | `tests/e2e/a11y.spec.ts` (006 pages, both themes, both projects, 320 px), `keyboard.spec.ts`; `apps/web/src/contrast.test.ts` | covered |
+| FR-025 no requests to other sites | `tests/e2e/public.spec.ts`, `a11y.spec.ts` | covered |
+| FR-026 public without signing in; own parts signed in | `apps/worker/test/public/entrant.test.ts` (`/me/next` needs a session); `tests/e2e/public.spec.ts` | covered |
+| FR-027 Free plan per request | `apps/worker/bench/public.bench-test.ts` | covered |
+| SC-001 two clicks, 2 s on a throttled phone | `tests/e2e/public.spec.ts` (274 ms after one click, 335 ms full load) | covered |
+| SC-002 ranks equal the engine's | `apps/worker/test/public/boards.test.ts` (scripted season), `apps/worker/test/standings.test.ts` | covered |
+| SC-003 new score within 1 minute | `apps/worker/test/public/versions.test.ts`, `entrant.test.ts`; `tests/e2e/public.spec.ts` | covered |
+| SC-004 Free plan with 200 entrants and 3 contests; 10,000 views a day | `apps/worker/bench/public.bench-test.ts` (≤ 8 ms, ≤ 45 queries, ≤ 70% of rows read) | covered |
+| SC-005 no contact-level or hidden data | `apps/worker/test/privacy-006.test.ts`; `apps/worker/test/public/entrant.test.ts` | covered |
+| SC-006 archive identical to its file; bad files refused | `apps/worker/test/public/hall-of-fame.test.ts`; `packages/refdata/test/unit/archive.test.ts` | covered |
+| SC-007 accessibility | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` | covered |
+| SC-008 nothing from other sites | `tests/e2e/public.spec.ts`, `a11y.spec.ts` | covered |

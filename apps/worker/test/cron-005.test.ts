@@ -11,7 +11,7 @@ const T = Date.UTC(2027, 5, 1, 12) / 1000;
 const calls: string[] = [];
 const stubs = (): JobHandlers =>
   Object.fromEntries(
-    (['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring'] as const).map((j) => [
+    (['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring', 'snapshot'] as const).map((j) => [
       j,
       async () => {
         calls.push(j);

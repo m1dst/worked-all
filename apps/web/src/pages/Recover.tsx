@@ -39,10 +39,23 @@ export function Recover() {
   return (
     <>
       <h1 tabIndex={-1}>Recover your access key</h1>
-      <p>If you've lost your key, ask the organiser. Once they've checked it's you, they'll give you a one-time recovery code, valid for 72 hours. Enter it here to get a new key; your entries and scores are not affected.</p>
+      <p>
+        If you've lost your key, ask the organiser. Once they've checked it's you, they'll give you a one-time recovery code, valid for 72 hours. Enter it here
+        to get a new key; your entries and scores are not affected.
+      </p>
       <ErrorSummary message={errors.form} />
       <form onSubmit={submit} noValidate className="form">
-        <Field label="Callsign" name="username" autoComplete="username" autoCapitalize="characters" spellCheck={false} value={callsign} onChange={(e) => setCallsign(e.target.value)} error={errors.callsign} required />
+        <Field
+          label="Callsign"
+          name="username"
+          autoComplete="username"
+          autoCapitalize="characters"
+          spellCheck={false}
+          value={callsign}
+          onChange={(e) => setCallsign(e.target.value)}
+          error={errors.callsign}
+          required
+        />
         <Field
           label="Recovery code"
           name="code"

@@ -10,6 +10,7 @@ import { CONTACT_COLUMNS, engineQsoOf, type ContactRow } from '../../apps/worker
 import { compiledFor } from '../../apps/worker/src/scoring/contest-cache.js';
 import { applyRebuild, compareResults, rebuildContest, staleScores, storedContest } from '../../apps/worker/src/scoring/rebuild.js';
 import { scoringStep } from '../../apps/worker/src/scoring/scheduled.js';
+import { snapshotStep } from '../../apps/worker/src/public/snapshot.js';
 import { table, UsageError } from '../entrants/commands.js';
 
 export { UsageError };
@@ -53,7 +54,7 @@ export function parseArgs(argv: readonly string[]): Args {
 }
 const flag = (a: Args, name: string) => a.flags.get(name)?.at(-1);
 
-const USAGE = `usage: scoring <rebuild <contest>|--all [--apply --reason "…"] | requests | jobs [--contest <id>] [--status <s>] | step [--max <n>] | explain <contest> <CALL> <fingerprint>>`;
+const USAGE = `usage: scoring <rebuild <contest>|--all [--apply --reason "…"] | requests | jobs [--contest <id>] [--status <s>] | step [--max <n>] | explain <contest> <CALL> <fingerprint> | snapshot [--contest <id>]>`;
 
 async function rebuild(c: CommandContext, a: Args): Promise<CommandResult> {
   const apply = a.flags.has('apply');
@@ -196,6 +197,19 @@ async function explain(c: CommandContext, a: Args): Promise<CommandResult> {
   return ok(ex.map((e) => `${e.board}: ${e.outcome} (${e.code}) ${e.message}`).join('\n'), ex);
 }
 
+async function snapshot(c: CommandContext, a: Args): Promise<CommandResult> {
+  const only = flag(a, 'contest');
+  let cursor: string | null = null;
+  const done: string[] = [];
+  for (let i = 0; i < 100; i++) {
+    const r = await snapshotStep(c.db, c.now, cursor, only);
+    if (r.outcome === 'snapshot') done.push(`${r.counts.rows} rows`);
+    if (!r.again) break;
+    cursor = r.cursor ?? null;
+  }
+  return ok(done.length ? `Weekly snapshot taken for ${done.length} contest(s) (${done.join(', ')}).` : 'No contest needed a snapshot.', { contests: done.length });
+}
+
 export async function runCommand(c: CommandContext, argv: readonly string[]): Promise<CommandResult> {
   try {
     const a = parseArgs(argv);
@@ -210,6 +224,8 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         return await step(c, a);
       case 'explain':
         return await explain(c, a);
+      case 'snapshot':
+        return await snapshot(c, a);
       default:
         throw new UsageError(USAGE);
     }

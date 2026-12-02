@@ -42,7 +42,10 @@ export function Register() {
   return (
     <>
       <h1 tabIndex={-1}>Register</h1>
-      <p>Claim your callsign once. You'll get an access key, shown only once, which you use with your callsign to sign in on any device. There's no password and no email.</p>
+      <p>
+        Claim your callsign once. You'll get an access key, shown only once, which you use with your callsign to sign in on any device. There's no password and
+        no email.
+      </p>
       {config?.registrationMode === 'closed' && <p className="notice notice--warn">Registration is closed at the moment. Please contact the organiser.</p>}
       <ErrorSummary message={formError} />
       <form onSubmit={submit} noValidate className="form">

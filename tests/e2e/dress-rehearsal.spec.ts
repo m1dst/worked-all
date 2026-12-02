@@ -16,7 +16,8 @@ test('WAE 2027 dress rehearsal', async ({ browser }, info) => {
     { call: uniqueCallsign(), list: 'invited', group: 'SWINDON' },
     { call: uniqueCallsign(), list: 'invited', group: 'ANDOVER' },
   ];
-  for (const p of people) sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('${p.list}', '${p.call}', '${p.group}', 0, 1, 'e2e')`);
+  for (const p of people)
+    sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('${p.list}', '${p.call}', '${p.group}', 0, 1, 'e2e')`);
 
   for (const p of people) {
     const page = await (await browser.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true })).newPage();
@@ -45,10 +46,19 @@ test('WAE 2027 dress rehearsal', async ({ browser }, info) => {
   await registerViaUi(outsider, g9, { next: '/contests/wae-2027/enter' });
   await expect(outsider.getByText("You can't enter this contest.")).toBeVisible();
 
-  const entries = JSON.parse(cli('entrants', ['entrants', 'list', '--contest', 'wae-2027', '--json'])) as { callsign: string; group: string | null; status: string }[];
+  const entries = JSON.parse(cli('entrants', ['entrants', 'list', '--contest', 'wae-2027', '--json'])) as {
+    callsign: string;
+    group: string | null;
+    status: string;
+  }[];
   const mine = entries.filter((e) => people.some((p) => p.call === e.callsign));
   expect(mine.filter((e) => e.group === 'SWINDON').map((e) => e.callsign)).toEqual([people[2]!.call]);
   expect(mine.filter((e) => e.group === 'ANDOVER').map((e) => e.callsign)).toEqual([people[3]!.call]);
-  expect(mine.filter((e) => e.group === null).map((e) => e.callsign).sort()).toEqual([people[0]!.call, people[1]!.call].sort());
+  expect(
+    mine
+      .filter((e) => e.group === null)
+      .map((e) => e.callsign)
+      .sort(),
+  ).toEqual([people[0]!.call, people[1]!.call].sort());
   expect(entries.some((e) => e.callsign === g9)).toBe(false);
 });

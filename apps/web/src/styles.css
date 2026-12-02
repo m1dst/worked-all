@@ -454,6 +454,8 @@ section > .card {
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
+  /* Keep visually hidden text in cells inside the scroller, not widening the page. */
+  position: relative;
 }
 .table {
   border-collapse: collapse;
@@ -476,4 +478,127 @@ section > .card {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* 006: public pages. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: end;
+}
+.crumbs {
+  margin: 0 0 0.25rem;
+}
+button.sort {
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  min-height: 24px;
+  min-width: 24px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+th[aria-sort='ascending'] button.sort::after {
+  content: ' ▲';
+}
+th[aria-sort='descending'] button.sort::after {
+  content: ' ▼';
+}
+.medal {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.movement {
+  white-space: nowrap;
+}
+/* Podium medals (master spec §9: gold, silver and bronze only here); the dot is decorative, the place is text. */
+.medal--1 > [aria-hidden] {
+  color: var(--wa-gold);
+}
+.medal--2 > [aria-hidden] {
+  color: var(--wa-silver);
+}
+.medal--3 > [aria-hidden] {
+  color: var(--wa-bronze);
+}
+.tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  border-bottom: 1px solid var(--wa-line);
+}
+.tabs a {
+  display: inline-block;
+  padding: 0.4rem 0.1rem;
+  min-height: 24px;
+}
+.tabs a[aria-current='page'] {
+  font-weight: 700;
+  border-bottom: 3px solid var(--wa-blue);
+}
+.top5 {
+  padding-left: 0;
+  list-style: none;
+  margin: 0.5rem 0;
+}
+.top5__place {
+  display: inline-block;
+  min-width: 2.5em;
+  font-weight: 600;
+}
+.activity {
+  padding-left: 1.1rem;
+}
+.map {
+  margin: 1rem 0;
+}
+.map svg {
+  width: 100%;
+  max-width: 48rem;
+  height: auto;
+  display: block;
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+}
+.map__sea {
+  fill: var(--wa-sky);
+}
+.map__grid {
+  stroke: var(--wa-line);
+  stroke-width: 0.3;
+  vector-effect: non-scaling-stroke;
+}
+.map__worked {
+  fill: var(--wa-blue);
+}
+.map__needed {
+  fill: none;
+  stroke: var(--wa-control);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.grid td {
+  text-align: center;
+}
+.grid__worked {
+  color: var(--wa-ok);
+  font-weight: 700;
+}
+.grid__needed {
+  color: var(--wa-muted);
+}
+.toc ul {
+  padding-left: 1.1rem;
+}
+.toc a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 0.15rem 0;
 }

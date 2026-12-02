@@ -6,7 +6,9 @@ import { App } from '../App.js';
 import { apiError, CONFIG, fakeApi, KEY, PRINCIPAL } from '../test-api.js';
 
 const signedOut = { 'GET /config': () => ({ json: CONFIG }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }) };
-const account = { 'GET /me': () => ({ json: { principal: PRINCIPAL, registeredAt: '2027-01-10T12:00:00Z', aliases: [], aliasRequests: [], entries: [], sessions: [] } }) };
+const account = {
+  'GET /me': () => ({ json: { principal: PRINCIPAL, registeredAt: '2027-01-10T12:00:00Z', aliases: [], aliasRequests: [], entries: [], sessions: [] } }),
+};
 
 beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
@@ -22,7 +24,14 @@ const at = (path: string) => window.history.replaceState(null, '', path);
 describe('Register', () => {
   it('reports a bad callsign against its field, announced and tied to the input', async () => {
     at('/register');
-    fakeApi({ ...signedOut, 'POST /auth/register': () => apiError(400, 'VALIDATION_FAILED', '"MOIEP" isn\'t a valid callsign. Check for the letter O where a zero (0) belongs, e.g. M0IEP.', { field: 'callsign', hint: 'letter-o-for-zero' }) });
+    fakeApi({
+      ...signedOut,
+      'POST /auth/register': () =>
+        apiError(400, 'VALIDATION_FAILED', '"MOIEP" isn\'t a valid callsign. Check for the letter O where a zero (0) belongs, e.g. M0IEP.', {
+          field: 'callsign',
+          hint: 'letter-o-for-zero',
+        }),
+    });
     const user = userEvent.setup();
     render(<App />);
     const input = await screen.findByLabelText('Your callsign');
@@ -37,7 +46,11 @@ describe('Register', () => {
 
   it('shows the key once in a dialog with the password-manager form, then goes to ?next=', async () => {
     at('/register?next=/contests/wae-2027/enter');
-    fakeApi({ ...signedOut, 'POST /auth/register': () => ({ status: 201, json: { principal: PRINCIPAL, accessKey: KEY } }), 'GET /contests/wae-2027/entry': () => ({ status: 404, json: {} }) });
+    fakeApi({
+      ...signedOut,
+      'POST /auth/register': () => ({ status: 201, json: { principal: PRINCIPAL, accessKey: KEY } }),
+      'GET /contests/wae-2027/entry': () => ({ status: 404, json: {} }),
+    });
     const user = userEvent.setup();
     render(<App />);
     await user.type(await screen.findByLabelText('Your callsign'), 'g4oed');
@@ -78,7 +91,10 @@ describe('Sign in', () => {
   it('says when to try again after too many attempts', async () => {
     at('/signin');
     vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 10, 12, 0) });
-    fakeApi({ ...signedOut, 'POST /auth/login': () => apiError(429, 'RATE_LIMITED', 'Too many attempts.', { retryAfterSeconds: 1500 }, { 'Retry-After': '1500' }) });
+    fakeApi({
+      ...signedOut,
+      'POST /auth/login': () => apiError(429, 'RATE_LIMITED', 'Too many attempts.', { retryAfterSeconds: 1500 }, { 'Retry-After': '1500' }),
+    });
     const user = userEvent.setup();
     render(<App />);
     await user.type(await screen.findByLabelText('Callsign'), 'G4OED');

@@ -121,3 +121,50 @@ test('keyboard only: upload a log', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Your contacts', level: 1 })).toBeVisible();
 });
+
+// 006 T036 (SC-006): home → leaderboard → search → an entrant's page → Hall of Fame by keyboard.
+test('keyboard only: the public journey', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  try {
+    cli('refdata', ['country', 'import', 'packages/refdata/test/fixtures/cty-newer.dat']);
+  } catch {
+    /* already imported */
+  }
+  const call = uniqueCallsign('G');
+  setRegistrationMode('lists');
+  sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', '${call}', '', 0, 1, 'e2e')`);
+  const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
+  await useClock(page, NOW);
+  await registerViaUi(page, call);
+  await useClock(page, NOW);
+  const file = join(mkdtempSync(join(tmpdir(), 'wa-kb6-')), 'log.adi');
+  writeFileSync(file, toAdif(makeTestRecords({ count: 200, seed: 41, call })));
+  await page.goto('/upload');
+  await expect(page.getByLabel('Log file (ADIF)')).toBeEnabled();
+  await page.getByLabel('Log file (ADIF)').setInputFiles(file);
+  await page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
+
+  const v = await (await browser.newContext()).newPage();
+  await useClock(v, NOW);
+  await v.goto('/');
+  const full = v.getByRole('link', { name: /^Full leaderboard/ }).first();
+  await expect(full).toBeVisible();
+  await tabTo(v, full);
+  await v.keyboard.press('Enter');
+  const search = v.getByLabel('Find a callsign');
+  await expect(search).toBeVisible();
+  await tabTo(v, search);
+  await v.keyboard.type(call);
+  await expect(v.getByText(/1 of \d+ entrants/)).toBeVisible();
+  const link = v.getByRole('table').getByRole('link', { name: call });
+  await tabTo(v, link);
+  await v.keyboard.press('Enter');
+  await expect(v.getByRole('heading', { name: call, level: 1 })).toBeVisible();
+  const hof = v.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Hall of Fame' });
+  if (await hof.isVisible()) {
+    await tabTo(v, hof);
+    await v.keyboard.press('Enter');
+    await expect(v.getByRole('heading', { name: 'Hall of Fame', level: 1 })).toBeVisible();
+  }
+});

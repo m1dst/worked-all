@@ -35,6 +35,16 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   const stuck = !!staging && staging.retrievedAt < now - STUCK_STAGING_DAYS * DAY;
   if (stuck) writes.push(store.deleteStagingStmt());
   writes.push(store.db.prepare('DELETE FROM rescore_requests WHERE done_at IS NOT NULL AND done_at < ?').bind(now - KEEP_DONE_RESCORES_DAYS * DAY));
+  // 006: cached public responses not refreshed for 30 days (they're rebuilt on demand), and
+  // weekly rank snapshots beyond the last 8 per contest.
+  writes.push(store.db.prepare('DELETE FROM public_cache WHERE created_at < ?').bind(now - 30 * DAY));
+  writes.push(
+    store.db.prepare(
+      `DELETE FROM rank_snapshots WHERE week NOT IN (
+         SELECT week FROM (SELECT DISTINCT contest_id, week FROM rank_snapshots) w
+          WHERE w.contest_id = rank_snapshots.contest_id ORDER BY week DESC LIMIT 8)`,
+    ),
+  );
   const ended = now - KEEP_ENDED_SESSIONS_DAYS * DAY;
   const signIn = [
     store.db

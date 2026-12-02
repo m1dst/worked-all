@@ -266,6 +266,14 @@ export function Account() {
                 ))}
                 {e.firstUploadAt && <p>First log accepted {formatUtc(e.firstUploadAt)}</p>}
                 <Link to={`/contests/${encodeURIComponent(e.contestId)}/enter`}>Manage your entry in {e.title}</Link>
+                {e.status === 'active' && (
+                  <>
+                    {' · '}
+                    <Link to={`/contests/${encodeURIComponent(e.contestId)}/entrants/${encodeURIComponent(me.principal.callsign)}`}>
+                      Your progress in {e.title}
+                    </Link>
+                  </>
+                )}
                 {e.firstUploadAt && (
                   <>
                     {' · '}

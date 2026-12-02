@@ -1,0 +1,17 @@
+{
+  "schema": "worked-all/archive@1",
+  "id": "wam-2016",
+  "title": "Worked All Members 2016 (synthetic test data)",
+  "year": 2016,
+  "tables": [
+    {
+      "title": "Overall",
+      "columns": [],
+      "rows": [
+        { "place": 1, "callsign": "G0ZLL", "score": "61" },
+        { "place": 2, "callsign": "M0ZMM", "score": "57" },
+        { "place": 3, "callsign": "G0ZNN", "score": "30" }
+      ]
+    }
+  ]
+}

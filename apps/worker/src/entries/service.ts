@@ -5,6 +5,7 @@
  * (005) and, for organiser changes visible on leaderboards, a public changelog entry.
  */
 import { checkDeclarationChange, checkEntry, type Contest } from '@worked-all/rules-engine';
+import { bumpScoresStmt } from '../public/versions.js';
 import { codes } from '../http/errors.js';
 import { entryOpen, getContest, type LoadedContest } from '../contests/store.js';
 import { buildContext, listContext, listsFor } from './context.js';
@@ -144,6 +145,7 @@ export async function enter(
   const status = complete(c.contest, declarations) ? 'active' : 'incomplete';
   const who = actorName(actor);
   const stmts = [
+    bumpScoresStmt(db, c.row.id, now),
     existing
       ? db
           .prepare(
@@ -184,6 +186,7 @@ export async function setDeclarations(
     const status = row.status === 'withdrawn' ? 'withdrawn' : complete(c.contest, after) ? 'active' : 'incomplete';
     const group = c.contest.entry.groups?.from?.startsWith('declaration:') ? groupFor(c.contest, null, after) : row.grp;
     const stmts = [
+    bumpScoresStmt(db, c.row.id, now),
       db
         .prepare('UPDATE entries SET status = ?3, grp = ?4, declarations_json = ?5, updated_at = ?6 WHERE contest_id = ?1 AND player_id = ?2')
         .bind(c.row.id, entrant.playerId, status, group, JSON.stringify(after), now),
@@ -209,6 +212,7 @@ export async function withdraw(
   if (row.status !== 'withdrawn') {
     const by = input.by ?? (actor.kind === 'organiser' ? 'organiser' : 'entrant');
     const stmts = [
+    bumpScoresStmt(db, c.row.id, now),
       db
         .prepare("UPDATE entries SET status = 'withdrawn', withdrawn_at = ?3, withdrawn_by = ?4, updated_at = ?3 WHERE contest_id = ?1 AND player_id = ?2")
         .bind(c.row.id, entrant.playerId, now, by),
@@ -235,6 +239,7 @@ export async function setGroup(
   const group = normaliseGroup(input.group);
   if (group !== row.grp) {
     await db.batch([
+      bumpScoresStmt(db, c.row.id, input.now),
       db.prepare('UPDATE entries SET grp = ?3, updated_at = ?4 WHERE contest_id = ?1 AND player_id = ?2').bind(c.row.id, input.entrant.playerId, group, input.now),
       audit(db, input.now, actorName(actor), 'entry.set-group', `${c.row.id}:${input.entrant.callsign}`, input.reason, { from: row.grp, to: group }),
       changelogStmt(db, c.row.id, input.now, 'entrant-group', `An entrant's ${(c.contest.entry.groups?.label ?? 'group').toLowerCase()} was corrected${input.privateReason ? '.' : `: ${input.reason}`}`, {
