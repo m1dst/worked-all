@@ -7,6 +7,7 @@
 import type { CompiledContest, Scalar } from '@worked-all/rules-engine';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFor } from '../scoring/contest-cache.js';
+import { effectText } from '../results/adjust.js';
 import { cachedStandings } from './boards.js';
 import { cachedJson } from './cache.js';
 import { contestRow } from './contest.js';
@@ -19,7 +20,9 @@ export interface EntrantView {
   callsign: string;
   group: string | null;
   contest: { id: string; title: string };
-  boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number }[];
+  boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number; adjustment: number }[];
+  /** Judges' adjustments in force for this entrant (007): the effect and the public reason only. */
+  adjustments: { board: string | null; effect: string; reason: string }[];
   grid: {
     board: string;
     columns: string[];
@@ -186,10 +189,28 @@ export async function entrantView(db: D1Database, refStore: RefStore, contestId:
   ) as Progress;
   const boards = held.map((b) => {
     const s = standings.boards[b.id]!;
-    const [rank, total] = s.rows[me]!;
-    return { id: b.id, title: b.title, rank, total, breakdown: progress.breakdowns[b.id] ?? {}, entrants: s.entrants };
+    const [rank, total, adjustment] = s.rows[me]!;
+    return { id: b.id, title: b.title, rank, total, breakdown: progress.breakdowns[b.id] ?? {}, entrants: s.entrants, adjustment: adjustment ?? 0 };
   });
-  return { callsign: at.callsign, group: at.group, contest: { id: at.contest.id, title: at.contest.title }, boards, grid: progress.grid, map: progress.map };
+  const title = (id: string) => visible.find((b) => b.id === id)?.title ?? id;
+  const adjustments = (
+    await db
+      .prepare(
+        `SELECT kind, board, amount, public_reason FROM adjustments
+          WHERE contest_id = ?1 AND player_id = ?2 AND undone_at IS NULL AND (phase = 'judging' OR published_in IS NOT NULL) ORDER BY id`,
+      )
+      .bind(contestId, at.playerId)
+      .all<{ kind: 'disallow' | 'points' | 'disqualify'; board: string | null; amount: number | null; public_reason: string }>()
+  ).results.map((a) => ({ board: a.board, effect: effectText(a, title), reason: a.public_reason }));
+  return {
+    callsign: at.callsign,
+    group: at.group,
+    contest: { id: at.contest.id, title: at.contest.title },
+    boards,
+    adjustments,
+    grid: progress.grid,
+    map: progress.map,
+  };
 }
 
 /** The signed-in entrant's unworked entities, most held first (at most 20). */

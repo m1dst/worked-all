@@ -19,7 +19,7 @@ export type BoardEvaluation =
       /** FIELD_MISSING / ENTITY_UNKNOWN: the field that was missing. */
       field?: string;
       /** Which rule failed: entry vs board (eligibility), excluded vs only (propagation), excluded vs operator (station), segment (period). */
-      reason?: 'entry' | 'board' | 'excluded' | 'only' | 'operator' | 'segment';
+      reason?: 'entry' | 'board' | 'excluded' | 'only' | 'operator' | 'segment' | 'segment-uploads-closed';
       /** BAND_EXCLUDED / MODE_EXCLUDED / PROPAGATION_EXCLUDED: what is allowed or excluded. */
       values?: string[];
       /** FILTER_NOT_MET: the condition that failed. */
@@ -68,6 +68,8 @@ interface FilterVerdict {
 interface Shared {
   entryOk?: boolean;
   segFilter: CompiledFilter | null;
+  /** The contact arrived after its segment's uploads closed (007 research R3). */
+  segClosed: boolean;
   verdicts: Array<FilterVerdict | undefined>;
   customFail?: Detail | null;
   validSetOk?: boolean;
@@ -78,7 +80,10 @@ interface Shared {
 
 function sharedChecks(cc: CompiledContest, eq: EnrichedQso): Shared {
   const segId = cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined;
-  return { segFilter: segId ? (cc.segments.find((s) => s.id === segId)?.filter ?? null) : null, verdicts: [] };
+  const seg = segId ? cc.segments.find((s) => s.id === segId) : undefined;
+  const received = eq.source.receivedAt;
+  const segClosed = seg?.uploadsCloseAt !== undefined && received !== undefined && received >= seg.uploadsCloseAt;
+  return { segFilter: seg?.filter ?? null, segClosed, verdicts: [] };
 }
 
 function verdict(shared: Shared, f: CompiledFilter): FilterVerdict {
@@ -163,6 +168,7 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   // 2. Period (start inclusive, end exclusive), and the board's segment.
   if (t < cc.period.start || t >= cc.period.end) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD' });
   if (board.segment && (t < board.segment.start || t >= board.segment.end)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment' });
+  if (shared.segClosed) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment-uploads-closed' });
 
   const filters: readonly CompiledFilter[] = shared.segFilter ? board.filters.concat(shared.segFilter) : board.filters;
 

@@ -14,7 +14,7 @@ import { CONTACT_COLUMNS, engineQsoOf, type ContactRow } from './contacts.js';
 import { reduceAll, writeScoresStmts } from './finish.js';
 import { mapForContest } from './map-batch.js';
 import { scores as scoresEntry } from './store.js';
-import { applyDiffStmts, creditFromRow, diffWinners, mergeWinners, type Winners } from './winners.js';
+import { applyDiffStmts, creditFromRow, diffWinners, mergeWinners, storedWinners, type Winners } from './winners.js';
 
 export interface CanonicalScore {
   board: string;
@@ -271,6 +271,26 @@ export async function staleScores(
 }
 
 /** Writes a rebuild over the stored results, in batches of at most 500 statements. Returns statements run. */
+/**
+ * Re-scores only the given entrants from their stored contacts and writes their credits and scores
+ * (007 corrections, research R9: entrants with a newly disallowed contact; everyone else keeps
+ * their scores). Runs in the organiser's command, never in a request. Returns statements run.
+ */
+export async function rescoreEntrants(db: D1Database, refStore: RefStore, contestId: string, playerIds: readonly number[], now: number): Promise<number> {
+  const loaded = await getContest(db, contestId);
+  if (!loaded || !playerIds.length) return 0;
+  const sc = await compiledFrom(refStore, loaded.row, loaded.contest, now);
+  const want = new Set(playerIds);
+  const stmts: D1PreparedStatement[] = [];
+  for (const e of (await entriesOf(db, contestId)).filter((x) => want.has(x.player_id))) {
+    const r = await rebuildEntrant(db, sc, e, now);
+    const before = await storedWinners(db, contestId, e.player_id);
+    stmts.push(...applyDiffStmts(db, contestId, e.player_id, diffWinners(before, r.winners)), ...writeScoresStmts(db, sc, e.player_id, r.reduced, now));
+  }
+  for (let i = 0; i < stmts.length; i += 500) await db.batch(stmts.slice(i, i + 500));
+  return stmts.length;
+}
+
 export async function applyRebuild(db: D1Database, rebuilt: Awaited<ReturnType<typeof rebuildContest>>, now: number): Promise<number> {
   const stored = await storedContest(db, rebuilt.contestId);
   const stmts: D1PreparedStatement[] = [];

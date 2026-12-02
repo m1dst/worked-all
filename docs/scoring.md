@@ -98,6 +98,15 @@ or when. An entrant's lines disappear when they withdraw, and are deleted with t
 worked and what isn't, and a map drawn on the site itself (no map service). Contacts, times and
 the stations worked are only ever shown to the entrant, on "Your contacts".
 
+## Periods with their own deadlines, and judges' adjustments
+
+A contest split into periods can close uploads for each period separately. A contact first sent
+after its period's uploads closed doesn't count there; re-sending it later keeps its first arrival
+time, so the answer never changes. When the contest is judged, the organiser's adjustments
+(disallowed contacts, points, disqualifications) are applied on top of these scores: a disallowed
+contact is re-scored like a replaced one, while points and disqualifications never change the
+stored scores, so a rebuild still matches. See [results.md](results.md).
+
 ## From your computer: `npm run scoring`
 
 The same options as `npm run entrants`: `--env local|remote` (default local), `--as <your name>`

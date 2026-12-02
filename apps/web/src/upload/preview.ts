@@ -151,7 +151,8 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
     if (!st.ok) return bump(refused, st.reason);
     valid.push({
       input: rec,
-      eq: { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase) },
+      // Arrival is now: a contact sent after its segment's uploads closed won't count (007 R3).
+      eq: { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase), receivedAt: input.now },
     });
     if (i % 1000 === 0) input.onProgress?.(i, records.length * (1 + input.bootstrap.contests.length));
   });

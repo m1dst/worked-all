@@ -56,8 +56,9 @@ the state after 006 (commit b5fe551).
     presets already satisfy it.
   - **Engine version:** the change bumps `ENGINE_VERSION`. 005's `staleScores` then lists every
     stored score as computed by the older engine. Nothing re-scores automatically; after deploying,
-    the organiser runs `npm run scoring -- rebuild --all`, which should report no differences for
-    contests without segment deadlines (docs/results.md).
+    the organiser runs `npm run scoring -- rebuild --all`: for contests without segment deadlines
+    the only differences are the engine version, and applying the rebuild records the new one
+    (docs/results.md).
 - **Rationale:**
   - Contacts are stored once per entrant and count in several contests, so a batch can't simply be
     refused for one contest.

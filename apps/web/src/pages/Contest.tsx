@@ -5,11 +5,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
+import { Results } from './Results.js';
 import { useApp } from '../lib/app-state.js';
 import { api, formatUtc } from '../lib/site.js';
 import { RulesView, type RulesViewData } from '../public/rules-view.js';
 
-export type ContestTab = 'overview' | 'rules' | 'leaderboards' | 'activity' | 'changelog';
+export type ContestTab = 'overview' | 'rules' | 'leaderboards' | 'results' | 'activity' | 'changelog';
 
 interface Overview {
   id: string;
@@ -28,6 +29,7 @@ const TABS: { tab: ContestTab; label: string; path: string }[] = [
   { tab: 'overview', label: 'Overview', path: '' },
   { tab: 'rules', label: 'Rules', path: '/rules' },
   { tab: 'leaderboards', label: 'Leaderboards', path: '/leaderboards' },
+  { tab: 'results', label: 'Results', path: '/results' },
   { tab: 'activity', label: 'Activity', path: '/activity' },
   { tab: 'changelog', label: 'Changelog', path: '/changelog' },
 ];
@@ -91,7 +93,7 @@ function Rules({ id }: { id: string }) {
   return data ? <RulesView view={data} /> : <p>Loading…</p>;
 }
 
-export function Contest({ contestId, tab }: { contestId: string; tab: ContestTab }) {
+export function Contest({ contestId, tab, revision }: { contestId: string; tab: ContestTab; revision?: number }) {
   const { principal } = useApp();
   const { path } = useRouter();
   const { data: o, error } = useJson<Overview>(`/contests/${encodeURIComponent(contestId)}`);
@@ -111,7 +113,7 @@ export function Contest({ contestId, tab }: { contestId: string; tab: ContestTab
         <ul>
           {TABS.map((t) => (
             <li key={t.tab}>
-              <Link to={`${base}${t.path}`} aria-current={path === `${base}${t.path}` ? 'page' : undefined}>
+              <Link to={`${base}${t.path}`} aria-current={t.tab === tab && path.startsWith(`${base}${t.path}`) ? 'page' : undefined}>
                 {t.label}
               </Link>
             </li>
@@ -151,6 +153,7 @@ export function Contest({ contestId, tab }: { contestId: string; tab: ContestTab
       )}
       {tab === 'rules' && <Rules id={o.id} />}
       {tab === 'leaderboards' && <Boards o={o} />}
+      {tab === 'results' && <Results contestId={o.id} {...(revision ? { revision } : {})} />}
       {tab === 'activity' && <Lines id={o.id} kind="activity" />}
       {tab === 'changelog' && <Lines id={o.id} kind="changelog" />}
     </>

@@ -4,7 +4,7 @@
  * navigation, and the key dialog keeps focus inside and returns it to the button that opened it.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
@@ -167,4 +167,65 @@ test('keyboard only: the public journey', async ({ page, browser }) => {
     await v.keyboard.press('Enter');
     await expect(v.getByRole('heading', { name: 'Hall of Fame', level: 1 })).toBeVisible();
   }
+});
+
+// 007 T045 (SC-009): contest → Results → a winner's certificate → Print; verify a reference.
+test('keyboard only: results, a certificate and verification', async ({ page, browser }, info) => {
+  test.setTimeout(120_000);
+  try {
+    cli('refdata', ['country', 'import', 'packages/refdata/test/fixtures/cty-newer.dat']);
+  } catch {
+    /* already imported */
+  }
+  const id = `k7-${info.project.name}`;
+  const rules = JSON.parse(readFileSync('contests/presets/wae-2027.json', 'utf8')) as Record<string, unknown>;
+  const file = join(mkdtempSync(join(tmpdir(), 'wa-kb7-')), `${id}.json`);
+  writeFileSync(file, JSON.stringify({ ...rules, id, title: `Keyboard Results ${info.project.name}` }));
+  cli('refdata', ['contest', 'register', file, '--status', 'open', '--reason', 'e2e']);
+  const call = uniqueCallsign('G');
+  setRegistrationMode('lists');
+  sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', '${call}', '', 0, 1, 'e2e')`);
+  const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
+  await useClock(page, NOW);
+  await registerViaUi(page, call);
+  await useClock(page, NOW);
+  const log = join(mkdtempSync(join(tmpdir(), 'wa-kb7-')), 'log.adi');
+  writeFileSync(log, toAdif(makeTestRecords({ count: 200, seed: 51, call })));
+  await page.goto('/upload');
+  await expect(page.getByLabel('Log file (ADIF)')).toBeEnabled();
+  await page.getByLabel('Log file (ADIF)').setInputFiles(log);
+  await page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
+  sql(`UPDATE contests SET status = 'judging' WHERE id = '${id}'`);
+  cli('results', ['finalise', id, '--reason', 'e2e', '--yes']);
+
+  const v = await (await browser.newContext()).newPage();
+  await useClock(v, NOW);
+  await v.addInitScript(() => {
+    (window as unknown as { printed: number }).printed = 0;
+    window.print = () => {
+      (window as unknown as { printed: number }).printed++;
+    };
+  });
+  await v.goto(`/contests/${id}`);
+  const tab = v.getByRole('navigation', { name: 'Contest' }).getByRole('link', { name: 'Results' });
+  await tabTo(v, tab);
+  await v.keyboard.press('Enter');
+  const winner = v.getByRole('region', { name: 'Awards' }).getByRole('link', { name: call });
+  await expect(winner.first()).toBeVisible();
+  await tabTo(v, winner.first());
+  await v.keyboard.press('Enter');
+  const print = v.getByRole('button', { name: 'Print' });
+  await expect(print).toBeVisible();
+  await tabTo(v, print);
+  await v.keyboard.press('Enter');
+  expect(await v.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+  const ref = /\/certificates\/([0-9A-Z]{12})$/.exec(v.url())![1]!;
+
+  await v.goto('/verify');
+  const field = v.getByLabel('Certificate reference');
+  await tabTo(v, field);
+  await v.keyboard.type(ref);
+  await v.keyboard.press('Enter');
+  await expect(v.getByRole('status')).toContainText(`Valid: certificate of achievement for ${call}`);
 });

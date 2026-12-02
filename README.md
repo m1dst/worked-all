@@ -14,8 +14,9 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > jobs, spec 003), entrants and entry (sign-in, entries, the site's frame and entrant pages,
 > spec 004), log upload and scoring (preview, upload, replace, custom values, re-scoring and
 > the organiser's rebuild, spec 005), and the public site (home, contest pages, leaderboards,
-> entrant pages, the Hall of Fame with archived past schemes, and Help, spec 006). Results and
-> finalisation follow. Start with:
+> entrant pages, the Hall of Fame with archived past schemes, and Help, spec 006), and the contest
+> lifecycle and results (automatic transitions, judges' adjustments, awards, published results
+> with corrections, and printable certificates, spec 007). Organiser tooling follows. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
@@ -23,6 +24,7 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > - [Entrants: a guide for organisers](docs/entrants.md)
 > - [Scoring: a guide for organisers](docs/scoring.md)
 > - [Past results (the archive): a guide for organisers](docs/archive.md)
+> - [Results: a guide for organisers](docs/results.md)
 
 ## Running it locally
 

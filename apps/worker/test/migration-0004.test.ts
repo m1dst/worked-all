@@ -42,7 +42,7 @@ describe('migration 0004_public', () => {
   });
 
   it("job_state accepts 'snapshot' and keeps the rows written before 0004", async () => {
-    const [m1, m2, m3, m4] = env.TEST_MIGRATIONS;
+    const [m1, m2, m3, m4, ...later] = env.TEST_MIGRATIONS;
     const all = await db().prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>();
     await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
     for (const q of [...m1!.queries, ...m2!.queries, ...m3!.queries]) await db().prepare(q).run();
@@ -51,5 +51,7 @@ describe('migration 0004_public', () => {
     for (const q of m4!.queries) await db().prepare(q).run();
     expect(await db().prepare("SELECT job, next_run_at, last_status FROM job_state WHERE job = 'scoring'").first()).toEqual({ job: 'scoring', next_run_at: 42, last_status: 'ok' });
     expect(await db().prepare("SELECT job FROM job_state WHERE job = 'snapshot'").first()).toEqual({ job: 'snapshot' });
+    // Restore the later migrations for the tests that follow.
+    for (const m of later) for (const q of m.queries) await db().prepare(q).run();
   });
 });

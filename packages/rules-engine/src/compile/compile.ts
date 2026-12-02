@@ -34,6 +34,8 @@ export interface CompiledSegment {
   title: string;
   start: Epoch;
   end: Epoch;
+  /** The segment's own uploads deadline, when it has one. */
+  uploadsCloseAt?: Epoch;
   filter: CompiledFilter | null;
 }
 
@@ -171,7 +173,14 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     };
   };
 
-  const segments: CompiledSegment[] = (contest.period.segments ?? []).map((s) => ({ id: s.id, title: s.title, start: epoch(s.start), end: epoch(s.end), filter: compileFilter(s.contacts) }));
+  const segments: CompiledSegment[] = (contest.period.segments ?? []).map((s) => ({
+    id: s.id,
+    title: s.title,
+    start: epoch(s.start),
+    end: epoch(s.end),
+    ...(s.uploadsCloseAt ? { uploadsCloseAt: epoch(s.uploadsCloseAt) } : {}),
+    filter: compileFilter(s.contacts),
+  }));
   const segmentAt = (t: Epoch) => segments.find((s) => s.start <= t && t < s.end)?.id;
 
   // Entity and valid set.

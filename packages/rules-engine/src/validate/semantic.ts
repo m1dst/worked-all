@@ -177,6 +177,12 @@ export function checkSemantics(ctx: SemanticContext): void {
       }
       if (b <= a) issues.error('DATE_ORDER', `${path}/end`, 'the end must be after the start');
       else if (a < start || b > end) issues.error('SEGMENT_OUTSIDE', path, 'this period must lie within the contest dates');
+      // 007 research R3: a period's own upload deadline lies between its end and the contest's.
+      if (s.uploadsCloseAt !== undefined) {
+        const sc = toTime(s.uploadsCloseAt);
+        if (Number.isFinite(sc) && Number.isFinite(b) && (sc < b || sc > close))
+          issues.error('DATE_ORDER', `${path}/uploadsCloseAt`, "this period's uploads must close at or after its end, and no later than the contest's");
+      }
     }
     const ordered = segs.filter((x) => Number.isFinite(x.start) && Number.isFinite(x.end)).sort((x, y) => x.start - y.start || x.i - y.i);
     for (let k = 1; k < ordered.length; k++) {

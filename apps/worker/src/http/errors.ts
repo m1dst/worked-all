@@ -5,6 +5,10 @@ export const codes = defineErrorCodes({
   NOT_ON_LIST: 403,
   ENTRY_NOT_ELIGIBLE: 403,
   ENTRY_CLOSED: 409,
+  /** 007: the contest is in judging; entries and contacts no longer change. */
+  RESULTS_PENDING: 409,
+  /** 007: a contest's results aren't published yet. */
+  RESULTS_NOT_PUBLISHED: 404,
   DECLARATION_UNKNOWN_OPTION: 400,
   DECLARATION_LOCKED: 409,
   ALIAS_UNAVAILABLE: 409,

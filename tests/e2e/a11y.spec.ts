@@ -6,7 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
@@ -208,6 +208,51 @@ test('the 006 public pages do not scroll sideways at 320 px', async ({ page }) =
   for (const path of PUBLIC_ROUTES(call)) {
     await page.goto(path);
     await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+// 007 T045: the Results tab, a certificate, verification and "Your certificates", in both schemes
+// and at 320 px. Each test finalises its own copy of WAE 2027 with the organiser's command.
+async function finalisedContest(page: Page, id: string, seed: number): Promise<{ id: string; ref: string }> {
+  const rules = JSON.parse(readFileSync('contests/presets/wae-2027.json', 'utf8')) as Record<string, unknown>;
+  const file = join(mkdtempSync(join(tmpdir(), 'wa-a11y7-')), `${id}.json`);
+  writeFileSync(file, JSON.stringify({ ...rules, id, title: `Results ${id}` }));
+  cli('refdata', ['contest', 'register', file, '--status', 'open', '--reason', 'e2e']);
+  await entrantWithLog006(page, seed);
+  sql(`UPDATE contests SET status = 'judging' WHERE id = '${id}'`);
+  cli('results', ['finalise', id, '--reason', 'e2e', '--yes']);
+  await page.goto(`/contests/${id}/results`);
+  const link = page.getByRole('region', { name: 'Awards' }).getByRole('link').first();
+  await expect(link).toBeVisible();
+  const ref = /\/certificates\/([0-9A-Z]{12})$/.exec((await link.getAttribute('href'))!)![1]!;
+  return { id, ref };
+}
+
+const RESULTS_ROUTES = (r: { id: string; ref: string }) => [`/contests/${r.id}/results`, `/certificates/${r.ref}`, '/verify', `/verify/${r.ref}`, '/account'];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`the 007 results pages pass axe in the ${scheme} scheme`, async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const r = await finalisedContest(page, `r7-${info.project.name}-${scheme}`, scheme === 'light' ? 41 : 42);
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const path of RESULTS_ROUTES(r)) {
+      await page.goto(path);
+      await expect(page.getByText('Loading…')).toHaveCount(0);
+      await checkPage(page, `${scheme} ${path}`);
+    }
+  });
+}
+
+test('the 007 results pages do not scroll sideways at 320 px', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const r = await finalisedContest(page, `r7-${info.project.name}-narrow`, 43);
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const path of RESULTS_ROUTES(r)) {
+    await page.goto(path);
+    await expect(page.locator('main h1')).toBeAttached();
     await expect(page.getByText('Loading…')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);

@@ -8,7 +8,7 @@ import { ErrorSummary } from '../frame/forms.js';
 import { api } from '../lib/site.js';
 
 type Scheme =
-  | { kind: 'site'; id: string; title: string; status: string }
+  | { kind: 'site'; id: string; title: string; status: string; winners?: { table: string; callsigns: string[] }[] }
   | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[] }[] };
 
 interface Archived {
@@ -54,6 +54,20 @@ export function HallOfFame() {
                       <Link to={`/contests/${encodeURIComponent(s.id)}`}>{s.title}</Link>
                     </h3>
                     <p className="tag">{s.status}</p>
+                    {s.winners && s.winners.length > 0 && (
+                      <>
+                        <ul>
+                          {s.winners.map((w) => (
+                            <li key={w.table}>
+                              {w.table}: {w.callsigns.join(', ')}
+                            </li>
+                          ))}
+                        </ul>
+                        <p>
+                          <Link to={`/contests/${encodeURIComponent(s.id)}/results`}>Full results</Link>
+                        </p>
+                      </>
+                    )}
                   </>
                 ) : (
                   <>

@@ -84,6 +84,9 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   const frozen = await store.freezeStmt(now).run();
   const frozenCount = frozen.meta.changes ?? 0;
 
+  // 1b. 007: time-based contest transitions (cheap; one query when nothing is due).
+  await (await import('../lifecycle/transitions.js')).runLifecycle(env.DB, now);
+
   // 2. At most one heavy job.
   const states = await store.jobStates();
   const staging = (await store.getStaging()) !== null;

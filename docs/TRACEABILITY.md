@@ -195,3 +195,33 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-006 archive identical to its file; bad files refused | `apps/worker/test/public/hall-of-fame.test.ts`; `packages/refdata/test/unit/archive.test.ts` | covered |
 | SC-007 accessibility | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` | covered |
 | SC-008 nothing from other sites | `tests/e2e/public.spec.ts`, `a11y.spec.ts` | covered |
+
+## 007 contest lifecycle and results
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-002 timed transitions, catch-up, audit, changelog | `apps/worker/test/lifecycle/transitions.test.ts` | covered |
+| FR-003 freezes from judging | `apps/worker/test/lifecycle/freeze.test.ts` | covered |
+| FR-004 period upload deadlines (engine 0.5.0) | `packages/rules-engine/test/unit/segment-deadline.test.ts`, `test/validator/cases.json`; `apps/worker/test/segment-deadline-005.test.ts` | covered |
+| FR-005, FR-018 finalising by the organiser; never back | `apps/worker/test/results/finalise.test.ts`, `results/frozen.test.ts`; `scripts/results/commands.test.ts` | covered |
+| FR-006 advance overdue steps | `scripts/results/commands.test.ts` | covered |
+| FR-007–FR-013 adjustments, undo, refusals | `apps/worker/test/results/adjust.test.ts`, `results/apply.test.ts`, `results/explain-adjusted.test.ts`; `apps/web/src/pages/entrant.test.tsx`, `leaderboard.test.tsx` | covered |
+| FR-014, FR-017 award preview with decisions; segments | `packages/rules-engine/test/unit/award-decisions.test.ts`; `apps/worker/test/results/awards-preview.test.ts` | covered |
+| FR-015 one unchanging record, published at once | `apps/worker/test/results/finalise.test.ts` (interrupted run) | covered |
+| FR-016, FR-020 frozen after final; deletion keeps results | `apps/worker/test/results/frozen.test.ts`, `scoring/final-guard.test.ts`, `public/certificates.test.ts` | covered |
+| FR-019, FR-022 corrections as revisions | `apps/worker/test/results/correct.test.ts`, `public/results.test.ts`; `apps/web/src/pages/results.test.tsx` | covered |
+| FR-021, FR-023, FR-024 Results tab, pending messages, Hall of Fame and home winners | `apps/worker/test/public/results.test.ts`; `apps/web/src/pages/results.test.tsx`; `tests/e2e/results.spec.ts` | covered |
+| FR-025 no contact-level data or private notes | `apps/worker/test/privacy-007.test.ts` | covered |
+| FR-026–FR-029 certificates, privacy of participation, verification | `apps/worker/test/public/certificates.test.ts`; `apps/web/src/pages/certificate.test.tsx`; `tests/e2e/results.spec.ts` | covered |
+| FR-030, FR-031 organiser command, confirmation, R14 warning | `scripts/results/commands.test.ts` | covered |
+| FR-032 accessibility, no other sites | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts`, `results.spec.ts` | covered |
+| FR-033 Free plan | `apps/worker/bench/results.bench-test.ts` | covered |
+| SC-001 transitions within one tick | `apps/worker/test/lifecycle/transitions.test.ts` | covered |
+| SC-002 adjustments equal a rebuild | `apps/worker/test/results/rebuild-property.test.ts` (60 random operations) | covered |
+| SC-003 awards equal the engine | `apps/worker/test/results/awards-preview.test.ts`; `packages/rules-engine/test/unit/award-decisions.test.ts` | covered |
+| SC-004 results unchanged by later changes | `apps/worker/test/results/frozen.test.ts` | covered |
+| SC-005 organiser under 10 minutes | `specs/007-contest-results/checklists/requirements.md` (quickstart timing) | covered (manual) |
+| SC-006 one A4 landscape page, black and white | `tests/e2e/results.spec.ts` (PDF page count, print colours) | covered |
+| SC-007 Free plan with 200 entrants and 17 boards | `apps/worker/bench/results.bench-test.ts` | covered |
+| SC-008 privacy | `apps/worker/test/privacy-007.test.ts` | covered |
+| SC-009 accessibility | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` | covered |

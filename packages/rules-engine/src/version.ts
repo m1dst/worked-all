@@ -8,5 +8,7 @@
  *        callsigns and treats an "RR73" locator as none (club decisions, 2026-12-01, 002 T087).
  * 0.4.0  short-wave listener entry withdrawn: `entry.swl` and the `swl` entrant field removed
  *        (decision D12, ADR-0010, 004 T021); `checkEntry` added (004 T022).
+ * 0.5.0  segment upload deadlines: a contact first stored at or after its segment's
+ *        `uploadsCloseAt` doesn't count (`EngineQso.receivedAt`); `explainAwards` (007 T007, T008).
  */
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.5.0';

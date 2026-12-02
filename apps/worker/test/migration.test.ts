@@ -62,6 +62,12 @@ describe('migration 0001_refdata', () => {
         'public_cache',
         'rank_snapshots',
         'site_versions',
+        // 007 (migration 0005)
+        'adjustments',
+        'award_results',
+        'certificates',
+        'result_revisions',
+        'result_rows',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

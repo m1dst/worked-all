@@ -138,6 +138,12 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
     return { job: job.id, status: job.status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 0 };
   const loaded = await getContest(db, job.contest_id);
   if (!loaded) throw new Error('contest missing');
+  // 007 (research R8): a final contest's results are its published record; nothing re-scores it
+  // here. Corrections re-score locally in the organiser's command.
+  if (loaded.row.status === 'final') {
+    await db.prepare("UPDATE scoring_jobs SET status = 'done', updated_at = ?2 WHERE id = ?1").bind(job.id, now).run();
+    return { job: job.id, status: 'done', contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 1 };
+  }
   const entry = await getEntry(db, job.contest_id, job.player_id);
   const sc = await compiledFrom(refStore, loaded.row, loaded.contest, now);
   const period = { start: sc.cc.period.start, end: sc.cc.period.end };

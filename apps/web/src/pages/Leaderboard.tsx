@@ -15,6 +15,8 @@ interface Row {
   total: number;
   breakdown: Record<string, number>;
   bonuses: { label: string; points: number }[];
+  /** Judges' points (007), included in the total. */
+  adjustment?: number;
   movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
 }
 export interface BoardView {
@@ -37,6 +39,9 @@ function movementText(m: Row['movement']): string {
 }
 const PLACES = ['1st', '2nd', '3rd'];
 
+/** "+5", "−3" (a true minus sign) or "0". */
+export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
 export function Leaderboard({ contestId, boardId }: { contestId: string; boardId: string }) {
   const { navigate } = useRouter();
   const [view, setView] = useState<BoardView | null>(null);
@@ -50,6 +55,8 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
     api.get<BoardView>(`/contests/${encodeURIComponent(contestId)}/boards/${encodeURIComponent(boardId)}`).then(setView, (e) => setError(api.errorText(e)));
   }, [contestId, boardId]);
 
+  // 007: the adjustment column appears only when a judge has adjusted someone on this board.
+  const adjusted = !!view?.rows.some((r) => (r.adjustment ?? 0) !== 0);
   const shown = useMemo(() => {
     if (!view) return [];
     const q = query.trim().toUpperCase();
@@ -130,6 +137,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                 {header('callsign', 'Callsign')}
                 {view.contest.groupLabel && <th scope="col">{view.contest.groupLabel}</th>}
                 <th scope="col">Total</th>
+                {adjusted && <th scope="col">Adjustment</th>}
                 {view.board.breakdown.map((b) => (
                   <th key={b.key} scope="col" aria-sort={sort.key === `b:${b.key}` ? sort.dir : undefined}>
                     <button type="button" className="sort" onClick={() => sortBy(`b:${b.key}`)}>
@@ -170,6 +178,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                     {r.total}
                     {r.bonuses.length > 0 && <span className="field__hint"> (includes {r.bonuses.map((b) => `${b.label} +${b.points}`).join(', ')})</span>}
                   </td>
+                  {adjusted && <td>{signed(r.adjustment ?? 0)}</td>}
                   {view.board.breakdown.map((b) => (
                     <td key={b.key}>{r.breakdown[b.key] ?? 0}</td>
                   ))}

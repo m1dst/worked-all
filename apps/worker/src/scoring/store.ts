@@ -113,7 +113,8 @@ export function createScoringStore(
         if (!st.ok) return void rejections.push({ index, code: st.reason });
         const inWindow = windows.filter(({ w }) => couldCount(w, n.qso)).map(({ c }) => c.row.id);
         if (!inWindow.length) return void rejections.push({ index, code: 'OUTSIDE_OPEN_CONTESTS' });
-        const eq: EngineQso = { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase) };
+        // Arrival is now; a stored contact keeps its first `created_at`, which later re-scoring uses (007 R3).
+        const eq: EngineQso = { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase), receivedAt: now };
         if (Object.keys(custom).length) withCustomValues.push(index);
         candidates.push({ index, eq, row: contactRowOf(eq, (input as QsoInput).submode?.trim().toUpperCase() || null, custom), contests: inWindow });
       });
@@ -341,7 +342,8 @@ export function customProblem(custom: Custom, fields: CustomFields): { contest: 
 
 function clearExclusionsStmt(db: D1Database, playerId: number, accepted: Prepared[]): D1PreparedStatement {
   return db
-    .prepare('DELETE FROM contact_exclusions WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))')
+    // An organiser's disallowance (007) stays when the entrant sends the contact again.
+    .prepare('DELETE FROM contact_exclusions WHERE player_id = ?1 AND adjustment_id IS NULL AND fingerprint IN (SELECT value FROM json_each(?2))')
     .bind(playerId, JSON.stringify(accepted.map((a) => a.eq.fingerprint)));
 }
 

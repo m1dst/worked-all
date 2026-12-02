@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
+import { YourCertificates } from './Certificate.js';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
@@ -280,6 +281,7 @@ export function Account() {
                     <Link to={`/contests/${encodeURIComponent(e.contestId)}/my-contacts`}>Your contacts in {e.title}</Link>
                   </>
                 )}
+                {e.status === 'active' && <YourCertificates contestId={e.contestId} title={e.title} />}
               </li>
             ))}
           </ul>

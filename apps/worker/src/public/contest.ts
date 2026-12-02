@@ -35,6 +35,33 @@ export interface HomeView {
     top: { rank: number; callsign: string; total: number }[];
   }[];
   activity: ActivityLine[];
+  /** 007 (FR-024): contests whose results were published in the last 30 days, with their winners. */
+  winners: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
+}
+
+const WINNERS_DAYS = 30;
+
+async function recentWinners(db: D1Database, now: number): Promise<HomeView['winners']> {
+  const rows = (
+    await db
+      .prepare(
+        `SELECT c.id, c.title, f.published_at, a.award_id, a.title AS award, a.callsign
+           FROM contests c JOIN result_revisions f ON f.contest_id = c.id AND f.revision = 1
+           JOIN award_results a ON a.contest_id = c.id AND a.place = 1 AND a.player_id IS NOT NULL
+                AND a.revision = (SELECT MAX(revision) FROM result_revisions r WHERE r.contest_id = c.id)
+          WHERE c.status = 'final' AND f.published_at >= ?1
+          ORDER BY f.published_at DESC, c.id, a.award_id, a.seq`,
+      )
+      .bind(now - WINNERS_DAYS * 86_400)
+      .all<{ id: string; title: string; published_at: number; award_id: string; award: string; callsign: string }>()
+  ).results;
+  const out = new Map<string, HomeView['winners'][number] & { byAward: Map<string, { title: string; callsigns: string[] }> }>();
+  for (const r of rows) {
+    const c = out.get(r.id) ?? out.set(r.id, { id: r.id, title: r.title, publishedAt: new Date(r.published_at * 1000).toISOString(), awards: [], byAward: new Map() }).get(r.id)!;
+    const a = c.byAward.get(r.award_id) ?? c.byAward.set(r.award_id, { title: r.award, callsigns: [] }).get(r.award_id)!;
+    a.callsigns.push(r.callsign);
+  }
+  return [...out.values()].map(({ byAward, ...c }) => ({ ...c, awards: [...byAward.values()] }));
 }
 
 const visibleBoards = (c: Contest) => c.leaderboards.filter((b) => !b.hidden);
@@ -98,7 +125,7 @@ export async function homeView(db: D1Database, now: number): Promise<HomeView> {
       top: top.map((t) => ({ rank: t.rank, callsign: t.callsign, total: t.total })),
     });
   }
-  return { contests, activity: await recentActivity(db, { limit: 10 }) };
+  return { contests, activity: await recentActivity(db, { limit: 10 }), winners: await recentWinners(db, now) };
 }
 
 export interface ContestView {

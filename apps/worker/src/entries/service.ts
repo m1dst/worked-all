@@ -60,9 +60,10 @@ function changelogStmt(db: D1Database, contestId: string, at: number, kind: stri
 async function loadEnterable(db: D1Database, contestId: string, actor: EntryActor, now: number): Promise<LoadedContest> {
   const c = await getContest(db, contestId);
   if (!c || c.row.status === 'draft') throw codes.fail('NOT_FOUND', 'No such contest.');
-  if (actor.kind === 'organiser') {
-    if (c.row.status === 'final') throw codes.fail('ENTRY_CLOSED', `${c.row.title} is final: its entries can no longer change.`);
-  } else if (!entryOpen(c.row, now)) throw codes.fail('ENTRY_CLOSED', `Entry to ${c.row.title} has closed.`, { closedAt: c.row.uploads_close_at });
+  // 007 (FR-003): from judging on, nobody changes entries; judges use adjustments instead.
+  if (c.row.status === 'judging') throw codes.fail('RESULTS_PENDING', `Results for ${c.row.title} are being prepared.`);
+  if (c.row.status === 'final') throw codes.fail('ENTRY_CLOSED', `${c.row.title} is final: its entries can no longer change.`);
+  if (actor.kind !== 'organiser' && !entryOpen(c.row, now)) throw codes.fail('ENTRY_CLOSED', `Entry to ${c.row.title} has closed.`, { closedAt: c.row.uploads_close_at });
   return c;
 }
 

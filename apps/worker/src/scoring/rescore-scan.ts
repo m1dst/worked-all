@@ -188,6 +188,8 @@ async function deletionStep(db: D1Database, req: RescoreRequest, player: number,
           bumpScoresStmt(db, req.contest_id, now),
           db.prepare('DELETE FROM activity WHERE contest_id = ?1 AND player_id = ?2').bind(req.contest_id, player),
           db.prepare('DELETE FROM scores WHERE contest_id = ?1 AND player_id = ?2').bind(req.contest_id, player),
+          // 007: adjustments of a contest not yet final go with the entrant's results (after the exclusions that name them).
+          db.prepare('DELETE FROM adjustments WHERE contest_id = ?1 AND player_id = ?2').bind(req.contest_id, player),
           db.prepare("DELETE FROM scoring_jobs WHERE contest_id = ?1 AND player_id = ?2 AND status IN ('pending', 'running')").bind(req.contest_id, player),
         ]),
     saveScan(db, req.id, 'done', 0, now),

@@ -1,0 +1,142 @@
+/**
+ * Public results (007 US4; FR-021–FR-025; contracts/http-api.md; research R8, R11). Everything comes
+ * from a published revision's record: podiums, per-segment winners, the board list and adjustments
+ * (effect and public reason only, never a private note). Board tables are a separate request.
+ */
+import type { Contest } from '@worked-all/rules-engine';
+import { effectText } from '../results/adjust.js';
+import { CERTS_IN } from '../results/finalise.js';
+import { columnLabel } from './boards.js';
+
+export interface ResultsView {
+  contest: { id: string; title: string; status: string };
+  revision: { number: number; kind: 'final' | 'correction'; publishedAt: string; note: string | null };
+  revisions: { number: number; kind: 'final' | 'correction'; publishedAt: string; note: string | null }[];
+  awards: {
+    id: string;
+    title: string;
+    board: string;
+    segment: string | null;
+    places: { place: number; shared: boolean; winners: { callsign: string; score: number; certificate: string | null }[] }[];
+  }[];
+  boards: { id: string; title: string; segment: string | null; entrants: number }[];
+  segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
+  adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
+}
+
+export type ResultsState = { published: false; status: string; uploadsCloseAt: string } | { published: true; contest: Contest; title: string; status: string };
+
+const iso = (t: number) => new Date(t * 1000).toISOString();
+
+/** Whether a contest has published results (one query), or null when it isn't public. */
+export async function resultsState(db: D1Database, contestId: string): Promise<ResultsState | null> {
+  const row = await db
+    .prepare(
+      `SELECT c.title, c.status, c.rules_json, c.uploads_close_at, (SELECT MAX(revision) FROM result_revisions r WHERE r.contest_id = c.id) AS rev
+         FROM contests c WHERE c.id = ?1 AND c.status <> 'draft'`,
+    )
+    .bind(contestId)
+    .first<{ title: string; status: string; rules_json: string; uploads_close_at: number; rev: number | null }>();
+  if (!row) return null;
+  if (row.rev === null) return { published: false, status: row.status, uploadsCloseAt: iso(row.uploads_close_at) };
+  return { published: true, contest: JSON.parse(row.rules_json) as Contest, title: row.title, status: row.status };
+}
+
+/** A revision's results (the current one by default), or null when there's no such revision. */
+export async function resultsView(db: D1Database, contestId: string, contest: Contest, title: string, status: string, revision?: number): Promise<ResultsView | null> {
+  const revisions = (
+    await db
+      .prepare('SELECT revision, kind, published_at, note FROM result_revisions WHERE contest_id = ?1 ORDER BY revision')
+      .bind(contestId)
+      .all<{ revision: number; kind: 'final' | 'correction'; published_at: number; note: string | null }>()
+  ).results.map((r) => ({ number: r.revision, kind: r.kind, publishedAt: iso(r.published_at), note: r.note }));
+  const n = revision ?? revisions.at(-1)?.number;
+  const current = revisions.find((r) => r.number === n);
+  if (!current) return null;
+  const [awards, certs, counts, adjs] = await db.batch([
+    db
+      .prepare('SELECT award_id, title, board, segment, place, seq, player_id, callsign, score FROM award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY place, seq')
+      .bind(contestId, n),
+    db.prepare(`SELECT ref, player_id, award_id, place FROM certificates WHERE kind = 'award' AND ${CERTS_IN}`).bind(contestId, n),
+    db.prepare('SELECT board, COUNT(*) AS n FROM result_rows WHERE contest_id = ?1 AND revision = ?2 GROUP BY board').bind(contestId, n),
+    db
+      .prepare(
+        `SELECT p.callsign, a.kind, a.board, a.amount, a.public_reason, a.published_in FROM adjustments a JOIN players p ON p.id = a.player_id
+          WHERE a.contest_id = ?1 AND a.published_in IS NOT NULL AND a.published_in <= ?2 AND a.undone_at IS NULL ORDER BY a.published_in, a.id`,
+      )
+      .bind(contestId, n),
+  ]);
+  type AwardRow = { award_id: string; title: string; board: string; segment: string | null; place: number; seq: number; player_id: number | null; callsign: string | null; score: number | null };
+  const aw = awards!.results as AwardRow[];
+  const ref = new Map((certs!.results as { ref: string; player_id: number; award_id: string; place: number }[]).map((c) => [`${c.award_id}|${c.place}|${c.player_id}`, c.ref]));
+  const order = (contest.awards ?? []).map((a) => a.id);
+  const view: ResultsView['awards'] = order
+    .map((id) => aw.filter((a) => a.award_id === id))
+    .filter((rows) => rows.length > 0)
+    .map((rows) => {
+      const places = [...new Set(rows.map((r) => r.place))].map((place) => {
+        const winners = rows
+          .filter((r) => r.place === place && r.player_id !== null)
+          .map((r) => ({ callsign: r.callsign!, score: r.score!, certificate: ref.get(`${r.award_id}|${r.place}|${r.player_id}`) ?? null }));
+        return { place, shared: winners.length > 1, winners };
+      });
+      return { id: rows[0]!.award_id, title: rows[0]!.title, board: rows[0]!.board, segment: rows[0]!.segment, places };
+    });
+  const n4 = new Map((counts!.results as { board: string; n: number }[]).map((x) => [x.board, x.n]));
+  const visible = contest.leaderboards.filter((b) => !b.hidden);
+  const boardTitle = (id: string) => contest.leaderboards.find((b) => b.id === id)?.title ?? id;
+  const segments = (contest.period.segments ?? []).map((s) => ({
+    id: s.id,
+    title: s.title,
+    winners: view.filter((a) => a.segment === s.id).flatMap((a) => (a.places[0]?.place === 1 ? a.places[0].winners.map((w) => ({ award: a.title, callsign: w.callsign })) : [])),
+  }));
+  return {
+    contest: { id: contestId, title, status },
+    revision: current,
+    revisions,
+    awards: view,
+    boards: visible.map((b) => ({ id: b.id, title: b.title, segment: b.segment ?? null, entrants: n4.get(b.id) ?? 0 })),
+    segments,
+    adjustments: (adjs!.results as { callsign: string; kind: 'disallow' | 'points' | 'disqualify'; board: string | null; amount: number | null; public_reason: string; published_in: number }[]).map(
+      (a) => ({ callsign: a.callsign, board: a.board, kind: a.kind, effect: effectText(a, boardTitle), reason: a.public_reason, revision: a.published_in }),
+    ),
+  };
+}
+
+export interface ResultsBoardView {
+  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  revision: number;
+  rows: { rank: number; callsign: string; group: string | null; total: number; breakdown: Record<string, number>; adjustment: number; bonuses: { label: string; points: number }[] }[];
+}
+
+/** One visible board's final table in a revision (the current one by default), or null. */
+export async function resultsBoardView(db: D1Database, contestId: string, contest: Contest, boardId: string, revision?: number): Promise<ResultsBoardView | null> {
+  const board = contest.leaderboards.find((b) => b.id === boardId && !b.hidden);
+  if (!board) return null;
+  const n =
+    revision ?? (await db.prepare('SELECT MAX(revision) AS r FROM result_revisions WHERE contest_id = ?1').bind(contestId).first<{ r: number | null }>())?.r ?? null;
+  if (n === null) return null;
+  const exists = await db.prepare('SELECT 1 AS x FROM result_revisions WHERE contest_id = ?1 AND revision = ?2').bind(contestId, n).first();
+  if (!exists) return null;
+  const rows = (
+    await db
+      .prepare('SELECT rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json FROM result_rows WHERE contest_id = ?1 AND revision = ?2 AND board = ?3 ORDER BY rank, callsign')
+      .bind(contestId, n, boardId)
+      .all<{ rank: number; callsign: string; grp: string | null; total: number; adjustment: number; breakdown_json: string; bonuses_json: string }>()
+  ).results;
+  const parsed = rows.map((r) => ({ ...r, breakdown: JSON.parse(r.breakdown_json) as Record<string, number> }));
+  const keys = [...new Set(parsed.flatMap((r) => Object.keys(r.breakdown)))].sort();
+  return {
+    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
+    revision: n,
+    rows: parsed.map((r) => ({
+      rank: r.rank,
+      callsign: r.callsign,
+      group: contest.entry.groups ? r.grp : null,
+      total: r.total,
+      breakdown: r.breakdown,
+      adjustment: r.adjustment,
+      bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
+    })),
+  };
+}

@@ -602,3 +602,97 @@ th[aria-sort='descending'] button.sort::after {
   min-height: 24px;
   padding: 0.15rem 0;
 }
+
+/* Results (007) ---------------------------------------------------------------------------------- */
+.podium {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.podium li {
+  padding: 0.2rem 0;
+}
+
+/* Certificates (007): on screen a framed page; printed, one A4 landscape page, black on white. ---- */
+.certificate {
+  border: 3px double var(--wa-ink);
+  border-radius: var(--wa-radius);
+  padding: 2rem 1.5rem;
+  margin: 1rem 0;
+  text-align: center;
+  background: var(--wa-white);
+  color: var(--wa-ink);
+}
+.certificate p {
+  margin: 0.4rem 0;
+}
+.certificate__club {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.certificate__kind {
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.certificate__contest {
+  font-size: 1.4rem;
+}
+.certificate__callsign {
+  font-size: clamp(2.5rem, 10vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.certificate__award {
+  font-size: 1.3rem;
+}
+.certificate__boards {
+  list-style: none;
+  padding: 0;
+}
+.certificate__meta,
+.certificate__verify {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+@media print {
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .no-print,
+  .tabs,
+  nav {
+    display: none !important;
+  }
+  html,
+  body,
+  .page {
+    background: white;
+    color: black;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .certificate {
+    border-color: black;
+    color: black;
+    background: white;
+    margin: 0;
+    height: 180mm;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .certificate__callsign {
+    font-size: 56pt;
+  }
+}

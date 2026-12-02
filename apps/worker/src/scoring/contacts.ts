@@ -36,10 +36,12 @@ export interface ContactRow {
   cnty: string | null;
   tx_pwr: string | null;
   custom_json: string;
+  /** When the contact was first stored (never updated by a re-upload): its arrival (007 R3). */
+  created_at?: number | null;
 }
 
 export const CONTACT_COLUMNS =
-  'fingerprint, station_call, station_source, operator, worked_call, qso_at, band, band_rx, mode, submode, grid, my_grid, prop_mode, sat_name, pota_ref, sota_ref, wwff_ref, iota, sig, sig_info, state, cnty, tx_pwr, custom_json';
+  'fingerprint, station_call, station_source, operator, worked_call, qso_at, band, band_rx, mode, submode, grid, my_grid, prop_mode, sat_name, pota_ref, sota_ref, wwff_ref, iota, sig, sig_info, state, cnty, tx_pwr, custom_json, created_at';
 
 const EXTRA_COLUMNS: [keyof QsoExtras, keyof ContactRow][] = [
   ['propMode', 'prop_mode'],
@@ -76,7 +78,14 @@ export function engineQsoOf(row: ContactRow, contestId: string): EngineQso {
     ...(Object.keys(extra).length ? { extra } : {}),
   };
   const custom = (JSON.parse(row.custom_json || '{}') as Record<string, Record<string, string>>)[contestId];
-  return { qso, stationCall: row.station_call, stationSource: row.station_source, fingerprint: row.fingerprint, ...(custom ? { custom } : {}) };
+  return {
+    qso,
+    stationCall: row.station_call,
+    stationSource: row.station_source,
+    fingerprint: row.fingerprint,
+    ...(custom ? { custom } : {}),
+    ...(typeof row.created_at === 'number' ? { receivedAt: row.created_at } : {}),
+  };
 }
 
 /** The stored row for an engine QSO (the inverse of `engineQsoOf` for the fields stored). */
@@ -154,13 +163,15 @@ export async function myContacts(
     await db
       .prepare(
         `SELECT ${CONTACT_COLUMNS}, hand_entered,
-                EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint) AS excluded
+                EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint) AS excluded,
+                (SELECT a.public_reason FROM contact_exclusions x JOIN adjustments a ON a.id = x.adjustment_id
+                  WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint) AS disallowed
            FROM contacts c WHERE c.player_id = ?1 AND c.qso_at >= ?2 AND c.qso_at < ?3
             AND (c.qso_at > ?5 OR (c.qso_at = ?5 AND c.fingerprint > ?6)) ${filter}
           ORDER BY c.qso_at, c.fingerprint LIMIT ?7`,
       )
       .bind(playerId, sc.cc.period.start, sc.cc.period.end, contestId, after.at, after.fp, MY_CONTACTS_PAGE + 1)
-      .all<ContactRow & { hand_entered: number; excluded: number }>()
+      .all<ContactRow & { hand_entered: number; excluded: number; disallowed: string | null }>()
   ).results;
   const page = rows.slice(0, MY_CONTACTS_PAGE);
   const winners = await storedWinners(db, contestId, playerId);
@@ -175,7 +186,7 @@ export async function myContacts(
             board: [...boards][0] ?? '',
             outcome: 'not-counted' as const,
             code: 'FILTER_NOT_MET' as const,
-            message: 'Removed from this contest by a later replace upload.',
+            message: r.disallowed !== null ? `Disallowed by the organiser: ${r.disallowed}` : 'Removed from this contest by a later replace upload.',
           },
         ]
       : explainQso(sc.cc, enrichQso(sc.cc, eq), entrant, winners).filter((e) => boards.has(e.board));

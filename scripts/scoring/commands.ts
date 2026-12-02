@@ -82,6 +82,12 @@ async function rebuild(c: CommandContext, a: Args): Promise<CommandResult> {
       out.push({ contest: id, identical: true, stale });
       continue;
     }
+    if (apply && rebuilt.sc.row.status === 'final') {
+      // 007 (FR-016): a final contest's published results never change; corrections are new revisions.
+      lines.push(`${id}: final, so nothing was written (${diffs.length} difference(s)). To change published results, use npm run results -- correct.`);
+      out.push({ contest: id, identical: false, applied: false, final: true, differences: diffs.length });
+      continue;
+    }
     if (apply) {
       const statements = await applyRebuild(c.db, rebuilt, c.now);
       await c.db

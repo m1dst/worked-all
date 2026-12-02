@@ -6,6 +6,7 @@ import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Account } from './pages/Account.js';
 import { Enter } from './pages/Enter.js';
 import { Home } from './pages/Home.js';
+import { Certificate, Verify } from './pages/Certificate.js';
 import { Contest, type ContestTab } from './pages/Contest.js';
 import { Leaderboard } from './pages/Leaderboard.js';
 import { Entrant } from './pages/Entrant.js';
@@ -39,10 +40,13 @@ function Routes() {
   const board = matchPath('/contests/:id/leaderboards/:board', path);
   const person = matchPath('/contests/:id/entrants/:callsign', path);
   const archived = matchPath('/hall-of-fame/:id', path);
+  const revision = matchPath('/contests/:id/results/revisions/:n', path);
+  const cert = matchPath('/certificates/:ref', path);
+  const verify = matchPath('/verify/:ref', path);
   const tabMatch =
-    (['rules', 'leaderboards', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
+    (['rules', 'leaderboards', 'results', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
     (matchPath('/contests/:id', path) ? { t: 'overview' as const, m: matchPath('/contests/:id', path) } : null);
-  const page = enter ? 'Enter a contest' : mine ? 'Your contacts' : board ? 'Leaderboard' : person ? 'Entrant' : archived ? 'Hall of Fame' : tabMatch ? 'Contest' : (TITLES[path] ?? 'Not found');
+  const page = enter ? 'Enter a contest' : mine ? 'Your contacts' : board ? 'Leaderboard' : person ? 'Entrant' : archived ? 'Hall of Fame' : cert ? 'Certificate' : verify || path === '/verify' ? 'Verify a certificate' : revision || tabMatch ? 'Contest' : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
@@ -52,6 +56,9 @@ function Routes() {
   if (board) return <Leaderboard contestId={board.id!} boardId={board.board!} />;
   if (person) return <Entrant contestId={person.id!} callsign={person.callsign!} />;
   if (archived) return <ArchivedScheme id={archived.id!} />;
+  if (cert) return <Certificate certRef={cert.ref!} />;
+  if (verify) return <Verify certRef={verify.ref!} />;
+  if (revision) return <Contest contestId={revision.id!} tab="results" revision={Number(revision.n)} />;
   if (tabMatch?.m) return <Contest contestId={tabMatch.m.id!} tab={tabMatch.t as ContestTab} />;
   switch (path) {
     case '/':
@@ -72,6 +79,8 @@ function Routes() {
       return <HallOfFame />;
     case '/help':
       return <Help />;
+    case '/verify':
+      return <Verify />;
     default:
       return <NotFound />;
   }

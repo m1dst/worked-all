@@ -9,7 +9,7 @@ All pages are in 004's frame and theme, like 006's pages:
 |---|---|
 | `/contests/:id/results` | **Results**, a tab added to 006's contest tabs after Leaderboards. Before final it shows "Uploads close on …" or "Results are being prepared", and no awards. When final it shows, in order: the revision line; a podium per award; per-segment winners; a board switcher and the selected board's final table; and the adjustments. Details are below the table |
 | `/contests/:id/results/revisions/:n` | An earlier revision, with the notice "This is revision N; the current results are …" |
-| `/certificates/:ref` | **Certificate**, laid out for A4 landscape, with a Print button that calls the browser's print. Contents are below the table |
+| `/certificates/:ref` | **Certificate**, laid out for A4 landscape, with a Print button that calls the browser's print and the hint "To keep a copy, choose Save as PDF in the print dialog". Contents are below the table |
 | `/verify` and `/verify/:ref` | **Verify a certificate.** A labelled field for the reference and a result panel (`role="status"`). It says the certificate is valid, with what it states; or superseded, with the current result; or "No certificate has this reference" |
 
 **Results page, when final:**

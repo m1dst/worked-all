@@ -22,6 +22,8 @@ interface HomeContest {
 interface HomeView {
   contests: HomeContest[];
   activity: { contest: string; callsign: string; label: string; on: string }[];
+  /** 007: contests whose results came out in the last 30 days. */
+  winners?: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
 }
 
 /** "12 days left to upload", "1 day left", "Last day to upload". */
@@ -105,6 +107,25 @@ export function Home() {
           </li>
         ))}
       </ul>
+      {view && (view.winners?.length ?? 0) > 0 && (
+        <section aria-labelledby="home-winners">
+          <h2 id="home-winners">Winners announced</h2>
+          {view.winners!.map((w) => (
+            <div key={w.id}>
+              <h3>
+                <Link to={`/contests/${encodeURIComponent(w.id)}/results`}>{w.title}</Link>
+              </h3>
+              <ul>
+                {w.awards.map((a) => (
+                  <li key={a.title}>
+                    {a.title}: {a.callsigns.join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
       {view && view.activity.length > 0 && (
         <section aria-labelledby="home-activity">
           <h2 id="home-activity">Recent activity</h2>

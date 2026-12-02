@@ -10,12 +10,15 @@ import { useApp } from '../lib/app-state.js';
 import { api } from '../lib/site.js';
 import { ProgressGrid, type GridData } from '../public/grid.js';
 import { ProgressMap, type MapData } from '../public/map.js';
+import { signed } from './Leaderboard.js';
 
 interface EntrantView {
   callsign: string;
   group: string | null;
   contest: { id: string; title: string };
-  boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number }[];
+  boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number; adjustment?: number }[];
+  /** Judges' adjustments in force (007): effect and public reason. */
+  adjustments?: { board: string | null; effect: string; reason: string }[];
   grid: GridData | null;
   map: MapData | null;
 }
@@ -79,9 +82,22 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
                     .join(' · ')}
                 </p>
               )}
+              {(b.adjustment ?? 0) !== 0 && <p className="field__hint">Includes a judges' adjustment of {signed(b.adjustment!)}</p>}
             </li>
           ))}
         </ul>
+      )}
+      {(view.adjustments?.length ?? 0) > 0 && (
+        <section aria-labelledby="adjustments-heading">
+          <h2 id="adjustments-heading">Judges' adjustments</h2>
+          <ul>
+            {view.adjustments!.map((a, i) => (
+              <li key={i}>
+                {a.effect}: {a.reason}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {own && (
         <section aria-labelledby="next-heading">

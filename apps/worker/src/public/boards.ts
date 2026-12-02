@@ -4,6 +4,7 @@
  * (tie-breaks, bonuses), so no reference data is loaded. Responses are cached by the contest's
  * score version (`cache.ts`).
  */
+import { adjust, adjustmentsStmt, type AdjustmentRow } from '../results/apply.js';
 import { cachedJson } from './cache.js';
 import { contestVersionStmt } from './versions.js';
 import { rankBoard, type BonusAward, type CompiledContest, type Contest, type Score, type Standing } from '@worked-all/rules-engine';
@@ -20,20 +21,28 @@ export interface ScoreRow {
   completed_at: number | null;
   breakdown_json: string;
   bonuses_json: string;
+  /** Judges' points on this board (007), already included in `total`. */
+  adjustment: number;
 }
 
-/** The board's scores for active entries of non-deleted players. */
+type StoredRow = Omit<ScoreRow, 'adjustment'>;
+
+/**
+ * The board's scores for active entries of non-deleted players, with the judges' points and
+ * disqualifications applied (007 research R5).
+ */
 export async function scoreRows(db: D1Database, contestId: string, boardId: string): Promise<ScoreRow[]> {
-  return (
-    await db
+  const [rows, adjs] = await db.batch([
+    db
       .prepare(
         `SELECT s.player_id, p.callsign, e.grp, e.first_upload_at, s.total, s.entities, s.credits, s.reached_at, s.completed_at, s.breakdown_json, s.bonuses_json
            FROM scores s JOIN entries e ON e.contest_id = s.contest_id AND e.player_id = s.player_id JOIN players p ON p.id = s.player_id
           WHERE s.contest_id = ?1 AND s.board = ?2 AND e.status = 'active' AND p.status <> 'deleted'`,
       )
-      .bind(contestId, boardId)
-      .all<ScoreRow>()
-  ).results;
+      .bind(contestId, boardId),
+    adjustmentsStmt(db, contestId),
+  ]);
+  return adjust(boardId, rows!.results as StoredRow[], adjs!.results as AdjustmentRow[]);
 }
 
 /**
@@ -41,8 +50,8 @@ export async function scoreRows(db: D1Database, contestId: string, boardId: stri
  * and its active entrants read once each (two queries), so a page that ranks many boards (an
  * entrant on 17 boards, the weekly snapshot) doesn't re-read entries and players per board.
  */
-export async function scoreRowsByBoard(db: D1Database, contestId: string): Promise<Map<string, ScoreRow[]>> {
-  const [scores, people] = await db.batch([
+export async function scoreRowsByBoard(db: D1Database, contestId: string, opts: { adjustments?: readonly AdjustmentRow[] } = {}): Promise<Map<string, ScoreRow[]>> {
+  const [scores, people, adjs] = await db.batch([
     db
       .prepare(`SELECT board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json FROM scores WHERE contest_id = ?1`)
       .bind(contestId),
@@ -52,32 +61,44 @@ export async function scoreRowsByBoard(db: D1Database, contestId: string): Promi
           WHERE e.contest_id = ?1 AND e.status = 'active' AND p.status <> 'deleted'`,
       )
       .bind(contestId),
+    adjustmentsStmt(db, contestId),
   ]);
   const who = new Map((people!.results as { id: number; callsign: string; grp: string | null; first_upload_at: number | null }[]).map((p) => [p.id, p]));
-  const out = new Map<string, ScoreRow[]>();
-  for (const s of scores!.results as (Omit<ScoreRow, 'callsign' | 'grp' | 'first_upload_at'> & { board: string })[]) {
+  const stored = new Map<string, StoredRow[]>();
+  for (const s of scores!.results as (Omit<StoredRow, 'callsign' | 'grp' | 'first_upload_at'> & { board: string })[]) {
     const p = who.get(s.player_id);
     if (!p) continue;
     const { board, ...rest } = s;
-    const row: ScoreRow = { ...rest, callsign: p.callsign, grp: p.grp, first_upload_at: p.first_upload_at };
-    const list = out.get(board);
+    const row: StoredRow = { ...rest, callsign: p.callsign, grp: p.grp, first_upload_at: p.first_upload_at };
+    const list = stored.get(board);
     if (list) list.push(row);
-    else out.set(board, [row]);
+    else stored.set(board, [row]);
   }
-  return out;
+  // A correction passes its own list (pending adjustments included); otherwise those in force.
+  const list = opts.adjustments ?? (adjs!.results as AdjustmentRow[]);
+  return new Map([...stored].map(([board, rows]) => [board, adjust(board, rows, list)]));
 }
 
 /** Each visible board's entrant count and each entrant's rank and total, by player id. */
 export interface Standings {
-  boards: Record<string, { entrants: number; rows: Record<string, [rank: number, total: number]> }>;
+  boards: Record<string, { entrants: number; rows: Record<string, [rank: number, total: number, adjustment: number]> }>;
 }
 
 export async function standingsView(db: D1Database, contest: Contest, contestId: string): Promise<Standings> {
+  const final = await finalRecord(db, contestId);
+  if (final) {
+    const boards: Standings['boards'] = {};
+    for (const b of contest.leaderboards.filter((x) => !x.hidden)) {
+      const rows = final.get(b.id) ?? [];
+      boards[b.id] = { entrants: rows.length, rows: Object.fromEntries(rows.map((r) => [String(r.player_id), [r.rank, r.total, r.adjustment]])) };
+    }
+    return { boards };
+  }
   const byBoard = await scoreRowsByBoard(db, contestId);
   const boards: Standings['boards'] = {};
   for (const b of contest.leaderboards.filter((x) => !x.hidden)) {
     const ranked = rankScores(contest, b.id, byBoard.get(b.id) ?? [], { breakdowns: false });
-    boards[b.id] = { entrants: ranked.length, rows: Object.fromEntries(ranked.map((r) => [String(r.playerId), [r.rank, r.score.total]])) };
+    boards[b.id] = { entrants: ranked.length, rows: Object.fromEntries(ranked.map((r) => [String(r.playerId), [r.rank, r.score.total, r.adjustment]])) };
   }
   return { boards };
 }
@@ -96,13 +117,14 @@ export interface RankedRow extends Standing {
   callsign: string;
   group: string | null;
   playerId: number;
+  adjustment: number;
 }
 
 /**
  * Ranks rows with the engine's `rankBoard`, given only the rules document. Ranking never reads the
  * breakdowns, so `{ breakdowns: false }` skips parsing them (the standings of a 17-board contest).
  */
-export function rankScores(contest: Contest, boardId: string, rows: readonly ScoreRow[], opts: { breakdowns?: boolean } = {}): RankedRow[] {
+export function rankScores(contest: Contest, boardId: string, rows: readonly (StoredRow & { adjustment?: number })[], opts: { breakdowns?: boolean } = {}): RankedRow[] {
   const withBreakdowns = opts.breakdowns ?? true;
   const byId = new Map(rows.map((r) => [String(r.player_id), r]));
   const scores: Score[] = rows.map((r) => ({
@@ -121,7 +143,7 @@ export function rankScores(contest: Contest, boardId: string, rows: readonly Sco
   const rulesOnly = { contest } as unknown as CompiledContest;
   return rankBoard(rulesOnly, boardId, scores, { firstUploadAt }).map((s) => {
     const r = byId.get(s.entrantId)!;
-    return { ...s, callsign: r.callsign, group: r.grp, playerId: r.player_id };
+    return { ...s, callsign: r.callsign, group: r.grp, playerId: r.player_id, adjustment: r.adjustment ?? 0 };
   });
 }
 
@@ -145,8 +167,44 @@ export interface BoardView {
     total: number;
     breakdown: Record<string, number>;
     bonuses: { label: string; points: number }[];
+    /** Judges' points (007), included in `total`; 0 when none. */
+    adjustment: number;
     movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
   }[];
+}
+
+export interface RecordRow {
+  board: string;
+  player_id: number;
+  rank: number;
+  callsign: string;
+  grp: string | null;
+  total: number;
+  adjustment: number;
+  breakdown_json: string;
+  bonuses_json: string;
+}
+
+/**
+ * A final contest's current results revision by board (007 research R8), or null when the contest
+ * has no published results. Final contests read only this, never the live scores.
+ */
+export async function finalRecord(db: D1Database, contestId: string, board?: string): Promise<Map<string, RecordRow[]> | null> {
+  const rows = (
+    await db
+      .prepare(
+        `SELECT board, player_id, rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json FROM result_rows
+          WHERE contest_id = ?1 AND revision = (SELECT MAX(revision) FROM result_revisions WHERE contest_id = ?1) ${board ? 'AND board = ?2' : ''}
+          ORDER BY board, rank, callsign`,
+      )
+      .bind(...(board ? [contestId, board] : [contestId]))
+      .all<RecordRow>()
+  ).results;
+  const has = await db.prepare('SELECT 1 AS x FROM result_revisions WHERE contest_id = ?1 LIMIT 1').bind(contestId).first();
+  if (!has) return null;
+  const out = new Map<string, RecordRow[]>();
+  for (const r of rows) (out.get(r.board) ?? out.set(r.board, []).get(r.board)!).push(r);
+  return out;
 }
 
 /** The board as the public sees it, or null when the contest or board isn't public. */
@@ -160,6 +218,28 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
   const visible = contest.leaderboards.filter((b) => !b.hidden);
   const board = visible.find((b) => b.id === boardId);
   if (!board) return null;
+  if (c.status === 'final') {
+    const rec = await finalRecord(db, contestId, boardId);
+    if (rec) {
+      const rows = rec.get(boardId) ?? [];
+      const keys = [...new Set(rows.flatMap((r) => Object.keys(JSON.parse(r.breakdown_json) as object)))].sort();
+      return {
+        board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
+        contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
+        boards: visible.map((b) => ({ id: b.id, title: b.title })),
+        snapshotWeek: null,
+        rows: rows.map((r) => ({
+          rank: r.rank,
+          callsign: r.callsign,
+          group: contest.entry.groups ? r.grp : null,
+          total: r.total,
+          breakdown: JSON.parse(r.breakdown_json) as Record<string, number>,
+          bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
+          adjustment: r.adjustment,
+        })),
+      };
+    }
+  }
   const [rows, snap] = await Promise.all([
     scoreRows(db, contestId, boardId),
     db
@@ -198,6 +278,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         total: r.score.total,
         breakdown: r.score.breakdown,
         bonuses: r.score.bonuses.map((b) => ({ label: b.label, points: b.points })),
+        adjustment: r.adjustment,
         ...(movement ? { movement } : {}),
       };
     }),

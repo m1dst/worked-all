@@ -248,6 +248,25 @@ What it took to get there, with the figures before each change:
 throttling (9 Mbit/s, 170 ms latency) and 4× CPU, the leaderboard showed **274 ms** after one click
 from the home page and **335 ms** on a full page load (target 2 s).
 
+## 007 results, measured (007 T046)
+
+`apps/worker/bench/results.bench-test.ts`: Worked All Members 2022 (17 boards) moved to 2027, with
+200 entrants, taken through the lifecycle and finalised, then corrected once. Measured 2026-12-02:
+
+| What | Cost | Budget |
+|---|---|---|
+| Lifecycle step on a quiet tick (nothing due) | 1 D1 query | added to every scheduled run |
+| Finalising (organiser's command): 3,400 table rows, 201 certificates | 4,013 rows written (4.0%), 15 queries | ≤ 10% of 100,000 a day |
+| A correction (revision 2) | 3,409 rows written (3.4%) | ≤ 10% |
+| Results summary, cold / stored / memo | 1 ms, 6 queries, 3,612 rows / 3 queries, 5 rows / 2 queries, 4 rows | ≤ 8 ms, ≤ 45; ≤ 3 queries on a hit |
+| A board's final table (200 rows), cold / stored / memo | 1 ms, 7 queries, 407 rows / 3 queries / 2 queries | as above |
+| A final leaderboard, read from the record | 1 ms, 6 queries, 406 rows / 2 / 1 queries | as above |
+| A certificate / a verification (not cached) | 0–1 ms, 4 / 3 queries, 6 / 5 rows | ≤ 8 ms, ≤ 45 |
+
+Finalising and corrections run in the organiser's command, not in a request (constitution I); a
+revision is written in chunks and published by one batch. A final contest's pages read its
+recorded results, so later engine or reference-data changes cost nothing there.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -267,6 +286,8 @@ from the home page and **335 ms** on a full page load (target 2 s).
 
 ## History
 
+- 2026-12-02: 007 results measured (007 section above): finalising 200 entrants × 17 boards writes
+  ≈ 4,000 rows; results and certificate requests ≤ 1 ms and ≤ 7 queries.
 - 2026-12-02: 006 public pages measured (006 section above): shared standings, per-entrant
   progress, ranking without breakdowns, activity index; 10,000 views a day ≤ 70% of rows read.
 - 2026-12-02: 005 uploads, scoring, rows written, re-score capacity and the browser preview

@@ -51,6 +51,10 @@ function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: f
       return `You're not in this table (${board.title}): ${why}.`;
     }
     case 'OUTSIDE_PERIOD': {
+      if (r.reason === 'segment-uploads-closed') {
+        const closed = cc.segments.find((s) => s.id === cc.segmentAt(eq.qsoAt));
+        return `Uploads for ${closed?.title ?? 'this period'} closed on ${at(closed?.uploadsCloseAt ?? 0)}; this contact arrived later.`;
+      }
       const seg = r.reason === 'segment' && board.segment ? board.segment : null;
       const [name, start, end] = seg ? [seg.title, seg.start, seg.end] : ['the contest', cc.period.start, cc.period.end];
       return `Made on ${at(eq.qsoAt)}, outside ${name} (${formatStart(start)} to ${formatEndInclusive(end)}).`;

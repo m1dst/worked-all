@@ -14,7 +14,7 @@ export { mapQso, evaluateQso, isOnBoard, type BoardEvaluation } from './score/ma
 export { compareCredits, winnersOf, winnerKey } from './score/merge.js';
 export { reduceBoard } from './score/reduce.js';
 export { rankBoard, type RankContext } from './score/rank.js';
-export { allocateAwards } from './score/awards.js';
+export { allocateAwards, explainAwards, type AwardDecision, type AwardSkip } from './score/awards.js';
 export { reclassify } from './score/reclassify.js';
 export { checkDeclarationChange, checkEntry } from './compile/entry.js';
 export { explainQso, creditLabel, type WinnerLookup } from './explain/explain.js';

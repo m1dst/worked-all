@@ -29,6 +29,16 @@
       "issues": [["error", "SEGMENT_OVERLAP", "/period/segments/1"]]
     },
     {
+      "name": "segment uploads close before the segment ends",
+      "ops": [{ "op": "set", "path": "/period/segments", "value": [{ "id": "p1", "title": "Period 1", "start": "2027-01-01T00:00:00Z", "end": "2027-07-01T00:00:00Z", "uploadsCloseAt": "2027-06-01T00:00:00Z" }] }],
+      "issues": [["error", "DATE_ORDER", "/period/segments/0/uploadsCloseAt"]]
+    },
+    {
+      "name": "segment uploads close after the contest's",
+      "ops": [{ "op": "set", "path": "/period/segments", "value": [{ "id": "p1", "title": "Period 1", "start": "2027-01-01T00:00:00Z", "end": "2027-07-01T00:00:00Z", "uploadsCloseAt": "2028-01-01T00:00:00Z" }] }],
+      "issues": [["error", "DATE_ORDER", "/period/segments/0/uploadsCloseAt"]]
+    },
+    {
       "name": "segment outside the period",
       "ops": [{ "op": "set", "path": "/period/segments", "value": [{ "id": "p1", "title": "Period 1", "start": "2026-12-01T00:00:00Z", "end": "2027-02-01T00:00:00Z" }] }],
       "issues": [["error", "SEGMENT_OUTSIDE", "/period/segments/0"]]

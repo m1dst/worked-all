@@ -29,7 +29,9 @@ describe('D12: no short-wave listener entry', () => {
   });
 
   it('the engine version records the change', () => {
-    expect(ENGINE_VERSION).toBe('0.4.0');
+    // D12 arrived in 0.4.0; later versions keep it.
+    const [major, minor] = ENGINE_VERSION.split('.').map(Number);
+    expect(major! > 0 || minor! >= 4).toBe(true);
   });
 
   it('no preset or rules page mentions listeners', () => {

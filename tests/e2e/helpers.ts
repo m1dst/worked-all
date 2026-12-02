@@ -36,7 +36,7 @@ export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'clos
 }
 
 /** Runs an organiser CLI command (`npm run entrants` or `npm run refdata`) against the e2e database; returns stdout. */
-export function cli(tool: 'entrants' | 'refdata' | 'archive' | 'scoring', args: string[]): string {
+export function cli(tool: 'entrants' | 'refdata' | 'archive' | 'scoring' | 'results', args: string[]): string {
   return execFileSync(
     process.execPath,
     [resolve('node_modules/tsx/dist/cli.mjs'), resolve(`scripts/${tool}.ts`), ...args, '--config', CONFIG, '--persist-to', STATE, '--as', 'e2e'],

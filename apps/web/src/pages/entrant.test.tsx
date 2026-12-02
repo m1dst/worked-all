@@ -98,3 +98,22 @@ describe('ordinal', () => {
     ]);
   });
 });
+
+describe('Entrant page adjustments (007 T024)', () => {
+  it('shows the adjustment on the score card and the judges’ adjustments with their reasons', async () => {
+    const adjusted = {
+      ...VIEW,
+      boards: [{ ...VIEW.boards[0]!, adjustment: -4 }],
+      adjustments: [
+        { board: 'overall', effect: '−4 points', reason: 'Contacts outside the rules' },
+        { board: 'swindon', effect: 'Disqualified from Swindon', reason: 'Not a Swindon member in 2027' },
+      ],
+    };
+    fakeApi({ ...routes(false), 'GET /contests/wae-2027/entrants/G4OED': () => ({ json: adjusted }) });
+    render(<App />);
+    expect(await screen.findByText("Includes a judges' adjustment of −4")).toBeTruthy();
+    const section = screen.getByRole('region', { name: "Judges' adjustments" });
+    expect(within(section).getByText('−4 points: Contacts outside the rules')).toBeTruthy();
+    expect(within(section).getByText('Disqualified from Swindon: Not a Swindon member in 2027')).toBeTruthy();
+  });
+});

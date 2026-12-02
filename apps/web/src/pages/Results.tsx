@@ -1,0 +1,250 @@
+/**
+ * A contest's results (007 US4; contracts/pages.md): the revision line, a podium per award with
+ * links to the winners' certificates, per-segment winners, the final table of each board, and the
+ * judges' adjustments. Before the results are published it says why there are none yet.
+ */
+import { useEffect, useState } from 'react';
+import { ApiClientError, Link } from '@sdarc/radio-kit/web';
+import { ErrorSummary } from '../frame/forms.js';
+import { api } from '../lib/site.js';
+import { ordinal } from './Entrant.js';
+import { signed } from './Leaderboard.js';
+
+interface Revision {
+  number: number;
+  kind: 'final' | 'correction';
+  publishedAt: string;
+  note: string | null;
+}
+
+export interface ResultsData {
+  contest: { id: string; title: string; status: string };
+  revision: Revision;
+  revisions: Revision[];
+  awards: { id: string; title: string; board: string; segment: string | null; places: { place: number; shared: boolean; winners: { callsign: string; score: number; certificate: string | null }[] }[] }[];
+  boards: { id: string; title: string; segment: string | null; entrants: number }[];
+  segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
+  adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
+}
+
+interface BoardData {
+  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  revision: number;
+  rows: { rank: number; callsign: string; group: string | null; total: number; breakdown: Record<string, number>; adjustment: number }[];
+}
+
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const day = (iso: string) => DATE.format(new Date(iso));
+
+function revisionLine(r: Revision): string {
+  return r.kind === 'final' ? `Results published ${day(r.publishedAt)}.` : `Revision ${r.number}, corrected ${day(r.publishedAt)}: ${r.note ?? ''}`;
+}
+
+function Place({ place, shared }: { place: number; shared: boolean }) {
+  const text = `${ordinal(place)}${shared ? ' (shared)' : ''}`;
+  return place <= 3 ? (
+    <span className={`medal medal--${place}`}>
+      <span aria-hidden="true">● </span>
+      {text}
+    </span>
+  ) : (
+    <span>{text}</span>
+  );
+}
+
+function FinalTable({ contestId, data, revision }: { contestId: string; data: ResultsData; revision: number }) {
+  const [board, setBoard] = useState(data.boards[0]?.id ?? '');
+  const [table, setTable] = useState<BoardData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!board) return;
+    setTable(null);
+    setError(null);
+    api.get<BoardData>(`/contests/${encodeURIComponent(contestId)}/results/boards/${encodeURIComponent(board)}?revision=${revision}`).then(setTable, (e) => setError(api.errorText(e)));
+  }, [contestId, board, revision]);
+  const adjusted = !!table?.rows.some((r) => r.adjustment !== 0);
+  const groups = !!table?.rows.some((r) => r.group);
+  return (
+    <section aria-labelledby="tables-heading">
+      <h2 id="tables-heading">Final tables</h2>
+      {data.boards.length > 1 && (
+        <div className="field">
+          <label htmlFor="final-board">Table</label>
+          <select id="final-board" value={board} onChange={(e) => setBoard(e.target.value)}>
+            {data.boards.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <ErrorSummary message={error} />
+      {!table && !error && <p>Loading…</p>}
+      {table && table.rows.length === 0 && <p>No scores on this table.</p>}
+      {table && table.rows.length > 0 && (
+        <div className="table-wrap" role="region" aria-label={`${table.board.title} final table`} tabIndex={0}>
+          <table className="table">
+            <caption>{`${data.contest.title}: ${table.board.title} final table`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Callsign</th>
+                {groups && <th scope="col">Club</th>}
+                <th scope="col">Total</th>
+                {adjusted && <th scope="col">Adjustment</th>}
+                {table.board.breakdown.map((b) => (
+                  <th key={b.key} scope="col">
+                    {b.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((r) => (
+                <tr key={r.callsign}>
+                  <td>{r.rank <= 3 ? <Place place={r.rank} shared={false} /> : r.rank}</td>
+                  <td>{r.callsign}</td>
+                  {groups && <td>{r.group ?? ''}</td>}
+                  <td>{r.total}</td>
+                  {adjusted && <td>{signed(r.adjustment)}</td>}
+                  {table.board.breakdown.map((b) => (
+                    <td key={b.key}>{r.breakdown[b.key] ?? 0}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Results({ contestId, revision }: { contestId: string; revision?: number }) {
+  const [data, setData] = useState<ResultsData | null>(null);
+  const [pending, setPending] = useState<{ status: string; uploadsCloseAt: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setData(null);
+    setPending(null);
+    setError(null);
+    const path = `/contests/${encodeURIComponent(contestId)}/results${revision ? `/revisions/${revision}` : ''}`;
+    api.get<ResultsData>(path).then(setData, (e: unknown) => {
+      if (e instanceof ApiClientError && e.code === 'RESULTS_NOT_PUBLISHED' && e.details) setPending(e.details as { status: string; uploadsCloseAt: string });
+      else setError(api.errorText(e));
+    });
+  }, [contestId, revision]);
+
+  if (pending)
+    return pending.status === 'judging' ? (
+      <p>Uploads have closed and the results are being prepared.</p>
+    ) : (
+      <p>Uploads close on {day(pending.uploadsCloseAt)}. The results are published after judging.</p>
+    );
+  if (error) return <ErrorSummary message={error} />;
+  if (!data) return <p>Loading…</p>;
+
+  const latest = data.revisions.at(-1)!;
+  const base = `/contests/${encodeURIComponent(data.contest.id)}/results`;
+  return (
+    <>
+      {data.revision.number !== latest.number && (
+        <p className="notice notice--info">
+          This is revision {data.revision.number}; the current results are <Link to={base}>revision {latest.number}</Link>.
+        </p>
+      )}
+      <p>{revisionLine(data.revision)}</p>
+      {data.revisions.length > 1 && (
+        <nav aria-label="Results revisions">
+          <ul>
+            {data.revisions
+              .filter((r) => r.number !== data.revision.number)
+              .map((r) => (
+                <li key={r.number}>
+                  <Link to={r.number === latest.number ? base : `${base}/revisions/${r.number}`}>
+                    Revision {r.number} ({day(r.publishedAt)})
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </nav>
+      )}
+
+      <section aria-labelledby="awards-heading">
+        <h2 id="awards-heading">Awards</h2>
+        {data.awards.length === 0 && <p>This contest has no awards.</p>}
+        <ul className="cards">
+          {data.awards.map((a) => (
+            <li key={a.id} className="card">
+              <h3>{a.title}</h3>
+              <ul className="podium">
+                {a.places.map((p) => (
+                  <li key={p.place}>
+                    <Place place={p.place} shared={p.shared} />{' '}
+                    {p.winners.length === 0
+                      ? 'Not awarded'
+                      : p.winners.map((w, i) => (
+                          <span key={w.callsign}>
+                            {i > 0 && ', '}
+                            {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : w.callsign} ({w.score})
+                          </span>
+                        ))}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {data.segments.length > 0 && (
+        <section aria-labelledby="segments-heading">
+          <h2 id="segments-heading">Period winners</h2>
+          <ul>
+            {data.segments.map((s) => (
+              <li key={s.id}>
+                {s.title}: {s.winners.length ? s.winners.map((w) => `${w.callsign} (${w.award})`).join(', ') : 'not awarded'}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <FinalTable contestId={data.contest.id} data={data} revision={data.revision.number} />
+
+      <section aria-labelledby="adjustments-heading">
+        <h2 id="adjustments-heading">Adjustments</h2>
+        {data.adjustments.length === 0 ? (
+          <p>The judges made no adjustments.</p>
+        ) : (
+          <div className="table-wrap" role="region" aria-label="Adjustments" tabIndex={0}>
+            <table className="table">
+              <caption>Judges' adjustments</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Entrant</th>
+                  <th scope="col">Table</th>
+                  <th scope="col">Effect</th>
+                  <th scope="col">Reason</th>
+                  <th scope="col">Revision</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.adjustments.map((a, i) => (
+                  <tr key={i}>
+                    <td>{a.callsign}</td>
+                    <td>{a.board ? (data.boards.find((b) => b.id === a.board)?.title ?? a.board) : 'All'}</td>
+                    <td>{a.effect}</td>
+                    <td>{a.reason}</td>
+                    <td>{a.revision}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

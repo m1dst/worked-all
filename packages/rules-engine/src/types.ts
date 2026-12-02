@@ -38,6 +38,11 @@ export interface EngineQso {
   fingerprint: string;
   /** Entrant-supplied values for the contest's custom fields. */
   custom?: Record<string, string>;
+  /**
+   * When the site first stored the contact (epoch seconds). A contact that arrived at or after its
+   * segment's `uploadsCloseAt` doesn't count (007 research R3). Absent: no deadline applies.
+   */
+  receivedAt?: Epoch;
 }
 
 export interface EntrantContext {

@@ -109,3 +109,20 @@ describe('Leaderboard', () => {
     expect(await screen.findByText('No scores yet.')).toBeTruthy();
   });
 });
+
+describe('Leaderboard adjustments (007 T024)', () => {
+  it('shows an Adjustment column only when a judge has adjusted someone', async () => {
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(ROWS) }) });
+    const { unmount } = render(<App />);
+    const plain = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
+    expect(within(plain).queryByRole('columnheader', { name: 'Adjustment' })).toBeNull();
+    unmount();
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view([{ ...row(1, 'G4OED', 25), adjustment: -5 }, { ...row(2, 'M1DST', 20), adjustment: 0 }]) }) });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
+    expect(within(table).getByRole('columnheader', { name: 'Adjustment' })).toBeTruthy();
+    const rows = within(table).getAllByRole('row');
+    expect(within(rows[1]!).getByText('−5')).toBeTruthy();
+    expect(within(rows[2]!).getByText('0')).toBeTruthy();
+  });
+});

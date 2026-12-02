@@ -459,6 +459,10 @@ async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResu
   const hash = await rulesHash(contest);
   const db = c.store.db;
   const existing = await getContest(db, contest.id);
+  // 007 (FR-003, FR-018): a contest in judging or final keeps its status and rules; judges use
+  // `npm run results -- adjust` (or a correction once final).
+  if (existing && (existing.row.status === 'judging' || existing.row.status === 'final'))
+    return refused(`Contest ${contest.id} is ${existing.row.status}; it can't be registered again. Use npm run results -- adjust (or correct, once final).`);
   if (existing && existing.row.rules_hash !== hash && !['draft', 'published'].includes(existing.row.status))
     return refused(`Contest ${contest.id} is ${existing.row.status}; its rules can't be replaced here. Changing them is an audited rules amendment (feature 007).`);
   await registerContest(c.store, { contest, status: refdataStatus(status), now: c.now });
