@@ -1,6 +1,6 @@
 # Contract: scheduled reference-data jobs
 
-One cron trigger, `23 * * * *`. Each invocation:
+One cron trigger, `*/5 * * * *` (every 5 minutes since 005, ADR-0013; it was `23 * * * *`). Each invocation:
 
 1. **freeze** (always; cheap): `UPDATE contest_refdata SET frozen_at = now WHERE frozen_at IS NULL
    AND uploads_close_at <= now`.

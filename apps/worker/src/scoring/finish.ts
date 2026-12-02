@@ -13,7 +13,7 @@ import { getEntry } from '../entries/store.js';
 import { codes } from '../http/errors.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFrom, type ScoringContest } from './contest-cache.js';
-import { mainBoard, newCreditsOf } from './store.js';
+import { mainBoard, newCreditsOf, scores } from './store.js';
 import { storedWinners, type Winners } from './winners.js';
 
 export interface ReducedScores {
@@ -22,10 +22,15 @@ export interface ReducedScores {
   scores: Score[];
 }
 
-/** Scores for every board of the contest from `winners`. Boards the entrant isn't on are skipped. */
+/**
+ * Scores for every board of the contest from `winners`. Boards the entrant isn't on are skipped,
+ * and an entrant with no credits at all has no score rows (every path, incremental or rebuild,
+ * applies this same rule).
+ */
 export function reduceAll(sc: ScoringContest, winners: Winners, entrant: EntrantContext): ReducedScores {
   const scores: Score[] = [];
   const score: Record<string, number> = {};
+  if (winners.size === 0) return { score, scores };
   for (const b of sc.cc.contest.leaderboards) {
     if (!isOnBoard(sc.cc, b.id, entrant)) continue;
     const s = reduceBoard(sc.cc, b.id, winners.values(), entrant);
@@ -76,7 +81,7 @@ export async function reduceContest(
 ): Promise<(ReducedScores & { sc: ScoringContest }) | null> {
   const loaded = await getContest(db, contestId);
   const entry = await getEntry(db, contestId, playerId);
-  if (!loaded || entry?.status !== 'active') return null;
+  if (!loaded || !scores(entry?.status)) return null;
   const entrant = await entrantContextFor(db, contestId, playerId, now);
   if (!entrant) return null;
   const sc = await compiledFrom(refStore, loaded.row, loaded.contest, now);
@@ -112,7 +117,7 @@ export async function finishContest(
     const r = await db
       .prepare(
         `SELECT j.value AS id FROM json_each(?3) j
-          WHERE EXISTS (SELECT 1 FROM entries e WHERE e.contest_id = j.value AND e.player_id = ?1 AND e.status = 'active')
+          WHERE EXISTS (SELECT 1 FROM entries e WHERE e.contest_id = j.value AND e.player_id = ?1 AND e.status IN ('active', 'withdrawn'))
             AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.contest_id = j.value AND s.player_id = ?1 AND s.computed_at >= ?2)
           ORDER BY j.value`,
       )

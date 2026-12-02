@@ -4,6 +4,7 @@ import type { JobHandlers } from './jobs.js';
 import { invitedSyncJob } from './invited.js';
 import { pruneJob } from './prune.js';
 import { membersSyncJob } from './sync-job.js';
+import { scoringStep } from '../scoring/scheduled.js';
 
 export const JOBS: JobHandlers = {
   'country-stage': (c) => advanceStage(c.store, c.now),
@@ -12,4 +13,5 @@ export const JOBS: JobHandlers = {
   'members-sync': (c) => membersSyncJob(c),
   'invited-sync': (c) => invitedSyncJob(c),
   prune: (c) => pruneJob(c),
+  scoring: (c) => scoringStep(c.env.DB, c.store, c.now),
 };

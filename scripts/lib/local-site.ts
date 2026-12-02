@@ -24,6 +24,7 @@ export function writeLocalConfig(c: LocalConfig): string {
     main: 'apps/worker/src/index.ts',
     compatibility_date: '2026-11-20',
     assets: { directory: 'apps/web/dist', binding: 'ASSETS', not_found_handling: 'single-page-application', run_worker_first: ['/api/*'] },
+    triggers: { crons: ['*/5 * * * *'] },
     d1_databases: [{ binding: 'DB', database_name: `${c.workerName}-db`, database_id: LOCAL_DB_ID, migrations_dir: 'migrations' }],
     vars: {
       ENVIRONMENT: c.environment,

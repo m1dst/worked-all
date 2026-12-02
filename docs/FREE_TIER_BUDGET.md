@@ -77,7 +77,7 @@ Measuring notes: local workerd's clock advances during computation (production f
 
 ## Reference-data stages, measured (003 T030, T033)
 
-One cron trigger (`23 * * * *`) runs at most one step per invocation (ADR-0007). With the real
+One cron trigger (`*/5 * * * *` since 005, ADR-0013; hourly before) runs at most one step per invocation (ADR-0007). With the real
 AD1C file (`VER20261130`, 105 KB, 346 entities) the update didn't fit one step per stage, so the
 heavy stages were split, never skipped. Measured 2026-12-01 with the CPU budget per step at 8 ms
 (2 ms headroom):

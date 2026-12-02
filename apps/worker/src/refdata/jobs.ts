@@ -1,5 +1,5 @@
 /**
- * The hourly reference-data dispatcher (research R1, contracts/scheduled-jobs.md). Each invocation
+ * The scheduled dispatcher, every 5 minutes (ADR-0013; it was hourly) (research R1, contracts/scheduled-jobs.md). Each invocation
  * freezes contests whose uploads have closed, then runs at most one heavy step: the first due of
  * country-stage, country-check, members-sync, invited-sync, prune. `job_state` records when each
  * is next due, its last outcome and an optional cursor, so work too large for one run resumes.
@@ -47,13 +47,15 @@ const hasInvited = (env: WorkerEnv) => {
 };
 
 /** Order matters: the first due job runs. `due` gets the job's state; `next` is the schedule after a run. */
-const SCHEDULE: { job: HeavyJob; due: (c: { env: WorkerEnv; now: number; nextRunAt: number; staging: boolean }) => boolean; next: (now: number) => number }[] =
+const SCHEDULE: { job: HeavyJob; due: (c: { env: WorkerEnv; now: number; nextRunAt: number; staging: boolean; scoring: boolean }) => boolean; next: (now: number) => number }[] =
   [
     { job: 'country-stage', due: (c) => c.staging, next: (now) => now },
     { job: 'country-check', due: (c) => c.now >= c.nextRunAt, next: (now) => now + 6 * HOUR },
     { job: 'members-sync', due: (c) => !!c.env.MEMBERS_CSV_URL && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 3) },
     { job: 'invited-sync', due: (c) => hasInvited(c.env) && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 3) },
     { job: 'prune', due: (c) => c.now >= c.nextRunAt, next: (now) => now + 7 * DAY },
+    // 005: after 003's due jobs; due while re-score requests or scoring jobs are pending.
+    { job: 'scoring', due: (c) => c.scoring, next: (now) => now },
   ];
 
 /** Removes anything that could identify a person or a secret from an error message. */
@@ -76,7 +78,9 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   // 2. At most one heavy job.
   const states = await store.jobStates();
   const staging = (await store.getStaging()) !== null;
-  const pick = SCHEDULE.find((s) => s.due({ env, now, nextRunAt: states.get(s.job)?.nextRunAt ?? 0, staging }));
+  const { scoringDue } = await import('../scoring/scheduled.js');
+  const scoring = await scoringDue(env.DB);
+  const pick = SCHEDULE.find((s) => s.due({ env, now, nextRunAt: states.get(s.job)?.nextRunAt ?? 0, staging, scoring }));
 
   let summary: JobSummary;
   if (!pick) {

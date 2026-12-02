@@ -23,6 +23,7 @@ const stubs = (over: Partial<JobHandlers> = {}): JobHandlers => ({
   'members-sync': stub('members-sync'),
   'invited-sync': stub('invited-sync'),
   prune: stub('prune'),
+  scoring: stub('scoring'),
   ...over,
 });
 const cfg = { ...env, MEMBERS_CSV_URL: 'https://sheet.test/members.csv', INVITED_CSV_URLS: '{"SWINDON":"https://sheet.test/swindon.csv"}' };

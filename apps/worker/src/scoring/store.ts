@@ -20,6 +20,9 @@ import { mapForContest, windowOf, couldCount } from './map-batch.js';
 import { recordWrites } from './usage.js';
 import { upsertWinnersStmt } from './winners.js';
 
+/** Entries whose contacts earn credits. A withdrawn entry keeps scoring; leaderboards (006) hide it. */
+export const scores = (status: string | null | undefined) => status === 'active' || status === 'withdrawn';
+
 /** How far ahead of the server clock a contact may be (clock skew). */
 const FUTURE_SLACK = 3600;
 const MAX_CUSTOM_FIELDS = 10;
@@ -132,7 +135,7 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
       for (const id of affected) {
         const s = status.get(id)!;
         const o = outcome.get(id) ?? { id, newCredits: 0 };
-        if (s !== 'active') o.held = s;
+        if (s === 'incomplete') o.held = s;
         outcome.set(id, o);
       }
       return { accepted, rejections, fingerprints: accepted.map((a) => a.eq.fingerprint), affectedScopes: affected, inBatchDuplicates };
@@ -154,7 +157,7 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
         const mine = accepted.filter((a) => a.contests.includes(id));
         if (!mine.length) continue;
         stmts.push(markFirstUploadStmt(db, id, ctx.playerId, ctx.now));
-        if (status.get(id) !== 'active') continue;
+        if (!scores(status.get(id))) continue;
         const sc = await compiledFrom(refStore, c.row, c.contest, ctx.now);
         const entrant = await entrantContextFor(db, id, ctx.playerId, ctx.now);
         if (!entrant) continue;

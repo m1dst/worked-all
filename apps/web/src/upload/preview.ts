@@ -165,7 +165,7 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       seen.add(v.eq.fingerprint);
       inWindow++;
       if (held !== 'not-eligible') sendable.add(v.eq.fingerprint);
-      if (held) continue;
+      if (held && held !== 'withdrawn') continue;
       const enriched = enrichQso(cc, v.eq);
       for (const r of evaluateQso(cc, enriched, b.context)) {
         if (!r.ok) {
@@ -183,7 +183,8 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
 
     const fresh = [...merged.values()].filter((w) => w.board === main && existing.get(winnerKey(w))?.fingerprint !== w.fingerprint).sort(compareCredits);
     const scoreAfter: Record<string, number> = {};
-    if (!held)
+    const computes = !held || held === 'withdrawn';
+    if (computes)
       for (const board of b.rules.leaderboards)
         if (isOnBoard(cc, board.id, b.context)) scoreAfter[board.id] = reduceBoard(cc, board.id, merged.values(), b.context).total;
     contests.push({
@@ -191,11 +192,11 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       title: b.title,
       ...(held ? { held } : {}),
       inWindow,
-      newCredits: held ? 0 : fresh.length,
-      examples: held ? [] : fresh.slice(0, 5).map((w) => creditLabel(cc, main, w.dims)),
+      newCredits: computes ? fresh.length : 0,
+      examples: !computes ? [] : fresh.slice(0, 5).map((w) => creditLabel(cc, main, w.dims)),
       mainBoard: main,
       scoreBefore: b.scores,
-      scoreAfter: held ? b.scores : scoreAfter,
+      scoreAfter: computes ? scoreAfter : b.scores,
       notCounted: counts(notCounted),
     });
   }

@@ -28,7 +28,7 @@ const MID = Date.UTC(2027, 5, 1) / 1000;
 const CLOSE = Date.UTC(2027, 11, 5) / 1000;
 const LATER = Date.UTC(2028, 1, 1) / 1000;
 const idle = Object.fromEntries(
-  ['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune'].map((j) => [j, async () => ({ outcome: 'ok', counts: {} })]),
+  ['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring'].map((j) => [j, async () => ({ outcome: 'ok', counts: {} })]),
 ) as unknown as JobHandlers;
 const noFetch = (() => Promise.reject(new Error('no network in this test'))) as unknown as typeof fetch;
 const version = (text: string, marker: string) => text.replace(/=VER\d{8}/, `=${marker}`);

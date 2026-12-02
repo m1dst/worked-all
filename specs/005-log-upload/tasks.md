@@ -171,20 +171,20 @@ test task it turns green.
 
 ### Tests (write first, must fail)
 
-- [ ] T027 [P] [US2] Write `apps/worker/test/scoring-jobs.test.ts`:
+- [X] T027 [P] [US2] Write `apps/worker/test/scoring-jobs.test.ts`:
   - **Steps:** a job for (contest, entrant) steps through ≤ 1,000 contacts at a time, keeping winners in `state_json` (one row written per step); the final step applies only the differences to `credits`, writes `scores`, and records `old_total` and `new_total`.
   - **Concurrency:** an upload during a job is reflected; finish skips the contest while the job is active.
   - **One active job:** a second job for the same pair isn't created while one is active.
   - **Failure:** three failures mark it `failed`.
-- [ ] T028 [P] [US2] Write `apps/worker/test/rescore-scan.test.ts`:
+- [X] T028 [P] [US2] Write `apps/worker/test/rescore-scan.test.ts`:
   - **`entrant`** alias, group, declaration and restore create jobs for the player's open, closed and judging contests; deletion deletes contacts, exclusions, imports, and credits and scores in non-final contests (final ones are untouched); withdrawal is done at once.
   - **`list`** `{members, values:[G0ABC]}` creates jobs for entrants with contacts with G0ABC and for G0ABC's own entries.
   - **`country`** with `prefixes:[R9X]` and `exact:[GM3ZET]` creates jobs only for entrants with matching contacts in the contest period, across steps of 40 prefixes.
   - **Declarations completed:** an incomplete entry (contacts stored, no credits) completed through 004's `setDeclarations` gets a job from its `declaration` request, and credits appear (moved from T016).
   - **Completion:** when every job is done, `rescore_requests.done_at` is set and the 003 changelog entry gains "N entrants' totals changed".
-- [ ] T029 [P] [US2] Write `apps/worker/test/reproducible-005.test.ts`. After a scripted season (uploads; a country file applied; a member added from 1 June; an alias approved; a club corrected; a deletion), run the scheduled steps until idle; then `rebuildContest` (in workerd, the same code the CLI uses) equals the stored credits and scores byte for byte (canonical JSON; SC-008). Also cover master acceptance 4, and a country-file version applied between two batches of one import: once the scheduled steps finish, the result equals a rebuild under the new version (spec edge case).
-- [ ] T030 [P] [US2] Write `apps/worker/test/cron-005.test.ts`. The dispatcher runs 003's due jobs first, then one `scoring` step. `wrangler.test.jsonc` and the generated configs use `*/5 * * * *`. 003's job cadences are unchanged (the country check still runs every 6 h). Steps pause past 90,000 rows.
-- [ ] T031 [P] [US2] Write `scripts/scoring/commands.test.ts`:
+- [X] T029 [P] [US2] Write `apps/worker/test/reproducible-005.test.ts`. After a scripted season (uploads; a country file applied; a member added from 1 June; an alias approved; a club corrected; a deletion), run the scheduled steps until idle; then `rebuildContest` (in workerd, the same code the CLI uses) equals the stored credits and scores byte for byte (canonical JSON; SC-008). Also cover master acceptance 4, and a country-file version applied between two batches of one import: once the scheduled steps finish, the result equals a rebuild under the new version (spec edge case).
+- [X] T030 [P] [US2] Write `apps/worker/test/cron-005.test.ts`. The dispatcher runs 003's due jobs first, then one `scoring` step. `wrangler.test.jsonc` and the generated configs use `*/5 * * * *`. 003's job cadences are unchanged (the country check still runs every 6 h). Steps pause past 90,000 rows.
+- [X] T031 [P] [US2] Write `scripts/scoring/commands.test.ts`:
   - `scoring rebuild wae-2027` prints "identical" after the T029 season, and exits 1 listing differences after a credit row is tampered with;
   - `--apply --reason` fixes it and is audited;
   - `scoring requests`, `jobs` and `step --max 50` work;
@@ -192,12 +192,12 @@ test task it turns green.
 
 ### Implementation
 
-- [ ] T032 [US2] Implement `apps/worker/src/scoring/jobs.ts` (`createJob`, `stepJob` with a 6 ms CPU guard and saved cursor, the final diff apply, `scores`, `old_total`/`new_total`, failure counting) (T027 green)
-- [ ] T033 [US2] Implement `apps/worker/src/scoring/rescore-scan.ts` (`scanStep(db, request, now)` for `entrant`, `list` and `country` as in contracts/scheduled-jobs.md, with `rescore_scans` cursors, deletion in bounded chunks, request completion and the changelog update) (T028 green)
-- [ ] T034 [US2] Add the `scoring` job to `apps/worker/src/refdata/registry.ts` and `jobs.ts` (due whenever requests or jobs are pending; run after 003's due jobs; one step per invocation; pause past 90,000 rows). Change the cron in `apps/worker/wrangler.test.jsonc`, `scripts/lib/local-site.ts` and 003 `contracts/scheduled-jobs.md` to `*/5 * * * *` (T030 green).
-- [ ] T035 [US2] Write `apps/worker/test/scoring/property.test.ts` (fast-check, ≥ 200 runs, SC-002). Random contacts for 3 entrants are uploaded through the real Worker in random orders and random batch splits (1–250), then finished. Credits and scores must equal a full rebuild with T036's `rebuildContest` for WAE 2027 and the Members 2022 preset with a members list.
-- [ ] T036 [US2] Implement `apps/worker/src/scoring/rebuild.ts` (`rebuildContest(db, contestId, now)` returning canonical credits and scores for every entrant; `compareStored`; `applyDiff` in batches of ≤ 500 statements; it reports stored scores whose `engine_version` or `rules_hash` differ from the current ones) and `scripts/scoring.ts` with `scripts/scoring/commands.ts` (rebuild, requests, jobs, step, explain; the options of `npm run entrants`) (T029, T031 green)
-- [ ] T037 [US2] Implement `apps/worker/src/scoring/standings.ts` (`standings(db, contestId, boardId, now)`: the active entries' scores ranked with the engine's `rankBoard`, which applies `firstToComplete` and tie-breaks, for 006), with a unit test `apps/worker/test/standings.test.ts` (shared ranks 1, 1, 3; withdrawn entrants excluded)
+- [X] T032 [US2] Implement `apps/worker/src/scoring/jobs.ts` (`createJob`, `stepJob` with a 6 ms CPU guard and saved cursor, the final diff apply, `scores`, `old_total`/`new_total`, failure counting) (T027 green)
+- [X] T033 [US2] Implement `apps/worker/src/scoring/rescore-scan.ts` (`scanStep(db, request, now)` for `entrant`, `list` and `country` as in contracts/scheduled-jobs.md, with `rescore_scans` cursors, deletion in bounded chunks, request completion and the changelog update) (T028 green)
+- [X] T034 [US2] Add the `scoring` job to `apps/worker/src/refdata/registry.ts` and `jobs.ts` (due whenever requests or jobs are pending; run after 003's due jobs; one step per invocation; pause past 90,000 rows). Change the cron in `apps/worker/wrangler.test.jsonc`, `scripts/lib/local-site.ts` and 003 `contracts/scheduled-jobs.md` to `*/5 * * * *` (T030 green).
+- [X] T035 [US2] Write `apps/worker/test/scoring/property.test.ts` (fast-check, ≥ 200 runs, SC-002). Random contacts for 3 entrants are uploaded through the real Worker in random orders and random batch splits (1–250), then finished. Credits and scores must equal a full rebuild with T036's `rebuildContest` for WAE 2027 and the Members 2022 preset with a members list.
+- [X] T036 [US2] Implement `apps/worker/src/scoring/rebuild.ts` (`rebuildContest(db, contestId, now)` returning canonical credits and scores for every entrant; `compareStored`; `applyDiff` in batches of ≤ 500 statements; it reports stored scores whose `engine_version` or `rules_hash` differ from the current ones) and `scripts/scoring.ts` with `scripts/scoring/commands.ts` (rebuild, requests, jobs, step, explain; the options of `npm run entrants`) (T029, T031 green)
+- [X] T037 [US2] Implement `apps/worker/src/scoring/standings.ts` (`standings(db, contestId, boardId, now)`: the active entries' scores ranked with the engine's `rankBoard`, which applies `firstToComplete` and tie-breaks, for 006), with a unit test `apps/worker/test/standings.test.ts` (shared ranks 1, 1, 3; withdrawn entrants excluded)
 
 ---
 
