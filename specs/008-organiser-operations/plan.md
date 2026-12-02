@@ -9,15 +9,19 @@
 The organiser's tooling, joined up and completed:
 - **Front door:** `npm run admin` runs the six existing commands in-process (each runner exports
   `main(argv)`) and adds a read-only `status` overview (research R1–R3).
-- **Contests:** `contest new` moves a preset by whole years; `check`, `rules`, `draft` and `publish`
-  complete the path to a published contest (R4).
+- **Contests:** `contest new` moves a preset by whole years into a git-ignored
+  `data/private/contests/` file (installation data, constitution II); `check`, `rules`, `draft` and
+  `publish` complete the path to a published contest (R4).
 - **Preview:** scores a rules document locally against ADIF files or the entrants' stored contacts
   with the 005–007 pipeline, writing nothing. A preview of current rules equals the live board (R5).
 - **Amendments:** validated against the contest's status, shown as a diff with projected standings,
   applied in one audited batch with a public changelog entry and the amendment record. Every
-  entrant is re-scored by jobs, and the rules page lists amendments (R6; constitution V).
+  entry, withdrawn included, is re-scored by jobs, and the rules page lists amendments (R6;
+  constitution V).
 - **Backup and restore:** move into radio-kit `ops`, product-neutral (manifest, encryption, guarded
-  restore with foreign-key drop order). Worked All uses them with private backup files (R7).
+  restore with foreign-key drop order, "newer site" judged by migrations, recovery instructions on
+  a part-way failure). Worked All uses them with private backup files, warning on unencrypted live
+  backups (R7).
 - **Runbook:** `docs/OPERATIONS.md` (R9).
 
 ## Technical Context
@@ -31,7 +35,7 @@ The organiser's tooling, joined up and completed:
 - Node's `crypto` (scrypt, AES-256-GCM). No new runtime dependencies.
 
 **Storage**: D1 migration 0006 adds `contest_amendments`. Backups are local files under
-`data/private/backups/`.
+`data/private/backups/`; new club contests under `data/private/contests/` (both git-ignored).
 
 **Testing**:
 - Vitest:
@@ -70,16 +74,19 @@ re-scoring
 | Principle | Compliance | Status |
 |---|---|---|
 | I. Free-Tier First | Heavy work runs in the organiser's command. Status is about 10 queries. A remote backup reads the database once (under 7% of a day). Restore warns when its writes exceed the day's remaining allowance. An amendment is one batch plus bounded jobs | Pass |
-| II. Portable | Uses the installation's wrangler config. Backups go to a local folder. No new services, secrets or accounts | Pass |
+| II. Portable | Uses the installation's wrangler config. Backups and a club's new contests go to git-ignored local folders (contests are installation data, not committed; only the historical presets are). No new services, secrets or accounts. Restore is guarded by a typed name | Pass |
 | III. Contests Are Data | `contest new` and amendments work on rules documents. The diff and preview use the engine; no contest-specific code | Pass |
 | IV. Deterministic | Previews use the same pipeline as scoring; the stored preview of current rules equals the board. Amendments re-score through 005, and a rebuild agrees | Pass |
 | V. Frozen / Reproducible | Amendments are allowed in published, open or closed contests only, through an audited command recording the reason and both hashes (plus the old document), with a public changelog entry on the rules page; results re-scored. A frozen contest's uploads-close time can't change. Judging and final are refused | Pass |
-| VI. Shared Foundations | Backup, restore and crypto move into radio-kit `ops`, product-neutral; Worked All adopts them. War Machines keeps its copy until its owner adopts the kit's (a documented, temporary duplicate outside this repository) | Pass |
-| VII. Privacy and security | Backup files only in a git-ignored private folder (checked); optional AES-256-GCM with scrypt; passphrases never stored; manifests without personal data; restore guarded by a typed name and a pre-restore backup | Pass |
+| VI. Shared Foundations | Backup, restore and crypto move into radio-kit `ops`, product-neutral; Worked All adopts them. War Machines keeps its copy until its owner adopts the kit's (a documented, temporary duplicate outside this repository, a follow-up in the runbook). Using the kit before a tagged release is a recorded exception (see Complexity Tracking) | Pass, with a recorded exception |
+| VII. Privacy and security | Backup files only in a git-ignored private folder (checked); optional AES-256-GCM with scrypt, with a warning on every unencrypted live backup; passphrases never stored; manifests without personal data; restore guarded by a typed name and a pre-restore backup | Pass |
 | VIII. Test-first | Tests before code for every command and kit function; the rebuild agreement test after amendments | Pass |
 | IX. Accessible | The only page change (amendments on the rules page) is covered by the existing axe and keyboard checks | Pass |
 
-No violations. **Re-check after Phase 1:** still passing.
+No unjustified violations. **Re-check after Phase 1:** still passing. **Re-check after
+/speckit-analyze:**
+- II now writes new contests to a git-ignored folder; they were committed before.
+- VI's unreleased-kit exception is recorded below.
 
 ## Project Structure
 
@@ -153,4 +160,6 @@ Worked All
 
 ## Complexity Tracking
 
-No constitution violations to justify.
+| Deviation | Why | Simpler alternative rejected because |
+|---|---|---|
+| VI: Worked All uses radio-kit's backup and restore before the kit has a tagged release (`file:` link, local commits) | The kit repository is private and the owner decided to keep the `file:` link until the first tag (memory: radio-kit-repo-private). Pushing, tagging and releasing need the owner's approval | Copying the code into Worked All would break VI's "one copy" outright; waiting for a release would block US5. When the first tag exists, Worked All pins it |

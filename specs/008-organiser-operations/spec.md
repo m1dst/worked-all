@@ -78,9 +78,10 @@ text, register it as a draft, publish it, and check it appears as published.
 **Acceptance Scenarios**:
 
 1. **Given** a preset or an existing contest, **When** the organiser runs `contest new --from <id>
-   --id <new-id> [--year <year>] [--title "…"]`, **Then** a rules file is written locally with the
-   new id and title and every date (start, end, uploads close, periods) moved by the same number of
-   years, and it validates.
+   --id <new-id> [--year <year>] [--title "…"]`, **Then** a rules file is written to the club's
+   private contests folder (ignored by version control: a club's own contests are installation
+   data) with the new id and title and every date (start, end, uploads close, periods) moved by the
+   same number of years, and it validates.
 2. **Given** a rules file, **When** the organiser runs `contest check <file>`, **Then** they see
    every error and warning with its location and a plain explanation, or "valid".
 3. **Given** a rules file, **When** the organiser runs `contest rules <file>`, **Then** they see the
@@ -234,12 +235,22 @@ contest to publishing results, using only the commands it names.
   none; nothing to carry over.
 - **Two amendments in quick succession:** the second waits until the first's re-scoring is queued;
   re-scoring always runs under the latest rules.
+- **Amending a contest with withdrawn entrants:** they keep their credits (005), so they are
+  re-scored too; otherwise a rebuild would disagree.
+- **A large amendment:** the public summary is cut to fit, ending "and N more changes"; the full
+  diff is kept in the audit record.
 - **An amendment that changes nothing:** refused ("the rules are identical").
 - **Backup while uploads are happening:** the export is consistent at a moment; uploads after it
   aren't in it, and the manifest records the time.
 - **Restoring a backup from an older version of the site:** its migrations are applied after the
   restore, then counts are checked.
-- **Restoring a backup from a newer version:** refused, naming the versions.
+- **Restoring a backup from a newer version:** refused, naming the migrations the backup has and
+  this site doesn't (the package version isn't bumped per release, so migrations are what tell).
+- **A restore that fails part-way** (network, platform limits): the database may be left
+  incomplete; the command says so and prints the pre-restore backup's path and the exact command to
+  put it back, and the point-in-time route.
+- **An unencrypted backup of the live database:** taken, with a warning that the file holds
+  personal data unencrypted.
 - **Lost passphrase:** the backup can't be read; the runbook says to keep passphrases in the club's
   password manager.
 - **Backup folder inside the repository:** it's ignored by version control; the command checks this
@@ -271,7 +282,9 @@ contest to publishing results, using only the commands it names.
 **Creating and publishing contests**
 
 - **FR-006**: `contest new` MUST create a rules file from a preset or an existing contest with a new
-  id, title and year, moving every date by whole years, and validate it.
+  id, title and year, moving every date by whole years, and validate it. The file MUST be written
+  by default to a private folder version control ignores (a club's own contests are installation
+  data, constitution II), and an output path version control doesn't ignore MUST be refused.
 - **FR-007**: `contest check` MUST report every validation error and warning with its location and
   an explanation; `contest rules` MUST show the generated rules text exactly as the site does.
 - **FR-008**: Registering as a draft and publishing MUST be separate, audited steps; publishing MUST
@@ -296,7 +309,9 @@ contest to publishing results, using only the commands it names.
   projected standings beside the current ones.
 - **FR-014**: Applying an amendment MUST, in one step: replace the contest's rules and hash; record
   the amendment (contest, old hash, new hash, reason, organiser, time); add a public changelog
-  entry; and queue every entrant for re-scoring. The rules page MUST show the amendment history.
+  entry (its summary at most 500 characters); and queue every entry of the contest for re-scoring,
+  withdrawn entries included (they keep their credits). The rules page MUST show the amendment
+  history.
 - **FR-015**: After an amendment's re-scoring, a full rebuild MUST agree with the stored results.
 
 **Backup and restore**
@@ -309,12 +324,16 @@ contest to publishing results, using only the commands it names.
   folder that version control ignores.
 - **FR-018**: With encryption chosen, the backup MUST be encrypted with a key derived from a
   passphrase asked for at the time, never stored, and only the encrypted file and its manifest kept.
+  Without encryption, a backup of the live database MUST warn that the file holds personal data
+  unencrypted.
 - **FR-019**: Restore MUST verify the checksum (after decrypting) before changing anything; refuse a
   database holding entrants, contests or contacts unless forced with the database's name typed;
   take a pre-restore backup of a non-empty target; restore; apply any later migrations; and verify
-  row counts and migrations against the manifest.
+  row counts and migrations against the manifest. If a step after the first change fails, it MUST
+  say the database may be incomplete and print the pre-restore backup's path, the command to
+  restore it, and the point-in-time route.
 - **FR-020**: Restore MUST refuse a backup made by a newer version of the site than the one
-  restoring it.
+  restoring it: one whose migrations include any this site doesn't have.
 
 **Runbook**
 
@@ -366,15 +385,20 @@ contest to publishing results, using only the commands it names.
 - **Backups are taken by the organiser**, on their computer, not on a schedule: the Free plan has no
   storage to keep them in. The runbook recommends before the season, before amendments and imports,
   at the close and after results. The platform's point-in-time recovery is the second path.
-- **Encryption is optional but recommended** for backups that leave the organiser's computer; the
-  manifest holds no personal data so it can be read without the passphrase.
+- **Encryption is optional but recommended** for backups that leave the organiser's computer, and
+  an unencrypted backup of the live database warns; the manifest holds no personal data so it can
+  be read without the passphrase.
 - **Previews use the stored fields only**: comments, names and other ADIF fields were never stored
   (005), so `--stored` previews see exactly what scoring sees.
-- **Amendments re-score through 005's re-score requests**, the same path as country-file updates;
+- **Amendments re-score through 005's scoring jobs** for every entry, as country-file re-scans do;
   a large amendment takes as long as a country-file update (005's capacity).
+- **Club contests are installation data**: `contest new` writes to `data/private/contests/` by
+  default; only the historical presets are committed (constitution VIII).
 - **Kit work**: backup and restore are added to radio-kit locally (committed, not pushed or
-  released); Worked All keeps using the local kit until its first tagged release. War Machines is
-  not changed.
+  released); Worked All keeps using the local kit until its first tagged release. This is a
+  recorded exception to constitution VI's "released with a version", by the owner's decision, until
+  that first tag. War Machines is not changed; adopting the kit's copy there is a follow-up for its
+  owner.
 - **No web admin interface**: organisers use the command line, as the product spec decided.
 - **Scale**: as earlier features (≤ 200 entrants, ≤ 20 contests, ≈ 100,000 contacts a season).
 - **Dependencies**: 002 (engine, validation, rules text), 003 (contest store, reference data,

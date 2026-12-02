@@ -23,14 +23,16 @@
      members sync, requests and "Action: no backup yet".
 2. **Next year (US2).**
    - `admin contest new --from wae-2027 --id wae-2028`, then `admin contest check
-     contests/wae-2028.json` and `admin contest rules contests/wae-2028.json`.
+     data/private/contests/wae-2028.json` and `admin contest rules
+     data/private/contests/wae-2028.json`. `git status` shows nothing new.
    - `admin contest draft …`, then `admin contest publish wae-2028 --reason test`.
    - Time it (SC-002).
 3. **Preview (US3).**
    - `admin contest preview wae-2027 --stored` equals the WAE 2027 leaderboard.
-   - `admin contest preview contests/wae-2028.json --logs <synthetic logs>` shows boards, awards and
+   - `admin contest preview data/private/contests/wae-2028.json --logs <synthetic logs>` shows boards, awards and
      reasons.
 4. **Amendment (US4).**
+   - Withdraw one entrant first, so the re-scoring covers a withdrawn entry.
    - Edit a copy of WAE 2027 (add 4m to the bands); `admin contest amend wae-2027 <file> --reason
      test --now`.
    - Check the diff, the projection, the rules page's amendment line and the changelog.
@@ -42,6 +44,7 @@
    - Restoring onto the populated database is refused; with `--force-overwrite --confirm <name>` a
      pre-restore backup appears first.
    - A wrong passphrase changes nothing.
+   - A backup whose manifest names a migration this site lacks is refused before any change.
 6. **Runbook (US6).** Follow `docs/OPERATIONS.md`'s season calendar on the local database.
 
 Record the evidence in `checklists/requirements.md`.

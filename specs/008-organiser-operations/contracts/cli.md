@@ -38,15 +38,15 @@ npm run admin -- help <group>      # a group's commands
 | Command | Effect |
 |---|---|
 | `status` | The read-only overview (research R3; data-model "Status report"). Lines needing action start with "Action:". `--json` returns the report |
-| `contest new --from <preset or contest id> --id <new-id> [--year <yyyy>] [--title "…"] [--out <file>]` | Writes a moved rules file (default `contests/<new-id>.json`) and validates it. Refuses an existing id or file unless `--force`. Writes no database |
+| `contest new --from <preset or contest id> --id <new-id> [--year <yyyy>] [--title "…"] [--out <file>]` | Writes a moved rules file (default `data/private/contests/<new-id>.json`, git-ignored) and validates it. Refuses an `--out` git doesn't ignore, and an existing id or file unless `--force`. Writes no database |
 | `contest check <file>…` | Every error and warning, with path and message, or "valid". Exit 1 on errors |
 | `contest rules <file or contest id>` | The generated rules page as text, using the chosen database's reference data |
 | `contest draft <file> --reason` | Registers the file as a draft (refdata `contest register --status draft`) |
 | `contest publish <id> --reason` | Draft → published, after confirmation naming the contest; refused with validation errors |
 | `contest preview <file or id> [--logs <files or folder>] [--stored] [--board <id>] [--top <n>]` | Per board: rank, callsign, total (top 20 by default); award winners; not-counted reasons with counts. Read only. At least one of `--logs`/`--stored` |
 | `contest amend <id> <file> --reason [--now]` | Shows the diff summary, the rules-text diff and the projected standings (current versus amended: rank and total changes, award winners), then asks to type the contest id; applies (research R6). `--now` runs the re-scoring jobs locally before returning |
-| `backup [--out <dir>] [--encrypt]` | Exports the chosen database with a manifest (data-model "Manifest"). Refuses an output folder git doesn't ignore. `--encrypt` asks for a passphrase twice |
-| `restore --file <backup> [--force-overwrite] [--confirm <database>] [--dry-run]` | Research R7: verifies, classifies the target, takes a pre-restore backup, restores, migrates and verifies. `--dry-run` stops after verifying the file and classifying the target |
+| `backup [--out <dir>] [--encrypt]` | Exports the chosen database with a manifest (data-model "Manifest"). Refuses an output folder git doesn't ignore. `--encrypt` asks for a passphrase twice. Without it, a remote backup warns that the file holds personal data unencrypted |
+| `restore --file <backup> [--force-overwrite] [--confirm <database>] [--dry-run]` | Research R7: verifies, refuses a backup with migrations unknown here, classifies the target, takes a pre-restore backup, restores, migrates and verifies. `--dry-run` stops after verifying the file and classifying the target. A failure after the first change prints the pre-restore backup's path and the command to put it back |
 
 **npm scripts**: `admin` (`tsx scripts/admin.ts`), `backup` and `restore` (aliases of the admin
 commands).
@@ -66,6 +66,8 @@ restoreBackup(opts: {
   migrationsDir: string; passphrase?: string; forceOverwrite?: boolean; confirmName?: string;
   preBackupDir: string; dryRun?: boolean; wrangler?: WranglerRunner;
 }): Promise<RestoreReport>
+// RestoreReport.failed?: { step; message; preRestoreFile?: string; recoverCommand?: string }
+// Refuses (before any change) a manifest whose migrations aren't all in migrationsDir.
 
 encryptBackup(plain: Uint8Array, passphrase: string): Uint8Array
 decryptBackup(sealed: Uint8Array, passphrase: string): Uint8Array   // throws DecryptError

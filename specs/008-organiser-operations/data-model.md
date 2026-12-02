@@ -32,7 +32,10 @@ Index `contest_amendments_contest (contest_id, amended_at)`.
 - **`audit_log`:** actions `contest.amend`, `contest.new` (local file only, so none),
   `contest.publish` (through refdata's `contest.register`), and `backup.restore` (written into the
   restored database after verification).
-- **`scoring_jobs`:** one per active entrant, cause `organiser`, after an amendment.
+- **`scoring_jobs`:** one per entry of the contest (active and withdrawn), cause `organiser`, after
+  an amendment.
+- **`audit_log` detail for `contest.amend`:** both hashes and every diff line (the public summary
+  may be cut to 500 characters with "and N more changes").
 
 ## Files
 
@@ -46,7 +49,7 @@ Index `contest_amendments_contest (contest_id, amended_at)`.
 | Field | Rule |
 |---|---|
 | `format` | `"worked-all-backup/1"` |
-| `product`, `productVersion`, `kitVersion` | from package.json files |
+| `product`, `productVersion`, `kitVersion` | from package.json files (shown for information; "newer site" is judged by `migrations`) |
 | `environment` | `local` or `remote` |
 | `database` | the D1 database name from the config |
 | `createdAt` | ISO time |
@@ -54,7 +57,7 @@ Index `contest_amendments_contest (contest_id, amended_at)`.
 | `encrypted` | boolean |
 | `sizeBytes`, `sha256` | of the plaintext SQL |
 | `rowCounts` | `{ table: count }` for every user table |
-| `migrations` | names applied (`d1_migrations.name`), in order |
+| `migrations` | names applied (`d1_migrations.name`), in order. Restore refuses a backup with any name missing from the local `migrations/` folder |
 
 The manifest holds no personal data.
 
@@ -73,8 +76,9 @@ cipher is AES-256-GCM.
 
 ### Rules files
 
-`contests/<id>.json` is a club's own rules document, written by `contest new`, committed like the
-presets (rules documents hold no personal data).
+`data/private/contests/<id>.json` is a club's own rules document, written by `contest new`. It
+holds no personal data, but it is installation data (constitution II), so it is git-ignored, not
+committed. Only the historical presets in `contests/presets/` are committed (constitution VIII).
 
 ## Status report (computed, not stored)
 

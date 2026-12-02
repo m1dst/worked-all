@@ -34,7 +34,7 @@ Test backups are of the synthetic test database only.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add the root scripts `admin` (`tsx scripts/admin.ts`), `backup` (`tsx scripts/admin.ts backup`) and `restore` (`tsx scripts/admin.ts restore`) to `package.json`. Add `scripts/admin/**/*.test.ts` to the `worker` Vitest project in `vitest.config.ts`, and `admin.ts` and `admin/*.ts` (excluding tests) to `scripts/tsconfig.json`. Confirm `git check-ignore data/private/backups/x.sql` succeeds.
+- [ ] T001 Add the root scripts `admin` (`tsx scripts/admin.ts`), `backup` (`tsx scripts/admin.ts backup`) and `restore` (`tsx scripts/admin.ts restore`) to `package.json`. Add `scripts/admin/**/*.test.ts` to the `worker` Vitest project in `vitest.config.ts`, and `admin.ts` and `admin/*.ts` (excluding tests) to `scripts/tsconfig.json`. Confirm `git check-ignore data/private/backups/x.sql` and `git check-ignore data/private/contests/x.json` both succeed.
 
 ---
 
@@ -98,6 +98,8 @@ published.
 
 - [ ] T009 [P] [US2] Write `scripts/admin/contest-new.test.ts`:
   - `contest new --from wae-2027 --id wae-2028` writes a file to a temporary `--out` with id `wae-2028`, title "Worked All Europe 2028", every date moved one year, and the file validates;
+  - without `--out`, the file goes to `data/private/contests/wae-2028.json` (a temporary repository root in the test), and an `--out` git doesn't ignore is refused with exit 1;
+  - `--from` a registered contest id (not a preset) reads its stored rules from the test D1 and moves them;
   - `--year 2030` moves three years;
   - a contest with segments (ukei-2018 → 2019) moves every segment date and deadline;
   - 29 February moves to 28 February with a note;
@@ -108,7 +110,7 @@ published.
   - `contest draft <file> --reason` registers a draft;
   - `contest publish <id> --reason` asks for confirmation (refused without an answer, done with `--yes`), moves it to published, and is audited;
   - publishing an invalid draft or a non-draft is refused.
-- [ ] T011 [US2] Implement `scripts/admin/contest-new.ts` (date shifting per research R4, validation, writing) (T009 green)
+- [ ] T011 [US2] Implement `scripts/admin/contest-new.ts` (date shifting per research R4, validation, writing to `data/private/contests/<id>.json` by default, the shared git-ignore check on `--out`) (T009 green)
 - [ ] T012 [US2] Implement `contest check`, `rules`, `draft` and `publish` in `scripts/admin/contest.ts` (draft and publish through refdata's `contest register`) (T010 green)
 
 ---
@@ -127,7 +129,8 @@ of a draft against synthetic logs.
   - `--logs` with two synthetic ADIF files ranks the two stations;
   - a draft contest's `--stored` preview finds eligible players by the entry rules;
   - `--json` shape;
-  - the database binding is wrapped to throw on any write, and the preview succeeds.
+  - the database binding is wrapped to throw on any write, and the preview succeeds;
+  - the same wrapper records row counts: no stored-preview query returns more than 1,000 rows, with a season seeded above 1,000 contacts so paging is exercised.
 - [ ] T014 [US3] Implement `scripts/admin/preview.ts` (research R5: sources, compile with versions in force or latest, map, reduce, adjust, rank, explain awards, reasons) and `contest preview` (T013 green)
 
 ---
@@ -149,21 +152,22 @@ and a rebuild's agreement.
     - a frozen contest's `uploadsCloseAt` changed;
     - an invalid document.
   - **`diffRules(old, new)`:** summarises period, contacts, entity and scoring, boards, awards and entry changes in plain lines (for example "Bands: added 4m").
+  - **`summaryOf(lines)`:** at most 500 characters; when lines don't fit, it ends "and N more changes", and the audit detail keeps every line.
   - **`applyAmendment`, in one batch:**
     - updates the contest (rules, hash, times);
     - inserts `contest_amendments` with both hashes, the old document, the summary and the reason;
     - adds a changelog entry "Rules amended: …";
     - audits `contest.amend`;
     - bumps the contest version;
-    - creates a job per active entrant (cause `organiser`).
-  - **After the jobs:** `rebuildContest` agrees with stored results (SC-004).
+    - creates a job for every entry of the contest, active and withdrawn (cause `organiser`).
+  - **After the jobs:** `rebuildContest` agrees with stored results (SC-004), with one of the season's entrants withdrawn before the amendment.
 - [ ] T016 [P] [US4] Write `apps/worker/test/public/rules-amendments.test.ts`. After an amendment, `GET /contests/wae-2027/rules` includes the amendment in the rendered changelog (kind `amendment`, date, summary), and the cache follows.
 - [ ] T017 [P] [US4] Write `scripts/admin/amend.test.ts`. `contest amend <id> <file> --reason`:
   - prints the diff, the rules-text line diff and the projected standings (rank and total changes, award winners before and after);
   - asks for the typed contest id (refused without, applied with `--yes`);
   - with `--now`, runs the jobs locally so the board shows the new rules at once;
   - refusals print the reason with exit 1.
-- [ ] T018 [US4] Implement `apps/worker/src/contests/amend.ts` (`validateAmendment`, `diffRules`, `amendmentStmts`, `applyAmendment` calling refdata's `registerContest` first) (T015 green)
+- [ ] T018 [US4] Implement `apps/worker/src/contests/amend.ts` (`validateAmendment`, `diffRules`, `summaryOf`, `amendmentStmts` with jobs for every entry whatever its status, `applyAmendment` calling refdata's `registerContest` first) (T015 green)
 - [ ] T019 [US4] Pass amendments to `renderRules({ changelog })` in `apps/worker/src/public/contest.ts` `rulesView` (the rules route's version already includes `rules_hash`) (T016 green)
 - [ ] T020 [US4] Implement `scripts/admin/amend.ts` (rules-text line diff, projection via T014's preview against current and amended rules, typed confirmation, `--now` via 007's `runEntrantJobs`) (T017 green)
 
@@ -184,19 +188,22 @@ table; guards for non-empty targets, tampering and wrong passphrases.
 - [ ] T022 [P] [US5] radio-kit: write `radio-kit:src/ops/backup.test.ts` and `restore.test.ts`, with a fake Wrangler runner and a Miniflare D1:
   - `dropOrder` puts children before parents for a schema with foreign keys;
   - `createBackup` writes the file and a manifest (format, versions, environment, database, `createdAt`, size, sha256, `rowCounts` for every user table excluding `_cf_%`/`sqlite_%`/`d1_migrations`, migrations);
-  - `restoreBackup` refuses a tampered file before any change, refuses a newer `productVersion`, and refuses a non-empty target (any `keyTables` rows) without `forceOverwrite` and the matching `confirmName`;
+  - `restoreBackup` refuses a tampered file before any change, refuses a manifest whose `migrations` include a name missing from `migrationsDir` (listing it), and refuses a non-empty target (any `keyTables` rows) without `forceOverwrite` and the matching `confirmName`;
   - with them, it takes a pre-restore backup first;
   - it drops in order, executes, migrates and verifies counts;
+  - with the fake runner failing at the execute step, the report has `failed` with the step, the pre-restore file's path and the recovery command; with an empty target, no pre-restore path and the advice to restore again;
   - `dryRun` changes nothing.
-- [ ] T023 [US5] radio-kit: implement `src/ops/{backup-crypto,drop-order,wrangler-runner,backup,restore}.ts` (research R7, re-derived from War Machines' scripts without changing them) and export them from `src/ops/index.ts`. Run the kit's typecheck, lint and tests, then commit locally in radio-kit ("feat(ops): product-neutral backup and restore") (T021, T022 green)
+- [ ] T023 [US5] radio-kit: first verify with the installed Wrangler whether `wrangler d1 export --local --persist-to <dir>` works, and record the result in research R7. If it doesn't, local exports dump through `openD1` (schema from `sqlite_master`, then paged `INSERT` rows). Then implement `src/ops/{backup-crypto,drop-order,wrangler-runner,backup,restore}.ts` (research R7, re-derived from War Machines' scripts without changing them) and export them from `src/ops/index.ts`. Run the kit's typecheck, lint and tests, then commit locally in radio-kit ("feat(ops): product-neutral backup and restore") (T021, T022 green)
 - [ ] T024 [P] [US5] Write `scripts/admin/backup.test.ts`:
   - `admin backup --persist-to <tmp> --out <tmp>/data/private/backups` against a local test database writes a `worked-all-local-…sql` and manifest (format `worked-all-backup/1`);
   - `--out` inside the repository but not git-ignored is refused;
   - `--encrypt` with a passphrase from the prompt callback leaves only `.wabak` and the manifest;
+  - without `--encrypt`, a backup with `--env remote` (fake runner) prints the unencrypted personal-data warning, and a local one doesn't;
+  - a failed restore prints the pre-restore backup's path and the `npm run admin -- restore …` command to put it back;
   - `admin restore --file … --persist-to <fresh>` restores with counts matching;
   - restoring onto the populated database is refused, then succeeds with `--force-overwrite --confirm <name>` after writing a pre-restore backup;
   - a wrong passphrase changes nothing.
-- [ ] T025 [US5] Implement `scripts/admin/{backup,restore}.ts` with Worked All's product parameters (format `worked-all-backup/1`, key tables `players`, `contests`, `contacts`, migrations `migrations/`). Add the git-ignore check, the hidden passphrase prompt, and a write-allowance warning on remote restores from the manifest's row counts (T024 green)
+- [ ] T025 [US5] Implement `scripts/admin/{backup,restore}.ts` with Worked All's product parameters (format `worked-all-backup/1`, key tables `players`, `contests`, `contacts`, migrations `migrations/`). Add the git-ignore check (shared with `contest new`), the hidden passphrase prompt, the unencrypted-remote-backup warning, the recovery output on a failed restore, and a write-allowance warning on remote restores from the manifest's row counts (T024 green)
 
 ---
 
@@ -205,7 +212,10 @@ table; guards for non-empty targets, tampering and wrong passphrases.
 - [ ] T026 [US6] Write `docs/OPERATIONS.md` (research R9):
   - the season calendar with commands;
   - "what to do when…" for failed uploads, country-file changes, recovery, deletion, removal from past results, results corrections, lost passphrases and restoring;
-  - backups (quiet times, encryption, keeping passphrases in the club's password manager);
+  - backups (quiet times, encryption recommended for anything leaving the computer, keeping passphrases in the club's password manager);
+  - recovering from a restore that failed part-way (the pre-restore backup, then point-in-time recovery);
+  - where the club's own contest files live (`data/private/contests/`, kept with the backups, not in the repository);
+  - follow-ups for the owner: War Machines adopting the kit's backup and restore, and pinning radio-kit's first tag (the recorded constitution VI exception);
   - the platform's point-in-time recovery, with its Free-plan window and write accounting checked against Cloudflare's current documentation and the source cited.
 
   Link it from README and the existing organiser guides.
@@ -215,7 +225,7 @@ table; guards for non-empty targets, tampering and wrong passphrases.
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T028 [P] Write `scripts/admin/no-private-files.test.ts` (SC-008): `contest new`, `backup` and `restore`'s pre-restore backup refuse to write personal data outside git-ignored paths. A run in a temporary repository shows `git status --porcelain` lists only the rules file.
+- [ ] T028 [P] Write `scripts/admin/no-private-files.test.ts` (SC-008; constitution II): `contest new`, `backup` and `restore`'s pre-restore backup refuse to write outside git-ignored paths. A run of all three with default paths in a temporary repository leaves `git status --porcelain` empty.
 - [ ] T029 [P] e2e:
   - `tests/e2e/amend.spec.ts`: register a copy of WAE 2027, amend it with the admin CLI (`cli('admin', …)`; widen the helper), and check the rules page shows "Rules amended" with its summary;
   - `tests/e2e/restore.spec.ts` (desktop project only): back up the e2e database's leaderboard state, restore into a fresh state directory, and compare the board's JSON (SC-005).
