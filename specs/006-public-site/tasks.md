@@ -72,7 +72,7 @@ Archive fixtures for tests are synthetic.
 - [ ] T007 Implement `apps/worker/src/public/versions.ts`:
   - `bumpScoresStmt(db, contestId, now)` and `bumpSiteStmt(db, name, now)`;
   - add the bump to 005's `writeScoresStmts` callers (`finish.ts`, `jobs.ts`, `rebuild.ts`), to `rescore-scan.ts` (deletion), and to 004's `withdraw`, `enter` (restore) and `deleteAccount` batches (T005 green).
-- [ ] T008 Implement `apps/worker/src/public/cache.ts`: `cached()` with the isolate memo, the stored row and `Cache-Control: public, max-age=30` on responses. Add `public_cache` and `rank_snapshots` retention to 003's prune job (`apps/worker/src/refdata/prune.ts`) (T006 green)
+- [ ] T008 Implement `apps/worker/src/public/cache.ts`: `cached()` with the isolate memo, the stored row and `Cache-Control: public, max-age=30` on responses. A response over the 1 MB cap is served uncached and counted in the request log line (a count, never contents); a test covers it. Add `public_cache` and `rank_snapshots` retention to 003's prune job (`apps/worker/src/refdata/prune.ts`) (T006 green)
 - [ ] T009 Make ranking independent of reference data:
   - Test first, in `apps/worker/test/standings.test.ts`: `rankScores(contest, board, rows)` gives the same order as 005's `standings()` for every preset fixture's scores.
   - Then implement `rankScores` in `apps/worker/src/public/boards.ts`, using the engine's `rankBoard` with `{ contest }` only (research R3).
@@ -139,7 +139,7 @@ Archive fixtures for tests are synthetic.
   - the rules view rendering every block kind (paragraph, list, table with caption, example, callout).
 - [ ] T019 [US2] Implement activity in `apps/worker/src/scoring/finish.ts` and `apps/worker/src/public/activity.ts`, and the deletion clean-up in `rescore-scan.ts` (T017 green)
 - [ ] T020 [US2] Implement `apps/worker/src/public/{home,contest}.ts` and their routes (T016 green)
-- [ ] T021 [US2] Implement `apps/web/src/pages/Home.tsx` (replacing 004's contest list), `Contest.tsx` with tab routes, and `apps/web/src/public/rules-view.tsx`. Add header links "Hall of Fame" and "Help" in `apps/web/src/frame/Layout.tsx` (T018 green)
+- [ ] T021 [US2] Implement `apps/web/src/pages/Home.tsx` (replacing 004's contest list), `Contest.tsx` with tab routes, and `apps/web/src/public/rules-view.tsx`. Add header links "Hall of Fame" and "Help" in `apps/web/src/frame/Layout.tsx`. Update 004's tests that assert the old home page's contest list (`apps/web/src/pages/auth.test.tsx` and any others) to the new home (T018 green)
 
 ---
 
@@ -163,7 +163,7 @@ Archive fixtures for tests are synthetic.
   - the visitor view has no "Your contacts";
   - the own view shows "What you need next".
 - [ ] T024 [US3] Implement `apps/worker/src/public/entrant.ts` (cached by `scores_version`, compiled contest from 005's cache) and the routes (T022 green)
-- [ ] T025 [US3] Implement `apps/web/src/pages/Entrant.tsx`, `apps/web/src/public/grid.tsx` and `apps/web/src/public/map.tsx` (SVG: equirectangular country dots; Maidenhead rectangles) (T023 green)
+- [ ] T025 [US3] Implement `apps/web/src/pages/Entrant.tsx`, `apps/web/src/public/grid.tsx` and `apps/web/src/public/map.tsx` (SVG: equirectangular country dots; Maidenhead rectangles) (T023 green). Link each active entry on 004's `/account` page to its entrant page "Your progress in <contest>" (FR-016), with a test added to `apps/web/src/pages/account.test.tsx`
 
 ---
 
@@ -179,7 +179,7 @@ Archive fixtures for tests are synthetic.
   - a missing reason exits 2;
   - a bad file exits 1 and changes nothing.
 - [ ] T028 [P] [US4] Write `apps/worker/test/public/hall-of-fame.test.ts`:
-  - `GET /hall-of-fame` by year, newest first, with archived winners (place 1 of each table, ties included) and site contests "in progress" or "results pending";
+  - `GET /hall-of-fame` by year, newest first, with archived winners (place 1 of each table, ties included) and site contests "In progress" or "Results pending";
   - `GET /hall-of-fame/:id` rows equal the imported file (SC-006);
   - the cache bumps on import.
 - [ ] T029 [P] [US4] Write `apps/web/src/pages/hall-of-fame.test.tsx` (years, winners, the archived page with the "Shown as published at the time; not re-scored" note and the source link)
@@ -206,7 +206,8 @@ Archive fixtures for tests are synthetic.
 - [ ] T036 [P] Write `tests/e2e/public.spec.ts` and `tests/e2e/hall-of-fame.spec.ts`:
   - home → leaderboard → search → entrant page → Hall of Fame → archived scheme;
   - a withdrawal disappears from the board within a minute (SC-003);
-  - every request stays on this site (SC-008).
+  - every request stays on this site (SC-008);
+  - SC-001: from home, any contest's leaderboard is at most two clicks away, and with 4G-like network throttling (about 9 Mbit/s, 170 ms) and 4× CPU on the phone project its table shows within 2 s; the time is recorded in `docs/FREE_TIER_BUDGET.md`.
 
   Extend `tests/e2e/a11y.spec.ts` with every new route in both themes and both projects, and `tests/e2e/keyboard.spec.ts` with the public journey (SC-007).
 - [ ] T037 [P] Add `apps/worker/bench/public.bench-test.ts`:

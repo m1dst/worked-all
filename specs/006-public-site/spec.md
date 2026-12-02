@@ -81,7 +81,7 @@ equals the engine's generated rules and the changelog lists 003/005 entries newe
 4. **Given** a country-file update applied in March, **When** the Changelog tab is opened, **Then**
    it lists "Country file updated to … N entrants' totals changed." with its date.
 5. **Given** recent new credits, **When** the Activity tab or home page is shown, **Then** lines
-   such as "G4OED worked Andorra on 6m" appear, newest first, for entrants on a leaderboard only.
+   such as "G4OED worked Andorra · 6m · Voice" appear, newest first, for entrants on a leaderboard only.
 
 ---
 
@@ -177,8 +177,9 @@ and operator rules as the site applies them, and the FAQ topics listed below.
   pending"; activity stops.
 - **An entrant page for someone not entered**: "Not entered in this contest".
 - **A non-geographic contest** (members, prefixes): no map; the grid lists entities instead.
-- **Very large grids** (all squares in Europe): the grid shows worked entities and counts, with the
-  full grid available on demand, so the page stays usable on a phone.
+- **Very large or unbounded sets** (all squares in Europe, any square): the grid lists the worked
+  entities and the count worked; it lists needed entities only for bounded sets (for example the
+  EU countries, a members list), so the page stays usable on a phone.
 - **JavaScript off**: public pages show a notice that the site needs JavaScript, as 004 does, unless
   the plan finds server-rendered pages affordable (see Assumptions).
 - **The daily read allowance**: pages that don't change between score updates are cached so popular
@@ -200,8 +201,9 @@ and operator rules as the site applies them, and the FAQ topics listed below.
   the organiser's preview), Leaderboards, Activity and Changelog. Feature 007 adds Results.
 - **FR-004**: The Changelog MUST list the contest's public changelog entries (003, 004, 005) newest
   first, with dates.
-- **FR-005**: Activity MUST show recent new credits as "<entrant> worked <entity label> on <band>
-  <mode>" (the entity and dimensions the contest counts), newest first, at most 50, only for
+- **FR-005**: Activity MUST show recent new credits as "<entrant> worked <credit label>", where the
+  label is the engine's description of the credit (the entity and dimensions the contest counts,
+  for example "G4OED worked Andorra · 6m · Voice"), newest first, at most 50, only for
   entrants with an active entry on a visible board; never the worked station's callsign, the
   contact's time beyond its date, or anything else from the contact.
 
@@ -239,7 +241,7 @@ and operator rules as the site applies them, and the FAQ topics listed below.
 **Hall of Fame and archived results**
 
 - **FR-017**: The Hall of Fame MUST list every scheme by year: contests run on this site (in
-  progress, results pending, or final results from 007) and archived past schemes, each with its
+  progress, Results pending, or final results from 007) and archived past schemes, each with its
   winners per award or category.
 - **FR-018**: Archived results MUST be loaded by the organiser from a file with an organiser command,
   with a reason; each archived scheme records title, year, dates if known, the source (URL of the

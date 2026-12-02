@@ -126,7 +126,7 @@
 
 - **Decision**: `GET /hall-of-fame` lists every year with:
   - **Archived schemes**: title, and winners (place 1 of each table).
-  - **This site's contests**: status "in progress", "results pending" (closed or judging) or "final"
+  - **This site's contests**: status "In progress", "Results pending" (closed or judging) or "Final"
     (007 fills in winners).
 
   Cached by a global version bumped on archive changes and contest status changes.
