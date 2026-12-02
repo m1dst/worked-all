@@ -149,6 +149,15 @@ CREATE TABLE scoring_jobs (
 CREATE UNIQUE INDEX scoring_jobs_one_active ON scoring_jobs (contest_id, player_id) WHERE status IN ('pending', 'running');
 CREATE INDEX scoring_jobs_status ON scoring_jobs (status, id);
 
+-- Which contests of an upload have been finished (scores reduced, or a replace rebuild started).
+CREATE TABLE import_finishes (
+  import_id   TEXT    NOT NULL REFERENCES imports (id) ON DELETE CASCADE,
+  contest_id  TEXT    NOT NULL,
+  job_id      INTEGER,
+  finished_at INTEGER NOT NULL,
+  PRIMARY KEY (import_id, contest_id)
+);
+
 -- Progress of turning one rescore request (003/004) into jobs (research R7).
 CREATE TABLE rescore_scans (
   request_id   INTEGER PRIMARY KEY REFERENCES rescore_requests (id),

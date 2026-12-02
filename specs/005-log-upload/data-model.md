@@ -101,6 +101,13 @@ PK `(contest_id, board, player_id)`; index `scores_board (contest_id, board, tot
 | `created_at`, `updated_at`, `finished_at` | | |
 | `error` | TEXT | ≤ 300 characters, no personal data |
 
+### `import_finishes`
+
+`import_id` → imports, `contest_id`, `job_id` (the replace rebuild, if any), `finished_at`.
+PK `(import_id, contest_id)`. Records which contests of an upload `POST /imports/:id/finish` has
+handled, so "the next pending contest" doesn't depend on timestamps. Added during implementation
+(US3), when two uploads finishing in the same second exposed the timestamp rule.
+
 ### `rescore_scans` (research R7)
 
 `request_id` PK → rescore_requests, `cursor` (an offset into the prefix or value list),

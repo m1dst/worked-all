@@ -13,6 +13,7 @@ export function previewInWorker(input: PreviewWorkerInput, onProgress: (done: nu
     countryTable: loadCompiledTable(input.countryTable),
     lists: input.lists,
     now: input.now,
+    ...(input.replace ? { replace: input.replace } : {}),
     onProgress(done, total) {
       const t = Date.now();
       if (t - last >= 1000 || done === total) {

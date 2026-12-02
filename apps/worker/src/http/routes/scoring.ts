@@ -4,17 +4,21 @@
  * context and the current winners, so the preview merges exactly as the server will.
  */
 import { isoUtc } from '@sdarc/radio-kit/ham';
-import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import { consumeLimit } from '@sdarc/radio-kit/auth';
+import { assertSameOrigin, jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import { getContest } from '../../contests/store.js';
+import { contactsInContest, getJob, stepJob } from '../../scoring/jobs.js';
+import { codes } from '../errors.js';
 import { checkEntry, type EntrantContext } from '@worked-all/rules-engine';
 import { buildContext, listContext, listsFor } from '../../entries/context.js';
 import { aliasesOf, getEntry } from '../../entries/store.js';
 import type { WorkerEnv } from '../../env.js';
-import { auth } from '../../identity.js';
+import { auth, LIMITS } from '../../identity.js';
 import { versionsInForce } from '../../refdata/contest-policy.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
 import { openContestsFor } from '../../scoring/contest-cache.js';
 import { MAX_BATCHES, RECORDS_PER_BATCH } from '../../scoring/limits.js';
-import { uploadsOpen } from '../../scoring/usage.js';
+import { recordWrites, uploadsOpen } from '../../scoring/usage.js';
 import { creditFromRow } from '../../scoring/winners.js';
 
 async function bootstrap(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -86,6 +90,51 @@ async function bootstrap(c: RequestContext<WorkerEnv>): Promise<Response> {
   });
 }
 
+/** Runs one step of the entrant's own scoring job (the browser loops after a replace). */
+async function stepOwnJob(c: RequestContext<WorkerEnv>): Promise<Response> {
+  assertSameOrigin(c);
+  const p = await auth.requireSession(c);
+  const id = Number(c.params.id);
+  const job = Number.isInteger(id) ? await getJob(c.env.DB, id) : null;
+  if (!job || job.player_id !== p.playerId) throw codes.fail('NOT_FOUND', 'No such scoring job.');
+  await consumeLimit(c.env.DB, LIMITS.importBatch, String(p.playerId), c.now);
+  const contest = await getContest(c.env.DB, job.contest_id);
+  const store = createD1RefStore(c.env.DB);
+  const r = job.status === 'done' || job.status === 'failed' ? null : await stepJob(c.env.DB, store, job, c.now);
+  if (r) await recordWrites(c.env.DB, [{ meta: { rows_written: r.rowsWritten } }], c.now);
+  const after = (await getJob(c.env.DB, id))!;
+  const period = contest ? { start: contest.row.starts_at, end: contest.row.ends_at } : { start: 0, end: 0 };
+  const total = await contactsInContest(c.env.DB, p.playerId, job.contest_id, period);
+  const score =
+    after.status === 'done'
+      ? (r?.score ??
+        Object.fromEntries(
+          (
+            await c.env.DB.prepare('SELECT board, total FROM scores WHERE contest_id = ?1 AND player_id = ?2')
+              .bind(job.contest_id, p.playerId)
+              .all<{ board: string; total: number }>()
+          ).results.map((x) => [x.board, x.total]),
+        ))
+      : undefined;
+  return jsonResponse({ status: after.status, contactsDone: after.contacts_done, contactsTotal: total, ...(score ? { score } : {}) });
+}
+
+/** Fingerprints of the entrant's contacts counted in a contest (for the replace preview's removal count). */
+async function held(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const p = await auth.requireSession(c);
+  const contest = await getContest(c.env.DB, c.params.id!);
+  if (!contest) throw codes.fail('NOT_FOUND', 'No such contest.');
+  const r = await c.env.DB.prepare(
+    `SELECT fingerprint FROM contacts c WHERE c.player_id = ?1 AND c.qso_at >= ?2 AND c.qso_at < ?3
+       AND NOT EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint) ORDER BY fingerprint`,
+  )
+    .bind(p.playerId, contest.row.starts_at, contest.row.ends_at, contest.row.id)
+    .all<{ fingerprint: string }>();
+  return jsonResponse({ contest: contest.row.id, fingerprints: r.results.map((x) => x.fingerprint) });
+}
+
 export function registerScoringRoutes(router: Router<WorkerEnv>): void {
   router.get('/scoring/bootstrap', bootstrap);
+  router.get('/scoring/held/:id', held);
+  router.post('/scoring-jobs/:id/step', stepOwnJob);
 }

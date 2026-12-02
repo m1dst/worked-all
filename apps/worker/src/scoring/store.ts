@@ -184,9 +184,20 @@ export function createScoringStore(db: D1Database, refStore: RefStore, player: {
       }
     },
 
-    finaliseReplaceStatements() {
-      // US3 (T039) fills this in: exclusions and a rebuild job per replaced contest.
-      return [];
+    finaliseReplaceStatements(ctx) {
+      // US3: contacts held in a replaced contest's period that this upload didn't send are
+      // excluded from that contest (they stay stored, and still count elsewhere). The finish
+      // call then rebuilds the contest with a `replace` job.
+      return [
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO contact_exclusions (player_id, contest_id, fingerprint, created_at, import_id)
+             SELECT c.player_id, k.id, c.fingerprint, ?3, ?2 FROM contacts c JOIN contests k ON k.id IN (SELECT value FROM json_each(?4))
+              WHERE c.player_id = ?1 AND (c.last_import_id IS NULL OR c.last_import_id <> ?2) AND c.qso_at >= k.starts_at AND c.qso_at < k.ends_at
+                AND ${ctx.guard.sql}`,
+          )
+          .bind(ctx.playerId, ctx.importId, ctx.now, JSON.stringify(ctx.scopes), ...ctx.guard.params),
+      ];
     },
   };
 }

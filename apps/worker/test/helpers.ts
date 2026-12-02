@@ -8,6 +8,7 @@ import { env } from 'cloudflare:test';
 const TABLES = [
   // 005 (children first)
   'rescore_scans',
+  'import_finishes',
   'scoring_jobs',
   'scores',
   'credits',

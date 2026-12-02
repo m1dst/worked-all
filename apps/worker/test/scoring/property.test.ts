@@ -56,7 +56,7 @@ function record(x: { call: string; day: number; minute: number; band: string; mo
 
 async function clear() {
   await env.DB.batch(
-    ['import_batches', 'imports', 'contact_exclusions', 'contacts', 'credits', 'scores', 'scoring_jobs', 'usage_daily', 'rate_limits'].map((t) =>
+    ['import_finishes', 'import_batches', 'imports', 'contact_exclusions', 'contacts', 'credits', 'scores', 'scoring_jobs', 'usage_daily', 'rate_limits'].map((t) =>
       env.DB.prepare(`DELETE FROM ${t}`),
     ),
   );

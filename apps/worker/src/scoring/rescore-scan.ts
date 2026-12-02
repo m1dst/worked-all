@@ -178,6 +178,7 @@ async function deletionStep(db: D1Database, req: RescoreRequest, player: number,
   await db.batch([
     db.prepare('DELETE FROM contact_exclusions WHERE player_id = ?1').bind(player),
     db.prepare('DELETE FROM import_batches WHERE import_id IN (SELECT id FROM imports WHERE player_id = ?1)').bind(player),
+    db.prepare('DELETE FROM import_finishes WHERE import_id IN (SELECT id FROM imports WHERE player_id = ?1)').bind(player),
     db.prepare('DELETE FROM imports WHERE player_id = ?1').bind(player),
     ...(final
       ? []

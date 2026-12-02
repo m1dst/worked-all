@@ -65,8 +65,12 @@ export function Upload() {
   const [accepted, setAccepted] = useState(0);
   const [canRetry, setCanRetry] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+  const [replaceIds, setReplaceIds] = useState<string[] | null>(null);
   const send = useRef<{ token: string; importId?: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<File | null>(null);
+  const heldCache = useRef(new Map<string, string[]>());
 
   const loadBoot = useCallback(async () => {
     try {
@@ -79,8 +83,23 @@ export function Upload() {
     if (!redirecting) void loadBoot();
   }, [redirecting, loadBoot]);
 
-  const choose = async (file: File | undefined) => {
+  /** Fingerprints the server holds per contest (replace only), cached for the page. */
+  const heldFor = async (ids: string[]) => {
+    const out: Record<string, string[]> = {};
+    for (const id of ids) {
+      let fps = heldCache.current.get(id);
+      if (!fps) {
+        fps = (await api.get<{ fingerprints: string[] }>(`/scoring/held/${encodeURIComponent(id)}`)).fingerprints;
+        heldCache.current.set(id, fps);
+      }
+      out[id] = fps;
+    }
+    return out;
+  };
+
+  const choose = async (file: File | undefined, how: { mode: 'merge' | 'replace'; ids: string[] | null } = { mode, ids: replaceIds }) => {
     if (!file || !boot || !principal) return;
+    fileRef.current = file;
     setError(null);
     setPreview(null);
     setResults([]);
@@ -88,8 +107,17 @@ export function Upload() {
     setPhase('previewing');
     setStatus(`Reading ${file.name}…`);
     try {
+      const ids = how.ids ?? boot.contests.map((c) => c.id);
+      const replace = how.mode === 'replace' ? await heldFor(ids) : undefined;
       const result = await runPreview(
-        { file: await file.arrayBuffer(), bootstrap: boot, callsign: principal.callsign, aliases: principal.aliases, now: Math.floor(Date.now() / 1000) },
+        {
+          file: await file.arrayBuffer(),
+          bootstrap: boot,
+          callsign: principal.callsign,
+          aliases: principal.aliases,
+          now: Math.floor(Date.now() / 1000),
+          ...(replace ? { replace } : {}),
+        },
         (done, total) => setStatus(`Reading ${file.name}: ${Math.round((done / Math.max(1, total)) * 100)}%`),
       );
       setPreview(result);
@@ -120,7 +148,8 @@ export function Upload() {
         api,
         records: preview.toSend,
         batchSize: boot.limits.recordsPerBatch,
-        mode: 'merge',
+        mode,
+        ...(mode === 'replace' ? { scopes: replaceIds ?? boot.contests.map((c) => c.id) } : {}),
         importToken: s.token,
         source: (fileName ?? 'log').slice(0, 120),
         ...(s.importId ? { knownImportId: s.importId } : {}),
@@ -133,7 +162,23 @@ export function Upload() {
       for (let i = 0; i < 25; i++) {
         const f = await api.post<FinishResult>(`/imports/${r.status.id}/finish`, {});
         if (!f.contest) break;
-        out.push({ title: boot.contests.find((c) => c.id === f.contest!.id)?.title ?? f.contest.id, finish: f.contest });
+        const title = boot.contests.find((c) => c.id === f.contest!.id)?.title ?? f.contest.id;
+        if (f.contest.job) {
+          // A rebuild (replace): run its steps from here, announcing progress.
+          for (let k = 0; k < 500; k++) {
+            const st = await api.post<{ status: string; contactsDone: number; contactsTotal: number; score?: Record<string, number> }>(
+              `/scoring-jobs/${f.contest.job.id}/step`,
+              {},
+            );
+            setStatus(`Updating your score for ${title}… ${st.contactsDone.toLocaleString('en-GB')} of ${st.contactsTotal.toLocaleString('en-GB')} contacts`);
+            if (st.status === 'done' || st.status === 'failed') {
+              const { job: _job, ...rest } = f.contest;
+              void _job;
+              out.push({ title, finish: { ...rest, score: st.score ?? {}, ...(st.status === 'failed' ? { held: 'failed' } : {}) } });
+              break;
+            }
+          }
+        } else out.push({ title, finish: f.contest });
         if (!f.pending.length) break;
       }
       setResults(out);
@@ -159,6 +204,13 @@ export function Upload() {
       setPhase('preview');
       setStatus('Sending stopped.');
     }
+  };
+
+  /** Changing the mode or the replaced contests previews the same file again. */
+  const changeMode = (m: 'merge' | 'replace', ids: string[] | null) => {
+    setMode(m);
+    setReplaceIds(ids);
+    if (fileRef.current) void choose(fileRef.current, { mode: m, ids });
   };
 
   const onDrop = (e: DragEvent) => {
@@ -215,6 +267,35 @@ export function Upload() {
           <p>
             {plural(preview.records, 'contact')} in the file; {plural(preview.toSend.length, 'contact')} can be sent.
           </p>
+          <fieldset className="choices" disabled={phase === 'sending'}>
+            <legend>What should this upload do?</legend>
+            <label className="check">
+              <input type="radio" name="mode" value="merge" checked={mode === 'merge'} onChange={() => changeMode('merge', replaceIds)} /> Add to what I've
+              uploaded
+            </label>
+            <label className="check">
+              <input type="radio" name="mode" value="replace" checked={mode === 'replace'} onChange={() => changeMode('replace', replaceIds)} /> Replace my
+              earlier contacts for the contests ticked below
+            </label>
+            {mode === 'replace' && (
+              <fieldset className="choices">
+                <legend>Contests to replace</legend>
+                {open.map((c) => {
+                  const ids = replaceIds ?? open.map((x) => x.id);
+                  return (
+                    <label key={c.id} className="check">
+                      <input
+                        type="checkbox"
+                        checked={ids.includes(c.id)}
+                        onChange={(e) => changeMode('replace', e.target.checked ? [...ids, c.id] : ids.filter((x) => x !== c.id))}
+                      />{' '}
+                      {c.title}
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
+          </fieldset>
           {preview.refused.length > 0 && (
             <details>
               <summary>
@@ -240,6 +321,11 @@ export function Upload() {
               <article key={c.id} className="card" aria-labelledby={`pc-${c.id}`}>
                 <h3 id={`pc-${c.id}`}>{c.title}</h3>
                 <HeldNote c={c} />
+                {c.removed !== undefined && c.removed > 0 && (
+                  <Notice tone="warn">
+                    {plural(c.removed, 'contact')} from your earlier uploads will be removed from {c.title}.
+                  </Notice>
+                )}
                 {!c.held && (
                   <>
                     <p>
@@ -337,9 +423,11 @@ export function Upload() {
                   <strong>{title}</strong>:{' '}
                   {finish.job
                     ? 'your scores are being rebuilt.'
-                    : finish.held
-                      ? 'held until your entry is complete.'
-                      : `${plural(finish.newCredits, 'new credit')}, score ${Object.values(finish.score)[0] ?? 0}.`}
+                    : finish.held === 'failed'
+                      ? "we couldn't finish updating your score. Please tell the organiser."
+                      : finish.held
+                        ? 'held until your entry is complete.'
+                        : `${plural(finish.newCredits, 'new credit')}, score ${Object.values(finish.score)[0] ?? 0}.`}
                 </li>
               ) : null,
             )}

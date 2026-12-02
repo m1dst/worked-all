@@ -71,6 +71,8 @@ export interface ContestPreview {
   scoreAfter: Record<string, number>;
   /** Contacts in the window that won't add a credit on the main board, by reason. */
   notCounted: ReasonCount[];
+  /** Replace: contacts from earlier uploads that will stop counting in this contest. */
+  removed?: number;
 }
 
 export interface PreviewResult {
@@ -90,6 +92,8 @@ export interface PreviewInput {
   /** Snapshots by version (`members@12`). */
   lists: Record<string, ListSnapshot>;
   now: number;
+  /** Replace mode: contest id → fingerprints the server holds for that contest (`GET /scoring/held/:id`). */
+  replace?: Record<string, string[]>;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -150,7 +154,9 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
     const main = b.rules.leaderboards[0]!.id;
     const held = heldOf(b.entry);
     const existing = new Map(b.winners.map((w) => [winnerKey(w), w]));
-    const merged = new Map(existing);
+    const replacing = input.replace?.[b.id];
+    // Replacing: the contest is rebuilt from this log alone.
+    const merged = replacing ? new Map<string, CandidateCredit>() : new Map(existing);
     const notCounted = new Map<string, number>();
     const mainCandidates = new Map<string, string>(); // fingerprint → main-board key it maps to
     let inWindow = 0;
@@ -198,6 +204,7 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       scoreBefore: b.scores,
       scoreAfter: computes ? scoreAfter : b.scores,
       notCounted: counts(notCounted),
+      ...(replacing ? { removed: replacing.filter((fp) => !seen.has(fp)).length } : {}),
     });
   }
 

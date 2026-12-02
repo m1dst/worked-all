@@ -206,16 +206,16 @@ test task it turns green.
 **Goal**: replace per contest, with the browser stepping the rebuild.
 **Independent Test**: spec US3 Independent Test; quickstart scenario 4.
 
-- [ ] T038 [P] [US3] Write `apps/worker/test/replace.test.ts`:
+- [X] T038 [P] [US3] Write `apps/worker/test/replace.test.ts`:
   - upload `g4oed-1200`, then `g4oed-1180` as replace for WAE 2027;
   - nothing is removed until the last batch;
   - at finish, exclusions are written for the 20 missing contacts in WAE 2027's period, a job is created, and `POST /scoring-jobs/:id/step` looped to done gives scores equal to a rebuild;
   - the 20 contacts still count in another open contest not chosen (US3 AS2);
   - uploading one of them again later deletes its exclusion;
   - another entrant's job id gives `NOT_FOUND`.
-- [ ] T039 [P] [US3] Write `tests/e2e/replace.spec.ts`: the preview warns "20 contacts from your earlier uploads will be removed from Worked All Europe 2027", then "Updating your score…" reaches done.
-- [ ] T040 [US3] Implement replace in `apps/worker/src/scoring/store.ts` (`finaliseReplaceStatements` writes `contact_exclusions` for the chosen contests' window contacts with `last_import_id <> import`), the finish path creating a `replace` job, and `POST /scoring-jobs/:id/step` in `apps/worker/src/http/routes/scoring.ts` (T038 green)
-- [ ] T041 [US3] Add replace to `apps/web/src/pages/Upload.tsx` (a mode radio group, a contest picker, the removal count in the preview from the bootstrap winners and contacts, job stepping with announced progress) (T039 green)
+- [X] T039 [P] [US3] Write `tests/e2e/replace.spec.ts`: the preview warns "20 contacts from your earlier uploads will be removed from Worked All Europe 2027", then "Updating your score…" reaches done.
+- [X] T040 [US3] Implement replace in `apps/worker/src/scoring/store.ts` (`finaliseReplaceStatements` writes `contact_exclusions` for the chosen contests' window contacts with `last_import_id <> import`), the finish path creating a `replace` job, and `POST /scoring-jobs/:id/step` in `apps/worker/src/http/routes/scoring.ts` (T038 green)
+- [X] T041 [US3] Add replace to `apps/web/src/pages/Upload.tsx` (a mode radio group, a contest picker, the removal count in the preview from the bootstrap winners and contacts, job stepping with announced progress) (T039 green)
 
 ---
 

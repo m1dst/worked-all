@@ -33,6 +33,7 @@ describe('migration 0003_scoring', () => {
       expect.arrayContaining([
         'imports',
         'import_batches',
+        'import_finishes',
         'idx_imports_player',
         'contacts',
         'contacts_player_time',

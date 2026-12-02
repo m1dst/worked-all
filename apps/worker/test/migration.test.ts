@@ -47,6 +47,7 @@ describe('migration 0001_refdata', () => {
         'contacts',
         'credits',
         'import_batches',
+        'import_finishes',
         'imports',
         'rescore_scans',
         'scores',

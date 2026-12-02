@@ -17,6 +17,7 @@ export interface PreviewRequest {
   callsign: string;
   aliases: string[];
   now: number;
+  replace?: Record<string, string[]>;
 }
 
 export interface PreviewWorkerInput extends PreviewRequest {

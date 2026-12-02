@@ -12,6 +12,7 @@ import { createD1RefStore } from '../../refdata/d1-store.js';
 import { finishContest } from '../../scoring/finish.js';
 import { MAX_BATCH_BODY_BYTES, MAX_BATCHES, MAX_REPLACE_SCOPES, RECORDS_PER_BATCH } from '../../scoring/limits.js';
 import { createScoringStore } from '../../scoring/store.js';
+import { openContestsFor } from '../../scoring/contest-cache.js';
 import { uploadsOpen } from '../../scoring/usage.js';
 import { codes } from '../errors.js';
 import { MAX_BODY_BYTES } from '../limits.js';
@@ -32,6 +33,11 @@ async function postBatch(c: RequestContext<WorkerEnv>): Promise<Response> {
   if (body.replaceContests !== undefined) body.scopes = body.replaceContests;
   delete body.replaceContests;
   const req = parseImportBatch(body, IMPORT_LIMITS);
+  if (req.mode === 'replace') {
+    const open = new Set((await openContestsFor(c.env.DB, p.playerId, c.now)).map((o) => o.row.id));
+    const bad = req.scopes.find((s) => !open.has(s));
+    if (bad) throw codes.fail('VALIDATION_FAILED', `Contest ${bad} isn't taking uploads, so it can't be replaced.`, { field: 'replaceContests' });
+  }
   const store = createScoringStore(c.env.DB, createD1RefStore(c.env.DB), { playerId: p.playerId, callsign: p.callsign }, c.now);
   const r = await handleImportBatch(c.env.DB, req, { playerId: p.playerId, now: c.now }, store);
   return jsonResponse({ import: r.status, batch: r.batch, rejections: r.rejections, contests: r.batch.alreadyReceived ? [] : store.outcomes() });

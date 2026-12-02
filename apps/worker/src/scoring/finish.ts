@@ -15,6 +15,7 @@ import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFrom, type ScoringContest } from './contest-cache.js';
 import { mainBoard, newCreditsOf, scores } from './store.js';
 import { storedWinners, type Winners } from './winners.js';
+import { createJob } from './jobs.js';
 
 export interface ReducedScores {
   /** Board id → total, for the boards the entrant is on. */
@@ -111,35 +112,51 @@ export async function finishContest(
   if (!imp) throw codes.fail('NOT_FOUND', 'No such upload.');
   if (imp.status !== 'completed')
     throw codes.fail('IMPORT_NOT_COMPLETE', 'This upload is still being received. Send the remaining batches first.', { batchesReceived: imp.batchesReceived });
-  const completedAt = Date.parse(imp.completedAt!) / 1000;
-  const pendingOf = async () => {
-    if (!imp.affectedScopes.length) return [];
-    const r = await db
-      .prepare(
-        `SELECT j.value AS id FROM json_each(?3) j
-          WHERE EXISTS (SELECT 1 FROM entries e WHERE e.contest_id = j.value AND e.player_id = ?1 AND e.status IN ('active', 'withdrawn'))
-            AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.contest_id = j.value AND s.player_id = ?1 AND s.computed_at >= ?2)
-          ORDER BY j.value`,
-      )
-      .bind(playerId, completedAt, JSON.stringify(imp.affectedScopes))
-      .all<{ id: string }>();
-    return r.results.map((x) => x.id);
-  };
-  const id = contestId ?? (await pendingOf())[0];
+  // Contests this upload touched, plus (replace) the contests it replaces.
+  const touched = [...new Set([...imp.affectedScopes, ...(imp.mode === 'replace' ? imp.scopes : [])])].sort();
+  const finished = async () =>
+    new Map(
+      (
+        await db
+          .prepare('SELECT contest_id, job_id FROM import_finishes WHERE import_id = ?1')
+          .bind(importId)
+          .all<{ contest_id: string; job_id: number | null }>()
+      ).results.map((r) => [r.contest_id, r.job_id]),
+    );
+  const done = await finished();
+  const pending = () => touched.filter((t) => !done.has(t));
+  const id = contestId ?? pending()[0];
   if (!id) return { contest: null, pending: [] };
-  if (!imp.affectedScopes.includes(id)) throw codes.fail('NOT_FOUND', 'This upload has no contacts for that contest.');
+  if (!touched.includes(id)) throw codes.fail('NOT_FOUND', 'This upload has no contacts for that contest.');
+  const rest = () => pending().filter((p) => p !== id);
+  const mark = (jobId: number | null) =>
+    db.prepare('INSERT OR IGNORE INTO import_finishes (import_id, contest_id, job_id, finished_at) VALUES (?1, ?2, ?3, ?4)').bind(importId, id, jobId, now);
 
   const job = await db
     .prepare("SELECT id FROM scoring_jobs WHERE contest_id = ?1 AND player_id = ?2 AND status IN ('pending', 'running')")
     .bind(id, playerId)
     .first<{ id: number }>();
-  if (job) return { contest: { id, score: {}, newCredits: 0, job }, pending: (await pendingOf()).filter((p) => p !== id) };
+
+  // Replace: rebuild the contest once for this upload (its exclusions were written at completion).
+  if (imp.mode === 'replace' && imp.scopes.includes(id) && !done.has(id)) {
+    const created = await createJob(db, { contestId: id, playerId, cause: 'replace', now });
+    await mark(created.id).run();
+    done.set(id, created.id);
+    return { contest: { id, score: {}, newCredits: 0, job: { id: created.id } }, pending: rest() };
+  }
+  if (job) {
+    await mark(job.id).run();
+    done.set(id, job.id);
+    return { contest: { id, score: {}, newCredits: 0, job }, pending: rest() };
+  }
 
   const reduced = await reduceContest(db, refStore, id, playerId, now);
+  await mark(null).run();
+  done.set(id, null);
   if (!reduced) {
     const entry = await getEntry(db, id, playerId);
-    return { contest: { id, score: {}, newCredits: 0, held: entry?.status ?? 'not-entered' }, pending: (await pendingOf()).filter((p) => p !== id) };
+    return { contest: { id, score: {}, newCredits: 0, held: entry?.status ?? 'not-entered' }, pending: rest() };
   }
   const newCredits = await newCreditsOf(db, id, mainBoard(reduced.sc.cc.contest), playerId, importId);
-  return { contest: { id, score: reduced.score, newCredits }, pending: (await pendingOf()).filter((p) => p !== id) };
+  return { contest: { id, score: reduced.score, newCredits }, pending: rest() };
 }

@@ -71,6 +71,10 @@ signed-in sessions, security headers). Every endpoint below needs a signed-in **
   `{ contest: { id, score: { <board>: total }, newCredits, job?: { id } }, pending: [ids] }`.
 - It is idempotent.
 
+**`GET /scoring/held/:contest`** returns `{ contest, fingerprints }`: the entrant's contacts
+counting in that contest (not excluded). The upload page fetches it only in replace mode, to show
+"N contacts from your earlier uploads will be removed".
+
 ## Rebuild steps
 
 **`POST /scoring-jobs/:id/step`** runs one step of the entrant's own job.
