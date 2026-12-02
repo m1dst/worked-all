@@ -24,7 +24,6 @@
         }
       ]
     },
-    "swl": true,
     "groups": {
       "label": "Club",
       "from": "list-group"

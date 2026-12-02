@@ -1,0 +1,307 @@
+/**
+ * Your account (004 US1, US5, US7; contracts/pages.md): profile, other callsigns, entries, signed-in
+ * devices, replacing the key, downloading your data and deleting the account. Every hook runs before
+ * any conditional return (research R13).
+ */
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
+import { ErrorSummary, Field, Notice } from '../frame/forms.js';
+import { useApp } from '../lib/app-state.js';
+import { useRequireSignIn } from '../lib/require-sign-in.js';
+import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
+import { keyDownload } from './keys.js';
+
+interface Me {
+  principal: PublicPrincipal;
+  registeredAt: string;
+  aliases: { callsign: string; status: string }[];
+  aliasRequests: { id: number; callsign: string; status: string; requestedAt: string; decidedAt?: string; reason?: string }[];
+  entries: { contestId: string; title: string; status: string; group: string | null; declarations: Record<string, string>; enteredAt: string; firstUploadAt: string | null }[];
+  sessions: { current: boolean; createdAt: string; lastSeenAt: string; expiresAt: string }[];
+}
+
+const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
+const REQUEST_STATUS: Record<string, string> = { requested: 'Waiting for the organiser', approved: 'Approved ✓', rejected: 'Not approved', withdrawn: 'Withdrawn', revoked: 'Removed' };
+
+function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const open = () => {
+    setTyped('');
+    setError(null);
+    const d = ref.current;
+    if (d && typeof d.showModal === 'function') d.showModal();
+    else d?.setAttribute('open', '');
+  };
+  const close = () => {
+    ref.current?.close?.();
+    ref.current?.removeAttribute('open');
+    opener.current?.focus();
+  };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (typed.trim().toUpperCase() !== callsign) {
+      setError(`Type ${callsign} to confirm.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post('/me/delete', { confirmCallsign: typed.trim() });
+      keyStore.forget();
+      close();
+      onDeleted();
+    } catch (err) {
+      setError(api.errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button ref={opener} type="button" className="btn btn--danger" onClick={open}>
+        Delete my account
+      </button>
+      <dialog ref={ref} className="dialog" aria-labelledby={`${id}-t`}>
+        <form onSubmit={submit} noValidate>
+          <h2 id={`${id}-t`} className="h3">
+            Delete your account?
+          </h2>
+          <p>
+            Your access key, recovery codes and sessions are removed, and you are withdrawn from contests that haven't finished. Results of finished contests stay as
+            published. Your callsign stays reserved: only the organiser can restore the account.
+          </p>
+          <Field label={`Type ${callsign} to confirm`} name="confirm" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} error={error} />
+          <div className="row">
+            <button type="submit" className="btn btn--danger" disabled={busy}>
+              Delete my account
+            </button>
+            <button type="button" className="btn" onClick={close}>
+              Keep my account
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+export function Account() {
+  const redirecting = useRequireSignIn();
+  const { setPrincipal } = useApp();
+  const { navigate } = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [alias, setAlias] = useState('');
+  const [aliasError, setAliasError] = useState<string | null>(null);
+  const [newKey, setNewKey] = useState<{ principal: PublicPrincipal; accessKey: string } | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setMe(await api.get<Me>('/me'));
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  }, []);
+  useEffect(() => {
+    if (!redirecting) void load();
+  }, [redirecting, load]);
+
+  const signOut = async (all: boolean) => {
+    try {
+      await api.post('/auth/logout', { all });
+      keyStore.forget();
+      setPrincipal(null);
+      navigate('/');
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  };
+  const replaceKey = async () => {
+    try {
+      setNewKey(await api.post('/auth/rotate-key', {}));
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  };
+  const requestAlias = async (e: FormEvent) => {
+    e.preventDefault();
+    setAliasError(null);
+    if (!alias.trim()) {
+      setAliasError('Enter the other callsign.');
+      return;
+    }
+    try {
+      await api.post('/me/aliases', { callsign: alias });
+      setAlias('');
+      setMessage('Your request has gone to the organiser.');
+      await load();
+    } catch (err) {
+      setAliasError(api.errorText(err));
+    }
+  };
+  const withdrawAlias = async (id: number) => {
+    try {
+      await api.post(`/me/aliases/${id}/withdraw`, {});
+      await load();
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  };
+
+  if (redirecting || !me)
+    return (
+      <>
+        <h1 tabIndex={-1}>Your account</h1>
+        <ErrorSummary message={error} />
+        {!error && <p>Loading…</p>}
+      </>
+    );
+
+  const pending = me.aliasRequests.filter((r) => r.status !== 'approved');
+  return (
+    <>
+      <h1 tabIndex={-1}>Your account</h1>
+      <ErrorSummary message={error} />
+      {message && <Notice tone="ok">{message}</Notice>}
+
+      <section aria-labelledby="acc-profile">
+        <h2 id="acc-profile">{me.principal.callsign}</h2>
+        <dl className="facts">
+          <dt>Registered</dt>
+          <dd>{formatUtc(me.registeredAt)}</dd>
+          <dt>Account</dt>
+          <dd>{me.principal.status === 'active' ? 'Active' : 'Suspended: please contact the organiser'}</dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="acc-aliases">
+        <h2 id="acc-aliases">Your other callsigns</h2>
+        <p>If you've changed callsign (M7ABC to M0ABC, say) or hold another one you operate alone, the organiser can link it so its contacts count for you.</p>
+        {me.aliases.filter((a) => a.status === 'approved').length > 0 ? (
+          <ul>
+            {me.aliases
+              .filter((a) => a.status === 'approved')
+              .map((a) => (
+                <li key={a.callsign}>{a.callsign} (linked ✓)</li>
+              ))}
+          </ul>
+        ) : (
+          <p>No other callsigns are linked.</p>
+        )}
+        {pending.length > 0 && (
+          <ul>
+            {pending.map((r) => (
+              <li key={r.id}>
+                {r.callsign}: {REQUEST_STATUS[r.status] ?? r.status}
+                {r.reason ? ` (${r.reason})` : ''}{' '}
+                {r.status === 'requested' && (
+                  <button type="button" className="btn btn--small" onClick={() => void withdrawAlias(r.id)}>
+                    Withdraw request for {r.callsign}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={requestAlias} noValidate className="form form--inline">
+          <Field label="Ask to link another callsign" name="alias" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={alias} onChange={(e) => setAlias(e.target.value)} error={aliasError} />
+          <button type="submit" className="btn">
+            Send request
+          </button>
+        </form>
+      </section>
+
+      <section aria-labelledby="acc-entries">
+        <h2 id="acc-entries">Your entries</h2>
+        {me.entries.length === 0 ? (
+          <p>
+            You haven't entered a contest yet. <Link to="/">See the contests</Link>.
+          </p>
+        ) : (
+          <ul className="cards">
+            {me.entries.map((e) => (
+              <li key={e.contestId} className="card">
+                <h3>{e.title}</h3>
+                <p>{ENTRY_STATUS[e.status] ?? e.status}</p>
+                {e.group && <p>Club: {e.group}</p>}
+                {Object.entries(e.declarations).map(([k, v]) => (
+                  <p key={k}>
+                    {k}: {v}
+                  </p>
+                ))}
+                {e.firstUploadAt && <p>First log accepted {formatUtc(e.firstUploadAt)}</p>}
+                <Link to={`/contests/${encodeURIComponent(e.contestId)}/enter`}>Manage your entry in {e.title}</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="acc-sessions">
+        <h2 id="acc-sessions">Where you're signed in</h2>
+        <ul>
+          {me.sessions.map((s, i) => (
+            <li key={i}>
+              {s.current ? 'This device' : 'Another device'}: signed in {formatUtc(s.createdAt)}, last used {formatUtc(s.lastSeenAt)}
+            </li>
+          ))}
+        </ul>
+        <div className="row">
+          <button type="button" className="btn" onClick={() => void signOut(false)}>
+            Sign out
+          </button>
+          <button type="button" className="btn" onClick={() => void signOut(true)}>
+            Sign out everywhere
+          </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="acc-key">
+        <h2 id="acc-key">Your access key</h2>
+        <p>Replacing your key stops the old one working at once and signs you out everywhere else.</p>
+        <button type="button" className="btn" onClick={() => void replaceKey()}>
+          Replace my access key
+        </button>
+      </section>
+
+      <section aria-labelledby="acc-data">
+        <h2 id="acc-data">Your data</h2>
+        <p>Download everything the site holds about you: your callsign, linked callsigns, entries and choices, and when you signed in.</p>
+        <a className="btn" href="/api/v1/me/export" download>
+          Download my data
+        </a>
+      </section>
+
+      <section aria-labelledby="acc-delete">
+        <h2 id="acc-delete">Delete your account</h2>
+        <DeleteAccount
+          callsign={me.principal.callsign}
+          onDeleted={() => {
+            setPrincipal(null);
+            navigate('/');
+          }}
+        />
+      </section>
+
+      {newKey && (
+        <KeyDialog
+          title="Your new access key"
+          callsign={newKey.principal.callsign}
+          accessKey={newKey.accessKey}
+          store={keyStore}
+          download={keyDownload(newKey.principal.callsign)}
+          passwordManager
+          onConfirm={() => {
+            setNewKey(null);
+            setMessage('Your new key is in use. Other devices have been signed out.');
+          }}
+        />
+      )}
+    </>
+  );
+}

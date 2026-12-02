@@ -114,7 +114,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
           `Collect: ${collectShort}`,
           `Score: ${pointsPhrase} for each new ${hasEntity ? label : 'credit'}${keyWords.length ? `, once per ${joinAnd(keyWords)}` : ''}`,
           `Upload your log ${byDeadline(cc.period.uploadsCloseAt)}`,
-          `Entry: ${entryShort}${c.entry.swl ? ' (short-wave listeners welcome)' : ''}`,
+          `Entry: ${entryShort}`,
         ],
       },
     ],
@@ -122,7 +122,6 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
 
   // Who can enter.
   const who: Block[] = [p(c.entry.entrants === 'anyone' ? 'Anyone may enter.' : `You can enter if ${describeEntrantPredicate(c.entry.entrants, cc)}.`)];
-  who.push(p(c.entry.swl ? 'Short-wave listeners may enter too, logging the stations they hear.' : "Short-wave listeners can't enter this contest."));
   if (c.entry.groups) who.push(p(`Entrants are grouped by ${lowerFirst(c.entry.groups.label)}.`));
   for (const d of c.entry.declarations ?? [])
     who.push(

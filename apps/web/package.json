@@ -1,0 +1,16 @@
+{
+  "name": "@worked-all/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Worked All single-page site (004: frame, theme and entrant pages; 006 adds public pages).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

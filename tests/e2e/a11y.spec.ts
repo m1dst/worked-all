@@ -1,0 +1,97 @@
+/**
+ * 004 T052 (US3, FR-033, FR-038, FR-040, SC-011): every page, in both colour schemes, at the
+ * project's width (desktop and a 360 px phone): axe finds no serious or critical WCAG 2.2 AA
+ * violations; nothing scrolls sideways at 320 px; controls are at least 24 × 24 px; pages carry the
+ * CSP; and every request stays on this site.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign } from './helpers.js';
+
+test.beforeAll(() => {
+  cli('refdata', ['contest', 'register', 'contests/presets/wae-2027.json', '--status', 'open', '--reason', 'e2e']);
+});
+
+async function axe(page: Page, label: string) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.map((n) => n.target.join(' ')).join('; ')})`)).toEqual([]);
+}
+
+async function checkPage(page: Page, label: string) {
+  await expect(page.locator('main h1')).toBeVisible();
+  await axe(page, label);
+  // Target size (WCAG 2.5.8): buttons, fields and navigation; links inside sentences are exempt.
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('button, input, select, nav a, .btn')]
+      .filter((el) => el.offsetParent !== null)
+      .map((el) => ({ el: el.outerHTML.slice(0, 80), r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.width < 24 || r.height < 24)
+      .map(({ el }) => el),
+  );
+  expect(small, `${label}: controls smaller than 24×24`).toEqual([]);
+}
+
+const ROUTES_SIGNED_OUT = ['/', '/register', '/signin', '/recover', '/no-such-page'];
+const ROUTES_SIGNED_IN = ['/account', '/contests/wae-2027/enter'];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`every page passes axe in the ${scheme} scheme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const path of ROUTES_SIGNED_OUT) {
+      await page.goto(path);
+      await checkPage(page, `${scheme} ${path}`);
+    }
+    const call = uniqueCallsign();
+    setRegistrationMode('lists');
+    sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', '${call}', '', 0, 1, 'e2e')`);
+    // The key dialog itself, open.
+    await ownAddress(page);
+    await page.goto('/register');
+    await page.getByLabel('Your callsign').fill(call);
+    await page.getByRole('button', { name: 'Register' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await axe(page, `${scheme} key dialog`);
+    await page.getByRole('checkbox', { name: /I have saved my access key/ }).check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    for (const path of ROUTES_SIGNED_IN) {
+      await page.goto(path);
+      await checkPage(page, `${scheme} ${path}`);
+    }
+  });
+}
+
+test('nothing scrolls sideways at 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  setRegistrationMode('open');
+  await registerViaUi(page, uniqueCallsign());
+  for (const path of [...ROUTES_SIGNED_OUT, ...ROUTES_SIGNED_IN]) {
+    await page.goto(path);
+    await expect(page.locator('main h1')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('pages carry the CSP and security headers; every request stays on this site', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const foreign: string[] = [];
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.origin !== origin && u.protocol !== 'data:') foreign.push(r.url());
+  });
+  const res = await page.goto('/');
+  const csp = res!.headers()['content-security-policy'] ?? '';
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).not.toContain("'unsafe-eval'");
+  expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+  expect(res!.headers()['x-content-type-options']).toBe('nosniff');
+  setRegistrationMode('open');
+  await registerViaUi(page, uniqueCallsign());
+  for (const path of ['/register', '/signin', '/recover', '/account', '/contests/wae-2027/enter']) {
+    await page.goto(path);
+    await expect(page.locator('main h1')).toBeVisible();
+  }
+  expect(foreign).toEqual([]);
+});

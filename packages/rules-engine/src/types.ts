@@ -44,7 +44,6 @@ export interface EntrantContext {
   entrantId: string;
   callsign: string;
   aliases: string[];
-  swl: boolean;
   group: string | null;
   declarations: Record<string, string>;
   /** List names the entrant is on now. */

@@ -14,6 +14,11 @@ declare global {
       MEMBERS_CSV_COLUMN?: string;
       INVITED_CSV_URLS?: string;
       COUNTRY_FILE_URL?: string;
+      ENVIRONMENT?: string;
+      INSTALLATION_ID?: string;
+      IP_HASH_SALT?: string;
+      TURNSTILE_SECRET_KEY?: string;
+      DEV_ALLOWED_ORIGINS?: string;
     }
   }
 }

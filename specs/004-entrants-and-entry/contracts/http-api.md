@@ -108,7 +108,7 @@
 - Response 200 or 201: `{ entry: EntrySummary }`.
 - Enters, re-enters or completes an entry.
 - Errors:
-  - `ENTRY_NOT_ELIGIBLE` (`details.rule`, the same words as the rules page)
+  - `ENTRY_NOT_ELIGIBLE` (`details.rule`: the whole sentence, "You can enter if … .", in the rules page's words)
   - `ENTRY_CLOSED`
   - `DECLARATION_UNKNOWN_OPTION`
   - `DECLARATION_LOCKED`

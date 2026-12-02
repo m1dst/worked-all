@@ -5,7 +5,7 @@
   "title": "Worked All Europe (core fixture)",
   "tagline": "One point for every European country, on every band, in every mode group.",
   "period": { "start": "2027-01-01T00:00:00Z", "end": "2027-12-01T00:00:00Z", "uploadsCloseAt": "2027-12-05T00:00:00Z" },
-  "entry": { "entrants": "anyone", "swl": true },
+  "entry": { "entrants": "anyone" },
   "contacts": { "bands": "all", "modes": "all", "station": { "operatorCredit": true, "excludeStations": ["G8SRC"] } },
   "entity": { "of": "country", "label": "country", "labelPlural": "countries", "validSet": { "countryFile": { "continent": "EU" } }, "displayAs": "name" },
   "countOncePer": ["entity", "band", "modeGroup"],

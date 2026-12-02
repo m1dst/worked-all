@@ -1,0 +1,70 @@
+/**
+ * Worked All's product identity and sign-in policy (004 research R2–R4, ADR-0011). The identity's
+ * values are fixed by 001 contracts/product-identity.md; changing one after deployment locks
+ * entrants out.
+ */
+import { createAuth, defineProductIdentity, type AuditFact, type AuthPolicy, type Principal } from '@sdarc/radio-kit/auth';
+import { mayRegister, validateEntrantCallsign } from './entrants/registration.js';
+import type { WorkerEnv } from './env.js';
+
+export const IDENTITY = defineProductIdentity({
+  productId: 'worked-all',
+  displayName: 'Worked All',
+  keyPrefix: 'WA',
+  cryptoDomain: 'worked-all',
+  sessionCookie: '__Host-wa_session',
+  ipHashFallbackSaltRoot: 'worked-all',
+  manifestDir: '.wa',
+  backup: { extension: '.wabak', cryptoDomain: 'worked-all/backup/v1', magic: 'WABAK1\n' },
+  webStoragePrefix: 'wa:',
+});
+
+export const TEST_CLOCK_HEADER = 'X-WA-Test-Now';
+
+/** Fixed-window limits (research R4; SC-008: at most 20 key attempts per callsign per hour). */
+export const LIMITS = {
+  register: { name: 'register-ip', max: 5, windowSeconds: 3600 },
+  loginFailPerCallsign: { name: 'login-fail-call', max: 20, windowSeconds: 3600 },
+  loginFailPerClient: { name: 'login-fail-ip', max: 30, windowSeconds: 3600 },
+  recover: { name: 'recover-ip', max: 10, windowSeconds: 3600 },
+  recoverFailPerCallsign: { name: 'recover-fail-call', max: 20, windowSeconds: 3600 },
+  entrantWrite: { name: 'entrant-write', max: 120, windowSeconds: 3600 },
+} as const;
+
+const AUDIT_ACTION: Record<AuditFact['action'], string | null> = {
+  register: 'entrant.register',
+  'rotate-key': 'entrant.rotate-key',
+  recover: 'entrant.recover',
+  'logout-all': null,
+};
+
+/** Audit rows in 003's `audit_log` columns; the actor is `entrant:<id>`. */
+function audit(db: D1Database, f: AuditFact): D1PreparedStatement | null {
+  const action = AUDIT_ACTION[f.action];
+  if (!action) return null;
+  return f.playerId === null
+    ? db
+        .prepare("INSERT INTO audit_log (at, actor, action, target) SELECT ?1, 'entrant:' || id, ?2, ?3 FROM players WHERE callsign = ?3")
+        .bind(f.at, action, f.callsign)
+    : db.prepare('INSERT INTO audit_log (at, actor, action, target) VALUES (?1, ?2, ?3, ?4)').bind(f.at, `entrant:${f.playerId}`, action, f.callsign);
+}
+
+/** The principal as the API shows it: no internal id. */
+export function publicPrincipal(p: Principal) {
+  return { callsign: p.callsign, aliases: p.aliases, status: p.status, sessionExpiresAt: p.sessionExpiresAt };
+}
+
+export function authPolicy(fetchImpl?: typeof fetch): AuthPolicy<WorkerEnv> {
+  return {
+    limits: LIMITS,
+    validateCallsign: validateEntrantCallsign,
+    mayRegister: (c, callsign) => mayRegister(c.env.DB, callsign),
+    turnstileOn: ['register', 'recover'],
+    audit,
+    publicPrincipal,
+    messages: { callsignTaken: (c) => `${c} is already registered. If it's yours and you've lost your key, ask the organiser for a recovery code.` },
+    ...(fetchImpl ? { fetch: fetchImpl } : {}),
+  };
+}
+
+export const auth = createAuth<WorkerEnv>(IDENTITY, authPolicy());

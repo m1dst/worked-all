@@ -4,6 +4,6 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": ["*.ts", "real-data/*.ts", "refdata/*.ts"],
-  "exclude": ["refdata/*.test.ts"]
+  "include": ["*.ts", "lib/*.ts", "real-data/*.ts", "refdata/*.ts", "entrants/*.ts"],
+  "exclude": ["refdata/*.test.ts", "entrants/*.test.ts"]
 }

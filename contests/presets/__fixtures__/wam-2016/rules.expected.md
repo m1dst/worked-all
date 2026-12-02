@@ -14,8 +14,6 @@ _Work club members over the summer, in each mode._
 
 You can enter if your callsign is on the members list.
 
-Short-wave listeners can't enter this contest.
-
 ## When
 
 Contacts count from 1 June 2016 to 31 August 2016. All times are UTC.

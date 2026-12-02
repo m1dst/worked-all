@@ -9,7 +9,7 @@ import { allocateAwards, compileContest, enrichQso, isOnBoard, mapQso, rankBoard
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, ListSnapshot, RefData, Score, Standing } from '../../src/index.js';
 
 export function entrant(callsign: string, extra: Partial<EntrantContext> = {}): EntrantContext {
-  return { entrantId: callsign, callsign, aliases: [], swl: false, group: null, declarations: {}, lists: [], firstUploadAt: null, ...extra };
+  return { entrantId: callsign, callsign, aliases: [], group: null, declarations: {}, lists: [], firstUploadAt: null, ...extra };
 }
 
 export function refFrom(ctyText: string, lists: ListSnapshot[] = [], source = 'cty-test.dat'): RefData {

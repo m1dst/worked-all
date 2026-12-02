@@ -6,5 +6,7 @@
  * 0.2.0  aggregate.groupMultiplier (ADR-0006).
  * 0.3.0  builtin prefixInitials includes 1 (1A, 1S: 34 initials); radio-kit accepts special-event
  *        callsigns and treats an "RR73" locator as none (club decisions, 2026-12-01, 002 T087).
+ * 0.4.0  short-wave listener entry withdrawn: `entry.swl` and the `swl` entrant field removed
+ *        (decision D12, ADR-0010, 004 T021); `checkEntry` added (004 T022).
  */
-export const ENGINE_VERSION = '0.3.0';
+export const ENGINE_VERSION = '0.4.0';

@@ -8,13 +8,11 @@ _One point for every European country, on every band, in every mode group._
 - Collect: countries in Europe (17 to find)
 - Score: 1 point for each new country, once per band and mode group
 - Upload your log by the end of 4 December 2027
-- Entry: your callsign is on the members or invited list (short-wave listeners welcome)
+- Entry: your callsign is on the members or invited list
 
 ## Who can enter
 
 You can enter if your callsign is on the members or invited list.
-
-Short-wave listeners may enter too, logging the stations they hear.
 
 Entrants are grouped by club.
 

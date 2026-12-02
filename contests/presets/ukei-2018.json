@@ -64,8 +64,7 @@
       "callsign": {
         "inList": "members"
       }
-    },
-    "swl": false
+    }
   },
   "contacts": {
     "bands": "all",

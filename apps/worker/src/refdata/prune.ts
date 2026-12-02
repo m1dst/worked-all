@@ -2,6 +2,10 @@
  * The weekly prune (contracts/scheduled-jobs.md; FR-033). Deletes country-file versions older
  * than 180 days that no contest has used or is pinned to (never the latest), staging left stuck
  * for more than 7 days, and rescore requests done more than 90 days ago.
+ *
+ * 004 (FR-034, research R14): also clears sign-in leftovers, at most 1,000 rows of each per run:
+ * sessions that expired or were revoked more than 7 days ago, rate-limit windows older than a day,
+ * and recovery codes past their expiry (revoked, so they can never be redeemed).
  */
 import type { RefStore } from './d1-store.js';
 import type { JobResult } from './jobs.js';
@@ -10,6 +14,8 @@ const DAY = 86_400;
 export const KEEP_VERSIONS_DAYS = 180;
 export const KEEP_DONE_RESCORES_DAYS = 90;
 export const STUCK_STAGING_DAYS = 7;
+export const KEEP_ENDED_SESSIONS_DAYS = 7;
+export const PRUNE_BATCH = 1000;
 
 export async function pruneJob(c: { store: RefStore; now: number }): Promise<JobResult> {
   const { store, now } = c;
@@ -29,6 +35,19 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   const stuck = !!staging && staging.retrievedAt < now - STUCK_STAGING_DAYS * DAY;
   if (stuck) writes.push(store.deleteStagingStmt());
   writes.push(store.db.prepare('DELETE FROM rescore_requests WHERE done_at IS NOT NULL AND done_at < ?').bind(now - KEEP_DONE_RESCORES_DAYS * DAY));
-  await store.batch(writes);
-  return { outcome: 'ok', counts: { versions: old.length, staging: stuck ? 1 : 0 } };
+  const ended = now - KEEP_ENDED_SESSIONS_DAYS * DAY;
+  const signIn = [
+    store.db
+      .prepare(`DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at < ?1 OR revoked_at < ?1 LIMIT ${PRUNE_BATCH})`)
+      .bind(ended),
+    store.db.prepare(`DELETE FROM rate_limits WHERE bucket IN (SELECT bucket FROM rate_limits WHERE window_start < ?1 LIMIT ${PRUNE_BATCH})`).bind(now - DAY),
+    store.db
+      .prepare(
+        `UPDATE credentials SET revoked_at = ?1 WHERE id IN (SELECT id FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND expires_at < ?1 LIMIT ${PRUNE_BATCH})`,
+      )
+      .bind(now),
+  ];
+  const results = await store.db.batch([...writes, ...signIn]);
+  const changed = (i: number) => results[writes.length + i]?.meta.changes ?? 0;
+  return { outcome: 'ok', counts: { versions: old.length, staging: stuck ? 1 : 0, sessions: changed(0), rateLimits: changed(1), recoveryCodes: changed(2) } };
 }

@@ -31,10 +31,10 @@ describe('renderRules: content (spec US3 AS1)', () => {
     expect(when).toContain('30 November 2027');
     expect(when).toContain('4 December 2027');
   });
-  it('says who may enter, including SWLs', () => {
+  it('says who may enter, and never mentions listeners (D12)', () => {
     const who = text(section(v, 'who-can-enter')?.blocks);
     expect(who).toContain('Anyone may enter');
-    expect(who).toMatch(/[Ss]hort-wave listeners/);
+    expect(who).not.toMatch(/listener/i);
   });
   it('says any band and any mode count, and names the collected thing and valid set', () => {
     const what = text(section(v, 'what-counts')?.blocks);

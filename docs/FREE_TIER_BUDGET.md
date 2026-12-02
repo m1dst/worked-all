@@ -114,6 +114,27 @@ Other reference-data budgets (003 T066, T075, T076; `npm run bench`, project `be
 Rows written are D1's own `rows_written` figures (index updates included), from 24 simulated
 hourly invocations in Miniflare (`apps/worker/bench/daily-budget.bench-test.ts`).
 
+## 004 entrant endpoints, measured (004 T079)
+
+`apps/worker/bench/endpoints.bench-test.ts` (`npm run bench`, project `bench-worker`) calls each
+endpoint end to end through the Worker in workerd with 5,000 members and 100 invited-club
+callsigns loaded. CPU is the wall time less the time spent waiting for D1 (I/O, which isn't billed
+as Worker CPU), averaged over 30 requests because workerd's clock ticks in whole milliseconds.
+Measured 2026-12-02:
+
+| Endpoint | CPU (mean) | Wall incl. local D1 (median) | D1 queries | Budget |
+|---|---|---|---|---|
+| `POST /auth/register` | 0.70 ms | 9 ms | 8 | ≤ 5 ms CPU, ≤ 10 queries |
+| `POST /auth/login` | 0.50 ms | 6 ms | 6 | ≤ 5 ms, ≤ 10 |
+| `POST /contests/:id/entry` | 0.57 ms | 10 ms | 10 | ≤ 5 ms, ≤ 10 |
+| `POST /contests/:id/entry/declarations` | 0.43 ms | 8 ms | 8 | ≤ 5 ms, ≤ 10 |
+| `POST /contests/:id/entry/withdraw` | 0.37 ms | 8 ms | 8 | ≤ 5 ms, ≤ 10 |
+
+Entering never loads the country table: eligibility reads only the entrant's own list periods
+(one indexed query) and the engine's `checkEntry` (research R8). Settings are read on each request
+(one small query; no cache, so an organiser's change applies at once). Sign-in leftovers are
+cleared by 003's weekly prune, at most 1,000 rows of each kind per run.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -131,6 +152,8 @@ hourly invocations in Miniflare (`apps/worker/bench/daily-budget.bench-test.ts`)
    board. Shared checks are computed once per QSO and reused across boards (research R11).
 
 ## History
+
+- 2026-12-02: 004 entrant endpoints measured (table above).
 
 - 2026-12-01: Free-plan limits verified against the four Cloudflare pages above (002 T085); all
   constitution figures unchanged. Added D1's 50 MB result, 100 KB statement and 2 MB row limits,

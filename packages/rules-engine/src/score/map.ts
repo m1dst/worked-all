@@ -166,8 +166,8 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
 
   const filters: readonly CompiledFilter[] = shared.segFilter ? board.filters.concat(shared.segFilter) : board.filters;
 
-  // 3–6. Bands, modes, propagation, station (station rules don't apply to a short-wave listener's log).
-  const early = firstFailure(shared, filters, 'band', eq) ?? firstFailure(shared, filters, 'mode', eq) ?? firstFailure(shared, filters, 'prop', eq) ?? (entrant.swl ? null : firstFailure(shared, filters, 'station', eq));
+  // 3–6. Bands, modes, propagation, station.
+  const early = firstFailure(shared, filters, 'band', eq) ?? firstFailure(shared, filters, 'mode', eq) ?? firstFailure(shared, filters, 'prop', eq) ?? firstFailure(shared, filters, 'station', eq);
   if (early) return failure(id, early, quiet);
 
   // 7–8. Required custom fields and key dimensions present; the entity known.

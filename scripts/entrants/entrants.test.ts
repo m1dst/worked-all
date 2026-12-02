@@ -1,0 +1,75 @@
+/** 004 T067 (US6 AS1, AS2, AS4; FR-026–FR-028; SC-007): list, show, suspend and restore entrants. */
+import { env } from 'cloudflare:test';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { client, loadLists, registerAs, setSetting, T0 } from '../../apps/worker/test/client.js';
+import { wae2027Entry } from '../../apps/worker/test/fixtures.js';
+import { runCommand } from './commands.js';
+
+const run = (argv: string[]) => runCommand({ db: env.DB, now: T0, actor: 'org' }, argv);
+
+beforeEach(async () => {
+  await setSetting('registration.mode', 'open');
+  await loadLists({ invited: [{ value: 'M0ANA', group: 'ANDOVER' }] });
+});
+
+describe('entrants commands', () => {
+  it('list for a contest shows callsign, entry status, group, declarations, entry and first-upload times; filters by group and status', async () => {
+    for (const call of ['M1DST', 'M0ANA']) {
+      await registerAs(call);
+      await wae2027Entry(call);
+    }
+    const all = await run(['entrants', 'list', '--contest', 'wae-2027', '--json']);
+    expect(all.code).toBe(0);
+    expect(all.json).toEqual([
+      { callsign: 'M0ANA', account: 'active', status: 'active', group: 'ANDOVER', declarations: {}, enteredAt: T0, firstUploadAt: null },
+      { callsign: 'M1DST', account: 'active', status: 'active', group: null, declarations: {}, enteredAt: T0, firstUploadAt: null },
+    ]);
+    expect(((await run(['entrants', 'list', '--contest', 'wae-2027', '--group', 'andover', '--json'])).json as unknown[]).length).toBe(1);
+    expect(((await run(['entrants', 'list', '--contest', 'wae-2027', '--status', 'withdrawn', '--json'])).json as unknown[]).length).toBe(0);
+    expect((await run(['entrants', 'list'])).text).toMatch(/M0ANA\s+active/);
+  });
+
+  it('show never prints a verifier, key or token', async () => {
+    const { key, c } = await registerAs('M1DST');
+    const r = await run(['entrants', 'show', 'M1DST', '--json']);
+    expect(r.code).toBe(0);
+    expect(r.json).toMatchObject({ callsign: 'M1DST', status: 'active', sessions: { live: 1 } });
+    const text = r.text + JSON.stringify(r.json);
+    expect(text).not.toMatch(/sha256:/);
+    expect(text).not.toContain(key.slice(3, 12));
+    expect(text).not.toContain(c.cookie.split('=')[1]!.slice(0, 16));
+  });
+
+  it('suspend ends sessions and blocks sign-in, recovery and entries; standings data is untouched; restore undoes it', async () => {
+    const { c, key } = await registerAs('M1DST');
+    await wae2027Entry('M1DST');
+    const before = await env.DB.prepare('SELECT * FROM entries').all();
+    const s = await run(['entrants', 'suspend', 'M1DST', '--reason', 'abuse of the upload page']);
+    expect(s.code).toBe(0);
+    expect((await c.get('/auth/me')).json.authenticated).toBe(false);
+    expect((await client().post('/auth/login', { callsign: 'M1DST', accessKey: key })).json.error.code).toBe('ACCOUNT_SUSPENDED');
+    expect((await run(['recovery', 'issue', 'M1DST', '--reason', 'x'])).code).toBe(1);
+    expect((await env.DB.prepare('SELECT * FROM entries').all()).results).toEqual(before.results);
+    expect((await run(['entrants', 'restore', 'M1DST', '--reason', 'sorted out'])).code).toBe(0);
+    expect((await client().post('/auth/login', { callsign: 'M1DST', accessKey: key })).status).toBe(200);
+  });
+
+  it('every change is audited with actor, time, target and reason (SC-007); a missing reason changes nothing (US6 AS4)', async () => {
+    await registerAs('M1DST');
+    expect((await run(['entrants', 'suspend', 'M1DST'])).code).toBe(2);
+    expect(await env.DB.prepare('SELECT status FROM players').first()).toEqual({ status: 'active' });
+    await run(['entrants', 'suspend', 'M1DST', '--reason', 'r1']);
+    await run(['entrants', 'restore', 'M1DST', '--reason', 'r2']);
+    const rows = (await env.DB.prepare("SELECT at, actor, action, target, reason FROM audit_log WHERE actor LIKE 'organiser:%' ORDER BY id").all()).results;
+    expect(rows).toEqual([
+      { at: T0, actor: 'organiser:org', action: 'entrant.suspend', target: 'M1DST', reason: 'r1' },
+      { at: T0, actor: 'organiser:org', action: 'entrant.restore', target: 'M1DST', reason: 'r2' },
+    ]);
+  });
+
+  it('usage errors exit 2', async () => {
+    expect((await run(['nonsense'])).code).toBe(2);
+    expect((await run(['entrants'])).code).toBe(2);
+    expect((await run(['entrants', 'show'])).code).toBe(2);
+  });
+});

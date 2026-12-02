@@ -148,7 +148,7 @@ describe('bonuses (T053)', () => {
   });
 });
 
-describe('entry: declarations, custom fields, SWL, membership (T054)', () => {
+describe('entry: declarations, custom fields, membership (T054)', () => {
   const declared: Contest = { ...wae, entry: { ...wae.entry, declarations: [{ id: 'power', label: 'Power category', options: ['10W', '50W', '100W', '400W'], lock: 'on-first-upload' }] } };
   it('checkDeclarationChange enforces the lock and the options (spec US7 AS3)', () => {
     const cc = compileContest(declared, ref);
@@ -176,12 +176,10 @@ describe('entry: declarations, custom fields, SWL, membership (T054)', () => {
     expect(code(notApplicable, q('DL1ABC', '2027-03-01 10:00', '2m', 'FM'))).toBe('DL');
     expect(code(notApplicable, q('G4ABC', '2027-03-01 10:00', '2m', 'FM'))).toBe('FIELD_MISSING');
   });
-  it('SWL entrants: station rules do not apply to stations they hear', () => {
+  it('station rules apply to every entrant: no listener exemption (D12, 004 T019)', () => {
     const cc = compileContest({ ...wae, contacts: { ...wae.contacts, station: { operatorCredit: false, excludeStations: ['G8SRC'] } } }, ref);
-    // A callsign-shaped stand-in: radio-kit doesn't yet accept SWL identifiers such as BRS1234 (feature 004).
-    const heard = q('DL1ABC', '2027-03-01 10:00', '20m', 'CW', { station: 'G8SRC', operator: 'G0SWL' }, 'G0SWL');
-    expect(code(cc, heard, entrant('G0SWL'))).toBe('STATION_EXCLUDED');
-    expect(code(cc, heard, entrant('G0SWL', { swl: true }))).toBe('DL|20m|CW');
+    const viaClubCall = q('DL1ABC', '2027-03-01 10:00', '20m', 'CW', { station: 'G8SRC', operator: 'G0TST' }, 'G0TST');
+    expect(code(cc, viaClubCall, entrant('G0TST'))).toBe('STATION_EXCLUDED');
   });
   it('membership is evaluated at QSO time by default, or now', () => {
     const lists = loadRef([{ name: 'members', version: '1', entries: [{ value: 'M0NEW', validFrom: t(2027, 6, 1) }, { value: 'G3OLD', validTo: t(2027, 3, 1) }] }]);

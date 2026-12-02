@@ -12,7 +12,8 @@
   - the club name from `GET /config` and "Worked All";
   - navigation: Contests, Account or Sign in;
   - a theme switch (System / Light / Dark, stored as `wa:theme`).
-- Footer: a link to the source, the licence and the engine version.
+- Footer: a note that the site is open-source software (MIT licence). (The engine version is left
+  out so the browser bundle doesn't include the rules engine.)
 - The session-lost banner (`role="alert"`) offers sign-in and returns the entrant to the same page.
 
 ## Routes
@@ -47,7 +48,8 @@
 | `--wa-navy` | `#0B2545` | `#0B2545` | Header bar, headings (light) |
 | `--wa-blue` | `#1D5FD1` | `#7FB0FF` | Actions, links, progress |
 | `--wa-sky` | `#E8F1FC` | `#13325C` | Panels, stripes |
-| `--wa-line` | `#C9DAF2` | `#2E4E7A` | Borders |
+| `--wa-line` | `#C9DAF2` | `#2E4E7A` | Decorative dividers (too light for control borders) |
+| `--wa-control` | `#5B6B85` | `#8FA6C7` | Input and control borders (≥ 3:1) |
 | `--wa-white` (surface) | `#FFFFFF` | `#0E1B30` | Page background |
 | `--wa-ink` (text) | `#1B2433` | `#F2F6FC` | Body text (≥ 7:1 on surface) |
 

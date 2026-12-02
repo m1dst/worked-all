@@ -6,6 +6,18 @@
 import { env } from 'cloudflare:test';
 
 const TABLES = [
+  // 004 (children first)
+  'entries',
+  'alias_requests',
+  'sessions',
+  'credentials',
+  'player_aliases',
+  'players',
+  'registration_allowlist',
+  'rate_limits',
+  'settings',
+  'contests',
+  // 003
   'rescore_requests',
   'changelog_entries',
   'contest_refdata_applied',
@@ -28,6 +40,9 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     db.prepare('DROP TRIGGER IF EXISTS audit_log_no_delete'),
     db.prepare('DELETE FROM audit_log'),
     db.prepare("CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT, 'audit_log is append-only'); END"),
+    db.prepare('DROP TRIGGER IF EXISTS declaration_changes_no_delete'),
+    db.prepare('DELETE FROM declaration_changes'),
+    db.prepare("CREATE TRIGGER declaration_changes_no_delete BEFORE DELETE ON declaration_changes BEGIN SELECT RAISE(ABORT, 'declaration_changes is append-only'); END"),
     db.prepare("INSERT INTO lists (name, kind, revision, updated_at) VALUES ('members', 'synced', 0, 0), ('invited', 'managed', 0, 0)"),
     db.prepare("INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune')"),
   ]);
@@ -43,9 +58,11 @@ export const HOUR = 3_600;
  * statement and each `batch` is one query (a batch counts once, docs/FREE_TIER_BUDGET.md), and
  * the rows written (`meta.changes` of every write).
  */
-export function countingDb(db: D1Database): { db: D1Database; queries: () => number; rowsWritten: () => number; reset: () => void } {
+export function countingDb(db: D1Database): { db: D1Database; queries: () => number; rowsWritten: () => number; ioMs: () => number; reset: () => void } {
   let queries = 0;
   let written = 0;
+  // Time spent waiting for D1 (I/O, not billed as Worker CPU), so benches can subtract it.
+  let io = 0;
   // D1 bills rows written including index updates (meta.rows_written); fall back to changed rows.
   const addMeta = (r: unknown) => {
     const meta = (r as { meta?: { changes?: number; rows_written?: number } } | null)?.meta;
@@ -56,7 +73,9 @@ export function countingDb(db: D1Database): { db: D1Database; queries: () => num
     (target: D1PreparedStatement, fn: (...a: unknown[]) => Promise<unknown>) =>
     async (...args: unknown[]) => {
       queries++;
+      const t0 = performance.now();
       const r = await fn.apply(target, args);
+      io += performance.now() - t0;
       addMeta(r);
       return r;
     };
@@ -78,7 +97,9 @@ export function countingDb(db: D1Database): { db: D1Database; queries: () => num
       if (prop === 'batch') {
         return async (stmts: D1PreparedStatement[]) => {
           queries++;
+          const t0 = performance.now();
           const res = await target.batch(stmts.map(unwrap));
+          io += performance.now() - t0;
           for (const r of res) addMeta(r);
           return res;
         };
@@ -90,9 +111,11 @@ export function countingDb(db: D1Database): { db: D1Database; queries: () => num
     db: wrapped,
     queries: () => queries,
     rowsWritten: () => written,
+    ioMs: () => io,
     reset: () => {
       queries = 0;
       written = 0;
+      io = 0;
     },
   };
 }

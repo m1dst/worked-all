@@ -97,3 +97,30 @@ describe('prune', () => {
     expect(await s.getStaging()).toBeNull();
   });
 });
+
+describe('prune: sign-in leftovers (004 T080, FR-034)', () => {
+  it('deletes long-ended sessions and old rate-limit windows, and revokes expired recovery codes', async () => {
+    const NOW = JAN_15 + 30 * DAY;
+    const s = store();
+    const db = s.db;
+    await db.prepare("INSERT INTO players (id, callsign, status, created_at, updated_at) VALUES (1, 'G4OED', 'active', 0, 0)").run();
+    await db.batch([
+      db.prepare('INSERT INTO sessions (player_id, token_hash, created_at, expires_at, last_seen_at) VALUES (1, ?1, 0, ?2, 0)').bind('a', NOW - 8 * DAY), // expired long ago
+      db.prepare('INSERT INTO sessions (player_id, token_hash, created_at, expires_at, last_seen_at, revoked_at) VALUES (1, ?1, 0, ?2, 0, ?3)').bind('b', NOW + DAY, NOW - 8 * DAY), // revoked long ago
+      db.prepare('INSERT INTO sessions (player_id, token_hash, created_at, expires_at, last_seen_at) VALUES (1, ?1, 0, ?2, 0)').bind('c', NOW - DAY), // expired recently: kept
+      db.prepare('INSERT INTO sessions (player_id, token_hash, created_at, expires_at, last_seen_at) VALUES (1, ?1, 0, ?2, 0)').bind('d', NOW + DAY), // live
+      db.prepare('INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 3)').bind('login-fail-call:G4OED', NOW - 2 * DAY),
+      db.prepare('INSERT INTO rate_limits (bucket, window_start, count) VALUES (?1, ?2, 3)').bind('login-fail-ip:abc', NOW - 3600),
+      db.prepare("INSERT INTO credentials (player_id, kind, verifier, created_at, created_by, expires_at) VALUES (1, 'recovery_code', 'sha256:x', 0, 'organiser', ?1)").bind(NOW - 1),
+      db.prepare("INSERT INTO credentials (player_id, kind, verifier, created_at, created_by, expires_at) VALUES (1, 'recovery_code', 'sha256:y', 0, 'organiser', ?1)").bind(NOW + DAY),
+    ]);
+    const r = await pruneJob({ store: s, now: NOW });
+    expect(r.counts).toMatchObject({ sessions: 2, rateLimits: 1, recoveryCodes: 1 });
+    expect((await db.prepare('SELECT token_hash FROM sessions ORDER BY token_hash').all()).results).toEqual([{ token_hash: 'c' }, { token_hash: 'd' }]);
+    expect((await db.prepare('SELECT bucket FROM rate_limits').all()).results).toEqual([{ bucket: 'login-fail-ip:abc' }]);
+    expect((await db.prepare("SELECT verifier, revoked_at FROM credentials ORDER BY verifier").all()).results).toEqual([
+      { verifier: 'sha256:x', revoked_at: NOW },
+      { verifier: 'sha256:y', revoked_at: null },
+    ]);
+  });
+});

@@ -106,3 +106,16 @@ leaderboards.
 Every contest records which country-file version and list versions it was scored with, and when
 each was applied. When uploads close, those versions are frozen for that contest, so its results
 can be rebuilt exactly, years later, whatever has changed since.
+
+## Loading a contest (004)
+
+Until the full contest lifecycle arrives (feature 007), the organiser loads a rules document into
+the site's contest registry with:
+
+```text
+npm run refdata -- contest register contests/presets/wae-2027.json --status published --reason "WAE 2027 published"
+```
+
+`--status` is `draft`, `published`, `open` or `closed`. The document is validated first and any
+errors are printed. A contest that is already open can't have its rules replaced here: that is an
+audited rules amendment (feature 007). Entrants can enter once it is published.

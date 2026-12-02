@@ -14,8 +14,6 @@ _Work Swindon parishes: direct contacts and parish activations score more, and b
 
 You can enter if your callsign is on the members or invited list.
 
-Short-wave listeners can't enter this contest.
-
 ## When
 
 Contacts count from 1 March 2023 to 30 November 2023. All times are UTC.

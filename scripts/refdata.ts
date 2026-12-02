@@ -6,13 +6,14 @@
  * Common options: --env local|remote (default local), --json, --yes (skip the confirmation before
  * writing to the club's database), --as <organiser> (recorded in the audit trail; default
  * $WA_ORGANISER or "organiser"), --config <wrangler config> (default ./wrangler.jsonc when present,
- * else the Worker's test config for local use).
+ * else the Worker's test config for local use), --persist-to <dir> (local state directory).
  *
  * It opens the D1 binding with radio-kit's `openD1` (wrangler's getPlatformProxy; remote bindings
  * for --env remote) and runs the same store code as the Worker: every value is a bound parameter.
  */
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
 import { createD1RefStore } from '../apps/worker/src/refdata/d1-store.js';
@@ -53,6 +54,10 @@ async function main(): Promise<number> {
   if (envName !== 'local' && envName !== 'remote') throw new UsageError('--env must be local or remote');
   const actor = takeOption(argv, 'as') ?? process.env.WA_ORGANISER ?? 'organiser';
   const configPath = takeOption(argv, 'config') ?? (existsSync('wrangler.jsonc') ? 'wrangler.jsonc' : 'apps/worker/wrangler.test.jsonc');
+  // Local only: a different state directory, e.g. the e2e server's `.wrangler/e2e-state-<port>`.
+  // Same meaning as wrangler's --persist-to: the state lives in its `v3` folder.
+  const persistArg = takeOption(argv, 'persist-to');
+  const persistTo = persistArg ? join(persistArg, 'v3') : undefined;
   const json = argv.includes('--json');
   const yes = argv.includes('--yes');
   parseArgs(argv.slice(2)); // usage errors before opening anything
@@ -63,7 +68,7 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  const { db, dispose } = await openD1({ configPath, binding: 'DB', remote });
+  const { db, dispose } = await openD1({ configPath, binding: 'DB', remote, ...(persistTo ? { persistTo } : {}) });
   try {
     const store = createD1RefStore(db);
     const migrated = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'lists'").first();

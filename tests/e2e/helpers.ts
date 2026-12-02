@@ -1,0 +1,77 @@
+/**
+ * End-to-end helpers (004): unique callsigns, direct SQL against the e2e server's local D1 (for
+ * set-up only: lists, settings, contests), the organiser CLI, and UI journeys.
+ */
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { expect, type Page } from '@playwright/test';
+
+const port = Number(process.env.WA_E2E_PORT ?? 8788);
+const CONFIG = resolve('wrangler.e2e.generated.jsonc');
+const STATE = resolve('.wrangler', `e2e-state-${port}`);
+const wranglerJs = resolve(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');
+
+let n = Math.floor(Math.random() * 600);
+const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+/** A fresh, valid UK callsign per call (M<digit><3 letters>). */
+export function uniqueCallsign(prefix = 'M'): string {
+  n++;
+  const l = (i: number) => LETTERS[Math.floor(n / LETTERS.length ** i) % LETTERS.length];
+  return `${prefix}${(n % 9) + 1}${l(2)}${l(1)}${l(0)}`;
+}
+
+/** Runs SQL against the e2e database (set-up only; the site itself is exercised through the UI). */
+export function sql(statement: string): void {
+  execFileSync(process.execPath, [wranglerJs, 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', STATE, '--command', statement], {
+    stdio: 'pipe',
+    env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
+  });
+}
+
+export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'closed'): void {
+  sql(`INSERT INTO settings (key, value_json, updated_at) VALUES ('registration.mode', '"${mode}"', 0) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json`);
+}
+
+/** Runs an organiser CLI command (`npm run entrants` or `npm run refdata`) against the e2e database; returns stdout. */
+export function cli(tool: 'entrants' | 'refdata', args: string[]): string {
+  return execFileSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), resolve(`scripts/${tool}.ts`), ...args, '--config', CONFIG, '--persist-to', STATE, '--as', 'e2e'], {
+    encoding: 'utf8',
+    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+  });
+}
+
+let ipN = Math.floor(Math.random() * 200);
+/**
+ * Gives a browser context its own client address, as Cloudflare would, so the per-address
+ * registration limit (5 an hour) applies per simulated visitor rather than to the whole run.
+ */
+export async function ownAddress(page: Page): Promise<void> {
+  ipN++;
+  await page.context().setExtraHTTPHeaders({ 'CF-Connecting-IP': `198.51.${Math.floor(ipN / 250) % 250}.${(ipN % 250) + 1}` });
+}
+
+/** Registers through the site and confirms the key dialog; returns the key. */
+export async function registerViaUi(page: Page, callsign: string, opts: { next?: string } = {}): Promise<string> {
+  await ownAddress(page);
+  await page.goto(`/register${opts.next ? `?next=${encodeURIComponent(opts.next)}` : ''}`);
+  await page.getByLabel('Your callsign').fill(callsign);
+  await page.getByRole('button', { name: 'Register' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const key = (await page.getByTestId('access-key').textContent())!.trim();
+  expect(key).toMatch(/^WA-/);
+  await page.getByRole('checkbox', { name: /I have saved my access key/ }).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(dialog).toBeHidden();
+  return key;
+}
+
+export async function signInViaUi(page: Page, callsign: string, key: string): Promise<void> {
+  await ownAddress(page);
+  await page.goto('/signin');
+  await page.getByLabel('Callsign', { exact: true }).fill(callsign);
+  await page.getByLabel('Access key', { exact: true }).fill(key);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/account$/);
+}

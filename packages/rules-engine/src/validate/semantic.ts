@@ -17,7 +17,10 @@ export interface ValidateOptions {
 }
 
 const COMBINATORS = ['all', 'any', 'not'];
-const ENTRANT_FIELDS: Record<string, ValueType> = { callsign: 'string', group: 'string', swl: 'boolean' };
+const ENTRANT_FIELDS: Record<string, ValueType> = { callsign: 'string', group: 'string' };
+
+/** Decision D12 (ADR-0010): short-wave listener entry was withdrawn. */
+export const SWL_REMOVED = 'Short-wave listener entry was withdrawn (decision D12).';
 
 export class SemanticContext {
   readonly listRefs = new Set<string>();
@@ -86,6 +89,10 @@ export class SemanticContext {
     }
     for (const field of keys) {
       const fpath = ptr(path, field);
+      if (context === 'entrant' && field === 'swl') {
+        this.issues.error('ENTRY_SWL_REMOVED', fpath, `${SWL_REMOVED} Remove the \`swl\` condition.`);
+        continue;
+      }
       const type = context === 'qso' ? this.qsoFieldType(field) : this.entrantFieldType(field);
       if (type === undefined) {
         const names = context === 'qso' ? this.qsoFieldNames() : [...Object.keys(ENTRANT_FIELDS), ...[...this.declarationIds].map((d) => `declaration.${d}`)];

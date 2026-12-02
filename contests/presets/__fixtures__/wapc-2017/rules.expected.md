@@ -14,8 +14,6 @@ _One point per UK postcode area in each period._
 
 You can enter if your callsign is on the members list.
 
-Short-wave listeners can't enter this contest.
-
 When you first upload, you choose your power category: 10W, 50W, 100W or 400W. You can't change it afterwards.
 
 ## When

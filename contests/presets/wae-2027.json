@@ -7,7 +7,6 @@
   "period": { "start": "2027-01-01T00:00:00Z", "end": "2027-12-01T00:00:00Z", "uploadsCloseAt": "2027-12-05T00:00:00Z" },
   "entry": {
     "entrants": { "any": [{ "callsign": { "inList": "members" } }, { "callsign": { "inList": "invited" } }] },
-    "swl": true,
     "groups": { "label": "Club", "from": "list-group" }
   },
   "contacts": { "bands": "all", "modes": "all", "station": { "operatorCredit": true, "excludeStations": ["G8SRC"] } },

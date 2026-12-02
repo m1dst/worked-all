@@ -9,13 +9,30 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 [War Machines](https://github.com/m1dst/warmachines), with which it shares code through
 `@sdarc/radio-kit`.
 
-> **Status:** in development, not yet deployable. The rules engine (`packages/rules-engine`, spec
-> 002) and reference data (`packages/refdata` and the Worker's scheduled jobs, spec 003) are built;
-> uploads, sign-in and the website follow. Start with:
+> **Status:** in development, not yet deployable. Built so far: the rules engine
+> (`packages/rules-engine`, spec 002), reference data (`packages/refdata` and the Worker's scheduled
+> jobs, spec 003), and entrants and entry (sign-in, entries, the site's frame and entrant pages,
+> spec 004). Uploads, the public contest pages and results follow. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
+> - [Entrants: a guide for organisers](docs/entrants.md)
+
+## Running it locally
+
+Node 22.12 or later. On Windows, run commands from an upper-case drive path (`L:\…`).
+
+```text
+npm install
+npm run dev            # local database, the Worker on :8787 and the site on http://localhost:5173
+npm test               # unit and integration tests (Node, workerd, jsdom)
+npm run test:e2e       # Playwright: journeys, accessibility, keyboard (first: npx playwright install chromium)
+npm run entrants -- registration show --config wrangler.dev.generated.jsonc
+```
+
+The organiser tools are `npm run refdata` (reference data and the contest registry) and
+`npm run entrants` (entrants, recovery, aliases, entries, registration).
 
 ## How changes are made
 

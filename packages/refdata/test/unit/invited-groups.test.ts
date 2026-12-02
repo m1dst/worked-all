@@ -37,7 +37,6 @@ describe('entrant groups from invited lists', () => {
     entrantId: call,
     callsign: call,
     aliases: [],
-    swl: false,
     declarations: {},
     firstUploadAt: null,
     ...entrantContext(wae, ref, call, AT),

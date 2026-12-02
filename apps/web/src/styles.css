@@ -1,0 +1,430 @@
+/*
+ * Worked All site styles (004 US3, FR-036–FR-038). Colours come only from theme.css tokens.
+ * Clean, airy, confident: white surfaces, navy header, royal-blue actions, pale-sky panels.
+ * Works from 320 px; every control is at least 24 × 24 CSS px; focus is always visible.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--wa-white);
+  color: var(--wa-ink);
+  font-family: var(--wa-font);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+.h3 {
+  line-height: 1.2;
+  color: var(--wa-ink);
+}
+h1 {
+  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  margin: 0.5rem 0 1rem;
+}
+h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.75rem;
+}
+h3,
+.h3 {
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+h1:focus {
+  outline: none;
+}
+
+a {
+  color: var(--wa-blue);
+  text-underline-offset: 0.15em;
+}
+a:hover {
+  color: var(--wa-blue-hover);
+}
+
+:focus-visible {
+  outline: 3px solid var(--wa-focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--wa-white);
+  color: var(--wa-blue);
+  border-radius: var(--wa-radius);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Header ---------------------------------------------------------------------------------------- */
+.site-header {
+  background: var(--wa-navy);
+  color: var(--wa-on-navy);
+}
+.site-header__inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.site-header a {
+  color: var(--wa-on-navy);
+}
+.site-header :focus-visible {
+  outline-color: var(--wa-on-navy);
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  margin-right: auto;
+  min-height: 24px;
+}
+.brand__club {
+  font-size: 0.85rem;
+  color: var(--wa-on-navy-muted);
+}
+.brand__name {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.site-nav ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+}
+.site-nav a {
+  display: inline-block;
+  padding: 0.35rem 0.1rem;
+  min-height: 24px;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.site-nav a[aria-current='page'] {
+  border-bottom-color: var(--wa-on-navy);
+}
+.nav-call {
+  color: var(--wa-on-navy-muted);
+}
+.theme-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.theme-switch select {
+  min-height: 32px;
+}
+
+/* Page ------------------------------------------------------------------------------------------ */
+.page {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+.page:focus {
+  outline: none;
+}
+.lead {
+  font-size: 1.15rem;
+  color: var(--wa-muted);
+}
+.site-footer {
+  border-top: 1px solid var(--wa-line);
+  color: var(--wa-muted);
+  font-size: 0.9rem;
+  padding: 1.5rem 1rem 2rem;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Buttons --------------------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.55rem 1.1rem;
+  border: 2px solid var(--wa-blue);
+  border-radius: var(--wa-radius);
+  background: var(--wa-white);
+  color: var(--wa-blue);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover {
+  border-color: var(--wa-blue-hover);
+  color: var(--wa-blue-hover);
+}
+.btn--primary {
+  background: var(--wa-blue);
+  color: var(--wa-on-blue);
+}
+.btn--primary:hover {
+  background: var(--wa-blue-hover);
+  color: var(--wa-on-blue);
+}
+.btn--danger {
+  border-color: var(--wa-danger);
+  color: var(--wa-danger);
+}
+.btn--small {
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.95rem;
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Forms ----------------------------------------------------------------------------------------- */
+.form {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 32rem;
+  margin: 1rem 0 1.5rem;
+}
+.form--inline {
+  max-width: 40rem;
+  align-items: end;
+}
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+.field label,
+legend {
+  font-weight: 600;
+}
+.field__hint {
+  margin: 0;
+  color: var(--wa-muted);
+  font-size: 0.95rem;
+}
+.field__error {
+  margin: 0;
+  color: var(--wa-danger);
+  font-weight: 600;
+}
+input,
+select {
+  font: inherit;
+  color: var(--wa-ink);
+  background: var(--wa-white);
+  border: 2px solid var(--wa-control);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  min-height: 44px;
+  max-width: 100%;
+}
+.field--error input {
+  border-color: var(--wa-danger);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  accent-color: var(--wa-blue);
+  flex: none;
+}
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 32px;
+}
+.choices {
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.remember .small {
+  margin: 0.2rem 0 0 2.1rem;
+  font-size: 0.9rem;
+  color: var(--wa-muted);
+}
+
+/* Messages -------------------------------------------------------------------------------------- */
+.error-summary {
+  border: 2px solid var(--wa-danger);
+  background: var(--wa-danger-surface);
+  border-radius: var(--wa-radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+.error-summary__title {
+  font-size: 1.05rem;
+  margin: 0 0 0.25rem;
+  color: var(--wa-danger);
+}
+.error-summary p {
+  margin: 0;
+}
+.notice {
+  border-left: 5px solid var(--wa-blue);
+  background: var(--wa-sky);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+}
+.notice p {
+  margin: 0.25rem 0;
+}
+.notice--ok {
+  border-left-color: var(--wa-ok);
+  background: var(--wa-ok-surface);
+}
+.notice--warn {
+  border-left-color: var(--wa-warn);
+  background: var(--wa-warn-surface);
+}
+.banner {
+  max-width: 64rem;
+  margin: 0.75rem auto 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--wa-radius);
+  background: var(--wa-warn-surface);
+  border: 2px solid var(--wa-warn);
+}
+.banner p {
+  margin: 0 0 0.5rem;
+}
+.status {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.status--active {
+  color: var(--wa-ok);
+}
+.tag {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--wa-sky);
+  color: var(--wa-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Cards and facts ------------------------------------------------------------------------------- */
+.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+.card {
+  background: var(--wa-sky);
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+  padding: 1rem 1.1rem;
+}
+.card p {
+  margin: 0.25rem 0 0.75rem;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.facts dt {
+  font-weight: 600;
+}
+.facts dd {
+  margin: 0;
+}
+
+/* Key dialog (radio-kit KeyDialog class names) ---------------------------------------------------- */
+.dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  border: 1px solid var(--wa-line);
+  border-radius: 14px;
+  padding: 1.25rem 1.25rem 1.5rem;
+  background: var(--wa-white);
+  color: var(--wa-ink);
+  box-shadow: 0 12px 40px var(--wa-shadow);
+}
+.dialog::backdrop {
+  background: var(--wa-backdrop);
+}
+.dialog > *,
+.dialog form > * {
+  margin: 0 0 1rem;
+}
+.key {
+  font-family: var(--wa-mono);
+  font-size: clamp(1rem, 4.2vw, 1.35rem);
+  letter-spacing: 0.04em;
+  background: var(--wa-sky);
+  border: 2px dashed var(--wa-control);
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: center;
+  user-select: all;
+}
+.pm {
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.pm input {
+  font-family: var(--wa-mono);
+  width: 100%;
+}
+.pm .row input {
+  flex: 1 1 12rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

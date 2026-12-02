@@ -8,5 +8,5 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "worked-all-test", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../../migrations" }
   ],
-  "vars": { "MEMBERS_CSV_COLUMN": "Callsign", "COUNTRY_FILE_URL": "https://www.country-files.com/cty/cty.dat" }
+  "vars": { "ENVIRONMENT": "test", "INSTALLATION_ID": "test", "IP_HASH_SALT": "test-salt", "MEMBERS_CSV_COLUMN": "Callsign", "COUNTRY_FILE_URL": "https://www.country-files.com/cty/cty.dat" }
 }

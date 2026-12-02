@@ -1,0 +1,52 @@
+/** The Worked All site (004 contracts/pages.md): routes inside the frame. 006 adds the public pages. */
+import { useEffect } from 'react';
+import { matchPath, RouterProvider, useRouter } from '@sdarc/radio-kit/web';
+import { Layout } from './frame/Layout.js';
+import { AppStateProvider, useApp } from './lib/app-state.js';
+import { Account } from './pages/Account.js';
+import { Enter } from './pages/Enter.js';
+import { Home } from './pages/Home.js';
+import { NotFound } from './pages/NotFound.js';
+import { Recover } from './pages/Recover.js';
+import { Register } from './pages/Register.js';
+import { SignIn } from './pages/SignIn.js';
+
+const TITLES: Record<string, string> = { '/': 'Contests', '/register': 'Register', '/signin': 'Sign in', '/recover': 'Recover your key', '/account': 'Your account' };
+
+function Routes() {
+  const { path } = useRouter();
+  const { config } = useApp();
+  const enter = matchPath('/contests/:id/enter', path);
+  useEffect(() => {
+    const page = enter ? 'Enter a contest' : (TITLES[path] ?? 'Not found');
+    document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
+  }, [path, enter, config?.clubName]);
+
+  if (enter) return <Enter contestId={enter.id!} />;
+  switch (path) {
+    case '/':
+      return <Home />;
+    case '/register':
+      return <Register />;
+    case '/signin':
+      return <SignIn />;
+    case '/recover':
+      return <Recover />;
+    case '/account':
+      return <Account />;
+    default:
+      return <NotFound />;
+  }
+}
+
+export function App() {
+  return (
+    <RouterProvider>
+      <AppStateProvider>
+        <Layout>
+          <Routes />
+        </Layout>
+      </AppStateProvider>
+    </RouterProvider>
+  );
+}

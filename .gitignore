@@ -57,3 +57,7 @@ data/natural-earth/
 !contests/presets/__fixtures__/**/*.dat
 # Synthetic country files for 003 tests (not real AD1C data).
 !packages/refdata/test/fixtures/*.dat
+
+# 004: generated dev/e2e configs (no real ids)
+apps/worker/wrangler.dev.jsonc
+*.generated.jsonc

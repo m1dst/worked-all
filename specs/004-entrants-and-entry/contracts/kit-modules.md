@@ -13,13 +13,16 @@ changes below. Each change is recorded in the kit's CHANGELOG under "Unreleased"
 defineProductIdentity(i: ProductIdentity): ProductIdentity       // 001 contracts/product-identity.md, no defaults
 createAuth(identity: ProductIdentity, policy: AuthPolicy): Auth
 
-interface AuthPolicy {
-  limits: Record<string, { max: number; windowSeconds: number }>;   // names used below must exist
-  mayRegister(db: D1Database, callsign: string, now: number): Promise<{ ok: true } | { ok: false; code: ErrorCode }>;
+interface AuthPolicy<E extends AuthEnv> {
+  limits: { register; loginFailPerCallsign; loginFailPerClient; recover; recoverFailPerCallsign? }: LimitSpec;  // { name, max, windowSeconds }
+  mayRegister(c: RequestContext<E>, callsign: string): Promise<void>;   // throws an HttpError to refuse
   turnstileOn: ReadonlyArray<'register' | 'recover'>;
+  publicPrincipal?(p: Principal): unknown;                               // e.g. hide playerId
+  messages?: { callsignTaken?(callsign: string): string };
+  fetch?: typeof fetch;                                                  // tests: Turnstile verification
   // The kit passes facts; the product formats the actor and target (War Machines: `player:<id>`, Worked All: `entrant:<id>`).
   audit(db: D1Database, e: { at: number; playerId: number | null; callsign: string; action: 'register' | 'rotate-key' | 'recover' | 'logout-all'; detail?: object }): D1PreparedStatement;
-  validateCallsign(input: string): { ok: true; callsign: string } | { ok: false; hint?: string };
+  validateCallsign(input: string): { ok: true; callsign: string } | { ok: false; message: string; details?: Record<string, unknown> };
 }
 
 interface Auth {

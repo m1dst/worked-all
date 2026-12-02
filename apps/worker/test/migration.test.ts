@@ -30,6 +30,18 @@ describe('migration 0001_refdata', () => {
         'lists',
         'rescore_requests',
         'sync_runs',
+        // 004 (migration 0002)
+        'alias_requests',
+        'contests',
+        'credentials',
+        'declaration_changes',
+        'entries',
+        'player_aliases',
+        'players',
+        'rate_limits',
+        'registration_allowlist',
+        'sessions',
+        'settings',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

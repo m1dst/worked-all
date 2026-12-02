@@ -77,6 +77,10 @@ export function checkStructure(spec: Spec, v: unknown, path: string, issues: Iss
       if (!isRecord(v)) return issues.error('WRONG_TYPE', path, `must be an object, not ${typeName(v)}`);
       for (const key of Object.keys(v)) {
         if (!Object.hasOwn(spec.props, key)) {
+          if (path === '/entry' && key === 'swl') {
+            issues.error('ENTRY_SWL_REMOVED', ptr(path, key), 'Short-wave listener entry was withdrawn (decision D12). Remove `entry.swl`.');
+            continue;
+          }
           const s = suggest(key, Object.keys(spec.props));
           issues.error('UNKNOWN_PROPERTY', ptr(path, key), `"${key}" is not a recognised setting here${didYouMean(s)}`, s);
         }

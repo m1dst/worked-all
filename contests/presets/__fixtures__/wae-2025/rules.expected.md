@@ -8,13 +8,11 @@ _One point per European country, per band, per mode group._
 - Collect: countries in Europe (17 to find)
 - Score: 1 point for each new country, once per band and mode group
 - Upload your log by the end of 4 December 2025
-- Entry: anyone (short-wave listeners welcome)
+- Entry: anyone
 
 ## Who can enter
 
 Anyone may enter.
-
-Short-wave listeners may enter too, logging the stations they hear.
 
 ## When
 

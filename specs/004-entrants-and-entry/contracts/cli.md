@@ -21,7 +21,8 @@ These are the same as for `npm run refdata` (003 `contracts/cli.md`):
   - 0: success
   - 1: the command was refused (the reason is printed)
   - 2: usage error, including a missing `--reason`
-- Every write is audited with the actor, time, target and reason.
+- Every write is audited with the actor (`organiser:<name>`), time, target and reason.
+- `--persist-to <dir>` points a local run at another state directory, as wrangler's option does (the e2e server uses `.wrangler/e2e-state-<port>`).
 - `--reason` is required wherever a command shows it, and must be 1–300 characters.
 
 ## Entrants

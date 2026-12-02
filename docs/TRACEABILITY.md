@@ -107,3 +107,38 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-006 ≤ 10% of daily writes; per-invocation limits | `daily-budget.bench-test.ts` (179 rows on a normal day), `country-stages.bench-test.ts` | covered |
 | SC-007 no personal data but callsigns | `privacy.test.ts` | covered |
 | SC-008 why a callsign is a member, or its country changed | `scripts/refdata/why.test.ts` | covered |
+
+## 004 entrants and entry
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-003 register a callsign, unique, key shown once | `apps/worker/test/register.test.ts`; `radio-kit/src/auth/{auth,compat}.test.ts`; `apps/web/src/pages/auth.test.tsx`; `tests/e2e/register-signin.spec.ts` | covered |
+| FR-004–FR-005 sign in, sessions, sign out, replace key | `apps/worker/test/sessions.test.ts`; `tests/e2e/register-signin.spec.ts`, `keyboard.spec.ts` | covered |
+| FR-006–FR-009 registration modes, human check, rate limits, callsigns never reopened | `apps/worker/test/registration-modes.test.ts`, `register.test.ts`, `sessions.test.ts`, `recover.test.ts`, `deletion.test.ts` | covered |
+| FR-010–FR-011 organiser-issued recovery | `scripts/entrants/recovery.test.ts`; `apps/worker/test/recover.test.ts`; `tests/e2e/recover.spec.ts` | covered |
+| FR-012–FR-014 aliases | `apps/worker/test/aliases.test.ts`; `scripts/entrants/aliases.test.ts` | covered (the re-score itself is 005's) |
+| FR-015–FR-017, FR-019, FR-021–FR-023 entries, eligibility, groups, declarations, first upload, entrant context | `apps/worker/test/entries.test.ts`, `declarations.test.ts`, `entry-services.test.ts`; `packages/rules-engine/test/unit/check-entry.test.ts`; `apps/web/src/pages/enter.test.tsx`; `tests/e2e/enter-contest.spec.ts` | covered |
+| FR-018 an incomplete entry's contacts are not scored | `entry-services.test.ts` (`activeEntries` excludes incomplete entries) | partial until 005's scorer uses `activeEntries` |
+| FR-020 automatic entry on first upload | `entry-services.test.ts` (`ensureEntry`) | partial until 005 calls it |
+| FR-024–FR-025 short-wave listener entry withdrawn (D12) | `packages/rules-engine/test/unit/d12.test.ts`; golden presets unchanged (`test/golden/*`) | covered |
+| FR-026–FR-027 organiser operations, audit | `scripts/entrants/{entrants,entries-admin,registration,aliases,recovery}.test.ts` | covered |
+| FR-028 suspension | `scripts/entrants/entrants.test.ts`; `sessions.test.ts` | partial until 005's upload routes use `requireSession` |
+| FR-029 own data | `apps/worker/test/account.test.ts`; `apps/web/src/pages/account.test.tsx`; `tests/e2e/account.spec.ts` | covered |
+| FR-030 deletion | `apps/worker/test/deletion.test.ts`; `tests/e2e/account.spec.ts` | covered up to the re-score request (005 deletes contacts) |
+| FR-013 re-score on alias change | `aliases.test.ts` (request written) | partial until 005 consumes `entrant` requests |
+| FR-031–FR-033 privacy, secrets, origin checks, sizes, headers | `apps/worker/test/privacy-004.test.ts`, `http-skeleton.test.ts`; `radio-kit/src/http/http.test.ts`; `tests/e2e/a11y.spec.ts` (page CSP) | covered |
+| FR-034 budget and clean-up | `apps/worker/bench/endpoints.bench-test.ts`; `apps/worker/test/prune.test.ts` | covered |
+| FR-035 no public entrant list | `apps/worker/test/entries.test.ts` | covered |
+| FR-036–FR-040 site frame, theme, accessibility, key dialog, no third parties | `apps/web/src/contrast.test.ts`, `frame/frame.test.tsx`; `radio-kit/src/web/web.test.tsx`; `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts` | covered |
+| SC-001 register and enter in under 2 minutes on a phone | `tests/e2e/dress-rehearsal.spec.ts` (scripted, phone width) + manual walk-through (quickstart, T084) | covered (scripted) / manual |
+| SC-002 one claim per callsign under concurrency | `register.test.ts` (100 concurrent) | covered |
+| SC-003 no secrets or personal data stored | `privacy-004.test.ts` | covered |
+| SC-004 recovery in one command and one action | `recover.test.ts`; `tests/e2e/recover.spec.ts` | covered |
+| SC-005 eligibility matches the rules page | `packages/rules-engine/test/unit/entry-eligibility-presets.test.ts` | covered |
+| SC-006 WAE 2027 dress rehearsal | `tests/e2e/dress-rehearsal.spec.ts` | covered |
+| SC-007 every organiser change audited | `scripts/entrants/*.test.ts` | covered |
+| SC-008 at most 20 key attempts per callsign per hour | `sessions.test.ts` | covered |
+| SC-009 endpoints within Free-plan limits | `apps/worker/bench/endpoints.bench-test.ts` (0.4–0.7 ms CPU, ≤ 10 queries) | covered |
+| SC-010 deletion changes no one else's results | `deletion.test.ts` | covered |
+| SC-011 accessibility checks pass | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts`; `contrast.test.ts` | covered |
+| SC-012 presets unchanged after D12 | golden presets (`packages/rules-engine/test/golden/*`) | covered |

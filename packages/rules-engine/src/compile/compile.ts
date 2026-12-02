@@ -326,7 +326,7 @@ export function compileEntrantPredicate(p: Predicate, ref: RefData): EntrantTest
   const tests: EntrantTest[] = [];
   for (const [fieldName, condition] of Object.entries(p as Record<string, Record<string, unknown>>)) {
     const get = (e: EntrantContext): Scalar | undefined =>
-      fieldName === 'callsign' ? e.callsign : fieldName === 'group' ? (e.group ?? undefined) : fieldName === 'swl' ? e.swl : fieldName.startsWith('declaration.') ? e.declarations[fieldName.slice(12)] : undefined;
+      fieldName === 'callsign' ? e.callsign : fieldName === 'group' ? (e.group ?? undefined)  : fieldName.startsWith('declaration.') ? e.declarations[fieldName.slice(12)] : undefined;
     for (const [opName, operand] of Object.entries(condition)) {
       if (opName === 'inList' || opName === 'notInList') {
         const name = operand as string;

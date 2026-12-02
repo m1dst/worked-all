@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const runtimeTests = ['packages/rules-engine/test/runtime/**/*.test.ts'];
@@ -28,13 +29,20 @@ export default defineConfig({
         // 003: the Worker's scheduled jobs and the organiser CLI's commands, over Miniflare D1 in workerd.
         server: { fs },
         plugins: [workerPlugin()],
-        test: { name: 'worker', include: ['apps/worker/test/**/*.test.ts', 'scripts/refdata/**/*.test.ts'], setupFiles: [workerSetup] },
+        test: { name: 'worker', include: ['apps/worker/test/**/*.test.ts', 'scripts/refdata/**/*.test.ts', 'scripts/entrants/**/*.test.ts'], setupFiles: [workerSetup] },
       },
       {
         // 003 budgets: each scheduled step in workerd (opt-in with `npm run bench`).
         server: { fs },
         plugins: [workerPlugin()],
         test: { name: 'bench-worker', include: workerBench, setupFiles: [workerSetup], testTimeout: 120_000 },
+      },
+      {
+        // 004: the site's components and pages, in a browser environment.
+        server: { fs },
+        plugins: [react()],
+        resolve: { dedupe: ['react', 'react-dom'] },
+        test: { name: 'web', include: ['apps/web/src/**/*.test.{ts,tsx}'], environment: 'jsdom', setupFiles: ['./apps/web/src/test-setup.ts'], execArgv: ['--no-experimental-webstorage'] },
       },
       {
         // Everything, in Node.

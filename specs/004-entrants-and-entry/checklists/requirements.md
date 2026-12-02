@@ -54,3 +54,48 @@
   - Feature 006 owns the home page, contest pages, leaderboards and progress views.
   - Feature 007 owns retention and finalisation.
   - Feature 008 owns the complete organiser CLI.
+
+## Implementation evidence (T084, T085; 2026-12-02)
+
+Every scenario in [quickstart.md](../quickstart.md) was run against a fresh local database:
+
+- **CLI scenarios** (`npm run dev -- --setup-only`, then the CLIs with
+  `--config wrangler.dev.generated.jsonc`):
+  - `contest register wae-2027 --status open` registered the contest;
+  - `registration show` reported `lists` and the club name;
+  - `registration mode open` changed it;
+  - `allowlist add MOIEP` was refused with the letter-O hint (exit 1);
+  - a command without `--reason` exited 2.
+- **Site scenarios** (1–9) are the Playwright suite, run against a fresh database on each run
+  (`npm run test:e2e`, 19 passed, desktop and 360 px phone):
+  - register, sign in elsewhere and sign out everywhere;
+  - a member enters WAE 2027 and a non-member is refused in the rules page's words;
+  - recovery through the CLI and `/recover`;
+  - account download and deletion (callsign reserved);
+  - keyboard-only journeys;
+  - axe in light and dark (no serious or critical violations);
+  - no overflow at 320 px;
+  - CSP and same-origin requests;
+  - the WAE 2027 dress rehearsal (each scripted journey well under 2 minutes).
+- **Not done here:** the manual register-and-enter walk-through on a real phone (SC-001's "without
+  help") needs a person and a phone. The organiser should do it before the first live contest.
+
+Gate (T085):
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | clean |
+| `npm run lint` | clean |
+| `npm test` | 82 files, 623 tests passed |
+| `npm run build` | site JS 75.8 KB gzipped (≤ 150 KB); Worker 208 KiB, 51 KiB gzipped |
+| `npm run test:e2e` | 19 passed |
+| radio-kit `vitest run` | 15 files, 259 tests passed |
+| radio-kit `tsc` | clean |
+| Benches | 004's endpoint bench passes (0.37–0.70 ms CPU, ≤ 10 queries) |
+
+Two benches outside 004 still fail when the machine is busy:
+
+- 003's cold country-table load measured 4.2 ms against a 4 ms budget (radio-kit 001 T045).
+- 002's engine regression check fails under load (see 002 SC-003).
+
+No forbidden files are pending in either repository, and War Machines is unchanged.

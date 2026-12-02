@@ -64,7 +64,6 @@ function load(argv: string[], command: string) {
     entrantId: call,
     callsign: baseCallsign(call) ?? call,
     aliases: [],
-    swl: false,
     group: null,
     declarations: {},
     lists: [],

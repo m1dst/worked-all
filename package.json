@@ -13,9 +13,9 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser --project refdata --project worker",
+    "test": "vitest run --project rules-engine --project rules-engine-workers --project rules-engine-browser --project refdata --project worker --project web",
     "test:watch": "vitest --project rules-engine",
-    "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p packages/refdata/tsconfig.json && tsc -p apps/worker/tsconfig.json && tsc -p scripts/tsconfig.json",
+    "typecheck": "tsc -p packages/rules-engine/tsconfig.json && tsc -p packages/refdata/tsconfig.json && tsc -p apps/worker/tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p apps/web/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -24,17 +24,29 @@
     "bench": "vitest run --project bench-workers --project bench-node --project bench-worker",
     "bench:preview": "tsx scripts/bench-preview.ts",
     "real-data:import": "tsx scripts/real-data/import-scrabble.ts",
-    "refdata": "tsx scripts/refdata.ts"
+    "refdata": "tsx scripts/refdata.ts",
+    "build": "npm run build -w @worked-all/web && tsx scripts/check-bundle.ts && wrangler deploy --dry-run --outdir .wrangler/build --config apps/worker/wrangler.test.jsonc",
+    "dev": "tsx scripts/dev.ts",
+    "test:e2e": "playwright test",
+    "entrants": "tsx scripts/entrants.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vitest-plugin": "^1.10.2",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.3.0",
     "globals": "^17.14.0",
     "jsdom": "^31.0.1",
@@ -43,6 +55,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
     "vitest": "^4.1.12",
     "wrangler": "^4.170.0"
   },

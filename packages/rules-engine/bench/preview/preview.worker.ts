@@ -40,7 +40,7 @@ export function runPreview(job: Job): PreviewResult {
     if (s.ok) qsos.push({ qso: n.qso, stationCall: s.stationCallsign, stationSource: s.source, fingerprint: qsoFingerprint(n.qso, s.stationBase) });
   }
   const t3 = performance.now();
-  const me: EntrantContext = { entrantId: 'G0TST', callsign: 'G0TST', aliases: [], swl: false, group: null, declarations: {}, lists: ['members'], firstUploadAt: null };
+  const me: EntrantContext = { entrantId: 'G0TST', callsign: 'G0TST', aliases: [], group: null, declarations: {}, lists: ['members'], firstUploadAt: null };
   const totals: Record<string, number> = {};
   for (const c of contests) {
     const cc = compileContest(c, ref);

@@ -126,7 +126,7 @@ apps/worker/src/
 ├── entrants/{store,registration,aliases,deletion,export}.ts
 ├── entries/{store,service,context}.ts   # ensureEntry, markFirstUpload, entrantContextFor
 └── refdata/prune.ts          # + auth clean-up
-apps/worker/test/             # auth, registration modes, entries, aliases, deletion, privacy scan, migration 0002
+apps/worker/test/             # auth, registration modes, entries, aliases, deletion, privacy scan, migration 0002 (client.ts: test client)
 apps/worker/bench/            # endpoint CPU/query benches
 apps/web/                     # React SPA
 ├── index.html, vite.config.ts, public/_headers

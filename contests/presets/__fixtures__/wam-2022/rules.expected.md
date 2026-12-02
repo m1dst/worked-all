@@ -8,13 +8,11 @@ _Work club members on every band group, in every mode group, every day._
 - Collect: members on the members list (5)
 - Score: 1 point for each new member, once per mode group, band group and day
 - Upload your log by the end of 4 December 2022
-- Entry: your callsign is on the members or invited list (short-wave listeners welcome)
+- Entry: your callsign is on the members or invited list
 
 ## Who can enter
 
 You can enter if your callsign is on the members or invited list.
-
-Short-wave listeners may enter too, logging the stations they hear.
 
 Entrants are grouped by club.
 

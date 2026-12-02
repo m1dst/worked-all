@@ -38,7 +38,6 @@ export interface Declaration {
 
 export interface Entry {
   entrants: 'anyone' | Predicate;
-  swl: boolean;
   groups?: { label: string; from: string };
   declarations?: Declaration[];
   membershipAt?: 'qso' | 'now';

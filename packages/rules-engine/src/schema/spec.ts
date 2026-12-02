@@ -95,12 +95,11 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
     entry: obj(
       {
         entrants: { t: 'either', options: [{ t: 'const', value: 'anyone' }, ENTRANT_PREDICATE] },
-        swl: { t: 'boolean' },
         groups: obj({ label: NAME, from: str({ min: 1, max: 48 }) }, ['label', 'from']),
         declarations: arr(obj({ id: ID, label: NAME, options: arr(str({ min: 1, max: 40 }), { min: 2, max: 12 }), lock: str({ enum: ['never', 'on-first-upload'] }) }, ['id', 'label', 'options', 'lock']), { max: 10 }),
         membershipAt: str({ enum: ['qso', 'now'] }),
       },
-      ['entrants', 'swl'],
+      ['entrants'],
     ),
     contacts: obj(CONTACTS_PROPS, ['bands', 'modes']),
     dimensions: { t: 'map', values: obj({ map: { t: 'map', values: arr({ t: 'scalar' }, { min: 1 }) }, of: DIMENSION, else: str({ min: 1, max: 40 }) }, ['map', 'else']) },

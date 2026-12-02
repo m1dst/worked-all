@@ -5,7 +5,10 @@
  * later, in feature 008's admin tool. Every write records an audit entry.
  */
 import { diffCountryFiles, type CompiledCountryTable, type CountryFileDiff } from '@sdarc/radio-kit/dxcc';
-import { RefdataError, SHIPPED_LISTS, shippedSnapshot, snapshotAt } from '@worked-all/refdata';
+import { RefdataError, SHIPPED_LISTS, shippedSnapshot, snapshotAt, uploadsCloseAt } from '@worked-all/refdata';
+import { rulesHash, validateContest } from '@worked-all/rules-engine';
+import { getContest, putContestStmt, refdataStatus, type ContestStatus } from '../../apps/worker/src/contests/store.js';
+import { registerContest } from '../../apps/worker/src/refdata/contest-policy.js';
 import { auditStmt } from '../../apps/worker/src/refdata/audit.js';
 import { listMembersAt, listSizes } from '../../apps/worker/src/refdata/contest-policy.js';
 import { runAllStages, DEFAULT_COUNTRY_FILE_URL } from '../../apps/worker/src/refdata/country-stages.js';
@@ -431,8 +434,55 @@ async function list(c: CommandContext, cmd: string | undefined, a: Args): Promis
 
 // ── contest ──────────────────────────────────────────────────────────────────────────────────
 
+const REGISTER_STATUSES: readonly ContestStatus[] = ['draft', 'published', 'open', 'closed'];
+
+/**
+ * `contest register <rules.json> --status <s> --reason …` (004 research R7): validates the rules
+ * document with the engine and writes the registry (`contests`) and 003's reference-data policy.
+ * An open contest's rules can't change here: that is feature 007's audited amendment.
+ */
+async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResult> {
+  const [file] = a.positional;
+  const status = flag(a, 'status') as ContestStatus | undefined;
+  if (!file || !status) throw new UsageError('usage: contest register <rules.json> --status <draft|published|open|closed> --reason "<why>"');
+  if (!REGISTER_STATUSES.includes(status)) throw new UsageError(`--status must be one of ${REGISTER_STATUSES.join(', ')} (later stages belong to feature 007).`);
+  const reason = reasonOf(a);
+  let doc: unknown;
+  try {
+    doc = JSON.parse(await c.readFile(file));
+  } catch (e) {
+    return refused(`Couldn't read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const v = validateContest(doc);
+  if (!v.ok) return refused(['The rules document has errors:', ...v.errors.map((i) => `  ${i.code} ${i.path}: ${i.message}`)].join('\n'), { errors: v.errors });
+  const contest = v.contest;
+  const hash = await rulesHash(contest);
+  const db = c.store.db;
+  const existing = await getContest(db, contest.id);
+  if (existing && existing.row.rules_hash !== hash && !['draft', 'published'].includes(existing.row.status))
+    return refused(`Contest ${contest.id} is ${existing.row.status}; its rules can't be replaced here. Changing them is an audited rules amendment (feature 007).`);
+  await registerContest(c.store, { contest, status: refdataStatus(status), now: c.now });
+  await c.store.batch([
+    putContestStmt(db, {
+      id: contest.id,
+      title: contest.title,
+      status,
+      rulesJson: JSON.stringify(contest),
+      rulesHash: hash,
+      startsAt: Date.parse(contest.period.start) / 1000,
+      endsAt: Date.parse(contest.period.end) / 1000,
+      uploadsCloseAt: uploadsCloseAt(contest),
+      now: c.now,
+    }),
+    auditStmt(c.store, { at: c.now, actor: c.actor, action: 'contest.register', target: contest.id, reason, detail: { status, rulesHash: hash } }),
+  ]);
+  const warnings = v.warnings.map((w) => `  warning ${w.code} ${w.path}: ${w.message}`);
+  return ok([`Registered ${contest.id} (${contest.title}) as ${status}.`, ...warnings].join('\n'), { id: contest.id, status, rulesHash: hash, warnings: v.warnings });
+}
+
 async function contest(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
-  if (cmd !== 'pin') throw new UsageError('contest commands: pin <id> <version>');
+  if (cmd === 'register') return registerFromFile(c, a);
+  if (cmd !== 'pin') throw new UsageError('contest commands: register <rules.json>, pin <id> <version>');
   const [id, version] = a.positional;
   if (!id || !version) throw new UsageError('usage: contest pin <id> <version> --reason "<why>"');
   const reason = reasonOf(a);

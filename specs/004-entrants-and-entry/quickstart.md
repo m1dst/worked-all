@@ -8,9 +8,9 @@
   `auth`, `http` and `web` modules ([contracts/kit-modules.md](contracts/kit-modules.md)).
 - **Setup:**
   - Run `npm install`, then `npx playwright install chromium` once.
-  - Apply the migrations locally:
-    `npx wrangler d1 migrations apply DB --local --config apps/worker/wrangler.dev.jsonc`.
-    `npm run dev -- --setup-only` does this for you.
+  - Apply the migrations locally: `npm run dev -- --setup-only` writes `wrangler.dev.generated.jsonc`,
+    applies the migrations and seeds a club name. Point the CLIs at it with
+    `--config wrangler.dev.generated.jsonc`.
   - Load 003's test lists, using the synthetic sheet from 003's quickstart:
     `npm run refdata -- members sync --file <test sheet>` and
     `npm run refdata -- list import invited --group ANDOVER <file> --reason "test"`.

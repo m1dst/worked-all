@@ -23,7 +23,6 @@ const contest: Contest = {
     { id: 'overall', title: 'Overall', breakdown: ['modeGroup'] },
     { id: 'andover', title: 'Andover', entrants: { group: { eq: 'ANDOVER' } } },
     { id: 'members', title: 'Members', entrants: { callsign: { inList: 'members' } } },
-    { id: 'swl', title: 'Listeners', entrants: { swl: { eq: true } } },
     { id: 'qrp', title: '10 W', entrants: { 'declaration.power': { eq: '10W' } } },
     { id: 'cw', title: 'CW only', contacts: { modes: ['CW'] } },
     { id: 'hf-cw', title: 'HF CW', contacts: { where: { bandGroup: { eq: 'HF' } }, modes: ['CW'] } },
@@ -36,7 +35,6 @@ const cc = compileContest(contest, ref);
 
 const g0tst: EntrantContext = entrant('G0TST', { group: 'SWINDON', declarations: { power: '100W' } });
 const m0kyb: EntrantContext = entrant('M0KYB', { group: 'ANDOVER', declarations: { power: '10W' } });
-const swl: EntrantContext = entrant('BRS1234', { swl: true });
 
 const log: EngineQso[] = [
   q('DL1ABC', '2027-03-01 10:00', '20m', 'CW'),
@@ -55,11 +53,9 @@ describe('leaderboard entrant filters', () => {
     const r = evaluateQso(cc, enrichQso(cc, log[0]!), g0tst).find((x) => x.board === 'andover')!;
     expect(r).toMatchObject({ ok: false, code: 'ENTRANT_NOT_ELIGIBLE' });
   });
-  it('list membership (now), SWL flag and declarations', () => {
+  it('list membership (now) and declarations', () => {
     expect(score(g0tst, 'members').total).toBe(4);
-    expect(score(swl, 'members').total).toBe(0);
-    expect(score(swl, 'swl').total).toBe(4);
-    expect(score(g0tst, 'swl').total).toBe(0);
+    expect(score(entrant('G9ZZZ'), 'members').total).toBe(0);
     expect(score(m0kyb, 'qrp').total).toBe(4);
     expect(score(g0tst, 'qrp').total).toBe(0);
   });

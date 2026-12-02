@@ -69,7 +69,7 @@ All decisions below were made on 2026-12-02. War Machines facts come from a surv
 
 - **Decision**:
   - Modes are `open`, `lists` (default), `allowlist` and `closed`, stored in a new `settings`
-    table (`registration.mode`) and cached per isolate for 30 s.
+    table (`registration.mode`) and read on each request (one small query; implementation dropped the planned 30 s cache so an organiser's change applies at once and tests stay deterministic).
   - `lists` admits a callsign with an open period on `members` or `invited` (003's
     `list_periods`, one indexed query) or on `registration_allowlist`.
   - Limits, all fixed windows:
@@ -286,7 +286,9 @@ All decisions below were made on 2026-12-02. War Machines facts come from a surv
   - **CPU:** gated in workerd at ≤ 5 ms per request, measured like 003's benches and recorded in
     `docs/FREE_TIER_BUDGET.md`.
   - **Clean-up:** expired sessions, spent codes and stale rate-limit rows are cleared by 003's
-    daily `prune` job, with bounded deletes (≤ 1,000 rows each).
+    weekly `prune` job, with bounded deletes (≤ 1,000 rows each, through a `LIMIT` subquery since
+    D1's SQLite has no `DELETE … LIMIT`).
+  - **Measured** (T079): 0.37–0.70 ms CPU and 6–10 queries per request (docs/FREE_TIER_BUDGET.md).
 - **Rationale**: FR-034 and SC-009. The `job_state` CHECK lists only 003's jobs, so piggy-backing
   on `prune` avoids rebuilding that table.
 - **Alternatives**: a new `auth-cleanup` job (table rebuild for no benefit).

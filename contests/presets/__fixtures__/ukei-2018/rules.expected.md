@@ -14,8 +14,6 @@ _UK and Irish squares on low bands, VHF and HF, one period each._
 
 You can enter if your callsign is on the members list.
 
-Short-wave listeners can't enter this contest.
-
 ## When
 
 Contacts count from 1 February 2018 to 30 November 2018. All times are UTC.

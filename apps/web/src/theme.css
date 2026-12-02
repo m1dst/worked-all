@@ -1,0 +1,88 @@
+/*
+ * Worked All theme (004 FR-037, master spec §9, constitution IX): every colour is a token here and
+ * nowhere else. Light by default; dark by the device's preference or the visitor's choice
+ * (data-theme). `contrast.test.ts` checks every pair the site uses, in both themes.
+ *
+ * --wa-line is a decorative divider (tables, cards); control borders use --wa-control (≥ 3:1).
+ * Gold, silver and bronze are reserved for podium medals (006/007) and are not defined here.
+ */
+:root {
+  color-scheme: light;
+  --wa-navy: #0b2545;
+  --wa-blue: #1d5fd1;
+  --wa-blue-hover: #174da9;
+  --wa-sky: #e8f1fc;
+  --wa-line: #c9daf2;
+  --wa-white: #ffffff;
+  --wa-ink: #1b2433;
+  --wa-muted: #475569;
+  --wa-control: #5b6b85;
+  --wa-focus: #1d5fd1;
+  --wa-on-blue: #ffffff;
+  --wa-on-navy: #ffffff;
+  --wa-on-navy-muted: #c9daf2;
+  --wa-danger: #a4161a;
+  --wa-danger-surface: #fdecec;
+  --wa-ok: #1c6b37;
+  --wa-ok-surface: #e7f5ec;
+  --wa-warn: #7a4b00;
+  --wa-warn-surface: #fff4e0;
+  --wa-shadow: rgb(11 37 69 / 12%);
+  --wa-backdrop: rgb(11 37 69 / 55%);
+
+  --wa-radius: 10px;
+  --wa-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --wa-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --wa-navy: #0b2545;
+    --wa-blue: #7fb0ff;
+    --wa-blue-hover: #a8c9ff;
+    --wa-sky: #13325c;
+    --wa-line: #2e4e7a;
+    --wa-white: #0e1b30;
+    --wa-ink: #f2f6fc;
+    --wa-muted: #b8c4d6;
+    --wa-control: #8fa6c7;
+    --wa-focus: #9ec5ff;
+    --wa-on-blue: #0b1a30;
+    --wa-on-navy: #ffffff;
+    --wa-on-navy-muted: #c9daf2;
+    --wa-danger: #ff9a92;
+    --wa-danger-surface: #3a1518;
+    --wa-ok: #86dfa0;
+    --wa-ok-surface: #12301f;
+    --wa-warn: #ffc46b;
+    --wa-warn-surface: #33260d;
+    --wa-shadow: rgb(0 0 0 / 40%);
+    --wa-backdrop: rgb(0 0 0 / 65%);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --wa-navy: #0b2545;
+  --wa-blue: #7fb0ff;
+  --wa-blue-hover: #a8c9ff;
+  --wa-sky: #13325c;
+  --wa-line: #2e4e7a;
+  --wa-white: #0e1b30;
+  --wa-ink: #f2f6fc;
+  --wa-muted: #b8c4d6;
+  --wa-control: #8fa6c7;
+  --wa-focus: #9ec5ff;
+  --wa-on-blue: #0b1a30;
+  --wa-on-navy: #ffffff;
+  --wa-on-navy-muted: #c9daf2;
+  --wa-danger: #ff9a92;
+  --wa-danger-surface: #3a1518;
+  --wa-ok: #86dfa0;
+  --wa-ok-surface: #12301f;
+  --wa-warn: #ffc46b;
+  --wa-warn-surface: #33260d;
+  --wa-shadow: rgb(0 0 0 / 40%);
+  --wa-backdrop: rgb(0 0 0 / 65%);
+}

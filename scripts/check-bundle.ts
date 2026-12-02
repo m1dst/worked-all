@@ -1,0 +1,25 @@
+/**
+ * Bundle budget (004 plan performance goal; T085): the site's largest JavaScript chunk must be at
+ * most 150 KB gzipped, so the first page is quick on a phone. Run after `vite build`.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const LIMIT_KB = 150;
+const dir = join('apps', 'web', 'dist', 'assets');
+const chunks = readdirSync(dir)
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => ({ f, kb: gzipSync(readFileSync(join(dir, f))).length / 1024 }))
+  .sort((a, b) => b.kb - a.kb);
+if (chunks.length === 0) {
+  console.error(`No JavaScript in ${dir}: build the site first.`);
+  process.exit(1);
+}
+for (const c of chunks) console.log(`${c.f}: ${c.kb.toFixed(1)} KB gzipped`);
+const largest = chunks[0]!;
+if (largest.kb > LIMIT_KB) {
+  console.error(`${largest.f} is ${largest.kb.toFixed(1)} KB gzipped, over the ${LIMIT_KB} KB budget.`);
+  process.exit(1);
+}
+console.log(`Bundle budget OK: largest chunk ${largest.kb.toFixed(1)} KB ≤ ${LIMIT_KB} KB.`);

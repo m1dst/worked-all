@@ -15,11 +15,14 @@ creates identical tables in its first migration; its UI calls players "entrants"
 | `imports` | `id TEXT PK`, `player_id`, `client_token`, `mode CHECK IN ('merge','replace')`, `replace_games_json`, `source`, `status CHECK IN ('receiving','completed')`, `batch_count`, `records_received/accepted/duplicate/rejected/removed`, `affected_games_json`, `completion_nonce`, `created_at`, `updated_at`, `completed_at` | `UNIQUE (player_id, client_token)`; `idx_imports_player` |
 | `import_batches` | `import_id → imports`, `batch_index`, `record_count`, `accepted`, `duplicate`, `rejected`, `received_at` | `PK (import_id, batch_index)` |
 | `rate_limits` | `bucket PK`, `window_start`, `count` | — |
-| `audit_log` | `id`, `at`, `actor`, `action`, `subject`, `details_json` | — |
 
 **Generic meaning of the `*_games_json` columns**: JSON arrays of the product's *scope ids*
 (War Machines: game ids `YYYY-MM`; Worked All: contest ids). The kit treats them as opaque.
 
 Products may add columns and tables. They must not remove or rename these.
+
+`audit_log` is **not** kit-required (changed by Worked All 004, research R2): `auth` writes audit
+rows only through `AuthPolicy.audit`, which receives facts (player id, callsign, action), so each
+product keeps its own audit table and formats its own actor and target.
 `test/schema.sql` in the kit is generated from this table and checked against War Machines'
 `migrations/0001_initial.sql` in a kit CI job.

@@ -103,8 +103,8 @@ export function contestJsonSchema(): Json {
     $defs: {
       predicate: predicateDef(Object.keys(FIELDS), labels, '#/$defs/predicate'),
       entrantPredicate: predicateDef(
-        ['callsign', 'group', 'swl'],
-        { callsign: "the entrant's callsign", group: "the entrant's club or group", swl: 'whether the entrant is a short-wave listener' },
+        ['callsign', 'group'],
+        { callsign: "the entrant's callsign", group: "the entrant's club or group" },
         '#/$defs/entrantPredicate',
       ),
       patterns: { enum: Object.keys(PATTERNS) },

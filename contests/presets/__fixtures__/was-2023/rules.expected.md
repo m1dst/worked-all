@@ -8,13 +8,11 @@ _One point for every Maidenhead square you work._
 - Collect: any square
 - Score: 1 point for each new square
 - Upload your log by the end of 4 December 2023
-- Entry: your callsign is on the members or invited list (short-wave listeners welcome)
+- Entry: your callsign is on the members or invited list
 
 ## Who can enter
 
 You can enter if your callsign is on the members or invited list.
-
-Short-wave listeners may enter too, logging the stations they hear.
 
 Entrants are grouped by club.
 

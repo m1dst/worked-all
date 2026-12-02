@@ -439,16 +439,21 @@ Clean, airy, confident: white surfaces, deep navy headings, bright royal-blue ac
 panels, generous spacing, rounded cards, subtle radio-wave line motifs. Gold, silver and bronze
 are used **only** for podium medals. Light and dark modes (dark = navy surfaces with white text).
 
-| Token | Light | Use |
-|---|---|---|
-| `--wa-navy` | `#0B2545` | Headings, header bar |
-| `--wa-blue` | `#1D5FD1` | Primary buttons, links, progress fills |
-| `--wa-sky` | `#E8F1FC` | Panels, table stripes |
-| `--wa-line` | `#C9DAF2` | Borders, grid lines |
-| `--wa-white` | `#FFFFFF` | Page background |
-| `--wa-ink` | `#1B2433` | Body text (≥ 7:1 on white) |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--wa-navy` | `#0B2545` | `#0B2545` | Header bar |
+| `--wa-blue` | `#1D5FD1` | `#7FB0FF` | Primary buttons, links, progress fills |
+| `--wa-sky` | `#E8F1FC` | `#13325C` | Panels, cards, table stripes |
+| `--wa-line` | `#C9DAF2` | `#2E4E7A` | Decorative dividers and grid lines |
+| `--wa-control` | `#5B6B85` | `#8FA6C7` | Input and control borders (≥ 3:1) |
+| `--wa-white` | `#FFFFFF` | `#0E1B30` | Page background |
+| `--wa-ink` | `#1B2433` | `#F2F6FC` | Body text (≥ 7:1 on the page and panels) |
 
-All final values are checked by an automated contrast test (as War Machines does).
+The full set (muted text, focus, danger, success, warning and "on" colours) is in
+`apps/web/src/theme.css` (feature 004). `--wa-line` is too light for a control border
+(1.4:1 on white), so controls use `--wa-control`.
+
+All values are checked in both themes by an automated contrast test (`apps/web/src/contrast.test.ts`).
 
 ### Views
 

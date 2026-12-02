@@ -124,10 +124,6 @@ export function describeEntrantPredicate(p: unknown, cc?: CompiledContest): stri
   for (const [field, cond] of Object.entries(p as Record<string, Record<string, unknown>>)) {
     if (!isRecord(cond)) continue;
     for (const [opName, operand] of Object.entries(cond)) {
-      if (field === 'swl' && opName === 'eq') {
-        parts.push(operand === true ? 'you are a short-wave listener' : 'you are a licensed amateur');
-        continue;
-      }
       const subject =
         field === 'callsign'
           ? 'your callsign'
