@@ -9,4 +9,7 @@ export const codes = defineErrorCodes({
   DECLARATION_LOCKED: 409,
   ALIAS_UNAVAILABLE: 409,
   ALIAS_LIMIT: 409,
+  // 005
+  IMPORT_NOT_COMPLETE: 409,
+  JOB_RUNNING: 409,
 });

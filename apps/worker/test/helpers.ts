@@ -6,6 +6,16 @@
 import { env } from 'cloudflare:test';
 
 const TABLES = [
+  // 005 (children first)
+  'rescore_scans',
+  'scoring_jobs',
+  'scores',
+  'credits',
+  'contact_exclusions',
+  'contacts',
+  'import_batches',
+  'imports',
+  'usage_daily',
   // 004 (children first)
   'entries',
   'alias_requests',
@@ -44,7 +54,7 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     db.prepare('DELETE FROM declaration_changes'),
     db.prepare("CREATE TRIGGER declaration_changes_no_delete BEFORE DELETE ON declaration_changes BEGIN SELECT RAISE(ABORT, 'declaration_changes is append-only'); END"),
     db.prepare("INSERT INTO lists (name, kind, revision, updated_at) VALUES ('members', 'synced', 0, 0), ('invited', 'managed', 0, 0)"),
-    db.prepare("INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune')"),
+    db.prepare("INSERT INTO job_state (job) VALUES ('country-check'), ('country-stage'), ('members-sync'), ('invited-sync'), ('freeze'), ('prune'), ('scoring')"),
   ]);
 }
 

@@ -42,7 +42,7 @@ function splitVersion(version: string): { name: string; n: number } {
 }
 
 /** True when a recorded list version can be rebuilt by this installation. */
-async function listVersionExists(store: RefStore, version: string): Promise<boolean> {
+export async function listVersionExists(store: RefStore, version: string): Promise<boolean> {
   const { name, n } = splitVersion(version);
   if (SHIPPED_LISTS[name]) return hasShippedVersion(version);
   const row = await store.getList(name);

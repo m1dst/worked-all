@@ -33,8 +33,8 @@ test task it turns green.
 
 ## Phase 1: Setup
 
-- [ ] T001 Add root scripts to `package.json`: `scoring` (`tsx scripts/scoring.ts`) and `make-test-log` (`tsx scripts/make-test-log.ts`). Add `scripts/scoring/**/*.test.ts` to the `worker` Vitest project in `vitest.config.ts`, and add `scoring/*.ts` (excluding tests) to `scripts/tsconfig.json`
-- [ ] T002 [P] Write `scripts/make-test-log.ts`. It is deterministic, seeded with `--seed` (default 1), and writes a synthetic ADIF to `--out` with `--count N` contacts and `--call` for the station callsign. The mix is:
+- [X] T001 Add root scripts to `package.json`: `scoring` (`tsx scripts/scoring.ts`) and `make-test-log` (`tsx scripts/make-test-log.ts`). Add `scripts/scoring/**/*.test.ts` to the `worker` Vitest project in `vitest.config.ts`, and add `scoring/*.ts` (excluding tests) to `scripts/tsconfig.json`
+- [X] T002 [P] Write `scripts/make-test-log.ts`. It is deterministic, seeded with `--seed` (default 1), and writes a synthetic ADIF to `--out` with `--count N` contacts and `--call` for the station callsign. The mix is:
   - European and non-European callsigns taken from `packages/refdata/test/fixtures/cty-newer.dat`;
   - 2027 dates, with 5% before 2027;
   - bands 160m–70cm and modes SSB, CW, FT8, FM;
@@ -42,10 +42,10 @@ test task it turns green.
   - locators on 60%.
 
   It contains no real people. Generate `apps/worker/test/fixtures/logs/{g4oed-1200,g4oed-1180,m1dst-300}.adi`; `g4oed-1180` is `g4oed-1200` minus 20 records.
-- [ ] T003 [P] Add the ADRs:
+- [X] T003 [P] Add the ADRs:
   - `docs/decisions/0013-cron-every-five-minutes.md` (research R8; supersedes the cadence part of ADR-0007).
   - `docs/decisions/0014-winners-and-scoring-jobs.md` (R5, R6, R7).
-- [ ] T004 [P] Add rows FR-001…FR-026 and SC-001…SC-010 of 005 to `docs/TRACEABILITY.md` with status `planned`
+- [X] T004 [P] Add rows FR-001…FR-026 and SC-001…SC-010 of 005 to `docs/TRACEABILITY.md` with status `planned`
 
 ---
 
@@ -53,7 +53,7 @@ test task it turns green.
 
 ### radio-kit `imports` (001 T064, T069; contracts/kit-imports.md)
 
-- [ ] T005 [P] Write `../radio-kit/src/imports/imports.test.ts` (workers project, `test/schema.sql`), porting War Machines' `apps/worker/test/imports.test.ts` protocol cases against a test `ImportStore` that keeps records in a `test_records` table:
+- [X] T005 [P] Write `../radio-kit/src/imports/imports.test.ts` (workers project, `test/schema.sql`), porting War Machines' `apps/worker/test/imports.test.ts` protocol cases against a test `ImportStore` that keeps records in a `test_records` table:
   - A retried batch is applied once (`alreadyReceived: true`, counters unchanged).
   - Reusing a token with a different `batchCount`, `mode` or scopes gives `IMPORT_CONFLICT`.
   - Batch 1 arriving before batch 0 still completes, with `batchesReceived: [0, 1]`.
@@ -62,18 +62,18 @@ test task it turns green.
   - Limits: 251 records, `batchIndex` ≥ `batchCount`, a short token and too many scopes each give `VALIDATION_FAILED`.
   - `importStatus` and `recentImports` work.
   - Another player's import is not found.
-- [ ] T006 [P] Write `../radio-kit/src/web/send-import.test.ts` (jsdom). `sendImport`:
+- [X] T006 [P] Write `../radio-kit/src/web/send-import.test.ts` (jsdom). `sendImport`:
   - sends batches in order;
   - skips the batches `GET /imports/:id` lists;
   - retries 429 after `Retry-After` and ≥ 500 with backoff, up to 3 times;
   - fails fast on 400;
   - reports progress;
   - aggregates rejections.
-- [ ] T007 Implement `../radio-kit/src/imports/{protocol,status,index}.ts` (`parseImportBatch`, `handleImportBatch`, `importStatus`, `recentImports`, the `ImportStore` interface) and `../radio-kit/src/web/send-import.ts` (`sendImport`, `newImportToken`). Add the `./imports` export to `../radio-kit/package.json`, update `../radio-kit/CHANGELOG.md`, and mark 001 T064 and T069 done locally (T005 and T006 go green).
+- [X] T007 Implement `../radio-kit/src/imports/{protocol,status,index}.ts` (`parseImportBatch`, `handleImportBatch`, `importStatus`, `recentImports`, the `ImportStore` interface) and `../radio-kit/src/web/send-import.ts` (`sendImport`, `newImportToken`). Add the `./imports` export to `../radio-kit/package.json`, update `../radio-kit/CHANGELOG.md`, and mark 001 T064 and T069 done locally (T005 and T006 go green).
 
 ### Migration 0003
 
-- [ ] T008 Write `apps/worker/test/migration-0003.test.ts`. It checks:
+- [X] T008 Write `apps/worker/test/migration-0003.test.ts`. It checks:
   - every table and index in data-model.md exists;
   - `contacts` has no comment, name, QTH, address or email column;
   - `UNIQUE (player_id, fingerprint)` holds;
@@ -81,18 +81,18 @@ test task it turns green.
   - `scoring_jobs` has one active job per (contest, player) (partial unique index), and its `cause` and `status` CHECKs reject unknown values;
   - `job_state` accepts `scoring` and keeps 003's rows (applied through migrations 0001, 0002, then 0003 on a clean schema, as 0002's test does);
   - `imports` and `import_batches` match `../radio-kit/test/schema.sql`.
-- [ ] T009 Write `migrations/0003_scoring.sql` per data-model.md (including `scores.engine_version` and `scores.rules_hash`), with a rollback header (T008 green). Add the new tables to `resetDb` in `apps/worker/test/helpers.ts`, children first.
+- [X] T009 Write `migrations/0003_scoring.sql` per data-model.md (including `scores.engine_version` and `scores.rules_hash`), with a rollback header (T008 green). Add the new tables to `resetDb` in `apps/worker/test/helpers.ts`, children first.
 
 ### Scoring core (pure where possible)
 
-- [ ] T010 [P] Write `apps/worker/test/scoring/winners.test.ts` (Node or workers):
+- [X] T010 [P] Write `apps/worker/test/scoring/winners.test.ts` (Node or workers):
   - `mergeWinners(state, candidates)` keeps, per `board|key`, the minimum by `(qsoAt, fingerprint)` (engine `compareCredits`);
   - `diffWinners(stored, next)` returns inserts, updates and deletes;
   - `upsertWinnersStmt` (`json_each`, `ON CONFLICT … DO UPDATE … WHERE` the incoming credit is earlier, or equally early with a smaller fingerprint) leaves `credits` equal to `mergeWinners` for random candidate sets, applied in any order.
-- [ ] T011 Implement `apps/worker/src/scoring/winners.ts`: `mergeWinners`, `diffWinners`, `upsertWinnersStmt`, and `winnersOf(db, contest, player)` (T010 green)
-- [ ] T012 Implement `apps/worker/src/scoring/contest-cache.ts`. `compiledFor(store, contestId, at)` returns the compiled contest from 003's `refDataFor`, cached per isolate by the engine's `cacheKey`, plus the contest's versions in force, the rules hash and `uploads_close_at`. `openContestsFor(db, playerId, now)` returns contests with status `open`, or `closed` before uploads close. Export the single constants `RECORDS_PER_BATCH` (250) and `CONTACTS_PER_STEP` (1,000) from `apps/worker/src/scoring/limits.ts`; the server, `GET /scoring/bootstrap` `limits`, the upload page and the tests all read them.
-- [ ] T013 Implement `apps/worker/src/scoring/map-batch.ts`. `mapForContest(cc, contacts, ctx)` applies 004's entrant context (`entrantContextFor`), skips excluded fingerprints, and returns the candidate credits for every board via the engine's `enrichQso` and `mapQso`. `windowOf(contest)` gives the period, bands and modes for the "could count" filter.
-- [ ] T014 Implement `apps/worker/src/scoring/usage.ts`. `recordWrites(db, results, now)` upserts `usage_daily`. `uploadsOpen(db, now)` is false past 70,000 rows, with `resumesAt` at the next 00:00 UTC. `scoringMayRun(db, now)` is false past 90,000.
+- [X] T011 Implement `apps/worker/src/scoring/winners.ts`: `mergeWinners`, `diffWinners`, `upsertWinnersStmt`, and `winnersOf(db, contest, player)` (T010 green)
+- [X] T012 Implement `apps/worker/src/scoring/contest-cache.ts`. `compiledFor(store, contestId, at)` returns the compiled contest from 003's `refDataFor`, cached per isolate by the engine's `cacheKey`, plus the contest's versions in force, the rules hash and `uploads_close_at`. `openContestsFor(db, playerId, now)` returns contests with status `open`, or `closed` before uploads close. Export the single constants `RECORDS_PER_BATCH` (250) and `CONTACTS_PER_STEP` (1,000) from `apps/worker/src/scoring/limits.ts`; the server, `GET /scoring/bootstrap` `limits`, the upload page and the tests all read them.
+- [X] T013 Implement `apps/worker/src/scoring/map-batch.ts`. `mapForContest(cc, contacts, ctx)` applies 004's entrant context (`entrantContextFor`), skips excluded fingerprints, and returns the candidate credits for every board via the engine's `enrichQso` and `mapQso`. `windowOf(contest)` gives the period, bands and modes for the "could count" filter.
+- [X] T014 Implement `apps/worker/src/scoring/usage.ts`. `recordWrites(db, results, now)` upserts `usage_daily`. `uploadsOpen(db, now)` is false past 70,000 rows, with `resumesAt` at the next 00:00 UTC. `scoringMayRun(db, now)` is false past 90,000.
 
 **Checkpoint**: the kit's imports protocol, migration 0003 and the pure winner logic are in place.
 
@@ -105,27 +105,27 @@ test task it turns green.
 
 ### Tests (write first, must fail)
 
-- [ ] T015 [P] [US1] Write `apps/worker/test/imports-005.test.ts`, uploading `g4oed-1200.adi` records in batches of 250 as an entered member. It checks:
+- [X] T015 [P] [US1] Write `apps/worker/test/imports-005.test.ts`, uploading `g4oed-1200.adi` records in batches of 250 as an entered member. It checks:
   - **Storage:** only §7.2 fields are stored; refusals carry codes `OUTSIDE_OPEN_CONTESTS`, `STATION_MISMATCH` and `INVALID_DATETIME`; a contact made as operator of another station and one made under an approved alias count.
   - **Idempotence:** a re-sent batch is `alreadyReceived`; uploading the same file again adds nothing.
   - **Concurrency:** two imports by one entrant with interleaved batches end with credits and scores equal to a full rebuild (spec edge case).
   - **Finish:** `POST /imports/:id/finish` per contest gives scores equal to a full rebuild; finish before completion gives `IMPORT_NOT_COMPLETE`; finish is idempotent.
   - **Rejections:** a suspended entrant gets `ACCOUNT_SUSPENDED`; a foreign Origin gets `CSRF_REJECTED`; more than 300 batches an hour gives `RATE_LIMITED`; a 129 KB body gives `PAYLOAD_TOO_LARGE`.
-- [ ] T016 [P] [US1] Write `apps/worker/test/entry-hooks-005.test.ts`:
+- [X] T016 [P] [US1] Write `apps/worker/test/entry-hooks-005.test.ts`:
   - an eligible member who hasn't entered is entered on the first accepted batch (`entered_by = 'auto'`, `first_upload_at` set to that batch's time, never changed by later ones);
   - an ineligible entrant's contacts aren't stored for that contest, and the response carries the rule sentence;
   - a contest needing a power category with none chosen gives `held: 'incomplete'`; its contacts are stored but no credits are written. (Credits after completion are US2's, T028.)
-- [ ] T017 [P] [US1] Write `apps/worker/test/quota.test.ts`. With `usage_daily` at 70,000 rows, a batch gives `QUOTA_EXCEEDED` with `details.resumesAt` at the next 00:00 UTC, and `GET /scoring/bootstrap` reports `uploadsOpen: false`. The next UTC day accepts again. Rows written are recorded from D1's `meta.rows_written`.
-- [ ] T018 [P] [US1] Write `apps/worker/test/bootstrap.test.ts`:
+- [X] T017 [P] [US1] Write `apps/worker/test/quota.test.ts`. With `usage_daily` at 70,000 rows, a batch gives `QUOTA_EXCEEDED` with `details.resumesAt` at the next 00:00 UTC, and `GET /scoring/bootstrap` reports `uploadsOpen: false`. The next UTC day accepts again. Rows written are recorded from D1's `meta.rows_written`.
+- [X] T018 [P] [US1] Write `apps/worker/test/bootstrap.test.ts`:
   - `GET /scoring/bootstrap` lists exactly the contests open to the entrant, with rules, versions in force, entry status, declarations needed, entrant context and current winners;
   - `GET /refdata/country/:version` is immutable-cached and public;
   - `GET /refdata/lists/:name/:revision` needs a session (003 FR-019).
-- [ ] T019 [P] [US1] Write `apps/web/src/upload/preview.test.ts` (Node or jsdom, no Worker). `previewLog(adifText, bootstrap, countryTable, lists)`:
+- [X] T019 [P] [US1] Write `apps/web/src/upload/preview.test.ts` (Node or jsdom, no Worker). `previewLog(adifText, bootstrap, countryTable, lists)`:
   - returns per contest the new credits (count and examples), the score after, and the reasons with counts for contacts not counted;
   - returns the records to send (only those inside an open contest's window, after station resolution).
 
   Its numbers must equal the server's finish result for the same input (SC-003; shared fixture with T015).
-- [ ] T020 [P] [US1] Write `apps/web/src/pages/upload.test.tsx`:
+- [X] T020 [P] [US1] Write `apps/web/src/pages/upload.test.tsx`:
   - the file input and drop zone work by keyboard;
   - progress is announced;
   - preview cards show reasons as text;
@@ -133,7 +133,7 @@ test task it turns green.
   - the send progress and the "No new contacts" result display;
   - a resume after a network error sends the remaining batches;
   - a second preview doesn't fetch the country table again (fetch spy; FR-005).
-- [ ] T021 [P] [US1] Write `tests/e2e/upload.spec.ts`. As an entered member, upload `g4oed-1200.adi`. Check:
+- [X] T021 [P] [US1] Write `tests/e2e/upload.spec.ts`. As an entered member, upload `g4oed-1200.adi`. Check:
   - the preview, then the confirmed result equal to it;
   - uploading again shows "No new contacts";
   - go offline mid-upload (`context.setOffline`), then "Try again" completes;
@@ -141,7 +141,7 @@ test task it turns green.
 
 ### Implementation
 
-- [ ] T022 [US1] Implement `apps/worker/src/scoring/store.ts`, the `ImportStore` for radio-kit:
+- [X] T022 [US1] Implement `apps/worker/src/scoring/store.ts`, the `ImportStore` for radio-kit:
   - **prepare** (server re-checks):
     - shape (`isQsoInputShape` plus `custom` ≤ 10 fields of ≤ 40 characters);
     - `normalizeQso`;
@@ -155,10 +155,10 @@ test task it turns green.
     - `ensureEntry` (before the batch) and `markFirstUploadStmt`;
     - `usage_daily`.
   - **finaliseReplaceStatements:** stub here; US3 fills it in.
-- [ ] T023 [US1] Implement `apps/worker/src/scoring/finish.ts` (`finishContest(db, importId, player, contestId, now)`: reduce every board with `reduceBoard` over `winnersOf`, upsert `scores` with versions, return totals and new credits; skip contests with an active job) and `apps/worker/src/http/routes/imports.ts` (`POST /imports` via `handleImportBatch` with a 128 KB body limit and an `import-player` limit of 300 per hour, `GET /imports/:id`, `GET /me/imports`, `POST /imports/:id/finish`). T015, T016 and T017 go green.
-- [ ] T024 [US1] Implement `apps/worker/src/http/routes/scoring.ts` (`GET /scoring/bootstrap`) and `routes/refdata.ts` (`GET /refdata/country/:version` serving the compiled JSON with immutable cache headers and a `source` field naming AD1C's country-files.com and the version; `GET /refdata/lists/:name/:revision`, signed in, using 003's `listSnapshot` and `shippedSnapshot`). Register both in `apps/worker/src/http/app.ts` (T018 green).
-- [ ] T025 [US1] Implement `apps/web/src/upload/preview.ts` (`previewLog`, using radio-kit `parseAdif`, `recordToQsoInput`, `normalizeQso`, `resolveStation` and `qsoFingerprint`, and the engine's `compileContest`, `enrichQso`, `mapQso`, `winnersOf` and `reduceBoard`) and `apps/web/src/upload/preview.worker.ts` (a module Worker posting progress at least every second; the engine and dxcc load only in this chunk). T019 goes green.
-- [ ] T026 [US1] Implement `apps/web/src/pages/Upload.tsx` (choose, preview, declarations, send with the kit's `sendImport` and 250-record batches, finish each contest, result) at route `/upload`, with a header link "Upload a log" when signed in (T020, T021 green). Check that the main bundle stays ≤ 150 KB gzipped (`scripts/check-bundle.ts`).
+- [X] T023 [US1] Implement `apps/worker/src/scoring/finish.ts` (`finishContest(db, importId, player, contestId, now)`: reduce every board with `reduceBoard` over `winnersOf`, upsert `scores` with versions, return totals and new credits; skip contests with an active job) and `apps/worker/src/http/routes/imports.ts` (`POST /imports` via `handleImportBatch` with a 128 KB body limit and an `import-player` limit of 300 per hour, `GET /imports/:id`, `GET /me/imports`, `POST /imports/:id/finish`). T015, T016 and T017 go green.
+- [X] T024 [US1] Implement `apps/worker/src/http/routes/scoring.ts` (`GET /scoring/bootstrap`) and `routes/refdata.ts` (`GET /refdata/country/:version` serving the compiled JSON with immutable cache headers and a `source` field naming AD1C's country-files.com and the version; `GET /refdata/lists/:name/:revision`, signed in, using 003's `listSnapshot` and `shippedSnapshot`). Register both in `apps/worker/src/http/app.ts` (T018 green).
+- [X] T025 [US1] Implement `apps/web/src/upload/preview.ts` (`previewLog`, using radio-kit `parseAdif`, `recordToQsoInput`, `normalizeQso`, `resolveStation` and `qsoFingerprint`, and the engine's `compileContest`, `enrichQso`, `mapQso`, `winnersOf` and `reduceBoard`) and `apps/web/src/upload/preview.worker.ts` (a module Worker posting progress at least every second; the engine and dxcc load only in this chunk). T019 goes green.
+- [X] T026 [US1] Implement `apps/web/src/pages/Upload.tsx` (choose, preview, declarations, send with the kit's `sendImport` and 250-record batches, finish each contest, result) at route `/upload`, with a header link "Upload a log" when signed in (T020, T021 green). Check that the main bundle stays ≤ 150 KB gzipped (`scripts/check-bundle.ts`).
 
 **Checkpoint**: MVP: logs upload, score, and match their preview.
 

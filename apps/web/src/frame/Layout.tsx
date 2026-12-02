@@ -44,11 +44,16 @@ function Header() {
               <Link to="/">Contests</Link>
             </li>
             {principal ? (
+              <>
+              <li>
+                <Link to="/upload">Upload a log</Link>
+              </li>
               <li>
                 <Link to="/account">
                   Account <span className="nav-call">({principal.callsign})</span>
                 </Link>
               </li>
+              </>
             ) : (
               <>
                 <li>

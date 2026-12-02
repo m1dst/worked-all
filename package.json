@@ -28,7 +28,9 @@
     "build": "npm run build -w @worked-all/web && tsx scripts/check-bundle.ts && wrangler deploy --dry-run --outdir .wrangler/build --config apps/worker/wrangler.test.jsonc",
     "dev": "tsx scripts/dev.ts",
     "test:e2e": "playwright test",
-    "entrants": "tsx scripts/entrants.ts"
+    "entrants": "tsx scripts/entrants.ts",
+    "scoring": "tsx scripts/scoring.ts",
+    "make-test-log": "tsx scripts/make-test-log.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"

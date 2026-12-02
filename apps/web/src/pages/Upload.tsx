@@ -1,0 +1,354 @@
+/**
+ * Upload a log (005 US1; contracts/pages.md): choose or drop an ADIF file, see what it adds in
+ * every contest open to you (a preview: the server decides), make any choices a contest still
+ * needs, then send it in resumable batches and see the confirmed result.
+ */
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { ApiClientError, Link, newImportToken, sendImport } from '@sdarc/radio-kit/web';
+import { ErrorSummary, Notice } from '../frame/forms.js';
+import { useApp } from '../lib/app-state.js';
+import { useRequireSignIn } from '../lib/require-sign-in.js';
+import { api } from '../lib/site.js';
+import type { Bootstrap, ContestPreview, PreviewResult } from '../upload/preview.js';
+import { runPreview } from '../upload/run-preview.js';
+
+const REASONS: Record<string, string> = {
+  OUTSIDE_OPEN_CONTESTS: "outside every open contest's dates, bands and modes",
+  STATION_MISMATCH: 'logged by a station that is not you or one of your callsigns',
+  INVALID_DATETIME: 'date or time missing, wrong or in the future',
+  INVALID_CALLSIGN: 'callsign missing or not valid',
+  INVALID_MODE: 'mode missing or not valid',
+  UNSUPPORTED_BAND: 'band or frequency missing or not supported',
+  INVALID_STATION_CALLSIGN: 'station callsign not valid',
+  MALFORMED_RECORD: 'record could not be read',
+  DUPLICATE: 'the same contact appears more than once in this log',
+  ALREADY_CREDITED: 'already credited by an earlier contact',
+  ENTITY_NOT_IN_SET: "the worked station's country doesn't count in this contest",
+  ENTITY_UNKNOWN: "the worked station's country isn't recognised",
+  OUTSIDE_PERIOD: "outside the contest's dates",
+  BAND_EXCLUDED: "on a band this contest doesn't use",
+  MODE_EXCLUDED: "in a mode this contest doesn't use",
+  PROPAGATION_EXCLUDED: "by a propagation mode this contest doesn't allow",
+  STATION_EXCLUDED: 'the station is excluded by the rules',
+  FIELD_MISSING: 'a value the contest needs is missing (such as a locator)',
+  FILTER_NOT_MET: "doesn't meet the contest's conditions",
+  ENTRANT_NOT_ELIGIBLE: "you're not eligible for this leaderboard",
+};
+const reason = (code: string) => REASONS[code] ?? code.toLowerCase().replace(/_/g, ' ');
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+
+type Phase = 'choose' | 'previewing' | 'preview' | 'sending' | 'done';
+
+interface FinishResult {
+  contest: { id: string; score: Record<string, number>; newCredits: number; held?: string; job?: { id: number } } | null;
+  pending: string[];
+}
+
+function HeldNote({ c }: { c: ContestPreview }) {
+  if (c.held === 'not-eligible') return <p>You can't enter this contest, so nothing will count here.</p>;
+  if (c.held === 'withdrawn') return <p>You've withdrawn from this contest, so nothing will count here until you enter again.</p>;
+  if (c.held === 'incomplete') return <p>Your entry needs the choices below before these contacts can count. They'll be kept until then.</p>;
+  return null;
+}
+
+export function Upload() {
+  const redirecting = useRequireSignIn();
+  const { principal } = useApp();
+  const [phase, setPhase] = useState<Phase>('choose');
+  const [boot, setBoot] = useState<Bootstrap | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [choices, setChoices] = useState<Record<string, Record<string, string>>>({});
+  const [results, setResults] = useState<{ title: string; finish: FinishResult['contest'] }[]>([]);
+  const [accepted, setAccepted] = useState(0);
+  const [canRetry, setCanRetry] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const send = useRef<{ token: string; importId?: string } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const loadBoot = useCallback(async () => {
+    try {
+      setBoot(await api.get<Bootstrap>('/scoring/bootstrap'));
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  }, []);
+  useEffect(() => {
+    if (!redirecting) void loadBoot();
+  }, [redirecting, loadBoot]);
+
+  const choose = async (file: File | undefined) => {
+    if (!file || !boot || !principal) return;
+    setError(null);
+    setPreview(null);
+    setResults([]);
+    setFileName(file.name);
+    setPhase('previewing');
+    setStatus(`Reading ${file.name}…`);
+    try {
+      const result = await runPreview(
+        { file: await file.arrayBuffer(), bootstrap: boot, callsign: principal.callsign, aliases: principal.aliases, now: Math.floor(Date.now() / 1000) },
+        (done, total) => setStatus(`Reading ${file.name}: ${Math.round((done / Math.max(1, total)) * 100)}%`),
+      );
+      setPreview(result);
+      setStatus(`Preview ready: ${plural(result.records, 'contact')} read.`);
+      setPhase('preview');
+      send.current = { token: newImportToken() };
+    } catch (e) {
+      setError(e instanceof Error ? `We couldn't read this file. ${e.message}` : "We couldn't read this file.");
+      setPhase('choose');
+      setStatus('');
+    }
+  };
+
+  const upload = async () => {
+    if (!preview || !boot || !send.current) return;
+    setError(null);
+    setCanRetry(false);
+    setPhase('sending');
+    try {
+      // Choices a contest still needs go first, so the contacts can count straight away.
+      for (const c of preview.contests) {
+        const chosen = choices[c.id];
+        if (c.held === 'incomplete' && chosen && Object.keys(chosen).length)
+          await api.post(`/contests/${encodeURIComponent(c.id)}/entry`, { declarations: chosen });
+      }
+      const s = send.current;
+      const r = await sendImport({
+        api,
+        records: preview.toSend,
+        batchSize: boot.limits.recordsPerBatch,
+        mode: 'merge',
+        importToken: s.token,
+        source: (fileName ?? 'log').slice(0, 120),
+        ...(s.importId ? { knownImportId: s.importId } : {}),
+        onProgress: ({ sent, total }) => setStatus(`Sending: ${sent} of ${total} ${total === 1 ? 'part' : 'parts'} sent.`),
+      });
+      s.importId = r.status.id;
+      setAccepted(r.status.recordsAccepted);
+      setStatus('Working out your scores…');
+      const out: { title: string; finish: FinishResult['contest'] }[] = [];
+      for (let i = 0; i < 25; i++) {
+        const f = await api.post<FinishResult>(`/imports/${r.status.id}/finish`, {});
+        if (!f.contest) break;
+        out.push({ title: boot.contests.find((c) => c.id === f.contest!.id)?.title ?? f.contest.id, finish: f.contest });
+        if (!f.pending.length) break;
+      }
+      setResults(out);
+      setPhase('done');
+      setStatus('Upload complete.');
+      void loadBoot();
+    } catch (e) {
+      if (e instanceof ApiClientError && (e.code === 'SESSION_EXPIRED' || e.code === 'UNAUTHENTICATED')) {
+        setError('Your session ended. Sign in again, then choose the file again.');
+        setPhase('preview');
+        return;
+      }
+      // Find the upload so "Try again" sends only the missing parts.
+      try {
+        const mine = await api.get<{ imports: { id: string; importToken: string }[] }>('/me/imports');
+        const found = mine.imports.find((i) => i.importToken === send.current?.token);
+        if (found && send.current) send.current.importId = found.id;
+      } catch {
+        /* still offline */
+      }
+      setError(api.errorText(e));
+      setCanRetry(api.isTransient(e));
+      setPhase('preview');
+      setStatus('Sending stopped.');
+    }
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    void choose(e.dataTransfer.files[0]);
+  };
+
+  if (redirecting) return <h1 tabIndex={-1}>Upload a log</h1>;
+  const open = boot?.contests ?? [];
+  const nothingToSend = preview && preview.toSend.length === 0;
+  const noNew = phase === 'done' && accepted === 0 && results.every((r) => !r.finish?.newCredits);
+
+  return (
+    <>
+      <h1 tabIndex={-1}>Upload a log</h1>
+      <p>Choose your log as an ADIF file (.adi). It's read on this device first, so you can see what it adds before anything is sent.</p>
+      <ErrorSummary message={error} />
+      {boot && !boot.uploadsOpen && (
+        <Notice tone="warn">The club's free daily allowance for uploads has been used up. Uploads open again at {boot.resumesAt ?? '00:00 UTC'}.</Notice>
+      )}
+      {boot && open.length === 0 && <Notice>There are no contests taking uploads at the moment.</Notice>}
+
+      <div
+        className={`dropzone${dragging ? ' dropzone--active' : ''}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+      >
+        <label htmlFor="log-file" className="field__label">
+          Log file (ADIF)
+        </label>
+        <input
+          ref={input}
+          id="log-file"
+          type="file"
+          accept=".adi,.adif,text/plain"
+          disabled={!boot || open.length === 0 || phase === 'previewing' || phase === 'sending'}
+          onChange={(e) => void choose(e.target.files?.[0])}
+        />
+        <p className="field__hint">Or drop the file here.</p>
+      </div>
+
+      <p role="status" aria-live="polite" className="upload-status">
+        {status}
+      </p>
+
+      {preview && phase !== 'done' && (
+        <section aria-labelledby="preview-heading">
+          <h2 id="preview-heading">What this log adds (preview)</h2>
+          <p>
+            {plural(preview.records, 'contact')} in the file; {plural(preview.toSend.length, 'contact')} can be sent.
+          </p>
+          {preview.refused.length > 0 && (
+            <details>
+              <summary>
+                {plural(
+                  preview.refused.reduce((n, r) => n + r.count, 0),
+                  'contact',
+                )}{' '}
+                won't be sent
+              </summary>
+              <ul>
+                {preview.refused.map((r) => (
+                  <li key={r.code}>
+                    {plural(r.count, 'contact')}: {reason(r.code)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {preview.contests.map((c) => {
+            const b = boot?.contests.find((x) => x.id === c.id);
+            const needed = (b?.rules.entry.declarations ?? []).filter((d) => b?.entry.declarationsNeeded.includes(d.id));
+            return (
+              <article key={c.id} className="card" aria-labelledby={`pc-${c.id}`}>
+                <h3 id={`pc-${c.id}`}>{c.title}</h3>
+                <HeldNote c={c} />
+                {!c.held && (
+                  <>
+                    <p>
+                      <strong>{plural(c.newCredits, 'new credit')}</strong>
+                      {c.examples.length > 0 && (
+                        <>
+                          : {c.examples.join(', ')}
+                          {c.newCredits > c.examples.length ? ' …' : ''}
+                        </>
+                      )}
+                    </p>
+                    <p>
+                      Score: {c.scoreBefore[c.mainBoard] ?? 0} → <strong>{c.scoreAfter[c.mainBoard] ?? 0}</strong>
+                    </p>
+                  </>
+                )}
+                {c.notCounted.length > 0 && (
+                  <details>
+                    <summary>
+                      {plural(
+                        c.notCounted.reduce((n, r) => n + r.count, 0),
+                        'contact',
+                      )}{' '}
+                      won't add a credit
+                    </summary>
+                    <ul>
+                      {c.notCounted.map((r) => (
+                        <li key={r.code}>
+                          {plural(r.count, 'contact')}: {reason(r.code)}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                {c.held === 'incomplete' &&
+                  needed.map((d) => (
+                    <fieldset key={d.id} className="choices">
+                      <legend>{d.label}</legend>
+                      {d.options.map((o) => (
+                        <label key={o} className="check">
+                          <input
+                            type="radio"
+                            name={`decl-${c.id}-${d.id}`}
+                            value={o}
+                            checked={choices[c.id]?.[d.id] === o}
+                            onChange={() => setChoices((x) => ({ ...x, [c.id]: { ...x[c.id], [d.id]: o } }))}
+                          />{' '}
+                          {o}
+                        </label>
+                      ))}
+                    </fieldset>
+                  ))}
+              </article>
+            );
+          })}
+          {nothingToSend ? (
+            <Notice>Nothing in this log can count in a contest that's open to you.</Notice>
+          ) : (
+            <div className="row">
+              <button type="button" className="btn btn--primary" disabled={phase === 'sending' || !boot?.uploadsOpen} onClick={() => void upload()}>
+                {canRetry ? 'Try again' : `Upload ${plural(preview.toSend.length, 'contact')}`}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={phase === 'sending'}
+                onClick={() => {
+                  setPreview(null);
+                  setPhase('choose');
+                  setStatus('');
+                  if (input.current) input.current.value = '';
+                }}
+              >
+                Choose another file
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {phase === 'done' && (
+        <section aria-labelledby="result-heading">
+          <h2 id="result-heading" tabIndex={-1}>
+            Uploaded
+          </h2>
+          {noNew ? (
+            <Notice tone="ok">No new contacts: everything in this log was already uploaded.</Notice>
+          ) : (
+            <Notice tone="ok">{plural(accepted, 'new contact')} stored.</Notice>
+          )}
+          <ul>
+            {results.map(({ title, finish }) =>
+              finish ? (
+                <li key={finish.id}>
+                  <strong>{title}</strong>:{' '}
+                  {finish.job
+                    ? 'your scores are being rebuilt.'
+                    : finish.held
+                      ? 'held until your entry is complete.'
+                      : `${plural(finish.newCredits, 'new credit')}, score ${Object.values(finish.score)[0] ?? 0}.`}
+                </li>
+              ) : null,
+            )}
+          </ul>
+          <p>
+            <Link to="/account">Your account and uploads</Link>
+          </p>
+        </section>
+      )}
+    </>
+  );
+}

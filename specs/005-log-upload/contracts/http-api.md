@@ -15,7 +15,7 @@ signed-in sessions, security headers). Every endpoint below needs a signed-in **
     "versions": { "country": "2027-01-15", "lists": { "members": "members@12" } },
     "entry": { "status": "active" | "incomplete" | "withdrawn" | null, "eligible": true, "declarationsNeeded": ["power"] },
     "context": { /* engine EntrantContext */ },
-    "winners": [{ "board": "overall", "key": "DL|20m|CW", "qsoAt": 1798000000, "fingerprint": "…" }],
+    "winners": [{ "board": "overall", "key": "DL|20m|CW", "qsoAt": 1798000000, "fingerprint": "…", "call": "DL1ABC", "points": 1, "dims": { … } }],
     "scores": { "overall": 412 },
     "uploadsCloseAt": "…"
   }],
@@ -25,6 +25,8 @@ signed-in sessions, security headers). Every endpoint below needs a signed-in **
 ```
 
 - `uploadsOpen` is false when the day's write allowance is used up, with `resumesAt`.
+- `winners` are the entrant's own full credits (engine `CandidateCredit`), so the preview can
+  reduce the score after an upload exactly as the server will (SC-003).
 
 **`GET /refdata/country/:version`** returns the compiled country table (JSON).
 - `Cache-Control: public, max-age=31536000, immutable`.

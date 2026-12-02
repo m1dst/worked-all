@@ -5,7 +5,10 @@ import { TEST_CLOCK_HEADER } from '../identity.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerConfigRoutes } from './routes/config.js';
 import { registerContestRoutes } from './routes/contests.js';
+import { registerImportRoutes } from './routes/imports.js';
 import { registerMeRoutes } from './routes/me.js';
+import { registerRefdataRoutes } from './routes/refdata.js';
+import { registerScoringRoutes } from './routes/scoring.js';
 
 export const API_PREFIX = '/api/v1';
 export { MAX_BODY_BYTES } from './limits.js';
@@ -13,7 +16,7 @@ export { MAX_BODY_BYTES } from './limits.js';
 /** Every route of the API. Route modules never import this file. */
 export function buildRouter(): Router<WorkerEnv> {
   const router = new Router<WorkerEnv>();
-  for (const register of [registerConfigRoutes, registerAuthRoutes, registerMeRoutes, registerContestRoutes]) register(router);
+  for (const register of [registerConfigRoutes, registerAuthRoutes, registerMeRoutes, registerContestRoutes, registerImportRoutes, registerScoringRoutes, registerRefdataRoutes]) register(router);
   return router;
 }
 

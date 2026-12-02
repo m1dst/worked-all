@@ -1,0 +1,257 @@
+/**
+ * Worked All's `ImportStore` for radio-kit's import protocol (005 T022; research R2–R4).
+ *
+ * - **prepare** re-checks every record on the server (constitution IV): shape, normalisation,
+ *   station resolution with approved aliases, not in the future, inside an open contest's window.
+ *   Contests the entrant hasn't entered are entered automatically when eligible (004 `ensureEntry`).
+ * - **applyStatements** stores the minimal contact fields, clears replace exclusions for contacts
+ *   sent again, merges the winning credits of every complete entry, and records the first upload.
+ * - **afterApply** records the rows written for the daily guard.
+ */
+import { isQsoInputShape, normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
+import type { ImportStore, StoreContext } from '@sdarc/radio-kit/imports';
+import type { Contest, EngineQso } from '@worked-all/rules-engine';
+import { ensureEntry, entrantContextFor, markFirstUploadStmt } from '../entries/service.js';
+import { aliasesOf } from '../entries/store.js';
+import type { RefStore } from '../refdata/d1-store.js';
+import { compiledFrom, openContestsFor, type OpenContest } from './contest-cache.js';
+import { contactRowOf, type ContactRow } from './contacts.js';
+import { mapForContest, windowOf, couldCount } from './map-batch.js';
+import { recordWrites } from './usage.js';
+import { upsertWinnersStmt } from './winners.js';
+
+/** How far ahead of the server clock a contact may be (clock skew). */
+const FUTURE_SLACK = 3600;
+const MAX_CUSTOM_FIELDS = 10;
+const MAX_CUSTOM_VALUE = 40;
+
+export interface Prepared {
+  eq: EngineQso;
+  row: ContactRow;
+  /** Contests whose window the contact falls in (and the entrant may score in). */
+  contests: string[];
+}
+
+export interface ContestOutcome {
+  id: string;
+  newCredits: number;
+  entered?: true;
+  held?: 'incomplete' | 'not-eligible' | 'withdrawn';
+  rule?: string;
+}
+
+type Custom = Record<string, Record<string, string>>;
+
+function customOf(v: unknown): Custom | null {
+  if (v === undefined) return {};
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const out: Custom = {};
+  for (const [contest, fields] of Object.entries(v)) {
+    if (typeof fields !== 'object' || fields === null || Array.isArray(fields) || contest.length > 64) return null;
+    const entries = Object.entries(fields);
+    if (entries.length > MAX_CUSTOM_FIELDS) return null;
+    const f: Record<string, string> = {};
+    for (const [k, val] of entries) {
+      if (typeof val !== 'string' || val.length > MAX_CUSTOM_VALUE || k.length > 40) return null;
+      f[k] = val.trim().toUpperCase();
+    }
+    out[contest] = f;
+  }
+  return out;
+}
+
+export interface ScoringStore extends ImportStore<Prepared> {
+  outcomes(): ContestOutcome[];
+}
+
+export function createScoringStore(db: D1Database, refStore: RefStore, player: { playerId: number; callsign: string }, now: number): ScoringStore {
+  let open: OpenContest[] = [];
+  const outcome = new Map<string, ContestOutcome>();
+  /** Contest id → entry status after ensureEntry. */
+  const status = new Map<string, 'active' | 'incomplete' | 'withdrawn'>();
+
+  return {
+    outcomes: () => [...outcome.values()],
+
+    async prepare(records) {
+      const aliases = await aliasesOf(db, player.playerId);
+      open = await openContestsFor(db, player.playerId, now);
+      const windows = open.map((c) => ({ c, w: windowOf(c.contest) }));
+      const rejections: { index: number; code: string }[] = [];
+      const candidates: { index: number; eq: EngineQso; row: ContactRow; contests: string[] }[] = [];
+
+      records.forEach((raw, index) => {
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return void rejections.push({ index, code: 'MALFORMED_RECORD' });
+        const { custom: rawCustom, ...input } = raw as Record<string, unknown>;
+        const custom = customOf(rawCustom);
+        if (!custom || !isQsoInputShape(input)) return void rejections.push({ index, code: 'MALFORMED_RECORD' });
+        const n = normalizeQso(input as QsoInput);
+        if (!n.ok) return void rejections.push({ index, code: n.reason });
+        if (n.qso.qsoAt > now + FUTURE_SLACK) return void rejections.push({ index, code: 'INVALID_DATETIME' });
+        const st = resolveStation(n.qso, { callsign: player.callsign, aliases });
+        if (!st.ok) return void rejections.push({ index, code: st.reason });
+        const inWindow = windows.filter(({ w }) => couldCount(w, n.qso)).map(({ c }) => c.row.id);
+        if (!inWindow.length) return void rejections.push({ index, code: 'OUTSIDE_OPEN_CONTESTS' });
+        const eq: EngineQso = { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase) };
+        candidates.push({ index, eq, row: contactRowOf(eq, (input as QsoInput).submode?.trim().toUpperCase() || null, custom), contests: inWindow });
+      });
+
+      // Entry hooks (004 FR-018, FR-020): enter eligible entrants on their first upload.
+      const touched = new Set(candidates.flatMap((c) => c.contests));
+      for (const c of open) {
+        if (!touched.has(c.row.id)) continue;
+        if (c.entryStatus) {
+          status.set(c.row.id, c.entryStatus);
+          continue;
+        }
+        const r = await ensureEntry(db, c.row.id, player, now);
+        if (r.ok) {
+          status.set(c.row.id, r.entry.status);
+          outcome.set(c.row.id, { id: c.row.id, newCredits: 0, ...(r.created ? { entered: true as const } : {}) });
+        } else outcome.set(c.row.id, { id: c.row.id, newCredits: 0, held: 'not-eligible', rule: r.rule });
+      }
+
+      const accepted: Prepared[] = [];
+      const seen = new Set<string>();
+      let inBatchDuplicates = 0;
+      for (const c of candidates) {
+        const contests = c.contests.filter((id) => status.has(id));
+        if (!contests.length) {
+          rejections.push({ index: c.index, code: 'OUTSIDE_OPEN_CONTESTS' });
+          continue;
+        }
+        if (seen.has(c.eq.fingerprint)) {
+          inBatchDuplicates++;
+          continue;
+        }
+        seen.add(c.eq.fingerprint);
+        accepted.push({ eq: c.eq, row: c.row, contests });
+      }
+      rejections.sort((a, b) => a.index - b.index);
+      const affected = [...new Set(accepted.flatMap((a) => a.contests))].sort();
+      for (const id of affected) {
+        const s = status.get(id)!;
+        const o = outcome.get(id) ?? { id, newCredits: 0 };
+        if (s !== 'active') o.held = s;
+        outcome.set(id, o);
+      }
+      return { accepted, rejections, fingerprints: accepted.map((a) => a.eq.fingerprint), affectedScopes: affected, inBatchDuplicates };
+    },
+
+    async countExisting(d, playerId, fingerprints) {
+      const r = await d
+        .prepare('SELECT COUNT(*) AS n FROM contacts WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))')
+        .bind(playerId, JSON.stringify(fingerprints))
+        .first<{ n: number }>();
+      return r?.n ?? 0;
+    },
+
+    async applyStatements(accepted, ctx) {
+      if (!accepted.length) return [];
+      const stmts: D1PreparedStatement[] = [upsertContactsStmt(db, ctx, accepted), clearExclusionsStmt(db, ctx.playerId, accepted)];
+      for (const c of open) {
+        const id = c.row.id;
+        const mine = accepted.filter((a) => a.contests.includes(id));
+        if (!mine.length) continue;
+        stmts.push(markFirstUploadStmt(db, id, ctx.playerId, ctx.now));
+        if (status.get(id) !== 'active') continue;
+        const sc = await compiledFrom(refStore, c.row, c.contest, ctx.now);
+        const entrant = await entrantContextFor(db, id, ctx.playerId, ctx.now);
+        if (!entrant) continue;
+        const s = upsertWinnersStmt(
+          db,
+          id,
+          ctx.playerId,
+          mapForContest(
+            sc.cc,
+            mine.map((m) => withCustom(m.eq, m.row, id)),
+            entrant,
+          ),
+        );
+        if (s) stmts.push(s);
+      }
+      return stmts;
+    },
+
+    async afterApply(results, ctx) {
+      await recordWrites(db, results, ctx.now, ctx.request.batchIndex === 0 ? 1 : 0);
+      for (const o of outcome.values()) {
+        const c = open.find((x) => x.row.id === o.id);
+        if (!o.held && c) o.newCredits = await newCreditsOf(db, o.id, mainBoard(c.contest), ctx.playerId, ctx.importId);
+      }
+    },
+
+    finaliseReplaceStatements() {
+      // US3 (T039) fills this in: exclusions and a rebuild job per replaced contest.
+      return [];
+    },
+  };
+}
+
+function withCustom(eq: EngineQso, row: ContactRow, contestId: string): EngineQso {
+  const custom = (JSON.parse(row.custom_json) as Custom)[contestId];
+  return custom ? { ...eq, custom } : eq;
+}
+
+const CONTACT_FIELDS = [
+  'fingerprint',
+  'station_call',
+  'station_source',
+  'operator',
+  'worked_call',
+  'qso_at',
+  'band',
+  'band_rx',
+  'mode',
+  'submode',
+  'grid',
+  'my_grid',
+  'prop_mode',
+  'sat_name',
+  'pota_ref',
+  'sota_ref',
+  'wwff_ref',
+  'iota',
+  'sig',
+  'sig_info',
+  'state',
+  'cnty',
+  'tx_pwr',
+  'custom_json',
+] as const;
+
+function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepared[]): D1PreparedStatement {
+  const cols = CONTACT_FIELDS.join(', ');
+  const vals = CONTACT_FIELDS.map((f) => `json_extract(value, '$.${f}')`).join(', ');
+  return db
+    .prepare(
+      `INSERT INTO contacts (player_id, ${cols}, first_import_id, last_import_id, created_at, updated_at)
+       SELECT ?1, ${vals}, ?2, ?2, ?3, ?3 FROM json_each(?4) WHERE true
+       ON CONFLICT (player_id, fingerprint) DO UPDATE SET
+         last_import_id = excluded.last_import_id,
+         custom_json = CASE WHEN excluded.custom_json = '{}' THEN contacts.custom_json ELSE json_patch(contacts.custom_json, excluded.custom_json) END,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(ctx.playerId, ctx.importId, ctx.now, JSON.stringify(accepted.map((a) => a.row)));
+}
+
+function clearExclusionsStmt(db: D1Database, playerId: number, accepted: Prepared[]): D1PreparedStatement {
+  return db
+    .prepare('DELETE FROM contact_exclusions WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))')
+    .bind(playerId, JSON.stringify(accepted.map((a) => a.eq.fingerprint)));
+}
+
+/** The contest's main leaderboard: the first listed. */
+export const mainBoard = (contest: Contest) => contest.leaderboards[0]!.id;
+
+/** Credits on a board now held by contacts first sent in this import. */
+export async function newCreditsOf(db: D1Database, contestId: string, board: string, playerId: number, importId: string): Promise<number> {
+  const r = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
+        WHERE c.contest_id = ?1 AND c.board = ?4 AND c.player_id = ?2 AND k.first_import_id = ?3`,
+    )
+    .bind(contestId, playerId, importId, board)
+    .first<{ n: number }>();
+  return r?.n ?? 0;
+}

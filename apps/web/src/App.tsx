@@ -10,8 +10,9 @@ import { NotFound } from './pages/NotFound.js';
 import { Recover } from './pages/Recover.js';
 import { Register } from './pages/Register.js';
 import { SignIn } from './pages/SignIn.js';
+import { Upload } from './pages/Upload.js';
 
-const TITLES: Record<string, string> = { '/': 'Contests', '/register': 'Register', '/signin': 'Sign in', '/recover': 'Recover your key', '/account': 'Your account' };
+const TITLES: Record<string, string> = { '/': 'Contests', '/register': 'Register', '/signin': 'Sign in', '/recover': 'Recover your key', '/account': 'Your account', '/upload': 'Upload a log' };
 
 function Routes() {
   const { path } = useRouter();
@@ -34,6 +35,8 @@ function Routes() {
       return <Recover />;
     case '/account':
       return <Account />;
+    case '/upload':
+      return <Upload />;
     default:
       return <NotFound />;
   }

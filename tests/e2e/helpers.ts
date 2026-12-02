@@ -42,13 +42,27 @@ export function cli(tool: 'entrants' | 'refdata', args: string[]): string {
 }
 
 let ipN = Math.floor(Math.random() * 200);
+/** Per-context server clock (`X-WA-Test-Now`; the e2e server runs with ENVIRONMENT=test). */
+const clocks = new WeakMap<object, number>();
+
 /**
  * Gives a browser context its own client address, as Cloudflare would, so the per-address
  * registration limit (5 an hour) applies per simulated visitor rather than to the whole run.
  */
 export async function ownAddress(page: Page): Promise<void> {
   ipN++;
-  await page.context().setExtraHTTPHeaders({ 'CF-Connecting-IP': `198.51.${Math.floor(ipN / 250) % 250}.${(ipN % 250) + 1}` });
+  const now = clocks.get(page.context());
+  await page.context().setExtraHTTPHeaders({
+    'CF-Connecting-IP': `198.51.${Math.floor(ipN / 250) % 250}.${(ipN % 250) + 1}`,
+    ...(now ? { 'X-WA-Test-Now': String(now) } : {}),
+  });
+}
+
+/** Sets "now" (Unix seconds) for both the site's server and the page's own clock. Call before registering. */
+export async function useClock(page: Page, now: number): Promise<void> {
+  clocks.set(page.context(), now);
+  await page.clock.setFixedTime(new Date(now * 1000));
+  await ownAddress(page);
 }
 
 /** Registers through the site and confirms the key dialog; returns the key. */

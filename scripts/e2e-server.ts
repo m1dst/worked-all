@@ -14,7 +14,7 @@ import { arg, flag, run, viteBin, wrangler, wranglerBin, writeLocalConfig } from
 async function main(): Promise<void> {
   const port = Number(arg('port', '8788'));
   const state = resolve('.wrangler', `e2e-state-${port}`);
-  const config = writeLocalConfig({ file: 'wrangler.e2e.generated.jsonc', workerName: 'worked-all-e2e', environment: 'development' });
+  const config = writeLocalConfig({ file: 'wrangler.e2e.generated.jsonc', workerName: 'worked-all-e2e', environment: 'test' });
   if (!flag('no-build')) await run(process.execPath, [viteBin(), 'build', '--config', resolve('apps/web/vite.config.ts')]);
   rmSync(state, { recursive: true, force: true });
   await wrangler(['d1', 'migrations', 'apply', 'DB', '-c', config, '--local', '--persist-to', state], { CI: 'true' });

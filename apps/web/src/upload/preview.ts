@@ -1,0 +1,215 @@
+/**
+ * The upload preview (005 T025; constitution IV: a preview only, the server decides). Reads an
+ * ADIF log with radio-kit, resolves the station and fingerprints exactly as the server does, maps
+ * every contact with the engine against each contest open to the entrant, and merges with the
+ * entrant's current winners from `GET /scoring/bootstrap`, so "new credits" and "score after"
+ * equal what the server's finish reports for the same log (SC-003).
+ *
+ * Pure: runs in the preview Web Worker, in Node tests and in Workers tests.
+ */
+import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
+import type { CountryTable } from '@sdarc/radio-kit/dxcc';
+import { normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
+import {
+  compareCredits,
+  compileContest,
+  creditLabel,
+  enrichQso,
+  evaluateQso,
+  isOnBoard,
+  reduceBoard,
+  winnerKey,
+  type CandidateCredit,
+  type Contest,
+  type EngineQso,
+  type EntrantContext,
+  type ListSnapshot,
+} from '@worked-all/rules-engine';
+import { assembleRefData } from '@worked-all/refdata';
+// The server's own "could count" filter (pure), so the preview sends exactly what the server keeps.
+import { couldCount, windowOf } from '../../../worker/src/scoring/map-batch.js';
+
+/** One contest of `GET /scoring/bootstrap`. */
+export interface BootstrapContest {
+  id: string;
+  title: string;
+  rules: Contest;
+  rulesHash: string;
+  versions: { country: string | null; lists: Record<string, string> };
+  entry: { status: 'incomplete' | 'active' | 'withdrawn' | null; eligible: boolean; declarationsNeeded: string[] };
+  context: EntrantContext;
+  winners: CandidateCredit[];
+  scores: Record<string, number>;
+  uploadsCloseAt: string;
+}
+
+export interface Bootstrap {
+  contests: BootstrapContest[];
+  limits: { recordsPerBatch: number; maxBatches: number };
+  uploadsOpen: boolean;
+  resumesAt?: string;
+}
+
+export interface ReasonCount {
+  code: string;
+  count: number;
+}
+
+export interface ContestPreview {
+  id: string;
+  title: string;
+  /** Why nothing will count here, when nothing will. */
+  held?: 'not-eligible' | 'incomplete' | 'withdrawn';
+  /** Contacts in the contest's period, bands and modes. */
+  inWindow: number;
+  /** Credits on the main board that contacts from this log would newly hold. */
+  newCredits: number;
+  /** Up to 5 labels of new credits, e.g. "Germany 20m CW". */
+  examples: string[];
+  mainBoard: string;
+  scoreBefore: Record<string, number>;
+  scoreAfter: Record<string, number>;
+  /** Contacts in the window that won't add a credit on the main board, by reason. */
+  notCounted: ReasonCount[];
+}
+
+export interface PreviewResult {
+  records: number;
+  /** Records refused before any contest (bad data, another station, outside every contest). */
+  refused: ReasonCount[];
+  contests: ContestPreview[];
+  /** What to send: unique contacts inside at least one open contest's window. */
+  toSend: QsoInput[];
+}
+
+export interface PreviewInput {
+  callsign: string;
+  aliases: string[];
+  bootstrap: Bootstrap;
+  countryTable: CountryTable;
+  /** Snapshots by version (`members@12`). */
+  lists: Record<string, ListSnapshot>;
+  now: number;
+  onProgress?: (done: number, total: number) => void;
+}
+
+const FUTURE_SLACK = 3600;
+
+function bump(m: Map<string, number>, code: string) {
+  m.set(code, (m.get(code) ?? 0) + 1);
+}
+const counts = (m: Map<string, number>): ReasonCount[] =>
+  [...m.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count || (a.code < b.code ? -1 : 1));
+
+/** Why a contest won't score this log: mirrors the server's entry hooks (004 `ensureEntry`). */
+function heldOf(e: BootstrapContest['entry']): ContestPreview['held'] {
+  if (e.status === 'active') return undefined;
+  if (e.status === 'incomplete' || e.status === 'withdrawn') return e.status;
+  if (!e.eligible) return 'not-eligible';
+  return e.declarationsNeeded.length ? 'incomplete' : undefined;
+}
+
+/** Previews an ADIF log (text) against every contest in `bootstrap`. */
+export function previewLog(adif: string | Uint8Array, input: PreviewInput): PreviewResult {
+  const parsed = parseAdif(adif);
+  return previewRecords(
+    parsed.records.map((r) => recordToQsoInput(r)),
+    input,
+  );
+}
+
+export function previewRecords(records: QsoInput[], input: PreviewInput): PreviewResult {
+  const refused = new Map<string, number>();
+  const player = { callsign: input.callsign, aliases: input.aliases };
+
+  // 1. Normalise and resolve, as the server's store does.
+  const valid: { input: QsoInput; eq: EngineQso }[] = [];
+  records.forEach((rec, i) => {
+    const n = normalizeQso(rec);
+    if (!n.ok) return bump(refused, n.reason);
+    if (n.qso.qsoAt > input.now + FUTURE_SLACK) return bump(refused, 'INVALID_DATETIME');
+    const st = resolveStation(n.qso, player);
+    if (!st.ok) return bump(refused, st.reason);
+    valid.push({
+      input: rec,
+      eq: { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase) },
+    });
+    if (i % 1000 === 0) input.onProgress?.(i, records.length * (1 + input.bootstrap.contests.length));
+  });
+
+  // 2. Per contest: map, merge with the current winners, reduce.
+  const sendable = new Set<string>();
+  const contests: ContestPreview[] = [];
+  const units = records.length * (1 + input.bootstrap.contests.length);
+  for (const [ci, b] of input.bootstrap.contests.entries()) {
+    const lists = Object.values(b.versions.lists)
+      .map((v) => input.lists[v])
+      .filter((l): l is ListSnapshot => !!l);
+    const cc = compileContest(b.rules, assembleRefData({ countryTable: input.countryTable, countryVersion: b.versions.country ?? '', lists }));
+    const window = windowOf(b.rules);
+    const main = b.rules.leaderboards[0]!.id;
+    const held = heldOf(b.entry);
+    const existing = new Map(b.winners.map((w) => [winnerKey(w), w]));
+    const merged = new Map(existing);
+    const notCounted = new Map<string, number>();
+    const mainCandidates = new Map<string, string>(); // fingerprint → main-board key it maps to
+    let inWindow = 0;
+    const seen = new Set<string>();
+    for (const [vi, v] of valid.entries()) {
+      if (vi % 1000 === 0) input.onProgress?.(records.length * (1 + ci) + vi, units);
+      if (!couldCount(window, v.eq.qso)) continue;
+      if (seen.has(v.eq.fingerprint)) {
+        bump(notCounted, 'DUPLICATE');
+        continue;
+      }
+      seen.add(v.eq.fingerprint);
+      inWindow++;
+      if (held !== 'not-eligible') sendable.add(v.eq.fingerprint);
+      if (held) continue;
+      const enriched = enrichQso(cc, v.eq);
+      for (const r of evaluateQso(cc, enriched, b.context)) {
+        if (!r.ok) {
+          if (r.board === main) bump(notCounted, r.code);
+          continue;
+        }
+        const k = winnerKey(r.credit);
+        const cur = merged.get(k);
+        if (!cur || compareCredits(r.credit, cur) < 0) merged.set(k, r.credit);
+        if (r.board === main) mainCandidates.set(v.eq.fingerprint, k);
+      }
+    }
+    // Main-board contacts that didn't end up holding their key: already credited.
+    for (const [fp, k] of mainCandidates) if (merged.get(k)!.fingerprint !== fp) bump(notCounted, 'ALREADY_CREDITED');
+
+    const fresh = [...merged.values()].filter((w) => w.board === main && existing.get(winnerKey(w))?.fingerprint !== w.fingerprint).sort(compareCredits);
+    const scoreAfter: Record<string, number> = {};
+    if (!held)
+      for (const board of b.rules.leaderboards)
+        if (isOnBoard(cc, board.id, b.context)) scoreAfter[board.id] = reduceBoard(cc, board.id, merged.values(), b.context).total;
+    contests.push({
+      id: b.id,
+      title: b.title,
+      ...(held ? { held } : {}),
+      inWindow,
+      newCredits: held ? 0 : fresh.length,
+      examples: held ? [] : fresh.slice(0, 5).map((w) => creditLabel(cc, main, w.dims)),
+      mainBoard: main,
+      scoreBefore: b.scores,
+      scoreAfter: held ? b.scores : scoreAfter,
+      notCounted: counts(notCounted),
+    });
+  }
+
+  // 3. What to send: each fingerprint once, only if some contest's window takes it.
+  const toSend: QsoInput[] = [];
+  const sent = new Set<string>();
+  for (const v of valid) {
+    if (!sendable.has(v.eq.fingerprint) || sent.has(v.eq.fingerprint)) continue;
+    sent.add(v.eq.fingerprint);
+    toSend.push(v.input);
+  }
+  const outside = valid.filter((v) => !sendable.has(v.eq.fingerprint)).length;
+  if (outside) refused.set('OUTSIDE_OPEN_CONTESTS', outside);
+  input.onProgress?.(units, units);
+  return { records: records.length, refused: counts(refused), contests, toSend };
+}

@@ -428,3 +428,26 @@ input[type='radio'] {
     scroll-behavior: auto !important;
   }
 }
+
+/* 005: the upload page. */
+.dropzone {
+  border: 2px dashed var(--wa-line);
+  border-radius: var(--wa-radius);
+  padding: 1rem 1.1rem;
+  margin: 1rem 0;
+}
+.dropzone--active {
+  border-style: solid;
+  background: var(--wa-sky);
+}
+.dropzone input[type='file'] {
+  display: block;
+  max-width: 100%;
+  margin: 0.5rem 0;
+}
+.upload-status:empty {
+  display: none;
+}
+section > .card {
+  margin: 1rem 0;
+}

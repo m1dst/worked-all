@@ -142,3 +142,25 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-010 deletion changes no one else's results | `deletion.test.ts` | covered |
 | SC-011 accessibility checks pass | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts`; `contrast.test.ts` | covered |
 | SC-012 presets unchanged after D12 | golden presets (`packages/rules-engine/test/golden/*`) | covered |
+
+## 005 log upload and multi-contest scoring
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-005 reading and previewing a log in the browser | — | planned |
+| FR-006–FR-014 sending, storing, mapping, winners, finish, limits | — | planned |
+| FR-015–FR-017 entry hooks | — | planned |
+| FR-018–FR-020 re-scoring and the organiser's rebuild | — | planned |
+| FR-021 Free-plan budget and the daily write guard | — | planned |
+| FR-022–FR-023 custom values and hand entry | — | planned |
+| FR-024–FR-026 history, explanations, accessibility | — | planned |
+| SC-001 preview and upload times | — | planned |
+| SC-002 incremental equals rebuild | — | planned |
+| SC-003 preview equals result | — | planned |
+| SC-004 idempotent | — | planned |
+| SC-005 re-scoring capacity | — | planned |
+| SC-006 per-request budget | — | planned |
+| SC-007 busy day's writes | — | planned |
+| SC-008 byte-identical rebuild | — | planned |
+| SC-009 privacy | — | planned |
+| SC-010 accessibility | — | planned |
