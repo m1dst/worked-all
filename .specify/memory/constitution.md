@@ -78,7 +78,9 @@ needing new code or a manual process. The engine's value is that the next scheme
   frozen.
 - An organiser MAY amend an open contest's rules only through an audited command that records the
   reason, the old and new rules hashes, and a public changelog entry shown on the rules page;
-  results are then rebuilt. Completed contests are immutable.
+  results are then rebuilt. A completed contest's rules can't be amended, and its published
+  results are never altered: an organiser's correction is a new, audited and reasoned results
+  revision that keeps every earlier revision available.
 - Judges' adjustments (adjudication) MUST be explicit, audited, reasoned records layered on top of
   computed results, never silent edits to computed scores. Entrants can see that an adjustment
   was made.
@@ -162,8 +164,11 @@ MINOR: new principle or material expansion; PATCH: clarification), and updates a
 artifacts and ADRs. Every review and every `/speckit-analyze` run checks compliance; constitution
 conflicts are treated as critical findings.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 1.1.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-02
 
-Amendment log: 1.1.0 (MINOR): Principle V allows reference data, notably the AD1C country file
+Amendment log: 1.1.1 (PATCH): Principle V clarifies "completed contests are immutable": a
+completed contest's rules can't be amended and its published results are never altered; a
+correction is a new audited results revision, keeping earlier ones (spec 007 analysis C1).
+1.1.0 (MINOR): Principle V allows reference data, notably the AD1C country file
 (`cty.dat`), to be updated during an open contest under a declared policy, with every applied
 version recorded and results rebuilt (product decision D9; spec 002 clarification).

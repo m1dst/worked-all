@@ -77,13 +77,14 @@ configs. Test fixtures use synthetic callsigns only.
   - **Arrival on time:** the same contact with `receivedAt` before the deadline maps as before.
   - **No arrival time, or no segment deadline:** unchanged behaviour.
   - **Explanation text:** `explain` gives "Uploads for <segment> closed on <date>".
+  - **Validation:** a rules document whose segment `uploadsCloseAt` is before the segment's end, or after `period.uploadsCloseAt`, fails semantic validation with a located message (`test/validator/cases.json` gains both cases); every historical preset still validates.
 - [ ] T006 [P] Write failing engine tests in `packages/rules-engine/test/unit/award-decisions.test.ts`. `allocateAwards(cc, standings, { decisions: true })` returns the same allocation as today, plus per award:
   - `places[]` with winners and `shared`;
   - `skipped[]` (`{ entrantId, reason: 'holds-award', award }` or `'below-minimum'`);
   - `notAwarded[]` (`{ place, reason: 'no-eligible-entrant' }`).
 
   Cases: one award per entrant with skipping; a tie at the cut-off; minimum score; empty boards. The existing `rank-awards.test.ts` and goldens are unchanged.
-- [ ] T007 Implement `receivedAt` on `EngineQso` (`packages/rules-engine/src/types.ts`) and the deadline check in `packages/rules-engine/src/score/map.ts`. Add the failure reason and its text in `explain/explain.ts`, keep the segment `uploadsCloseAt` in `compile/compile.ts` (`CompiledSegment.uploadsCloseAt`), and bump `ENGINE_VERSION` in `version.ts` (T005 green; every golden green)
+- [ ] T007 Implement `receivedAt` on `EngineQso` (`packages/rules-engine/src/types.ts`) and the deadline check in `packages/rules-engine/src/score/map.ts`. Add the failure reason and its text in `explain/explain.ts`, keep the segment `uploadsCloseAt` in `compile/compile.ts` (`CompiledSegment.uploadsCloseAt`), add the segment-deadline rule to `validate/semantic.ts`, and bump `ENGINE_VERSION` in `version.ts` (T005 green; every golden green). Add a worker test that `staleScores` lists scores from the previous engine version and that `scoring rebuild` of WAE 2027 then reports no differences (research R3)
 - [ ] T008 Implement the decision log in `packages/rules-engine/src/score/awards.ts` and export its types from `src/index.ts` (T006 green; goldens unchanged)
 
 ### Scoring paths pass arrival times; final contests aren't re-scored
@@ -143,7 +144,7 @@ through each date and run the scheduled handler.
   - organiser entry changes (004);
   - `refdata contest register` on the contest (amendment).
 
-  In final, the same give `ENTRY_CLOSED` / "is final". Uploads in judging don't count for the contest, and the upload preview says "Uploads closed".
+  In final, the same give `ENTRY_CLOSED` / "is final". Uploaded and hand-entered (`POST /contacts`) contacts in judging don't count for the contest, custom values can't be set for it, and the upload preview says "Uploads closed".
 
 ### Implementation
 
@@ -178,6 +179,8 @@ entrant pages and explanations; the rebuild reports no differences.
 
 - [ ] T019 [P] [US2] Write `apps/worker/test/results/adjust.test.ts`:
   - **disallow:** inserts an exclusion with `adjustment_id` and queues a job (cause `organiser`); after the job, a later contact holds the freed credit and the score falls or holds;
+  - **promptly:** `runEntrantJobs(db, refStore, contestId, playerId, now)` completes the queued job in one call, so the board shows the change on the next request (FR-011);
+  - **deletion:** an entrant deleting their account removes their adjustments in contests that aren't final and keeps those in final contests;
   - **points:** changes the board total by exactly N on the board read model (FR-009);
   - **disqualify:** removes the entrant from one board or all, and ranks close up;
   - **undo:** with a reason, restores everything, and both rows stay;
@@ -200,13 +203,13 @@ entrant pages and explanations; the rebuild reports no differences.
   - the board exists and is visible;
   - the entrant has an active entry.
 
-  Each writes in one batch: the adjustment row, the exclusion (disallow), `createJobsStmts` (cause `organiser`), the audit row and `bumpScoresStmt` (T019 green)
+  Each writes in one batch: the adjustment row, the exclusion (disallow), `createJobsStmts` (cause `organiser`), the audit row and `bumpScoresStmt`. Add `runEntrantJobs()` (005's `stepJob` in a loop until done) for the command. In `apps/worker/src/scoring/rescore-scan.ts` `deletionStep`, delete the player's adjustments of non-final contests (T019 green)
 - [ ] T023 [US2] Keep organiser exclusions on re-upload: `clearExclusionsStmt` in `apps/worker/src/scoring/store.ts` adds `AND adjustment_id IS NULL`. Explanations (`scoring/contacts.ts`, `http/routes/scoring.ts`) join `adjustments` for the public reason (T021 green)
 - [ ] T024 [US2] Show adjustments on 006's pages:
   - the board rows' `adjustment` column (shown when non-zero);
   - the entrant score card's "Adjustment" line and disqualification notice (`apps/worker/src/public/entrant.ts`, `apps/web/src/pages/Entrant.tsx`, `apps/web/src/pages/Leaderboard.tsx`);
   - web tests in `apps/web/src/pages/entrant.test.tsx` and `leaderboard.test.tsx` (T020, T021 green).
-- [ ] T025 [US2] Add `adjust disallow|points|disqualify`, `adjustments [--all]` and `undo` to `scripts/results/commands.ts` per contracts/cli.md, with tests in `scripts/results/commands.test.ts`
+- [ ] T025 [US2] Add `adjust disallow|points|disqualify`, `adjustments [--all]` and `undo` to `scripts/results/commands.ts` per contracts/cli.md. A disallowance and its undo call `runEntrantJobs()` before returning. Tests in `scripts/results/commands.test.ts`
 
 ---
 
@@ -241,7 +244,8 @@ version; the results bytes are unchanged.
     - a new country file and list revision applied (003 jobs run);
     - `ENGINE_VERSION` stubbed to a new value with a rebuild requested;
     - the entrant deleting their account (FR-020);
-  - **frozen paths:** scoring jobs for the contest are closed without writing (T011), and organiser adjustments are refused unless as corrections.
+  - **frozen paths:** scoring jobs for the contest are closed without writing (T011), and organiser adjustments are refused unless as corrections;
+  - **never backwards (FR-018):** `results advance`, `refdata contest register` and a second `finalise` all leave the status `final`.
 - [ ] T029 [P] [US3] Write `apps/worker/test/results/correct.test.ts`:
   - pending correction adjustments change nothing public;
   - `correct` re-scores entrants with pending disallowances locally, publishes revision 2 with the note on the changelog, marks the adjustments `published_in = 2`, and keeps revision 1's rows;
@@ -371,6 +375,7 @@ own; verify both references.
   - drive a contest to final with the CLI (`cli('results', …)`, widening the `cli()` helper's tool list);
   - Results tab podiums and tables;
   - a winner's certificate printed with `page.pdf({ format: 'A4', landscape: true })` has exactly one page (SC-006);
+  - in print media with a grayscale filter, the certificate's text keeps 4.5:1 contrast and no element carries meaning by colour alone (SC-006);
   - verify a reference;
   - a participant's "Your certificates";
   - every request stays on this site.
@@ -384,11 +389,11 @@ own; verify both references.
 
   Record the figures in `docs/FREE_TIER_BUDGET.md`.
 - [ ] T047 [P] Docs:
-  - `docs/results.md` for organisers: lifecycle and dates, adjustments with public reasons and private notes, the award preview, finalising, corrections and revisions, certificates and verification, and deletion after final;
+  - `docs/results.md` for organisers: lifecycle and dates, adjustments with public reasons and private notes, the award preview, finalising, corrections and revisions, certificates and verification, deletion after final, and the post-deploy step for this engine version (`npm run scoring -- rebuild --all`, expected: no differences);
   - `README.md` status;
   - `docs/scoring.md` (segment deadlines, adjustments);
   - `docs/TRACEABILITY.md` 007 rows with their tests.
-- [ ] T048 Run the quickstart scenarios against a fresh local database and record the evidence in `specs/007-contest-results/checklists/requirements.md`
+- [ ] T048 Run the quickstart scenarios against a fresh local database and record the evidence in `specs/007-contest-results/checklists/requirements.md`, including the time taken from judging to published results with the command and its help alone (SC-005: under 10 minutes)
 - [ ] T049 Run the full gate:
   - typecheck, lint, `npm test` (engine goldens included), e2e, build (bundle budget), the benches serially and `bench:preview`;
   - the radio-kit tests;

@@ -50,6 +50,14 @@ the state after 006 (commit b5fe551).
     version.
   - **Paths:** every scoring path (finish, jobs, rebuild, explanations) passes `created_at` as
     `receivedAt`. The browser preview passes the current time.
+  - **Validation:** the engine's semantic check requires `segment.end ≤ segment.uploadsCloseAt ≤
+    period.uploadsCloseAt`, so the contest's own uploads-close time (used by 004's entry gate,
+    005's upload gate and 003's version freeze) is always the last one. All twelve historical
+    presets already satisfy it.
+  - **Engine version:** the change bumps `ENGINE_VERSION`. 005's `staleScores` then lists every
+    stored score as computed by the older engine. Nothing re-scores automatically; after deploying,
+    the organiser runs `npm run scoring -- rebuild --all`, which should report no differences for
+    contests without segment deadlines (docs/results.md).
 - **Rationale:**
   - Contacts are stored once per entrant and count in several contests, so a batch can't simply be
     refused for one contest.
@@ -68,6 +76,13 @@ the state after 006 (commit b5fe551).
     `routes/scoring.ts`), so the next earliest qualifying contact wins each freed credit.
   - The entrant's explanation reads the adjustment: "Disallowed by the organiser: <public reason>".
   - Undo deletes the exclusion and queues the job again.
+  - **Promptly:** the Worker runs queued jobs on its 5-minute tick, too slow for FR-011's 1 minute.
+    So `results adjust disallow` and `results undo` run the entrant's job to completion locally
+    (005's `stepJob` in a loop, as `npm run scoring -- step` does) before returning. The queued
+    job is the fallback if the command is interrupted.
+  - **Deletion:** when an entrant deletes their account, 005's deletion step removes their
+    adjustments in contests that aren't final (and, as today, all their exclusions). Adjustments in
+    final contests stay: they're part of the published record.
   - 005's clearing of exclusions on re-upload (`clearExclusionsStmt`) skips rows with an
     `adjustment_id`.
 - **Rationale:**
@@ -128,6 +143,9 @@ the state after 006 (commit b5fe551).
        - bump the contest and Hall of Fame versions.
   - A run interrupted before step 4 is cleaned up by the next run (it deletes rows of the
     unpublished revision number first).
+- **Constitution IV:** awards are computed by the engine in the organiser's command against the
+  club's database, never on an entrant's device, as 005's rebuild already does. That's the
+  principle's intent: server-authoritative, not client-trusted.
 - **Rationale:**
   - D1 batches are atomic but bounded in size. Publishing by writing the revision row last gives
     all-or-nothing visibility (FR-015) without one huge batch.
@@ -188,6 +206,8 @@ the state after 006 (commit b5fe551).
   - **Across revisions:** a certificate whose content (entrant, kind, award, place) is unchanged
     keeps its reference. A changed one gets a new reference, and the old one verifies as
     "superseded by revision N".
+  - **`superseded_in`** is metadata about a certificate, set when a later revision is published.
+    It never changes a published result.
 - **Rationale:** FR-026–FR-029. HTML and CSS print needs no PDF library, so the Worker stays small.
   Random references can't be enumerated from public data. Carrying them over avoids reprinting
   unchanged certificates after a correction.

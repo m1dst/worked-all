@@ -259,12 +259,15 @@ tooling (008) grows.
   transitions MUST be made in order in one run. Draft contests MUST never advance automatically.
 - **FR-002**: Every transition MUST be audited (actor "scheduled" or the organiser, the time it was
   due, the time it was made) and appear on the contest's public changelog.
-- **FR-003**: From judging on, uploads, hand-entered contacts, new entries, withdrawals, declaration
+- **FR-003**: From judging on, uploaded and hand-entered contacts MUST no longer count for the
+  contest (a log may still count in other contests), and new entries, withdrawals, declaration
   changes, group changes and rules amendments MUST be refused with a message saying results are
   being prepared (or are final).
 - **FR-004**: Where segments have their own uploads-close times, contacts in a segment whose uploads
   have closed MUST be refused, while other segments still accept them; the contest MUST move to
-  judging only after the last segment's uploads close.
+  judging only after the last segment's uploads close. A segment's uploads-close time MUST lie
+  between the segment's end and the contest's uploads-close time (checked when the rules are
+  validated).
 - **FR-005**: The move from judging to final MUST be an explicit organiser action with a reason and
   a confirmation, refused while the contest's re-scoring work is unfinished.
 - **FR-006**: The organiser MUST be able to make an overdue time-based transition at once (instead
@@ -285,7 +288,8 @@ tooling (008) grows.
 - **FR-011**: Adjustments MUST be reflected in leaderboards, entrant pages, the entrant's own
   explanations and award previews within 1 minute, and MUST be reproduced exactly by the
   organiser's full rebuild.
-- **FR-012**: An adjustment MUST be undoable during judging with a reason; the adjustment and its
+- **FR-012**: An adjustment MUST be undoable during judging (or, after final, while it is an
+  unpublished correction) with a reason; the adjustment and its
   undoing MUST both remain in the audit trail and the public list.
 - **FR-013**: Adjustments MUST be refused outside judging, except as part of a correction (FR-019).
 
@@ -318,7 +322,8 @@ tooling (008) grows.
   dated and with its changelog note.
 - **FR-023**: Before final, the Results tab MUST say when uploads close or that results are being
   prepared, and show no provisional awards.
-- **FR-024**: The Hall of Fame MUST show a final contest's award winners under its year.
+- **FR-024**: The Hall of Fame MUST show a final contest's award winners under its year, and the
+  home page MUST show them ("Winners announced") for 30 days after the results are published.
 - **FR-025**: Public results MUST never show a worked callsign, a contact time, a private note, or
   a withdrawn or deleted entrant (constitution VII; 006 FR-014).
 
@@ -381,8 +386,8 @@ tooling (008) grows.
   version leaves the published results, awards and certificates byte-for-byte unchanged.
 - **SC-005**: An organiser can take a contest from judging to published results (preview, two
   adjustments, finalise) in under 10 minutes with the command and its help text alone.
-- **SC-006**: Certificates print on exactly one A4 landscape page in the supported browsers, in
-  colour and black and white.
+- **SC-006**: Certificates print on exactly one A4 landscape page, and carry no meaning in colour
+  alone, so they read the same printed in black and white.
 - **SC-007**: With 200 entrants and 17 boards, every results and certificate request stays within
   10 ms CPU and 45 queries; finalising fits within 10% of the daily rows-written allowance.
 - **SC-008**: No public results page, certificate or verification response contains a worked
