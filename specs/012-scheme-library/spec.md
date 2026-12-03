@@ -182,8 +182,12 @@ and every §6 row in WORKED_ALL_SPEC points to its preset.
   - Worked All Fields: a bonus per continent's fields becomes a bonus for completing all 324
     fields;
   - Worked All Satellites: a leaderboard can't count a different thing from its contest, so the
-    bonus for squares via satellite is left out, and a note points organisers to a separate
-    squares contest limited to satellite contacts;
+    bonus for squares via satellite is left out. A note points organisers to a separate squares
+    contest limited to satellite contacts (research R2);
+  - Kilometre Club: an award can have at most ten places, so "an award for everyone reaching
+    40,075 km" becomes an award for the first ten to reach it;
+  - GB Special-Event Hunter: "UK special events" becomes special-event callsigns (the engine's
+    named pattern) worked in the UK and Crown Dependencies, by country;
   - Parks & Peaks (owner's choice, 2026-12-03: "Two presets, no engine"): the sketch counts any
     POTA, WWFF or SOTA reference as one collection and gives a bonus for activating from the
     entrant's own reference. The vocabulary counts one field per contest and has no field for the
@@ -198,8 +202,8 @@ and every §6 row in WORKED_ALL_SPEC points to its preset.
   - be accepted by 008's `contest new --from`, giving a document that validates once moved to
     another year.
 - **FR-007**: The presets MUST cover each sketch's core:
-  - **Kilometre Club:** points by distance, each station once, and an award for reaching
-    40,075 km;
+  - **Kilometre Club:** points by distance, each station once, and an award for the first ten to
+    reach 40,075 km (FR-005);
   - **Worked All Fields:** the 324 Maidenhead fields;
   - **Worked All Zones:** the 40 CQ zones, each once per band, with a bonus per band on which all
     40 are worked;

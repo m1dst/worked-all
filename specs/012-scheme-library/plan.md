@@ -66,7 +66,7 @@ their tests' preset counts updated.
 |---|---|---|
 | I. Free-Tier First | A field read once per contact, like `prefixInitial`. Presets reuse existing scoring paths. A bench covers distance scoring | Pass |
 | II. Portable | Presets are club-neutral documents. The Club Net Ladder's net time is data to edit | Pass |
-| III. Contests Are Data | One generic field, documented in the field registry and the rules text; engine 0.7.0; no contest-specific code; nine new documents | Pass |
+| III. Contests Are Data | One generic field, documented in an ADR (0019), the field registry and the rules text; engine 0.7.0; no contest-specific code; nine new documents | Pass |
 | IV. Deterministic | `suffixLetter` is a pure function of the worked callsign | Pass |
 | V. Frozen / Reproducible | No change to published contests. The field is new, so no existing result changes (goldens re-run) | Pass |
 | VI. Shared Foundations | Uses radio-kit's callsign parsing. No kit change is needed: the suffix is read from the base call the kit returns | Pass |
@@ -100,6 +100,7 @@ packages/rules-engine/src/
   registry/fields.ts            # suffixLetter (worked group)
   rules-text/{render,example}.ts  # "Each contact counts for the last letter of the worked callsign's suffix: G4ABC counts as C."
   version.ts                    # 0.7.0
+docs/decisions/0019-suffix-letter-field.md
 contests/presets/
   parks-2028.json  summits-2028.json  kilometre-2028.json  fields-2028.json  zones-2028.json
   satellites-2028.json  special-events-2028.json  net-ladder-2028.json  alphabet-2028.json
