@@ -6,8 +6,8 @@ The inventory, 2026-12-03. "As stated" means the evidence uses the criterion's o
 
 | AC | Existing evidence | As stated? | Missing |
 |---|---|---|---|
-| 1 | `packages/rules-engine/test/golden/presets.test.ts` and `test/runtime/presets.runtime.test.ts` (every preset, in three runtimes) | Yes, for every preset. | A check that the twelve historical ids are exactly the ones §4 names, each with a hand-computed `expected.json`. |
-| 2 | `test/real-data/scrabble-2026.test.ts` (005 T087): 41,859 real 2026 contacts, every difference attributed. TRACEABILITY says "blocked: no historic contest data exists (T082)". | No (substitute evidence) | A runner that compares WAE 2025 only when `data/private/wae-2025/` exists, and the owner-accepted exception. |
+| 1 | `packages/rules-engine/test/golden/presets.test.ts` and `test/runtime/presets.runtime.test.ts` (every preset, in three runtimes) | Yes, for every preset. | A check that the twelve historical ids are exactly the ones §5.9 names, each with a hand-computed `expected.json`. |
+| 2 | `packages/rules-engine/test/real-data/scrabble-2026.test.ts` (002 T087): 41,859 real 2026 contacts, every difference attributed (skipped on a computer without `data/private/scrabble-2026/`; the data is on the development computer). TRACEABILITY (002 section) says "blocked: no historic contest data exists (T082)". | No (substitute evidence) | A runner that compares WAE 2025 only when `data/private/wae-2025/` exists, and the owner-accepted exception. |
 | 3 | 008 `scripts/admin/contest-new.test.ts`, `preview.test.ts`, `contest-check.test.ts`; 007 lifecycle tests | In pieces only | One end-to-end check: a hand-written new contest, then check, preview against a log, draft, publish and open, with the tracked files unchanged. |
 | 4 | `apps/worker/test/scoring/property.test.ts`, `apps/worker/test/results/rebuild-property.test.ts` (fast-check) | To confirm that both orders and batch splits are randomised (T003) | None, if confirmed. |
 | 5 | `tests/e2e/upload.spec.ts` previews large logs on desktop without throttling. `tests/e2e/public.spec.ts` throttles 4× only for the leaderboard. The 005 benches put each batch within 8 ms. | No | A browser check of a 20,000-contact preview at 360 px with 4× CPU throttling, median of 3 runs. Cite the batch benches. |
@@ -69,7 +69,7 @@ browser checks and reports them "not run".
 - **The measure:** wall time from `setInputFiles` to the preview heading being visible. Three
   runs (fresh page each, the country table cached after the first, as on a real phone), and the
   median must be under 10 s. The register records each run and the machine.
-- **Server CPU:** 005's batch benches are cited (≤ 8 ms median per batch). The spec also uploads
+- **Server CPU:** 005's batch bench (`apps/worker/bench/scoring.bench-test.ts`, T049) is cited (≤ 8 ms median per batch). The spec also uploads
   once and checks the server-timing header, if the Worker sends one; if it doesn't, the bench is
   the evidence (T013 decides).
 
@@ -116,11 +116,11 @@ The tracked files must hash the same before and after.
 
 **Decision.** `scripts/acceptance/wae-2025.ts` looks for `data/private/wae-2025/` (logs, plus the
 published table as `published.csv`):
-- **Absent:** it prints "not available here: no WAE 2025 data on this computer (D4; 005 T082)"
+- **Absent:** it prints "not available here: no WAE 2025 data on this computer (D4; 002 T082)"
   and exits 0 with status `unavailable`.
 - **Present:** it scores the logs with the `wae-2025` preset, compares them with the table, and
   writes the per-entrant comparison to `data/private/wae-2025/comparison.md` (never to the
   repository). Each difference is labelled from a list, and an unlabelled one fails.
 
-`records.json` holds AC2's exception, with the substitute evidence from 005 T087, waiting for the
+`records.json` holds AC2's exception, with the substitute evidence from 002 T087, waiting for the
 owner's acceptance.

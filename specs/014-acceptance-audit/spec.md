@@ -34,8 +34,8 @@ directly; some answers it only in part, or under different conditions (for examp
 browser rather than a phone). Nobody has yet checked all nine against the product as it will
 launch.
 
-There is one known gap. No historical 2022–2025 contest data could be exported (005 T082), so
-criterion 2 can't be checked against the 2025 table. 005 used substitute evidence: 41,859 real
+There is one known gap. No historical 2022–2025 contest data could be exported (002 T082), so
+criterion 2 can't be checked against the 2025 table. 002 used substitute evidence: 41,859 real
 2026 club contacts, replayed with every difference attributed.
 
 WAE 2027 opens on 1 January 2027. This feature makes "the product is accepted" a checked,
@@ -160,7 +160,7 @@ regression test, or an exception entry with the owner's acceptance.
 ### Edge Cases
 
 - **No historical data:** criterion 2's data is absent everywhere today.
-  - The register records the exception with 005's substitute evidence.
+  - The register records the exception with 002's substitute evidence.
   - If data later appears under the private data folder, the same check runs it. Its output never
     enters the repository.
 - **Slow or busy machines:** timings vary between machines.
@@ -193,7 +193,7 @@ regression test, or an exception entry with the owner's acceptance.
   - attribute every difference to today's data and conventions (D11) or to a bug;
   - never write private data or its results into the repository.
 
-  Until data exists, its status MUST be "met with a stated exception", citing 005's substitute
+  Until data exists, its status MUST be "met with a stated exception", citing 002's substitute
   evidence and the owner's acceptance.
 - **FR-005**: Criterion 3 MUST be checked end to end:
   - a new contest created from scratch, with no preset copied verbatim;
@@ -263,7 +263,7 @@ regression test, or an exception entry with the owner's acceptance.
 ## Assumptions
 
 - **Criterion 2:**
-  - No 2022–2025 contest data exists to export (005 T082). 005's replay of 41,859 real 2026 club
+  - No 2022–2025 contest data exists to export (002 T082). 002's replay of 41,859 real 2026 club
     contacts, with every difference attributed, is the substitute evidence.
   - The owner is asked to accept this exception explicitly in the register.
 - **"Mid-range phone":** a desktop browser at phone width, with its processor slowed 4×, which is

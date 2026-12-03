@@ -18,7 +18,7 @@ Acceptance (WORKED_ALL_SPEC §13) at a8efeb6, 2026-12-04
 
   ✓ AC1  Twelve historical schemes score their golden fixtures        met
   ~ AC2  WAE 2025 matches the published table                         met with a stated exception (accepted 2026-12-04)
-           not available here: no WAE 2025 data on this computer (D4; 005 T082)
+           not available here: no WAE 2025 data on this computer (D4; 002 T082)
   ✓ AC3  A new contest, created, previewed and opened with no code change  met
   …
   ✓ AC8  WCAG 2.2 AA, every view, both themes, phone to desktop        met

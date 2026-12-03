@@ -25,7 +25,7 @@ There is no database change. The model is TypeScript shapes and one JSON file.
     { "criterion": "AC8", "date": "YYYY-MM-DD", "by": "maintainer", "tools": "NVDA 2026.x + Firefox, keyboard only", "result": "pass", "notes": "…" }
   ],
   "exceptions": [
-    { "criterion": "AC2", "reason": "…", "substitute": ["test/real-data/scrabble-2026.test.ts"], "followUp": "…", "acceptedBy": null, "acceptedOn": null }
+    { "criterion": "AC2", "reason": "…", "substitute": ["packages/rules-engine/test/real-data/scrabble-2026.test.ts"], "followUp": "…", "acceptedBy": null, "acceptedOn": null }
   ]
 }
 ```
