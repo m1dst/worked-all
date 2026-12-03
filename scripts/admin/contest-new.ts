@@ -4,61 +4,23 @@
  * own contests are installation data (constitution II), so the default is
  * `data/private/contests/<id>.json`, and an `--out` git doesn't ignore is refused.
  */
-import { validateContest } from '@worked-all/rules-engine';
+import { MoveError, moveContest as moveFn, moveDate, validateContest, type Moved } from '@worked-all/rules-engine';
 import { parseArgs, refused, UsageError, type CommandResult } from './args.js';
 import { notPrivate, type AdminContext } from './context.js';
 
-const ISO = /^(\d{4})-(\d{2})-(\d{2})(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z)$/;
 export const CONTEST_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const DEFAULT_DIR = 'data/private/contests';
 
-const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+/** Moving by whole years lives in the engine package (010 T003), shared with the playground. */
+export { moveDate, type Moved };
 
-/** Moves one ISO date-time by `years`; 29 February becomes 28 February in a common year. */
-export function moveDate(text: string, years: number): { text: string; clamped: boolean } {
-  const m = ISO.exec(text);
-  if (!m) return { text, clamped: false };
-  const y = Number(m[1]) + years;
-  const clamped = m[2] === '02' && m[3] === '29' && !leap(y);
-  return { text: `${String(y).padStart(4, '0')}-${m[2]}-${clamped ? '28' : m[3]}${m[4]}`, clamped };
-}
-
-export interface Moved {
-  doc: Record<string, unknown>;
-  fromYear: number;
-  toYear: number;
-  notes: string[];
-}
-
-/** The rules document with a new id and title and every date-time string moved (pure). */
 export function moveContest(source: Record<string, unknown>, opts: { id: string; year?: number; title?: string }): Moved {
-  const period = source.period as { start?: string } | undefined;
-  const fromYear = Number(/^\d{4}/.exec(period?.start ?? '')?.[0]);
-  if (!Number.isInteger(fromYear)) throw new UsageError('The source has no period.start to move from.');
-  const toYear = opts.year ?? fromYear + 1;
-  const years = toYear - fromYear;
-  const notes: string[] = [];
-  const yearWord = new RegExp(`\\b${fromYear}\\b`, 'g');
-
-  const walk = (v: unknown, path: string): unknown => {
-    if (typeof v === 'string') {
-      const r = moveDate(v, years);
-      if (r.clamped) notes.push(`${path}: 29 February doesn't exist in ${toYear}; moved to 28 February (${r.text}).`);
-      return r.text;
-    }
-    if (Array.isArray(v)) return v.map((x, i) => walk(x, `${path}/${i}`));
-    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, `${path}/${k}`)]));
-    return v;
-  };
-  const doc = walk(source, '') as Record<string, unknown>;
-  doc.id = opts.id;
-  const oldTitle = String(source.title ?? '');
-  doc.title = opts.title ?? (yearWord.test(oldTitle) ? oldTitle.replace(yearWord, String(toYear)) : oldTitle);
-  if (!opts.title && doc.title === oldTitle) notes.push(`The title "${oldTitle}" has no year to move; set one with --title.`);
-  // Free text may mention the year; it is the organiser's to review.
-  const text = JSON.stringify(source.text ?? {});
-  if (new RegExp(`\\b${fromYear}\\b`).test(text)) notes.push(`The rules text (text.*) mentions ${fromYear}; review it before publishing.`);
-  return { doc, fromYear, toYear, notes };
+  try {
+    return moveFn(source, opts);
+  } catch (e) {
+    if (e instanceof MoveError) throw new UsageError(e.message);
+    throw e;
+  }
 }
 
 export const NEW_USAGE = 'usage: contest new --from <preset or contest id> --id <new-id> [--year <yyyy>] [--title "…"] [--out <file>] [--force]';

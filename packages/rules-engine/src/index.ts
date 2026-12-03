@@ -22,3 +22,5 @@ export { renderRules, type RenderOptions } from './rules-text/render.js';
 export { rulesViewToMarkdown } from './rules-text/markdown.js';
 export { describePredicate, describeEntrantPredicate } from './rules-text/describe.js';
 export type { Block, RulesSection, RulesView } from './rules-text/view.js';
+export { diffLines, lineDiff, type DiffLine } from './rules-text/diff.js';
+export { MoveError, moveContest, moveDate, type Moved } from './schema/move.js';

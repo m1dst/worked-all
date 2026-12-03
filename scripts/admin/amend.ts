@@ -4,7 +4,7 @@
  * the projected standings (a stored preview of each set of rules), asks for the contest id to be
  * typed, then applies it in one audited batch. `--now` runs the re-scoring jobs here at once.
  */
-import { renderRules, rulesViewToMarkdown } from '@worked-all/rules-engine';
+import { lineDiff, renderRules, rulesViewToMarkdown } from '@worked-all/rules-engine';
 import { AmendError, applyAmendment, diffRules, summaryOf, validateAmendment } from '../../apps/worker/src/contests/amend.js';
 import { getContest } from '../../apps/worker/src/contests/store.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
@@ -15,25 +15,8 @@ import { readRules, RulesUnavailable } from './contest.js';
 import type { AdminContext } from './context.js';
 import { preview, type Preview } from './preview.js';
 
-/** A line diff (longest common subsequence): unchanged lines are dropped, changes marked - and +. */
-export function lineDiff(a: readonly string[], b: readonly string[]): string[] {
-  const n = a.length;
-  const m = b.length;
-  const lcs = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--) lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
-  const out: string[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < n || j < m) {
-    if (i < n && j < m && a[i] === b[j]) {
-      i++;
-      j++;
-    } else if (j < m && (i === n || lcs[i]![j + 1]! > lcs[i + 1]![j]!)) out.push(`+ ${b[j++]}`);
-    else out.push(`- ${a[i++]}`);
-  }
-  return out.filter((l) => l.trim() !== '+' && l.trim() !== '-');
-}
+/** 008's line diff, now shared with the playground (010 T002). */
+export { lineDiff };
 
 export interface Projection {
   boards: {

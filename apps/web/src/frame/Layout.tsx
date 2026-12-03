@@ -117,6 +117,9 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-footer">
         <p>Worked All is open-source software (MIT licence). Scores are calculated from the contest's published rules.</p>
+        <p>
+          <Link to="/playground">Rules playground</Link>
+        </p>
       </footer>
     </>
   );

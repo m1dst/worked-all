@@ -107,6 +107,11 @@ export function Help() {
           Your callsign, linked callsigns, entries and the few fields of each contact that scoring needs. Never names, addresses, comments or your log file. You
           can download everything, or delete your account, from your account page.
         </p>
+        <h3>Can I try a rules idea for a scheme?</h3>
+        <p>
+          Yes: the <Link to="/playground">rules playground</Link> shows a draft rules document's rules page and scores logs against it, entirely in your
+          browser. Nothing you add there is uploaded.
+        </p>
         <h3>Who can see my progress?</h3>
         <p>
           Leaderboards and your progress page (which countries or squares you've worked, on which bands) are public. Your contacts and their details are only

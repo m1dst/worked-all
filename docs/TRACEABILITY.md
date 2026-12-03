@@ -279,3 +279,34 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 no secret value in output | setup, deploy and doctor tests; radio-kit `cloudflare.test.ts` | covered |
 | SC-006 CI under 20 minutes | measured at the first real CI run (local indication in the checklist) | open (manual) |
 | SC-007 Free plan | `docs/FREE_TIER_BUDGET.md` (009 section); `scripts/ops/setup.node.test.ts` (one database) | covered |
+
+## 010 rules playground
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 starting points (no draft contests) | `apps/web/src/playground/sources.test.ts`, `apps/worker/test/playground-endpoints.test.ts`, `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-002 live validation with locations; JSON errors | `apps/web/src/playground/locate.test.ts`, `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` | covered |
+| FR-003 the engine's rules page; last valid kept | `apps/web/src/playground/score.test.ts` (golden rules text), `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-004 size and newer-schema refusals | `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-005 logs, aliases, groups, declarations, samples | `apps/web/src/playground/score.test.ts`, `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-006 engine-identical results | `apps/web/src/playground/score.test.ts` (15 fixtures), `apps/worker/test/playground-parity.test.ts` (workerd) | covered |
+| FR-007, FR-008 standings, awards, credits, explanations, missing values | `apps/web/src/playground/score.test.ts`, `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` | covered |
+| FR-009 reference data and typed members | `apps/web/src/playground/refdata.test.ts`, `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-010 off the main thread, progress, cancel | `apps/web/src/playground/run.test.ts` | covered |
+| FR-011 fitting the dates | `apps/web/src/playground/score.test.ts`, `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-012 comparison and rules diff | `apps/web/src/playground/compare.test.ts`, `packages/rules-engine/test/unit/line-diff.test.ts`, `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` | covered |
+| FR-013, FR-014 kept draft, share links | `apps/web/src/playground/share.test.ts`, `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` | covered |
+| FR-015 the download is what 008 takes | `scripts/admin/playground-handover.test.ts`, `tests/e2e/playground.spec.ts` | covered |
+| FR-016 the local playground | `scripts/playground/server.node.test.ts`, `apps/web/src/pages/playground.test.tsx` | covered |
+| FR-017, FR-018 nothing sent, no site writes | `apps/web/src/playground/run.test.ts`, `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` (request interception) | covered |
+| FR-019 never executed | `apps/web/src/pages/playground.test.tsx` (prose as text; source scan), `apps/web/src/playground/share.test.ts` | covered |
+| FR-020 Free plan | `apps/worker/test/playground-endpoints.test.ts` (query counts, cache); `docs/FREE_TIER_BUDGET.md` (010) | covered |
+| FR-021 own chunk | `npm run build` (main chunk +0.4 KB) | covered |
+| FR-022 accessibility | `tests/e2e/playground.spec.ts` (axe in both themes, keyboard), `apps/web/src/pages/playground.test.tsx` | covered |
+| SC-001 golden results and rules text | `apps/web/src/playground/score.test.ts` | covered |
+| SC-002 speed | `apps/web/bench/playground.bench-test.ts` (250 ms; phone estimated) | covered |
+| SC-003 updates within a second | `tests/e2e/playground.spec.ts` | covered |
+| SC-004 preset to accepted download in 15 minutes | `specs/010-rules-playground/checklists/requirements.md` | covered (manual) |
+| SC-005 nothing leaves the browser | `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` | covered |
+| SC-006 bundle | `npm run build`; `docs/FREE_TIER_BUDGET.md` | covered |
+| SC-007 accessibility | `tests/e2e/playground.spec.ts` | covered |

@@ -16,13 +16,14 @@ import { kitLinkProblem, PORTABILITY, reviewedMigrations } from './rules.js';
 const CLUB = ['sdarc', 'net'].join('.');
 // Built at run time so this file doesn't trip the check it tests.
 const SHEET = ['https:', '', 'sheets.club-site.org', 'members.csv'].join('/');
+const WORKERS_HOST = ['club-site', 'someone', 'workers', 'dev'].join('.');
 const findingsFor = (files: Record<string, string>) =>
   scanFiles(Object.keys(files), (p) => files[p] ?? null, PORTABILITY).map((f) => `${f.path}:${f.line} ${f.rule}`);
 const quiet = () => undefined;
 
 describe("Worked All's portability rules", () => {
   it('flag a workers.dev host anywhere, with or without a scheme', () => {
-    expect(findingsFor({ 'docs/x.md': 'Open club-site.someone.workers.dev', 'src/a.ts': "const u = 'https://club-site.someone.workers.dev';" })).toEqual([
+    expect(findingsFor({ 'docs/x.md': `Open ${WORKERS_HOST}`, 'src/a.ts': `const u = 'https://${WORKERS_HOST}';` })).toEqual([
       'docs/x.md:1 workers.dev host of an installation',
       'src/a.ts:1 workers.dev address of an installation',
     ]);

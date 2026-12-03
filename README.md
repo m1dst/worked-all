@@ -20,14 +20,17 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > front door with a status check, next year's contest from this year's, previews, audited rules
 > amendments, and backup and restore, spec 008), and installation and CI/CD (a guided, re-runnable
 > `npm run setup`, `npm run deploy` with a rollback point, `npm run doctor`, and GitHub workflows
-> that check every change and deploy `main`, spec 009). Other clubs can install once the shared
-> radio-kit is public. Start with:
+> that check every change and deploy `main`, spec 009), and the rules playground (design a rules
+> document, see its rules page and score logs against it in the browser or with
+> `npm run playground`, spec 010). Other clubs can install once the shared radio-kit is public.
+> Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
 > - [Installing and updating Worked All](docs/INSTALL.md)
 > - [CI and automatic deploys](docs/CI.md)
 > - [Running a season: the organiser's runbook](docs/OPERATIONS.md)
+> - [The rules playground: a guide for organisers](docs/playground.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)
 > - [Scoring: a guide for organisers](docs/scoring.md)

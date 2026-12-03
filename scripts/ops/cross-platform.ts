@@ -35,6 +35,7 @@ const RULES: { rule: Rule; re: RegExp }[] = [
 /** Reviewed exceptions, by path relative to scripts/ (forward slashes). Each needs a reason. */
 export const ALLOWED: Record<string, { rule: Rule; reason: string }[]> = {
   'lib/is-main.ts': [{ rule: 'platform-check', reason: 'isMain(): Windows paths compare without regard to case' }],
+  'playground.ts': [{ rule: 'platform-check', reason: 'opens the browser with each platform’s opener (explorer.exe, open, xdg-open), without a shell' }],
 };
 
 /** Windows-unsafe patterns in one TypeScript source; comment lines are ignored. */

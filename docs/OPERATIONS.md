@@ -37,7 +37,10 @@ The detailed guides are still the reference for each area:
    ```text
    npm run admin -- contest new --from wae-2027 --id wae-2028
    ```
-3. **Edit the file if needed, then check it.** Every problem is listed with where it is.
+3. **Edit the file if needed, then check it.** Every problem is listed with where it is. To
+   design a new scheme, or try changes against logs as you edit, use the
+   [rules playground](playground.md) (`npm run playground`, or `/playground` on the site); its
+   "Download" gives a file these commands take unchanged.
    ```text
    npm run admin -- contest check data/private/contests/wae-2028.json
    ```

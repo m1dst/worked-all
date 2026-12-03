@@ -1,5 +1,5 @@
 /** The Worked All site (004 contracts/pages.md): routes inside the frame. 006 adds the public pages. */
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { matchPath, RouterProvider, useRouter } from '@sdarc/radio-kit/web';
 import { Layout } from './frame/Layout.js';
 import { AppStateProvider, useApp } from './lib/app-state.js';
@@ -20,6 +20,9 @@ import { Register } from './pages/Register.js';
 import { SignIn } from './pages/SignIn.js';
 import { Upload } from './pages/Upload.js';
 
+// The rules playground loads as its own chunk (010 FR-021): other pages don't grow.
+const Playground = lazy(() => import('./pages/Playground.js'));
+
 const TITLES: Record<string, string> = {
   '/': 'Contests',
   '/register': 'Register',
@@ -30,6 +33,7 @@ const TITLES: Record<string, string> = {
   '/contacts/new': 'Add a contact',
   '/hall-of-fame': 'Hall of Fame',
   '/help': 'Help',
+  '/playground': 'Rules playground',
 };
 
 function Routes() {
@@ -79,6 +83,12 @@ function Routes() {
       return <HallOfFame />;
     case '/help':
       return <Help />;
+    case '/playground':
+      return (
+        <Suspense fallback={<p role="status">Loading the rules playground…</p>}>
+          <Playground />
+        </Suspense>
+      );
     case '/verify':
       return <Verify />;
     default:

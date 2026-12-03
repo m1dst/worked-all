@@ -6,7 +6,7 @@
  */
 import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { importStatus } from '@sdarc/radio-kit/imports';
-import { isOnBoard, reduceBoard, type EntrantContext, type Score } from '@worked-all/rules-engine';
+import { reduceAll, type ReducedScores } from './reduce-all.js';
 import { getContest } from '../contests/store.js';
 import { entrantContextFor } from '../entries/service.js';
 import { getEntry } from '../entries/store.js';
@@ -14,34 +14,12 @@ import { codes } from '../http/errors.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFrom, type ScoringContest } from './contest-cache.js';
 import { mainBoard, newCreditsOf, scores } from './store.js';
-import { storedWinners, type Winners } from './winners.js';
+import { storedWinners } from './winners.js';
 import { createJob } from './jobs.js';
 import { bumpScoresStmt } from '../public/versions.js';
 import { activityStmts } from '../public/activity.js';
 
-export interface ReducedScores {
-  /** Board id → total, for the boards the entrant is on. */
-  score: Record<string, number>;
-  scores: Score[];
-}
-
-/**
- * Scores for every board of the contest from `winners`. Boards the entrant isn't on are skipped,
- * and an entrant with no credits at all has no score rows (every path, incremental or rebuild,
- * applies this same rule).
- */
-export function reduceAll(sc: ScoringContest, winners: Winners, entrant: EntrantContext): ReducedScores {
-  const scores: Score[] = [];
-  const score: Record<string, number> = {};
-  if (winners.size === 0) return { score, scores };
-  for (const b of sc.cc.contest.leaderboards) {
-    if (!isOnBoard(sc.cc, b.id, entrant)) continue;
-    const s = reduceBoard(sc.cc, b.id, winners.values(), entrant);
-    scores.push(s);
-    score[b.id] = s.total;
-  }
-  return { score, scores };
-}
+export { reduceAll, type ReducedScores } from './reduce-all.js';
 
 /** Statements replacing the entrant's `scores` rows for a contest. */
 export function writeScoresStmts(db: D1Database, sc: ScoringContest, playerId: number, reduced: ReducedScores, now: number): D1PreparedStatement[] {

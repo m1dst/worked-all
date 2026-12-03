@@ -43,7 +43,8 @@
     "check:portability": "tsx scripts/ops/check-portability.ts",
     "check:rollback-note": "tsx scripts/ops/check-rollback-note.ts",
     "check:kit-link": "tsx scripts/ops/check-kit-link.ts",
-    "check:workflows": "tsx scripts/ops/check-workflows.ts"
+    "check:workflows": "tsx scripts/ops/check-workflows.ts",
+    "playground": "tsx scripts/playground.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"

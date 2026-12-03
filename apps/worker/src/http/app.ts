@@ -8,6 +8,7 @@ import { registerContactRoutes } from './routes/contacts.js';
 import { registerContestRoutes } from './routes/contests.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerImportRoutes } from './routes/imports.js';
+import { registerPlaygroundRoutes } from './routes/playground.js';
 import { registerMeRoutes } from './routes/me.js';
 import { registerPublicRoutes } from './routes/public.js';
 import { registerResultsRoutes } from './routes/results.js';
@@ -21,7 +22,7 @@ export { MAX_BODY_BYTES } from './limits.js';
 /** Every route of the API. Route modules never import this file. */
 export function buildRouter(): Router<WorkerEnv> {
   const router = new Router<WorkerEnv>();
-  for (const register of [registerHealthRoutes, registerConfigRoutes, registerAuthRoutes, registerMeRoutes, registerContestRoutes, registerImportRoutes, registerScoringRoutes, registerRefdataRoutes, registerContactRoutes, registerPublicRoutes, registerResultsRoutes, registerCertificateRoutes]) register(router);
+  for (const register of [registerHealthRoutes, registerConfigRoutes, registerAuthRoutes, registerMeRoutes, registerContestRoutes, registerImportRoutes, registerScoringRoutes, registerRefdataRoutes, registerContactRoutes, registerPublicRoutes, registerResultsRoutes, registerCertificateRoutes, registerPlaygroundRoutes]) register(router);
   return router;
 }
 

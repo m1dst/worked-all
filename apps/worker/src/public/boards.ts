@@ -7,7 +7,8 @@
 import { adjust, adjustmentsStmt, type AdjustmentRow } from '../results/apply.js';
 import { cachedJson } from './cache.js';
 import { contestVersionStmt } from './versions.js';
-import { rankBoard, type BonusAward, type CompiledContest, type Contest, type Score, type Standing } from '@worked-all/rules-engine';
+import type { Contest } from '@worked-all/rules-engine';
+import { rankScores } from './rank.js';
 
 export interface ScoreRow {
   player_id: number;
@@ -26,6 +27,7 @@ export interface ScoreRow {
 }
 
 type StoredRow = Omit<ScoreRow, 'adjustment'>;
+
 
 /**
  * The board's scores for active entries of non-deleted players, with the judges' points and
@@ -113,39 +115,7 @@ export async function cachedStandings(db: D1Database, contest: Contest, contestI
   ) as Standings;
 }
 
-export interface RankedRow extends Standing {
-  callsign: string;
-  group: string | null;
-  playerId: number;
-  adjustment: number;
-}
-
-/**
- * Ranks rows with the engine's `rankBoard`, given only the rules document. Ranking never reads the
- * breakdowns, so `{ breakdowns: false }` skips parsing them (the standings of a 17-board contest).
- */
-export function rankScores(contest: Contest, boardId: string, rows: readonly (StoredRow & { adjustment?: number })[], opts: { breakdowns?: boolean } = {}): RankedRow[] {
-  const withBreakdowns = opts.breakdowns ?? true;
-  const byId = new Map(rows.map((r) => [String(r.player_id), r]));
-  const scores: Score[] = rows.map((r) => ({
-    entrantId: String(r.player_id),
-    board: boardId,
-    total: r.total,
-    breakdown: withBreakdowns ? (JSON.parse(r.breakdown_json) as Record<string, number>) : {},
-    entities: r.entities,
-    bonuses: JSON.parse(r.bonuses_json) as BonusAward[],
-    reachedAt: r.reached_at,
-    credits: r.credits,
-    ...(r.completed_at !== null ? { completedAt: r.completed_at } : {}),
-  }));
-  const firstUploadAt = Object.fromEntries(rows.map((r) => [String(r.player_id), r.first_upload_at]));
-  // rankBoard reads only `contest` (ranking rules and bonuses); see research R3.
-  const rulesOnly = { contest } as unknown as CompiledContest;
-  return rankBoard(rulesOnly, boardId, scores, { firstUploadAt }).map((s) => {
-    const r = byId.get(s.entrantId)!;
-    return { ...s, callsign: r.callsign, group: r.grp, playerId: r.player_id, adjustment: r.adjustment ?? 0 };
-  });
-}
+export { rankScores, type RankedRow } from './rank.js';
 
 /** "VOICE · HF" → "Voice · HF": long all-caps group names in title case, short ones (bands, HF) kept. */
 export function columnLabel(key: string): string {

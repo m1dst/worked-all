@@ -35,7 +35,7 @@ export default defineConfig({
         // 008: admin commands that need Node (files, git, Wrangler, a local D1 through openD1);
         // 009: setup, deploy, doctor and the CI checks, over a fake account.
         server: { fs },
-        test: { name: 'admin-node', include: ['scripts/admin/**/*.node.test.ts', 'scripts/ops/**/*.node.test.ts'], environment: 'node', testTimeout: 180_000, hookTimeout: 180_000 },
+        test: { name: 'admin-node', include: ['scripts/admin/**/*.node.test.ts', 'scripts/ops/**/*.node.test.ts', 'scripts/playground/**/*.node.test.ts'], environment: 'node', testTimeout: 180_000, hookTimeout: 180_000 },
       },
       {
         // 003 budgets: each scheduled step in workerd (opt-in with `npm run bench`).
@@ -74,7 +74,7 @@ export default defineConfig({
       },
       {
         server: { fs },
-        test: { name: 'bench-node', include: benchTests, environment: 'node', testTimeout: 120_000 },
+        test: { name: 'bench-node', include: [...benchTests, 'apps/web/bench/**/*.bench-test.ts'], environment: 'node', testTimeout: 120_000 },
       },
     ],
   },

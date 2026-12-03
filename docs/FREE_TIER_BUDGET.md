@@ -310,6 +310,25 @@ Limits re-checked on 3 December 2026 against Cloudflare's pages:
 - [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/): 5 million rows read and
   100,000 rows written a day on Free.
 
+## 010 rules playground
+
+The playground scores in the visitor's browser: **no Worker CPU per contact**. Its server reads are:
+
+| What | Cost | Cache |
+|---|---|---|
+| `GET /api/v1/playground` | one version query; when it changes, 3 queries to rebuild (country version, list versions, public contests) and one write | `public_cache`, then the isolate memo |
+| `GET /api/v1/contests/:id/document` | one version query; 1 query to rebuild | by the rules hash and status |
+| The country table | the existing immutable `GET /refdata/country/:version` | browser and CDN, immutable |
+| Signed-in lists | the existing private immutable `GET /refdata/lists/:name/:rev` | browser |
+
+**Measured 2026-12-03:**
+- **Speed (SC-002):** five synthetic logs of 4,000 contacts each (20,000) against WAE 2027's three
+  boards scored in 250 ms in Node on this computer (`apps/web/bench/playground.bench-test.ts`).
+  With 005's measured 5x phone factor that is about 1.2 s on a mid-range phone, under the 10 s
+  target.
+- **Bundle (SC-006):** the main chunk is 95.0 KB gzipped (94.6 KB after 009). The page is its own
+  chunk (17.9 KB) and its worker another (28.7 KB). Presets and sample logs load only when chosen.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -329,6 +348,8 @@ Limits re-checked on 3 December 2026 against Cloudflare's pages:
 
 ## History
 
+- 2026-12-03: 010 rules playground (section above): 0 Worker CPU per contact; two cached reads; 20,000
+  contacts in 250 ms; main chunk +0.4 KB.
 - 2026-12-03: 009 installation and deploys (section above): one Worker and one database per
   installation; health one query, version none; Free-plan limits re-checked and cited.
 - 2026-12-02: 008 organiser operations measured (008 section above): backup 5 s and about 4% of a
