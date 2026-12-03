@@ -123,7 +123,7 @@ failing jobs.
   - **`renderNewComment()` and `renderResolved()`.**
   - **`assertNoPersonalData()`:**
     - it refuses a planted callsign (`G4ABC`, `M0XYZ/P`) and a planted email;
-    - it accepts every action code's rendering;
+    - it accepts every action code's rendering, and the fixed `watch-withheld` text;
     - a job reason built from `scrub('fetch https://x.example/members.csv for G4ABC')` passes.
 - [ ] T014 [US1] Implement `scripts/watch/notice.ts` and `scripts/watch/render.ts`.
   - **The scan:** it reuses 003's callsign pattern (export it from `apps/worker/src/refdata/jobs.ts` beside `scrub`), and adds an email pattern.
@@ -143,8 +143,13 @@ failing jobs.
   6. the notice closed by hand while a problem remains: a new issue.
 
   It also checks:
+  - **every action code** (SC-001), table-driven: an injected status with that one action gives an
+    `open` plan, and a notice that passes the scan and names the action's command;
+  - **the watch can't write:** a write through the database handle `runWatch` opens throws
+    (`readOnlyDb`, FR-011);
   - an unreadable database (a missing migration) gives `site-unreadable`, exit 1;
-  - a scan failure gives exit 3, with nothing sent;
+  - a scan failure (a contest titled with a callsign) sends the fixed `watch-withheld` notice
+    instead, never the refused text, and exits 3 (research R13);
   - a `GitHubRefused` gives exit 4;
   - `--ci` with `WA_TEST_NOW` set is refused (013's clock).
 - [ ] T019 [US1] Implement `scripts/watch.ts`: `runWatch` and `main`, with `runIfMain`.
@@ -152,6 +157,7 @@ failing jobs.
   - **`--ci`:** the installation comes from the environment exactly as in `scripts/ops/deploy-steps.ts`; extract the shared part rather than copy it.
   - **The database:** `OpsContext.openDb` wrapped in `readOnlyDb`.
   - **Backups:** none from disk with `--ci`.
+  - **A scan hit:** the `watch-withheld` substitution (research R13).
   - **The rest:** keepalive with `--ci` (a warning on failure), and exit codes per [contracts/watch-cli.md](contracts/watch-cli.md).
 - [ ] T020 [US1] Write `.github/workflows/watch.yml` per [contracts/workflow.md](contracts/workflow.md):
   - actions pinned to the same commit hashes as `deploy.yml`;
@@ -190,7 +196,7 @@ failing jobs.
 - [ ] T024 [US3] Summary delivery, test first, in `scripts/watch/render.node.test.ts` and `scripts/watch/watch.node.test.ts`:
   - `renderSummary()` matches contracts/notice.md, with thousands separators, "in N days", the ⚠ line, and the no-contest text;
   - `--summary` creates `Season summary <year>` once, then adds one comment a week;
-  - the summary passes the scan.
+  - the summary passes the scan, and a refused summary becomes the fixed "withheld" comment.
 
   Then implement it in `scripts/watch/render.ts` and `scripts/watch.ts`.
 
@@ -227,11 +233,11 @@ failing jobs.
   - `docs/LAUNCH.md`: a step after secrets, covering the first print and check runs by hand, and confirming the workflow stays active (research R7), with owner approval;
   - `docs/CI.md`: `watch.yml`, its permissions, and `WA_WATCH`;
   - `docs/INSTALL.md`: one line;
-  - `docs/decisions/0021-season-watch.md`: the ADR, covering R1, R4, R7 and R8, including the rejected narrower token.
+  - `docs/decisions/0021-season-watch.md`: the ADR, covering R1, R4, R7, R8, R12 and R13, including the rejected narrower token and why the watch stays out of radio-kit for now.
 
   Keep the guides' and runbook tests passing (`scripts/ops/guides.node.test.ts`, `scripts/ops/launch-runbook.node.test.ts`).
 - [ ] T030 [P] Update the records:
-  - `docs/TRACEABILITY.md`: a "015 season watch" section, mapping FR-001–FR-013 and SC-001–SC-007 to test files;
+  - `docs/TRACEABILITY.md`: a "015 season watch" section, mapping FR-001–FR-013 (with FR-004a) and SC-001–SC-007 to test files;
   - `README.md`: one sentence;
   - the 014 acceptance register, only if a cited file moved.
 - [ ] T031 Run the full gate:

@@ -28,7 +28,12 @@ npm run watch -- [--summary] [--print] [--local | --ci] [--json]
    `close` (research R4). The summary always gives `comment`, on that year's summary issue, which
    is created if missing.
 4. **Scan.** Every Markdown text is checked by `assertNoPersonalData`: no callsign pattern (003's
-   `scrub` pattern) and no email address. A hit stops the run with exit 3, and sends nothing.
+   `scrub` pattern) and no email address. On a hit:
+   - the text is replaced by the fixed `watch-withheld` notice (or a withheld summary comment),
+     which is planned and sent as usual (research R13);
+   - the exit code is 3.
+
+   The refused text is never sent or logged.
 5. **Send** (unless `--print`), through `IssueTracker`.
 6. **Keepalive** (with `--ci`): enable `watch.yml`. A failure is a warning, not an error.
 
@@ -39,7 +44,7 @@ npm run watch -- [--summary] [--print] [--local | --ci] [--json]
 | 0 | Done: nothing needed, or the notice or summary was updated |
 | 1 | The site couldn't be read. The notice says so |
 | 2 | Usage error |
-| 3 | The personal-data scan refused the text |
+| 3 | The personal-data scan refused the text, and a `watch-withheld` notice was sent instead |
 | 4 | GitHub refused, for example a missing permission. The error goes to the run's log |
 
 ## `IssueTracker`

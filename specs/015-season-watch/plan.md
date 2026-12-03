@@ -89,7 +89,7 @@ comments a year.
 | III. Contests are data | No contest-specific code. The summary loops over contests by status and time. | ✓ |
 | IV. Deterministic scoring | Scoring is untouched. The failure count is set in the same `job_state` statement as the outcome. | ✓ |
 | V. Frozen rules, reproducible results | Untouched. | ✓ |
-| VI. Shared foundations | Read-only access reuses the existing `readOnlyDb`. No kit behaviour is patched. The notice code is Worked All's own operations tooling (R8). | ✓ |
+| VI. Shared foundations | Read-only access reuses the existing `readOnlyDb`. No kit behaviour is patched. The watch reads Worked All's own status, so it is product tooling. The generic `IssueTracker` can move to the kit when War Machines needs it (R12). | ✓ |
 | VII. Privacy minimisation | Notices and summaries carry codes, counts, contest ids and titles, versions and twice-scrubbed reasons. A test scans them for callsigns and emails. The token stays in secrets and is passed through `env`. | ✓ |
 | VIII. Test-first, verified | Tests for each status action, the notice state machine and the workflow rules are written first. Acceptance runs against the fake account and a fake tracker. | ✓ |
 | IX. Accessible | No new views. Issue text is plain Markdown with headings and lists. | ✓ |
@@ -121,7 +121,8 @@ specs/015-season-watch/
 migrations/0008_watch.sql                    # scheduler_heartbeat; job_state.failures (+ rollback note)
 apps/worker/src/refdata/jobs.ts              # heartbeat (throttled); failures counted with the outcome
 apps/worker/src/refdata/d1-store.ts          # jobStateStmt(failures); heartbeatStmt; jobStates(failures)
-apps/worker/test/refdata/watch-health.test.ts
+apps/worker/test/watch-health.test.ts         # (worker tests live flat in apps/worker/test/)
+apps/worker/test/migration-0008.test.ts
 scripts/admin/status.ts                      # actions with codes; jobs stopped/failing; backup from audit
 scripts/admin/status.test.ts                 # (extended)
 scripts/admin/summary.ts                     # weekly counts (runtime-neutral, read only)

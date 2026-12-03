@@ -189,3 +189,25 @@ It is read only, runtime-neutral, and run as `admin summary [--json]` too.
 `watch` uses `cliNow` (013), so `WA_TEST_NOW` works locally and is refused with `--ci` or
 `--env remote`. `--print` builds the same plan and Markdown, prints them, and constructs no
 tracker. `--local` reads the local development database, as for the rehearsal.
+
+## R12. Why the watch lives in Worked All, not radio-kit
+
+**Decision**: The watch's code (`scripts/watch/`) stays in Worked All.
+
+**Rationale**: constitution VI puts shared behaviour in radio-kit. The watch's substance is Worked
+All's own status: its action codes, jobs, contests and summary counts. Only the `IssueTracker`
+(a thin GitHub issues client) is product-neutral. Moving it to the kit now would mean a kit release
+for one consumer. It moves to radio-kit, through a kit release, when War Machines wants a watch
+too. ADR-0021 records this.
+
+## R13. A scan hit must not silence the watch
+
+**Decision**: When `assertNoPersonalData` refuses a notice's text, the watch replaces it with a
+minimal notice. Its single code is `watch-withheld`, and its text reads: "The watch withheld text
+that looked like personal data. Run `npm run watch -- --print` on your computer to see it." This
+text is fixed and passes the scan. The notice is planned and sent as usual (open, or comment if
+the code is new), and the run then exits 3. The same applies to the summary: a fixed "withheld"
+comment.
+
+**Rationale**: a callsign-like contest title, or an unscrubbed reason, would otherwise stop every
+notice for the rest of the season. That is the silent failure this feature exists to prevent.

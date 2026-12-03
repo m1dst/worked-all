@@ -63,7 +63,8 @@ nothing.
    runs again, **Then** the same notice stays open. No duplicate is raised and no new alert is sent
    for an unchanged problem.
 4. **Given** a notice is open, **When** a new problem appears, **Then** the notice is updated to
-   list it, and the organiser is alerted to the change.
+   list it, and the organiser is alerted to the new problem. **When** one of several problems is
+   resolved, **Then** the notice is updated without an alert.
 5. **Given** a notice is open, **When** every problem it lists is resolved, **Then** the check
    records that, and closes the notice.
 6. **Given** the daily check itself can't reach the site, **When** it runs, **Then** it raises a
@@ -164,7 +165,8 @@ off in the configuration. The scheduled run must then do nothing.
 - **The test clock:** `WA_TEST_NOW` drives the allowed-gap and consecutive-failure checks in tests,
   and is refused against a real installation (as in 013).
 - **The write allowance:** the health record adds at most a few rows a day to the database, well
-  inside the Free plan's daily writes. Its history is pruned with the weekly prune.
+  inside the Free plan's daily writes. It is a single row plus a counter per job, so nothing grows
+  and nothing needs pruning.
 
 ## Requirements *(mandatory)*
 
@@ -185,12 +187,16 @@ off in the configuration. The scheduled run must then do nothing.
   organiser when there is any action. The notice goes somewhere the organiser is already notified
   without any email service.
 - **FR-004**: The notice MUST list every current action with its command. It MUST be updated, not
-  duplicated, while open. It MUST alert the organiser only when its list of actions changes. It
-  MUST record that the actions were resolved, and close, once status has no actions.
+  duplicated, while open. It MUST alert the organiser only when a new action appears. A resolved
+  action updates the notice without an alert. It MUST record that the actions were resolved, and
+  close, once status has no actions.
+- **FR-004a**: If the personal-data check (FR-007) refuses a notice's text, the watch MUST still
+  tell the organiser. It sends a minimal notice saying text was withheld and how to see it locally,
+  so a check that would leak doesn't silence the watch.
 - **FR-005**: If the daily check can't read the status, it MUST raise or update a notice saying so,
   and the run MUST fail visibly.
 - **FR-006**: A weekly summary MUST run automatically and report:
-  - per open or recently closed (≤ 4 weeks) contest: entrants with an entry, uploads and contacts
+  - per contest that is open, or whose uploads closed within the last 4 weeks: entrants with an entry, uploads and contacts
     in the past 7 days and in total, and the time to close;
   - one health line: the country-file version and age, the days since the last backup, and the
     busiest day's write-allowance share in the past 7 days, flagged at ≥ 80 %.
@@ -204,8 +210,7 @@ off in the configuration. The scheduled run must then do nothing.
 - **FR-010**: The watch MUST stay within the Free plan and within existing budgets:
   - no new paid service;
   - no change to the scheduler's frequency;
-  - at most a handful of extra database rows a day;
-  - pruned with the existing weekly prune.
+  - at most a handful of extra database rows a day, in storage that doesn't grow.
 - **FR-011**: The watch's secrets (the credentials the daily check uses to read status) MUST come
   from the existing secret store, never be committed or logged, and MUST be read-only in effect.
   The daily check changes nothing on the site.
@@ -256,8 +261,9 @@ off in the configuration. The scheduled run must then do nothing.
 - **The allowed gap:** 1 hour, for a schedule of every 5 minutes, and consecutive failures: 3.
   Both are constants, documented and tested.
 - **Credentials:** the daily check reads status with the same scoped Cloudflare token deploys
-  already use (009), held in the repository's secrets. A narrower read-only token is recommended
-  in the docs where the plan allows.
+  already use (009), held in the repository's secrets. A narrower token can't open the database
+  the way the existing tools do (plan research R8). So the check is read-only in effect through a
+  guard that refuses any write before it is sent. ADR-0021 records the rejected narrower token.
 - **Other clubs:** the watch works the same for any installation set up with `npm run setup`. The
   club's repository and secrets are its own.
 - **Out of scope:**

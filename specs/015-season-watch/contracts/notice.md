@@ -23,6 +23,10 @@ Checked 2027-03-14 06:02 UTC · site version 1.0.123 · [what these mean](docs/O
 - **Can't read the site:** the code is `site-unreadable`. The text is `The watch couldn't read the
   site: <scrubbed error>`, and the command is `npm run doctor`.
 
+- **Withheld:** the code is `watch-withheld`. The fixed text is "The watch withheld text that
+  looked like personal data. Run `npm run watch -- --print` on your computer to see it." (research
+  R13).
+
 ## Summary
 
 The issue is titled `Season summary 2027`, and its body is the marker plus one line explaining
