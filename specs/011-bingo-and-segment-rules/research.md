@@ -40,6 +40,8 @@ state after 010 (commit 758403b).
 - **Scoring a contact:** when the contact's segment has rules, the segment's rule set is used. Its
   credit key always includes `segment`, so months never merge, and the credit carries
   `dims.segment`.
+- **Precedence:** a leaderboard's own override (for example its `countOncePer`) beats its segment's
+  for that leaderboard, and the rules text says so.
 - **Boards:**
   - A board with `segment: <id>` scores that segment's credits with that segment's rules (as today,
     plus the overrides).
@@ -73,8 +75,13 @@ state after 010 (commit 758403b).
   The card's targets come from the contest's `entity.validSet`, which must be enumerable (named
   list, country-file filter, built-in set) with at least size² members (size² − 1 with a free
   centre).
-- **Card generation:** the engine's `bingoCard(cc, seed, callsign)`:
-  1. sort the valid set's members by their canonical string;
+- **The draw set is frozen with the seed.** A country-file filter follows updates by default and
+  synced lists change, so the live valid set can't be the card source: later entrants would draw
+  from a different set, and the verifier would disagree with stored cards. When the seed is
+  created, the valid set's members are sorted by canonical string and stored with it
+  (`contest_seeds.members`). Every card, check and verification uses that stored list.
+- **Card generation:** the engine's `bingoCard(members, cc, seed, callsign)`:
+  1. take the frozen members (already sorted);
   2. seed a PRNG with `worked-all-bingo|<contestId>|<seed>|<CALLSIGN>|<card definition hash>`;
   3. Fisher–Yates shuffle;
   4. take the first size² (size² − 1) members, row by row;
@@ -100,9 +107,10 @@ state after 010 (commit 758403b).
   - **The card on the entrant:** `EntrantContext` gains an optional `card?: string[]` (size²
     canonical target strings, `FREE` where free). It's supplied by the caller (Worker, preview,
     playground), like `group` and `lists` are today. It is never computed inside map or reduce.
-  - **Map:** for a Bingo contest, an entity not on the entrant's card fails with a new explanation
-    code `NOT_ON_CARD` ("DL isn't on your card"). It's checked after `ENTITY_NOT_IN_SET`, so set
-    membership comes first. With no card in the context (a misconfigured caller), every contact
+  - **Map:** for a Bingo contest, the card replaces the valid-set check: an entity on the entrant's
+    card counts, even if a later reference-data update removed it from the set; anything else fails
+    with a new explanation code `NOT_ON_CARD` ("DL isn't on your card"). `ENTITY_UNKNOWN` (no
+    country found) still comes first. With no card in the context (a misconfigured caller), every contact
     fails `NOT_ON_CARD`, and the explanation says the card is missing.
   - **Reduce:** a new aggregate kind `bingo` (the default for boards of a Bingo contest; validation
     refuses others there):
@@ -129,6 +137,7 @@ state after 010 (commit 758403b).
   CREATE TABLE contest_seeds (
     contest_id  TEXT PRIMARY KEY REFERENCES contests (id),
     seed        TEXT NOT NULL CHECK (length(seed) = 32),      -- 128 bits, hex
+    members     TEXT NOT NULL,                                -- JSON array: the frozen, sorted draw set
     fingerprint TEXT NOT NULL CHECK (length(fingerprint) = 64),
     created_at  INTEGER NOT NULL
   );
@@ -145,12 +154,19 @@ state after 010 (commit 758403b).
   `published` (008 `contest publish`, or 003's `contest register --status published|open`), with
   `crypto.getRandomValues`. It's never created for a draft, and never replaced (`INSERT … ON
   CONFLICT DO NOTHING`).
-- **Fingerprint:** SHA-256 hex of `worked-all-bingo-seed|<contestId>|<seed>`.
+- **Fingerprint:** SHA-256 hex of `worked-all-bingo-seed|<contestId>|<seed>|<members JSON>`. It
+  commits to the draw set as well as the seed. The members are public from publication (they're
+  the targets); the seed isn't.
 - **Reveal:** the seed is readable through the API only when `now ≥ uploads_close_at`. That is
-  checked at read time, so no job is needed and a clock can't be early.
+  checked at read time, so no job is needed and a clock can't be early. Cached responses that
+  carry it (`/rules`, `/cards`) include a "revealed" flag in their version query, so the first
+  request after the close rebuilds them.
 - **Cards** are written once per entrant per contest, when their entrant context is first built
-  for that contest (entry creation or first scoring), from the seed and their registered callsign.
-  Rebuilds and rescoring read the stored card. `card_json` is public data; the seed is not.
+  for that contest (entry creation or first scoring), from the seed, the frozen members and their
+  registered callsign. Rebuilds and rescoring read the stored card. A card's targets are public;
+  the seed is not.
+- **Account deletion (004)** keeps the `players` row (status `deleted`), so a foreign-key cascade
+  never fires: `deleteAccount` deletes the entrant's `bingo_cards` rows in its batch.
 - **Backups (008)** dump every table, so seeds and cards survive a restore. The manifest holds
   only row counts, as today. A contest with `bingo` and no seed row can't be scored: the scoring
   path raises `BINGO_SEED_MISSING` and the organiser's status says so.
@@ -178,8 +194,11 @@ state after 010 (commit 758403b).
   - **Per-segment contests:** a "Months" section, each segment with the entrant's score and rank
     on its board, from the existing standings cache.
   - **Bingo contests:** the card, a `<table>` with row and column headers ("Row 2", "Column 4"):
-    - a marked square shows "✓ DL, 12 Mar 14:02 UTC, 20m";
-    - an unmarked one shows "· needed";
+    - on the public page a marked square shows "✓ D, 20m" (target and band only, as progress
+      grids: never the worked callsign or time, 006 FR-014);
+    - signed in, on their own card, the entrant also sees the contact ("✓ D: DL1ABC, 12 Mar 14:02
+      UTC, 20m"). That comes from a `/me` endpoint, not the public view;
+    - an unmarked square shows "· needed";
     - the free square shows "Free".
 
     Completed lines are listed in words ("Row 2, Column 4, Diagonal ↘"), and the full house is
@@ -230,7 +249,9 @@ state after 010 (commit 758403b).
   - points: square 1, line 5, full house 25;
   - `firstToComplete` 10;
   - boards: overall and per club.
-- **Fixtures:** synthetic logs and hand-computed `expected.json` (constitution VIII). The Bingo
+- **Fixtures:** synthetic logs and hand-computed `expected.json` (constitution VIII). The monthly
+  fixture ships the reference data its months need (a members list for March; the UK counties
+  custom values in the logs for November) and scores with the synthetic country file. The Bingo
   fixture's `entrants.json` gives the fixture seed, and the golden cards are listed in
   `cards.expected.json`, hand-checked.
 - Every month's entity is one the engine already supports, so the preset proves the override, not

@@ -6,18 +6,21 @@
 
 ```json
 { "id": "bingo-2028", "size": 5, "freeCentre": true, "diagonals": true,
+  "members": ["1", "2", "A", "B", "…"],
   "fingerprint": "9f…64 hex", "seed": null, "revealsAt": "2028-12-05T00:00:00Z" }
 ```
 
+- `members` is the frozen, sorted draw set (public: it's the targets).
 - `seed` is `null` until `now ≥ uploads_close_at`, then the 32-hex seed.
 - `404 NOT_FOUND` for a contest without `bingo`, a draft, or a Bingo contest not yet seeded.
-- **Cache version:** the contest's version plus the hour, so the reveal appears within the hour
-  boundary: `seed` is checked against `now` when computing, and the version changes at the close.
+- **Cache version:** the contest's version plus a "revealed" flag (`now ≥ uploads_close_at`), so
+  the first request after the close rebuilds the body with the seed.
 
 ### `GET /contests/:id/rules` (changed)
 
 It adds `"bingo": { "fingerprint", "seed", "revealedAt" }` for Bingo contests, with the same reveal
-rule.
+rule. Its cache version gains the same "revealed" flag, so a page cached before the close is never
+served after it.
 
 ### `GET /contests/:id/entrants/:callsign` (changed)
 
@@ -26,12 +29,16 @@ rule.
   ```json
   "card": { "size": 5,
     "squares": [{ "row": 1, "column": 1, "target": "D", "label": "D",
-                  "marked": { "at": "2028-03-12T14:02:00Z", "call": "DL1ABC", "band": "20m" } | null,
-                  "free": false }],
+                  "marked": { "band": "20m" } | null, "free": false }],
     "lines": [{ "kind": "row", "index": 2 }], "fullHouse": false }
   ```
 
-  `marked` shows only what progress pages already show (call, time, band).
+  `marked` holds only the band, as progress grids do: never a worked callsign or a contact time
+  (006 FR-014; included in the privacy scan).
+
+### `GET /me/contests/:id/card` (new, signed in)
+
+The entrant's own card, as above, with `marked: { band, call, at }`. Private, `no-store`.
 - **Per-segment:**
 
   ```json
@@ -46,7 +53,8 @@ It adds `"currentSegment": { "id", "title", "counts": "<generated sentence>" } |
 
 ## Pages
 
-- **Entrant page, Bingo:** a "Your card" table (contracts in research R7, R11). Below it: "Lines:
+- **Entrant page, Bingo:** a card table (contracts in research R7, R11): target and band publicly;
+  for the signed-in entrant's own card, the marking contact too. Below it: "Lines:
   Row 2, Column 4." or "No lines yet.", and "Full house!" when complete.
 - **Entrant page, per-segment:** a "Months" list with score and rank per segment, and links to each
   segment board.
@@ -68,7 +76,7 @@ npm run admin -- contest cards <id> [--callsign <CALL>] [--verify] [--env local|
 | When | Output |
 |---|---|
 | Before uploads close | the fingerprint only, and the time the seed will be revealed |
-| After | the fingerprint, the seed, the fingerprint check (✓/✗); with `--callsign` the card as a 5-row grid; with `--verify` every stored card recomputed (exit 1 on any mismatch) |
+| After | the fingerprint, the seed, the fingerprint check over the seed and frozen members (✓/✗); with `--callsign` the card as a grid; with `--verify` every stored card recomputed from the frozen members (exit 1 on any mismatch) |
 
 `contest preview` (008) uses the stored seed for a published contest and `PREVIEW-SEED` for a
 file, and says which. `contest publish` creates the seed for a Bingo contest in its batch and

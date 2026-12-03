@@ -52,7 +52,7 @@ US5 docs → Polish.
   - **The version:** `ENGINE_VERSION` is `0.6.0`.
 
   Then extend `packages/rules-engine/src/schema/{types,spec,json-schema}.ts` and `version.ts` (with its changelog comment) (T003 green).
-- [ ] T004 Re-run `packages/rules-engine/test/golden/presets.test.ts` and `apps/worker/test/scoring/property.test.ts` unchanged: green before any behaviour changes. Record it in the task notes.
+- [ ] T004 Re-run `packages/rules-engine/test/golden/presets.test.ts` and `apps/worker/test/scoring/property.test.ts` unchanged: green before any behaviour changes. Record it in `specs/011-bingo-and-segment-rules/checklists/requirements.md`.
 
 ---
 
@@ -78,8 +78,9 @@ US5 docs → Polish.
   - **Reduce:** `reduceBoard` on a per-segment board uses that segment's aggregate and bonuses; on a `segments` board `combine: 'sum'` adds segment totals and `combine: 'entered'` counts segments above zero; `breakdown` has one key per segment.
   - **Order-independence:** shuffled credits give byte-identical scores.
   - **Explanations** name the segment's rule ("in March, only club members count").
+  - **Precedence:** a leaderboard's own `countOncePer` beats its segment's on that leaderboard (spec edge case).
 - [ ] T007 [P] [US1] Extend `packages/rules-engine/test/property/partition.test.ts`: a per-segment contest's results are the same for any partition of contacts into batches (constitution IV).
-- [ ] T008 [P] [US1] Extend `packages/rules-engine/test/unit/rules-text.test.ts`: a per-segment contest renders a "What counts in <segment>" section per segment with rules, and its Markdown matches a small golden in the test.
+- [ ] T008 [P] [US1] Extend `packages/rules-engine/test/unit/rules-text.test.ts`: a per-segment contest renders a "What counts in <segment>" section per segment with rules (including the line saying a leaderboard's own rule wins where it sets one), and its Markdown matches a small golden in the test.
 - [ ] T009 [US1] Implement per-segment rules:
   - validation in `validate/semantic.ts`;
   - compiled rule sets per segment in `compile/compile.ts` (the `needs` union);
@@ -108,12 +109,14 @@ US5 docs → Polish.
   - `BINGO_WITH_SEGMENT_RULES`;
   - an unbounded valid set refused.
 - [ ] T011 [P] [US2] Write `packages/rules-engine/test/unit/bingo-card.test.ts`:
-  - **The card:** `bingoCard(cc, seed, call)` gives size² distinct members of the set, `FREE` at the centre when asked, and the same card for the same inputs.
+  - **The draw set:** `bingoMembers(cc)` is the valid set sorted canonically.
+  - **The card:** `bingoCard(members, cc, seed, call)` gives size² distinct members of the frozen set, `FREE` at the centre when asked, and the same card for the same inputs.
+  - **Frozen set:** compiling the contest with a newer country file (an entity added or removed) doesn't change a card made from the frozen members.
   - **Inputs that change it:** a different callsign or seed gives a different card; a title change doesn't, but a `bingo.size` change does.
   - **Golden cards:** the hand-checked cards in `contests/presets/__fixtures__/bingo-2028/cards.expected.json` match, for the fixture seed and its entrants.
   - **Lines:** `cardLines` finds rows, columns and both diagonals, and diagonals only when enabled.
 - [ ] T012 [P] [US2] Write `packages/rules-engine/test/unit/bingo-score.test.ts`:
-  - **Marking:** a target not on the card fails with `NOT_ON_CARD` (after `ENTITY_NOT_IN_SET`); the earliest contact marks a square; a duplicate changes nothing; with no card in the context every contact fails `NOT_ON_CARD` and says the card is missing.
+  - **Marking:** the card replaces the valid-set check: a target on the card counts even when the current set no longer holds it (a country-file update), and anything else fails with `NOT_ON_CARD` (`ENTITY_UNKNOWN` still first); the earliest contact marks a square; a duplicate changes nothing; with no card in the context every contact fails `NOT_ON_CARD` and says the card is missing.
   - **Scoring:** squares × square points + lines × line + full house; `breakdown` `{ squares, lines, fullHouse }`; `completedAt` is the full house's time.
   - **Tie-breaks:** `firstToComplete` goes to the earliest full house.
   - **Order-independence:** credits in any order give byte-identical scores.
@@ -137,7 +140,7 @@ US5 docs → Polish.
   - `entrants.json`;
   - three synthetic logs spread over the year;
   - `lists/`;
-  - `expected.json` worked out by hand, with a comment table in `README.md` showing each month's working.
+  - `expected.json` worked out by hand, with a table in `README.md` showing each month's working and the fixture data each month needs (a members list for March; county values in the logs for November). The year scores with the synthetic country file.
 - [ ] T018 [P] [US4] Write `contests/presets/bingo-2028.json` (research R9) and `contests/presets/__fixtures__/bingo-2028/`:
   - `seed.txt`;
   - `entrants.json`;
@@ -155,15 +158,16 @@ US5 docs → Polish.
 ## Phase 6: User Story 3 - Fair, verifiable cards on the site (P2, Worker)
 
 - [ ] T020 [P] [US3] Write `apps/worker/test/migration-0007.test.ts`:
-  - the tables and checks exist (the seed is 32 hex, the fingerprint 64 hex);
-  - a deleted account cascades its cards;
+  - the tables and checks exist (the seed is 32 hex, the fingerprint 64 hex, `members` present);
+  - 004's `deleteAccount` deletes the entrant's `bingo_cards` rows in its batch (the `players` row is kept, so a cascade wouldn't fire);
   - `check:migrations` passes (forward only; no destructive statement).
 - [ ] T021 [P] [US3] Write `apps/worker/test/contests/seed.test.ts`:
-  - **Creation:** publishing a Bingo contest (008's `contestPublish`, and 003's register with `--status published|open`) creates exactly one seed (CSPRNG, 32 hex) and its fingerprint (SHA-256 of `worked-all-bingo-seed|<id>|<seed>`) in the same batch; a draft has none; publishing again or reopening never replaces it; a non-Bingo contest gets none.
+  - **Creation:** publishing a Bingo contest (008's `contestPublish`, and 003's register with `--status published|open`) creates exactly one seed (CSPRNG, 32 hex), the frozen sorted members, and the fingerprint (SHA-256 of `worked-all-bingo-seed|<id>|<seed>|<members JSON>`) in the same batch; a draft has none; publishing again or reopening never replaces it; a non-Bingo contest gets none.
   - **The reveal:** `revealedSeed(db, id, now)` is null before `uploads_close_at` and the seed after.
 - [ ] T022 [P] [US3] Write `apps/worker/test/entries/card.test.ts`:
   - the entrant context of a Bingo contest carries the card, written to `bingo_cards` once and read after (a second build makes no write);
-  - the card equals `bingoCard(cc, seed, callsign)`;
+  - the card equals `bingoCard(members, cc, seed, callsign)` from the stored members;
+  - an entrant who joins after a country-file update gets a card from the same frozen members;
   - aliases don't change it;
   - scoring and rebuilds use the stored card;
   - a contest with `bingo` and no seed raises `BINGO_SEED_MISSING`, and admin `status` reports it.
@@ -171,15 +175,19 @@ US5 docs → Polish.
   - **Endpoints:**
     - `GET /contests/:id/cards` (before and after the close, `404` for non-Bingo and draft contests);
     - `/rules` gains `bingo` with the fingerprint and the seed only after close;
-    - the entrant view gains `card` (squares with marks showing only call, time and band; lines; full house);
+    - **the reveal through the cache:** the same contest, with no other change, before and after the close: `/rules` and `/cards` show the seed after (their version includes the "revealed" flag);
+    - the entrant view gains `card` (squares with the target and, when marked, only the band; lines; full house), never a worked callsign or time;
+    - `GET /me/contests/:id/card` gives the signed-in entrant their own marks with call, time and band, and `401` signed out;
     - per-segment contests gain `segments` on the entrant view and `currentSegment` on the contest view.
   - **Cost:** query counts within 006's bounds.
-- [ ] T024 [P] [US3] Write `apps/worker/test/privacy-011.test.ts` (SC-004): with the clock before uploads close, request every public route for a seeded Bingo contest (contest, rules, boards, entrants, cards, activity, home, changelog, playground, document) and the signed-in routes (`/me`, `/scoring/bootstrap`, `/contacts`), and assert no body contains the seed.
+- [ ] T024 [P] [US3] Write `apps/worker/test/privacy-011.test.ts` (SC-004): with the clock before uploads close, request every public route for a seeded Bingo contest (contest, rules, boards, entrants, cards, activity, home, changelog, playground, document) and the signed-in routes (`/me`, `/me/contests/:id/card`, `/scoring/bootstrap`, `/contacts`), and assert no body contains the seed. Also assert the public entrant view's card holds no worked callsign or contact time (006 FR-014).
 - [ ] T025 [P] [US3] Write `apps/worker/test/contests/amend-bingo.test.ts`: amending `bingo` or the entity of a published Bingo contest is refused ("would change every card"); amending its text or awards is allowed and cards are unchanged.
 - [ ] T026 [US3] Implement:
   - `migrations/0007_bingo.sql`;
   - `apps/worker/src/contests/seed.ts`, with seed creation in the publish paths;
   - `apps/worker/src/entries/card.ts` and `entries/context.ts`;
+  - `GET /me/contests/:id/card`;
+  - the `bingo_cards` deletion in `entrants/deletion.ts`;
   - `public/{contest,entrant}.ts` additions;
   - `http/routes/cards.ts`;
   - the `contests/amend.ts` guard;
@@ -193,7 +201,7 @@ US5 docs → Polish.
 ## Phase 7: Web views (US2, US3)
 
 - [ ] T028 [P] [US2] Write `apps/web/src/public/bingo-card.test.tsx` and extend `apps/web/src/pages/entrant.test.tsx` and `home-contest.test.tsx`:
-  - **The card:** a `<table>` with "Row n" and "Column n" headers; marked squares show "✓ <target>, <time> UTC, <band>"; others "needed"; the free square "Free".
+  - **The card:** a `<table>` with "Row n" and "Column n" headers; on a public page marked squares show "✓ <target>, <band>" only; on the signed-in entrant's own card "✓ <target>: <call>, <time> UTC, <band>" (from `/me`); others "needed"; the free square "Free".
   - **Lines:** listed in words; "Full house!" when complete.
   - **Phone width:** the card is in a labelled scrollable region.
   - **Months:** a per-segment entrant page shows its months list, and the contest overview shows "This month: …".
@@ -211,11 +219,13 @@ US5 docs → Polish.
   - **Before close:** `contest cards <id>` prints the fingerprint and the reveal time, and no seed.
   - **After:** the seed and "✓ fingerprint matches"; `--callsign` prints the grid; `--verify` recomputes every stored card (exit 0; a tampered card gives exit 1, naming it).
   - **Not a Bingo contest:** a non-Bingo or draft contest gives a clear refusal.
+  - **Frozen set:** after a country-file update, `--verify` still passes (cards come from the stored members).
   - **`contest publish`:** prints the fingerprint for a Bingo contest.
 - [ ] T032 [P] [US4] Extend `scripts/admin/preview.test.ts` and `apps/web/src/playground/score.test.ts`:
   - **Preview:** of a published Bingo contest uses the stored seed; of a file it uses `PREVIEW-SEED` and says so.
   - **Playground:** results include each entrant's card from `PREVIEW-SEED`.
   - **Both:** the per-segment preset previews and scores.
+  - **Next year (SC-006):** `contest new --from bingo-2028` and `--from monthly-2028` give documents that validate; the Bingo copy has no seed until published.
 - [ ] T033 [US3] Implement `scripts/admin/cards.ts` (with dispatch and help), the preview seeds, the playground `PREVIEW-SEED` cards, and `Results.tsx` showing cards with "Playground cards: the real contest's cards will differ." (T031, T032 green).
 
 ---

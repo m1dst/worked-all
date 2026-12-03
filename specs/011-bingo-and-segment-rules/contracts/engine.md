@@ -4,7 +4,8 @@ All additions are pure and deterministic (constitution IV). `ENGINE_VERSION` 0.6
 
 ```ts
 // Cards (research R3)
-bingoCard(cc: CompiledContest, seed: string, callsign: string): string[]   // size² targets, 'FREE' where free
+bingoMembers(cc: CompiledContest): string[]           // the valid set, sorted canonically: frozen with the seed
+bingoCard(members: readonly string[], cc: CompiledContest, seed: string, callsign: string): string[]   // size² targets, 'FREE' where free
 cardLines(card: readonly string[], marked: ReadonlySet<string>, size: number, diagonals: boolean): CardLine[]
 type CardLine = { kind: 'row' | 'column' | 'diagonal'; index: number }    // diagonal 0 = ↘, 1 = ↙
 CARD_FREE = 'FREE'
@@ -12,8 +13,9 @@ CARD_FREE = 'FREE'
 // Context
 EntrantContext.card?: string[]
 
-// Map: a Bingo contest's entity not on context.card → { ok: false, code: 'NOT_ON_CARD' }
-// (checked after ENTITY_NOT_IN_SET). Per-segment rules: the contact's segment's rule set applies,
+// Map: for a Bingo contest the card replaces the valid-set check: an entity on context.card counts
+// (even if a later update removed it from the set); otherwise { ok: false, code: 'NOT_ON_CARD' }.
+// ENTITY_UNKNOWN still comes first. A leaderboard's own override beats its segment's. Per-segment rules: the contact's segment's rule set applies,
 // and credits of a segment with rules carry dims.segment and key on it.
 
 // Reduce

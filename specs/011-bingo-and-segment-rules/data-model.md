@@ -46,7 +46,8 @@ leaderboards[].aggregate (new kinds):
 | `ExplanationCode` | `NOT_ON_CARD` |
 | `Score.breakdown` | for `bingo`: `{ squares, lines, fullHouse }`; for `segments`: one key per segment id |
 | `CompiledContest` | `segmentRules: Record<segmentId, CompiledRuleSet>`; `bingo: CompiledBingo \| null` |
-| New `bingoCard(cc, seed, callsign): string[]` | pure, deterministic (research R3) |
+| New `bingoMembers(cc): string[]` | the valid set's members, sorted canonically: what is frozen with the seed |
+| New `bingoCard(members, cc, seed, callsign): string[]` | pure, deterministic, from the frozen members (research R3) |
 | New `cardLines(card, marked, size, diagonals)` | rows, columns, diagonals completed |
 | `ENGINE_VERSION` | `0.6.0` |
 
@@ -54,19 +55,20 @@ leaderboards[].aggregate (new kinds):
 
 | Table | Columns | Notes |
 |---|---|---|
-| `contest_seeds` | `contest_id` PK FK, `seed` (32 hex), `fingerprint` (64 hex), `created_at` | created once, when a Bingo contest is first published; never updated or deleted while the contest exists |
-| `bingo_cards` | `contest_id`, `player_id` (FK, cascade), `callsign`, `targets` (JSON), PK (`contest_id`, `player_id`) | written once per entrant per contest on first need |
+| `contest_seeds` | `contest_id` PK FK, `seed` (32 hex), `members` (JSON: the frozen, sorted draw set), `fingerprint` (64 hex, over the seed and members), `created_at` | created once, when a Bingo contest is first published; never updated or deleted while the contest exists |
+| `bingo_cards` | `contest_id`, `player_id` (FK), `callsign`, `targets` (JSON), PK (`contest_id`, `player_id`) | written once per entrant per contest on first need |
 
-No personal data beyond the callsign, which `players` already holds. Account deletion (004)
-cascades the card.
+No personal data beyond the callsign, which `players` already holds. Account deletion (004) keeps
+the `players` row, so `deleteAccount` deletes the entrant's `bingo_cards` rows itself.
 
 ## HTTP (new and changed)
 
 | Route | Change |
 |---|---|
 | `GET /contests/:id/rules` | adds `bingo: { fingerprint, seed \| null, revealedAt \| null }` for Bingo contests |
-| `GET /contests/:id/cards` (new) | `{ size, freeCentre, diagonals, fingerprint, seed \| null, revealsAt }`; public, cached |
-| `GET /contests/:id/entrants/:callsign` | adds `card` (Bingo) and `segments` (per-segment) sections |
+| `GET /contests/:id/cards` (new) | `{ size, freeCentre, diagonals, members, fingerprint, seed \| null, revealsAt }`; public, cached (version includes "revealed") |
+| `GET /contests/:id/entrants/:callsign` | adds `card` (Bingo: targets, marked + band, lines; never a worked call or time) and `segments` (per-segment) sections |
+| `GET /me/contests/:id/card` (new) | the signed-in entrant's own card with each square's marking contact (call, time, band) |
 | `GET /contests/:id` | adds `currentSegment` (id, title, what counts) for per-segment contests |
 
 ## Fixtures

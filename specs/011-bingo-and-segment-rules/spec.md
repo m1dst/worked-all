@@ -102,11 +102,12 @@ platform.
    marked from the start.
 5. **Given** a set with fewer targets than a card needs, **When** the document is validated,
    **Then** it is refused, naming the shortfall.
-6. **Given** the contest's page, **When** an entrant looks at their card, **Then** each square
-   shows its target and, once worked, when and how (with a ✓ and words, never colour alone), and
-   completed lines are announced in words.
-7. **Given** another entrant's public page, **When** someone visits it, **Then** that entrant's
-   card and progress are shown, as other progress pages are (no contact details).
+6. **Given** the contest's page, **When** a signed-in entrant looks at their own card, **Then** each
+   square shows its target and, once worked, the contact, when, and on which band (with a ✓ and
+   words, never colour alone), and completed lines are announced in words.
+7. **Given** an entrant's public page, **When** anyone visits it, **Then** the card shows each
+   target, whether it is marked and on which band, and the lines, but never a worked callsign or a
+   contact time (as other progress pages, 006).
 
 ---
 
@@ -206,6 +207,11 @@ organiser's guide name the commands and pages that exist.
 - **An entrant who registers after publishing** gets their card at once: cards depend only on
   the seed and the callsign, not on when anyone joined.
 - **A card for a callsign that never enters** exists only in principle; nothing is stored for it.
+- **The country file or a list changes while the contest is open** (the country file follows
+  updates by default): cards don't change. They draw from the target set recorded with the seed,
+  and a target on a card counts even if the update removed it from the set.
+- **An entrant deletes their account**: their stored card is deleted with their other contest data
+  (004).
 - **Very small sets** (fewer targets than squares) are refused by validation; sets just big enough
   give every entrant the same targets in a different layout, and validation warns.
 - **The seed is lost** (a restore from an old backup): the backup includes the seed in its
@@ -249,17 +255,21 @@ organiser's guide name the commands and pages that exist.
   - points for each line and for a full house;
   - an optional per-square point value.
 - **FR-007**: Each entrant's card MUST be generated deterministically from the contest's seed, the
-  entrant's registered callsign and the rules alone. It holds distinct targets from the set and is
-  identical on every platform the engine runs on (constitution IV).
+  entrant's registered callsign, the rules, and the target set as it stood when the seed was
+  created. That set is recorded with the seed and never follows later country-file or list updates,
+  so every card, including those of entrants who join later, draws from the same set. A card holds
+  distinct targets from that set and is identical on every platform the engine runs on
+  (constitution IV, V). A target on an entrant's card always counts for that card, even if a later
+  reference-data update removes it from the set.
 - **FR-008**: The earliest counting contact for a target on the entrant's card MUST mark its
   square. Lines and the full house MUST be awarded their bonuses once each, deterministically, in
   reduce; scores MUST equal a full rebuild whatever the upload order.
 - **FR-009**: Validation MUST refuse a card bigger than its set, a free square on an even card, and
   bonuses without a card. It MUST warn when the set is barely bigger than the card.
-- **FR-010**: The site MUST show each entrant their card, with every square's target and (when
-  marked) the contact that marked it, and completed lines in words. Other visitors see the card and
-  marks on the entrant's public progress page, with no contact details beyond what progress pages
-  already show.
+- **FR-010**: The site MUST show each card with every square's target, whether it is marked (and on
+  which band), and the completed lines in words. That is all the public sees, as with progress
+  grids (006 FR-014): never the worked callsign or the contact's time. The signed-in entrant also
+  sees, for their own card, the contact that marked each square.
 
 **The seed**
 
@@ -272,7 +282,8 @@ organiser's guide name the commands and pages that exist.
   from publication, MUST NOT reveal the seed before the contest's uploads close, and MUST reveal it
   on the rules page afterwards.
 - **FR-013**: A verifier (a page on the site and an organiser command) MUST recompute the
-  fingerprint from a revealed seed and any entrant's card from the seed and callsign.
+  fingerprint from the revealed seed and the frozen target set (published with it), and any
+  entrant's card from them and the callsign.
 - **FR-014**: The seed MUST be included in backups (008) and survive a restore. An amendment (008)
   that would change any card MUST be refused.
 
@@ -304,8 +315,8 @@ organiser's guide name the commands and pages that exist.
 - **Segment rules**: the per-segment overrides of a contest's counting rules.
 - **Bingo card definition**: size, target set, free square, diagonals, line, full-house and square
   points.
-- **Contest seed**: a secret random value per Bingo contest, with its public fingerprint, and the
-  time it's revealed.
+- **Contest seed**: a secret random value per Bingo contest, the target set frozen with it, their
+  public fingerprint, and the time the seed is revealed.
 - **Entrant card**: the targets on an entrant's card, in order, derived from the seed, callsign and
   rules (stored once per entrant per contest).
 - **Card marks**: the earliest contact for each target on the card, and the completed lines,
