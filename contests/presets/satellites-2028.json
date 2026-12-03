@@ -1,0 +1,71 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "satellites-2028",
+  "title": "Worked All Satellites 2028",
+  "tagline": "Every satellite you work through counts once.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "propagation": {
+      "only": ["SAT"]
+    }
+  },
+  "entity": {
+    "of": "satName",
+    "label": "satellite"
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "Worked All Satellites 2028 Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Worked All Satellites (WORKED_ALL_SPEC §6): for the VHF and UHF crowd.",
+    "notes": [
+      "Log PROP_MODE as SAT and the satellite in SAT_NAME; contacts without them don't count.",
+      "The idea's bonus for squares worked via satellite can't be expressed alongside satellites: run a separate squares contest limited to satellite contacts for that."
+    ]
+  }
+}

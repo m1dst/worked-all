@@ -366,16 +366,16 @@ All of these are expressible in the §5 vocabulary. Ones marked ★ need one new
 
 | Idea | Rules sketch | Why it's fun |
 |---|---|---|
-| **Worked All Parks & Peaks** | `entity: any of potaRef / wwffRef / sotaRef`, UK-only valid sets; bonus for activating (own `MY_POTA_REF`) | Gets members outdoors; ADIF 3.1.4 carries the refs |
+| **Worked All Parks & Peaks** | `entity: any of potaRef / wwffRef / sotaRef`, UK-only valid sets; bonus for activating (own `MY_POTA_REF`) | Gets members outdoors; ADIF 3.1.4 carries the refs. Built in 012 as `parks-2028` and `summits-2028` (no activation bonus; see docs/scheme-library.md) |
 | **Callsign Bingo** ★ | Each entrant gets a deterministic 5×5 card of targets (prefix initials, countries, squares), seeded and committed like War Machines' fleet; lines and full house earn bonuses | Reuses War Machines' PRNG and commitment; very visual. Built in 011 (ADR-0018; preset `bingo-2028`) |
-| **Around the World (Kilometre Club)** | `points: distanceKm`, `countOncePer: [baseCall]`; goal 40,075 km, progress bar circling the globe | Rewards QRP and DX alike; nice progress visual |
-| **Worked All Fields** | `entity: grid2` (324 fields) with world map progress; bonus per continent's fields completed | Easy to grasp, satisfying map |
+| **Around the World (Kilometre Club)** | `points: distanceKm`, `countOncePer: [baseCall]`; goal 40,075 km, progress bar circling the globe | Rewards QRP and DX alike; nice progress visual. Built in 012 as `kilometre-2028` |
+| **Worked All Fields** | `entity: grid2` (324 fields) with world map progress; bonus per continent's fields completed | Easy to grasp, satisfying map. Built in 012 as `fields-2028` (one bonus for all 324 fields) |
 | **Worked All Continents series** | The WAE document with `continent eq AF` / `AS` / `OC`…: Worked All Africa, Asia, Oceania in later years, straight from `cty.dat` (D9) | Zero new engine work; a fresh target each year |
-| **Worked All Zones** | `entity: cqZone` × band; complete 40 on one band = bonus | Classic, with a band-by-band grid |
-| **Alphabet Soup** | `entity: last letter of suffix` A–Z, `countOncePer: [entity, band]`; bonus per completed alphabet | Beginner-friendly; any QSO helps |
-| **Worked All Satellites** | `contacts.where propMode eq SAT`, `entity: satName`, bonus for grids via satellite | For the VHF/UHF crowd |
-| **GB Special-Event Hunter** | `contacts.where call matches specialEventCall`, `entity: call` | Busy calendar of UK special events |
-| **Club Net Ladder** | Monthly segments, `entity: baseCall` in members, points for members worked on club nets; per-month winners | Builds club activity month by month |
+| **Worked All Zones** | `entity: cqZone` × band; complete 40 on one band = bonus | Classic, with a band-by-band grid. Built in 012 as `zones-2028` |
+| **Alphabet Soup** | `entity: last letter of suffix` A–Z, `countOncePer: [entity, band]`; bonus per completed alphabet | Beginner-friendly; any QSO helps. Built in 012 as `alphabet-2028` (the `suffixLetter` field, ADR-0019) |
+| **Worked All Satellites** | `contacts.where propMode eq SAT`, `entity: satName`, bonus for grids via satellite | For the VHF/UHF crowd. Built in 012 as `satellites-2028` (no squares bonus) |
+| **GB Special-Event Hunter** | `contacts.where call matches specialEventCall`, `entity: call` | Busy calendar of UK special events. Built in 012 as `special-events-2028` |
+| **Club Net Ladder** | Monthly segments, `entity: baseCall` in members, points for members worked on club nets; per-month winners | Builds club activity month by month. Built in 012 as `net-ladder-2028` |
 | **Monthly Mini-Challenges** ★ | A contest with 12 one-month segments, each collecting something different (a new continent focus, a band of the month, club-station hunts) | Fresh goal every month; needs "per-segment rules override". Built in 011 (ADR-0017; preset `monthly-2028`) |
 
 ---

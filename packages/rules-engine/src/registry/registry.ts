@@ -65,6 +65,8 @@ export interface PatternDescriptor {
   name: string;
   test(call: string): boolean;
   describe: string;
+  /** Callsigns that match, for the rules page's worked example (012). */
+  examples?: readonly string[];
 }
 
 export interface DimensionDescriptor {

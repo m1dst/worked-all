@@ -1,0 +1,49 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 49690,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {},
+        "reachedAt": 1851588000
+      },
+      "M0KYB": {
+        "total": 992,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1852279200
+      },
+      "G4AND": {
+        "total": 5094,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1852365600
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      ["G0TST", 1],
+      ["G4AND", 2],
+      ["M0KYB", 3]
+    ]
+  },
+  "awards": [
+    ["round-the-world", 1, "G0TST"],
+    ["round-the-world", 2, null],
+    ["round-the-world", 3, null],
+    ["round-the-world", 4, null],
+    ["round-the-world", 5, null],
+    ["round-the-world", 6, null],
+    ["round-the-world", 7, null],
+    ["round-the-world", 8, null],
+    ["round-the-world", 9, null],
+    ["round-the-world", 10, null],
+    ["winner", 1, "G0TST"],
+    ["winner", 2, "G4AND"],
+    ["winner", 3, "M0KYB"]
+  ]
+}

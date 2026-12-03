@@ -8,9 +8,10 @@ import { REPO } from '../helpers/fixtures.js';
 const PRESETS = new URL('contests/presets/', REPO);
 
 describe('schema 011', () => {
-  it('stays worked-all/contest@1, and the engine is 0.6.0', () => {
+  it('stays worked-all/contest@1, and the engine is at least 0.6.0', () => {
     expect(CONTEST_SCHEMA).toBe('worked-all/contest@1');
-    expect(ENGINE_VERSION).toBe('0.6.0');
+    const [major, minor] = ENGINE_VERSION.split('.').map(Number);
+    expect(major === 0 && minor! >= 6).toBe(true);
   });
 
   it('the JSON Schema describes segment rules, bingo and the new aggregates', () => {

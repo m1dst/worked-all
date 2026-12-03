@@ -25,13 +25,13 @@ US1 tool reach → US4 guide → Polish.
 
 ## Phase 1: Setup
 
-- [ ] T001 Re-run `packages/rules-engine/test/golden/presets.test.ts` and `packages/rules-engine/test/runtime/presets.runtime.test.ts` unchanged, before any change: green. Record it in `specs/012-scheme-library/checklists/requirements.md`.
+- [X] T001 Re-run `packages/rules-engine/test/golden/presets.test.ts` and `packages/rules-engine/test/runtime/presets.runtime.test.ts` unchanged, before any change: green. Record it in `specs/012-scheme-library/checklists/requirements.md`.
 
 ---
 
 ## Phase 2: Foundational (the `suffixLetter` field)
 
-- [ ] T002 Write `packages/rules-engine/test/unit/suffix-letter.test.ts`. It must fail first.
+- [X] T002 Write `packages/rules-engine/test/unit/suffix-letter.test.ts`. It must fail first.
   - At least 20 callsign forms (SC-005), with the expected value or `undefined`, per research R1:
 
     | Callsign | Value |
@@ -53,9 +53,9 @@ US1 tool reach → US4 guide → Polish.
   - The rules text says "Each contact counts for the last letter of the worked callsign's suffix:
     G4ABC counts as C, and M0KYB/P counts as B."
   - A contact with no value fails as other absent entity fields do (contracts/engine.md).
-- [ ] T003 Implement `suffixLetter` in `packages/rules-engine/src/registry/fields.ts` (group `worked`, type `string`, "the last letter of the worked callsign's suffix") using `baseCallsign` from `@sdarc/radio-kit/ham`. Add its sentence and example to `packages/rules-engine/src/rules-text/render.ts` (`identified`) and `packages/rules-engine/src/rules-text/example.ts`. Set `packages/rules-engine/src/version.ts` to 0.7.0, with a history line. Regenerate `contests/schema/contest@1.schema.json` (`npm run gen:schema`) if the field list appears in it. T002 green; every existing golden unchanged.
+- [X] T003 Implement `suffixLetter` in `packages/rules-engine/src/registry/fields.ts` (group `worked`, type `string`, "the last letter of the worked callsign's suffix") using `baseCallsign` from `@sdarc/radio-kit/ham`. Add its sentence and example to `packages/rules-engine/src/rules-text/render.ts` (`identified`) and `packages/rules-engine/src/rules-text/example.ts`. Set `packages/rules-engine/src/version.ts` to 0.7.0, with a history line. Regenerate `contests/schema/contest@1.schema.json` (`npm run gen:schema`) if the field list appears in it. T002 green; every existing golden unchanged.
 
-- [ ] T004 Write `docs/decisions/0019-suffix-letter-field.md` (constitution III: a new primitive is documented in an ADR), in the format of ADR-0017 and ADR-0018:
+- [X] T004 Write `docs/decisions/0019-suffix-letter-field.md` (constitution III: a new primitive is documented in an ADR), in the format of ADR-0017 and ADR-0018:
   - **Context:** Alphabet Soup, which 011 deferred;
   - **Decision:** research R1's definition and examples table;
   - **Alternatives rejected:** a named pattern, which is a predicate, not a value; a radio-kit
@@ -90,7 +90,7 @@ Each preset is dated 2028: 1 January 2028 to 1 January 2029, with uploads closin
 5 January 2029. Its `text.notes` states its sketch differences (research R2), and the rules are as
 in data-model.md.
 
-- [ ] T005 [P] [US2] Worked All Zones, `zones-2028`:
+- [X] T005 [P] [US2] Worked All Zones, `zones-2028`:
   - the entity is `cqZone`, valid set `values` 1–40;
   - `countOncePer: ['entity','band']`;
   - `completeSet` per `band`, "All 40 zones", 50 points.
@@ -99,7 +99,7 @@ in data-model.md.
   synthetic file has fewer than 40 zones, so the bonus is shown by a test-only document in
   `packages/rules-engine/test/unit/scheme-library.test.ts`, with `values` set to the synthetic
   zones.
-- [ ] T006 [P] [US2] Worked All Fields, `fields-2028`:
+- [X] T006 [P] [US2] Worked All Fields, `fields-2028`:
   - the entity is `grid2`, valid set `values` of the 324 fields AA–RR (research R2, an enumerable
     set);
   - a `completeSet` "All 324 fields" bonus of 100.
@@ -110,25 +110,25 @@ in data-model.md.
   - the 324 values are exactly AA..RR;
   - a test-only document with the preset's rule shape and a small `values` set (4 fields) shows
     the completion bonus firing when all four are worked, and not before.
-- [ ] T007 [P] [US2] Worked All Satellites, `satellites-2028`:
+- [X] T007 [P] [US2] Worked All Satellites, `satellites-2028`:
   - `contacts.propagation.only: ['SAT']`;
   - the entity is `satName`, with no valid set.
 
   Fixture: contacts by satellite with SAT_NAME, one by satellite without SAT_NAME (counts nowhere,
   the field missing), and one terrestrial contact (counts nowhere).
-- [ ] T008 [P] [US2] GB Special-Event Hunter, `special-events-2028`:
+- [X] T008 [P] [US2] GB Special-Event Hunter, `special-events-2028`:
   - `contacts.where`: `call matches specialEventCall` and `country in [G,GM,GW,GI,GD,GU,GJ]`;
   - the entity is `call`.
 
   Fixture: GB-prefix special-event calls, a repeat, an ordinary G call, and a non-UK special call.
-- [ ] T009 [P] [US2] Worked All Parks, `parks-2028`:
+- [X] T009 [P] [US2] Worked All Parks, `parks-2028`:
   - the entity is `potaRef`;
   - UK and Crown Dependencies by country (research R3).
 
   Fixture: POTA_REF contacts in G, GM and GW, a repeat park, a non-UK park, and a contact without
   POTA_REF.
-- [ ] T010 [P] [US2] Worked All Summits, `summits-2028`: as T009 with `sotaRef` and SOTA_REF.
-- [ ] T011 [P] [US2] Club Net Ladder, `net-ladder-2028` (research R5):
+- [X] T010 [P] [US2] Worked All Summits, `summits-2028`: as T009 with `sotaRef` and SOTA_REF.
+- [X] T011 [P] [US2] Club Net Ladder, `net-ladder-2028` (research R5):
   - twelve monthly segments;
   - `contacts.where`: `isMember`, `weekday eq 'TUE'` (the registry's weekday names: SUN…SAT) and `hour`
     between 19 and 20;
@@ -137,7 +137,7 @@ in data-model.md.
   - awards: the Ladder top 3 and a winner per month.
 
   Fixture: members worked on and off the net, the same member in two months, and a non-member.
-- [ ] T012 [P] [US2] Kilometre Club, `kilometre-2028` (research R4):
+- [X] T012 [P] [US2] Kilometre Club, `kilometre-2028` (research R4):
   - the entity is `baseCall`, with `points.value: { fn: 'distanceKm' }`;
   - `contacts.where`: GRIDSQUARE and MY_GRIDSQUARE both present;
   - awards: "Round the World", 10 places with `minimumScore: 40075`, and Winner, 3 places.
@@ -146,7 +146,7 @@ in data-model.md.
   locator centres, with the engine's Earth radius and rounding, confirmed by reading
   `registry/fields.ts`). Put the working in the README. One entrant passes 40,075 km. The fixture
   also has a contact without MY_GRIDSQUARE, which counts nowhere.
-- [ ] T013 [US2] Run the golden and runtime tests for T005–T012. Read and approve every
+- [X] T013 [US2] Run the golden and runtime tests for T005–T012. Read and approve every
   `rules.expected.md`, fixing wording where a preset reads badly, by its document or its notes. No
   existing golden may change.
 
@@ -166,7 +166,7 @@ in data-model.md.
 
 **Independent Test**: `alphabet-2028` scores its fixture; T002 stays green.
 
-- [ ] T014 [US3] Alphabet Soup, `alphabet-2028`:
+- [X] T014 [US3] Alphabet Soup, `alphabet-2028`:
   - the entity is `suffixLetter`, valid set `values` A–Z;
   - `countOncePer: ['entity','band']`;
   - `completeSet` per `band`, "Full alphabet", 26.
@@ -186,14 +186,14 @@ in data-model.md.
 **Independent Test**: the playground lists the presets with sample logs; `contest new` copies
 each.
 
-- [ ] T015 [P] [US1] Update the preset counts in `packages/rules-engine/test/runtime/presets.runtime.test.ts` (15 → 24), `packages/rules-engine/test/unit/entry-eligibility-presets.test.ts` (15 → 24) and `apps/web/src/playground/sources.test.ts` (15 → 24; "newest first", with every 2028 preset before `wae-2027`). Also assert that each new preset's title and year (2028) appear in the playground list. The playground goldens in `apps/web/src/playground/score.test.ts` cover the nine new fixtures with no change: confirm them green.
-- [ ] T016 [P] [US1] Extend `scripts/admin/contest-new.test.ts` (and `scripts/admin/test-helpers.ts` `PRESETS`): `contest new --from <id> --id <id-2029>` for each of the nine presets gives a document that validates with no warnings, with segment dates moved for `net-ladder-2028` (SC-004).
+- [X] T015 [P] [US1] Update the preset counts in `packages/rules-engine/test/runtime/presets.runtime.test.ts` (15 → 24), `packages/rules-engine/test/unit/entry-eligibility-presets.test.ts` (15 → 24) and `apps/web/src/playground/sources.test.ts` (15 → 24; "newest first", with every 2028 preset before `wae-2027`). Also assert that each new preset's title and year (2028) appear in the playground list. The playground goldens in `apps/web/src/playground/score.test.ts` cover the nine new fixtures with no change: confirm them green.
+- [X] T016 [P] [US1] Extend `scripts/admin/contest-new.test.ts` (and `scripts/admin/test-helpers.ts` `PRESETS`): `contest new --from <id> --id <id-2029>` for each of the nine presets gives a document that validates with no warnings, with segment dates moved for `net-ladder-2028` (SC-004).
 
 ---
 
 ## Phase 6: User Story 4 - The scheme-library guide (Priority: P2)
 
-- [ ] T017 [US4] Write `docs/scheme-library.md` (contracts/presets.md). One entry per preset:
+- [X] T017 [US4] Write `docs/scheme-library.md` (contracts/presets.md). One entry per preset:
   - what it rewards;
   - the ADIF fields entrants need, and what happens without them;
   - caveats;
@@ -212,10 +212,10 @@ each.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T018 [P] Write `apps/worker/bench/kilometre.bench-test.ts` (as `bingo-segments.bench-test.ts`): upload batches, cold and warm, and a finish against `kilometre-2028` plus WAE 2027, within ≤ 8 ms CPU and ≤ 20 D1 queries per batch (SC-006). Record it in `docs/FREE_TIER_BUDGET.md` (a 012 section and a history line).
-- [ ] T019 [P] Add the 012 rows to `docs/TRACEABILITY.md`; update the README status; give `docs/decisions/0004-closed-vocabulary-named-patterns.md` a one-line note that `suffixLetter` was added in 012, if the ADR lists fields.
-- [ ] T020 Run the quickstart scenarios: the playground with Zones (SC-003), `contest new` and `contest check` for Alphabet Soup, and the guide check. Time SC-003 with a stopwatch from opening `/playground` to the standings showing, on the local playground (`npm run playground`) on this computer. Record the method, the machine and the time with the evidence in `specs/012-scheme-library/checklists/requirements.md`.
-- [ ] T021 Run the full gate:
+- [X] T018 [P] Write `apps/worker/bench/kilometre.bench-test.ts` (as `bingo-segments.bench-test.ts`): upload batches, cold and warm, and a finish against `kilometre-2028` plus WAE 2027, within ≤ 8 ms CPU and ≤ 20 D1 queries per batch (SC-006). Record it in `docs/FREE_TIER_BUDGET.md` (a 012 section and a history line).
+- [X] T019 [P] Add the 012 rows to `docs/TRACEABILITY.md`; update the README status; give `docs/decisions/0004-closed-vocabulary-named-patterns.md` a one-line note that `suffixLetter` was added in 012, if the ADR lists fields.
+- [X] T020 Run the quickstart scenarios: the playground with Zones (SC-003), `contest new` and `contest check` for Alphabet Soup, and the guide check. Time SC-003 with a stopwatch from opening `/playground` to the standings showing, on the local playground (`npm run playground`) on this computer. Record the method, the machine and the time with the evidence in `specs/012-scheme-library/checklists/requirements.md`.
+- [X] T021 Run the full gate:
   - lint, typecheck and `npm test`;
   - build (bundle budget) and `deploy --dry-run`;
   - every `check:*` and `npm audit`;

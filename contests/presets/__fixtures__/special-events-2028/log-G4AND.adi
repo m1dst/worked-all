@@ -1,0 +1,3 @@
+special-events-2028 fixture: a French special call
+<ADIF_VER:5>3.1.4 <EOH>
+<STATION_CALLSIGN:5>G4AND <CALL:6>TM0ABC <QSO_DATE:8>20280811 <TIME_ON:4>1000 <BAND:3>20m <MODE:3>SSB <EOR>

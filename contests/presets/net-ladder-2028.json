@@ -1,0 +1,293 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "net-ladder-2028",
+  "title": "Club Net Ladder 2028",
+  "tagline": "Members worked on the club net: a new ladder rung every month.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z",
+    "segments": [
+      {
+        "id": "jan",
+        "title": "January",
+        "start": "2028-01-01T00:00:00Z",
+        "end": "2028-02-01T00:00:00Z"
+      },
+      {
+        "id": "feb",
+        "title": "February",
+        "start": "2028-02-01T00:00:00Z",
+        "end": "2028-03-01T00:00:00Z"
+      },
+      {
+        "id": "mar",
+        "title": "March",
+        "start": "2028-03-01T00:00:00Z",
+        "end": "2028-04-01T00:00:00Z"
+      },
+      {
+        "id": "apr",
+        "title": "April",
+        "start": "2028-04-01T00:00:00Z",
+        "end": "2028-05-01T00:00:00Z"
+      },
+      {
+        "id": "may",
+        "title": "May",
+        "start": "2028-05-01T00:00:00Z",
+        "end": "2028-06-01T00:00:00Z"
+      },
+      {
+        "id": "jun",
+        "title": "June",
+        "start": "2028-06-01T00:00:00Z",
+        "end": "2028-07-01T00:00:00Z"
+      },
+      {
+        "id": "jul",
+        "title": "July",
+        "start": "2028-07-01T00:00:00Z",
+        "end": "2028-08-01T00:00:00Z"
+      },
+      {
+        "id": "aug",
+        "title": "August",
+        "start": "2028-08-01T00:00:00Z",
+        "end": "2028-09-01T00:00:00Z"
+      },
+      {
+        "id": "sep",
+        "title": "September",
+        "start": "2028-09-01T00:00:00Z",
+        "end": "2028-10-01T00:00:00Z"
+      },
+      {
+        "id": "oct",
+        "title": "October",
+        "start": "2028-10-01T00:00:00Z",
+        "end": "2028-11-01T00:00:00Z"
+      },
+      {
+        "id": "nov",
+        "title": "November",
+        "start": "2028-11-01T00:00:00Z",
+        "end": "2028-12-01T00:00:00Z"
+      },
+      {
+        "id": "dec",
+        "title": "December",
+        "start": "2028-12-01T00:00:00Z",
+        "end": "2029-01-01T00:00:00Z"
+      }
+    ]
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "where": {
+      "all": [
+        {
+          "isMember": {
+            "eq": true
+          }
+        },
+        {
+          "weekday": {
+            "eq": "TUE"
+          }
+        },
+        {
+          "hour": {
+            "between": [19, 20]
+          }
+        }
+      ]
+    }
+  },
+  "entity": {
+    "of": "baseCall",
+    "label": "member"
+  },
+  "countOncePer": ["entity", "segment"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "ladder",
+      "title": "The ladder"
+    },
+    {
+      "id": "jan",
+      "title": "January",
+      "segment": "jan"
+    },
+    {
+      "id": "feb",
+      "title": "February",
+      "segment": "feb"
+    },
+    {
+      "id": "mar",
+      "title": "March",
+      "segment": "mar"
+    },
+    {
+      "id": "apr",
+      "title": "April",
+      "segment": "apr"
+    },
+    {
+      "id": "may",
+      "title": "May",
+      "segment": "may"
+    },
+    {
+      "id": "jun",
+      "title": "June",
+      "segment": "jun"
+    },
+    {
+      "id": "jul",
+      "title": "July",
+      "segment": "jul"
+    },
+    {
+      "id": "aug",
+      "title": "August",
+      "segment": "aug"
+    },
+    {
+      "id": "sep",
+      "title": "September",
+      "segment": "sep"
+    },
+    {
+      "id": "oct",
+      "title": "October",
+      "segment": "oct"
+    },
+    {
+      "id": "nov",
+      "title": "November",
+      "segment": "nov"
+    },
+    {
+      "id": "dec",
+      "title": "December",
+      "segment": "dec"
+    }
+  ],
+  "awards": [
+    {
+      "id": "ladder-winner",
+      "title": "Club Net Ladder Champion",
+      "leaderboard": "ladder",
+      "places": 3
+    },
+    {
+      "id": "jan-winner",
+      "title": "January Net Winner",
+      "leaderboard": "jan",
+      "places": 1
+    },
+    {
+      "id": "feb-winner",
+      "title": "February Net Winner",
+      "leaderboard": "feb",
+      "places": 1
+    },
+    {
+      "id": "mar-winner",
+      "title": "March Net Winner",
+      "leaderboard": "mar",
+      "places": 1
+    },
+    {
+      "id": "apr-winner",
+      "title": "April Net Winner",
+      "leaderboard": "apr",
+      "places": 1
+    },
+    {
+      "id": "may-winner",
+      "title": "May Net Winner",
+      "leaderboard": "may",
+      "places": 1
+    },
+    {
+      "id": "jun-winner",
+      "title": "June Net Winner",
+      "leaderboard": "jun",
+      "places": 1
+    },
+    {
+      "id": "jul-winner",
+      "title": "July Net Winner",
+      "leaderboard": "jul",
+      "places": 1
+    },
+    {
+      "id": "aug-winner",
+      "title": "August Net Winner",
+      "leaderboard": "aug",
+      "places": 1
+    },
+    {
+      "id": "sep-winner",
+      "title": "September Net Winner",
+      "leaderboard": "sep",
+      "places": 1
+    },
+    {
+      "id": "oct-winner",
+      "title": "October Net Winner",
+      "leaderboard": "oct",
+      "places": 1
+    },
+    {
+      "id": "nov-winner",
+      "title": "November Net Winner",
+      "leaderboard": "nov",
+      "places": 1
+    },
+    {
+      "id": "dec-winner",
+      "title": "December Net Winner",
+      "leaderboard": "dec",
+      "places": 1
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Club Net Ladder (WORKED_ALL_SPEC §6): builds club activity month by month.",
+    "notes": [
+      "The club net is on Tuesdays, 19:00 to 20:59 UTC: only contacts with club members then count. Each member counts once a month; the ladder adds the months up.",
+      "Edit the weekday and hours to match your own net."
+    ]
+  }
+}

@@ -23,8 +23,11 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > that check every change and deploy `main`, spec 009), and the rules playground (design a rules
 > document, see its rules page and score logs against it in the browser or with
 > `npm run playground`, spec 010), and two new formats: monthly challenges, where each period counts
-> something different, and Callsign Bingo, with fair, checkable cards (spec 011). Other clubs can
-> install once the shared radio-kit is public.
+> something different, and Callsign Bingo, with fair, checkable cards (spec 011), and a scheme library
+> of ready, tested presets for new kinds of Worked All (parks, summits, distance, fields, zones,
+> satellites, special events, a club net ladder and Alphabet Soup; spec 012,
+> [docs/scheme-library.md](docs/scheme-library.md)). Other clubs can install once the shared
+> radio-kit is public.
 > Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)

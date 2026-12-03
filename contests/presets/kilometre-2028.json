@@ -1,0 +1,91 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "kilometre-2028",
+  "title": "Kilometre Club 2028",
+  "tagline": "Every kilometre counts: go once around the world (40,075 km).",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "where": {
+      "all": [
+        {
+          "grid": {
+            "present": true
+          }
+        },
+        {
+          "myGrid": {
+            "present": true
+          }
+        }
+      ]
+    }
+  },
+  "entity": {
+    "of": "baseCall",
+    "label": "station"
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": {
+      "fn": "distanceKm"
+    }
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "round-the-world",
+      "title": "Round the World",
+      "leaderboard": "overall",
+      "places": 10,
+      "minimumScore": 40075
+    },
+    {
+      "id": "winner",
+      "title": "Kilometre Club Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Around the World, the Kilometre Club (WORKED_ALL_SPEC §6): rewards QRP and DX alike, on the way round the globe.",
+    "notes": [
+      "Log both locators: the worked station's (GRIDSQUARE) and your own (MY_GRIDSQUARE). Contacts without both don't count. Distances run between the centres of the squares, so a four-character locator gives an approximate distance.",
+      "An award can have at most ten places, so \"Round the World\" goes to the ten highest scorers among those who pass 40,075 km."
+    ]
+  }
+}

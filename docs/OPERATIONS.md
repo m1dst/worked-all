@@ -31,7 +31,9 @@ The detailed guides are still the reference for each area:
    ```text
    npm run admin -- backup --env remote --encrypt
    ```
-2. **Create next year's rules from this year's.** The file is written to
+2. **Create next year's rules from this year's**, or start something new from the
+   [scheme library](scheme-library.md) (parks, summits, distance, fields, zones, satellites,
+   special events, a club net ladder, Alphabet Soup, monthly challenges, Callsign Bingo). The file is written to
    `data/private/contests/`, which git ignores: a club's own contests are its data, not part of
    the code.
    ```text

@@ -8,15 +8,31 @@ afterEach(() => vi.unstubAllGlobals());
 describe('presets', () => {
   it('lists every shipped preset by title and year, newest first', () => {
     const list = presets();
-    expect(list.length).toBe(15);
-    // 011's two 2028 presets come first, then WAE 2027.
+    expect(list.length).toBe(24);
+    // The eleven 2028 presets (011, 012) come first, then WAE 2027.
+    const ids2028 = ['alphabet', 'bingo', 'fields', 'kilometre', 'monthly', 'net-ladder', 'parks', 'satellites', 'special-events', 'summits', 'zones'].map(
+      (x) => `${x}-2028`,
+    );
     expect(
       list
-        .slice(0, 2)
+        .slice(0, 11)
         .map((p) => p.id)
         .sort(),
-    ).toEqual(['bingo-2028', 'monthly-2028']);
-    expect(list[2]).toMatchObject({ id: 'wae-2027', title: 'Worked All Europe 2027', year: 2027 });
+    ).toEqual(ids2028);
+    expect(list[11]).toMatchObject({ id: 'wae-2027', title: 'Worked All Europe 2027', year: 2027 });
+    // 012: each scheme-library preset is listed by its own title and year.
+    for (const [id, title] of [
+      ['zones-2028', 'Worked All Zones 2028'],
+      ['fields-2028', 'Worked All Fields 2028'],
+      ['satellites-2028', 'Worked All Satellites 2028'],
+      ['special-events-2028', 'GB Special-Event Hunter 2028'],
+      ['parks-2028', 'Worked All Parks 2028'],
+      ['summits-2028', 'Worked All Summits 2028'],
+      ['net-ladder-2028', 'Club Net Ladder 2028'],
+      ['kilometre-2028', 'Kilometre Club 2028'],
+      ['alphabet-2028', 'Alphabet Soup 2028'],
+    ])
+      expect(list.find((p) => p.id === id)).toMatchObject({ title, year: 2028 });
     expect(list.map((p) => p.year)).toEqual([...list.map((p) => p.year)].sort((a, b) => b - a));
   });
   it('loads one preset’s text on demand', async () => {

@@ -67,6 +67,13 @@ const LIST: FieldDescriptor[] = [
     const p = c.get('prefix');
     return typeof p === 'string' ? p[0] : undefined;
   }),
+  // 012 (ADR-0019): the last letter after the last digit of the base call (G4ABC → C, F/G4ABC/P → C);
+  // nothing when the base call has no letter after its last digit (GB1900).
+  field('suffixLetter', 'string', 'worked', "the last letter of the worked callsign's suffix", (c) => {
+    const b = c.get('baseCall');
+    const m = typeof b === 'string' ? /\d([A-Z]*)$/.exec(b) : null;
+    return m && m[1] ? m[1].slice(-1) : undefined;
+  }),
   field('country', 'string', 'worked', "the worked station's country", (c) => {
     const r = c.worked();
     return r.kind === 'entity' ? r.entity.primaryPrefix : undefined;

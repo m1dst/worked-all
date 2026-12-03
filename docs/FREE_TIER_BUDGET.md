@@ -360,6 +360,23 @@ are WAE 2027, `bingo-2028` and the twelve-month `monthly-2028`, both moved to 20
   list are on entrant pages. The card checker is its own lazy chunk (1.4 KB, with the engine's card
   code shared with the playground's).
 
+## 012 scheme library
+
+The heaviest of the new presets is the Kilometre Club: a great-circle distance per contact.
+
+**Measured 2026-12-03** (`apps/worker/bench/kilometre.bench-test.ts`, workerd). The contests are
+WAE 2027 and `kilometre-2028`, moved to 2027. Batches are 125 contacts, every one with both
+locators:
+
+| Step | CPU (median) | D1 queries | Budget |
+|---|---|---|---|
+| Upload batch, cold | 4 ms | 20 | ≤ 8 ms, ≤ 20 |
+| Upload batch, warm | 3 ms | 17 | ≤ 8 ms, ≤ 20 |
+| Finish, warm | 2 ms | 20 | ≤ 8 ms, ≤ 45 |
+
+The other presets use the same paths as earlier ones. The `suffixLetter` field is one string
+operation per contact.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -379,6 +396,8 @@ are WAE 2027, `bingo-2028` and the twelve-month `monthly-2028`, both moved to 20
 
 ## History
 
+- 2026-12-03: 012 scheme library (section above): distance scoring within the batch budget (cold
+  20 queries, warm 17).
 - 2026-12-03: 011 Callsign Bingo and per-period rules (section above): upload batches unchanged
   (cold 20 queries after the one-query list preload, warm 17); finish ≤ 23 queries; cards stored
   once; the seed's reveal costs one rebuild; main chunk +1.1 KB.

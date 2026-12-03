@@ -39,7 +39,7 @@
 | Parks, Summits | any of POTA, WWFF or SOTA; an activation bonus | two presets (POTA, SOTA); no activation bonus; no WWFF (owner's choice) | README, rules `text.notes`, guide |
 | Fields | a bonus per continent's fields | a `completeSet` bonus for all 324 fields. The set is listed as 324 `values`, because a Maidenhead valid set isn't enumerable and `completeSet` needs members | README, notes, guide |
 | Satellites | a bonus for squares via satellite | none; a note suggests a separate squares contest with `propagation.only: [SAT]` | README, notes, guide |
-| Kilometre Club | an award for everyone reaching 40,075 km | an award with `places: 10` (the schema's maximum) and `minimumScore: 40075`: the first ten to circle the globe | README, notes, guide |
+| Kilometre Club | an award for everyone reaching 40,075 km | an award with `places: 10` (the schema's maximum) and `minimumScore: 40075`: the ten highest scorers among those who circle the globe | README, notes, guide |
 | Special-Event Hunter | "UK special events" | the engine's `specialEventCall` named pattern, with worked stations in the UK and Crown Dependencies | README, guide |
 
 ## R3. "UK and Crown Dependencies"

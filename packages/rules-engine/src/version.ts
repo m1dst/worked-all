@@ -12,5 +12,7 @@
  *        `uploadsCloseAt` doesn't count (`EngineQso.receivedAt`); `explainAwards` (007 T007, T008).
  * 0.6.0  per-segment rules and the `segments` aggregate (ADR-0017); Callsign Bingo: `bingo`, the
  *        `bingo` aggregate, `EntrantContext.card`, `NOT_ON_CARD` (ADR-0018) (011).
+ * 0.7.0  the `suffixLetter` field (ADR-0019) (012). An entity missing for a field the country file
+ *        doesn't give is explained by naming the field.
  */
-export const ENGINE_VERSION = '0.6.0';
+export const ENGINE_VERSION = '0.7.0';

@@ -12,6 +12,7 @@ export const PATTERNS: Record<string, PatternDescriptor> = {
     kind: 'pattern',
     name: 'specialEventCall',
     describe: 'is a UK special-event callsign (GB followed by a digit)',
+    examples: ['GB2RS', 'GB60ATG'],
     test: (call) => /^GB\d[A-Z0-9]{0,8}$/.test(baseCallsign(call) ?? ''),
   },
   portable: { kind: 'pattern', name: 'portable', describe: 'is signed /P (portable)', test: (call) => segments(call).includes('P') },

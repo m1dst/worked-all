@@ -5,6 +5,7 @@
 import type { CompiledContest } from '../compile/compile.js';
 import { enrichQso } from '../enrich/enrich.js';
 import { classify, groupLabel } from '../registry/dimensions.js';
+import { PATTERNS } from '../registry/patterns.js';
 import type { EngineQso } from '../types.js';
 import type { Block } from './view.js';
 
@@ -20,6 +21,18 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
     const conts = new Set(vs?.continent === undefined ? [CONTINENT_DEFAULT] : Array.isArray(vs.continent) ? vs.continent : [vs.continent]);
     const pool = cc.ref.countryTable.entities.filter((x) => conts.has(x.continent) && !x.waeOnly && /^[A-Z]{1,2}$/.test(x.primaryPrefix));
     const ordered = [...pool.filter((x) => x.primaryPrefix === 'DL'), ...pool.filter((x) => x.primaryPrefix !== 'DL')];
+    // 012: a zone or continent is collected, not the country: two countries with different values.
+    if (e.of === 'cqZone' || e.of === 'ituZone' || e.of === 'continent') {
+      const key = e.of;
+      const out: Array<{ display: string; value: string; calls: string[] }> = [];
+      for (const x of [...ordered, ...cc.ref.countryTable.entities.filter((y) => !y.waeOnly && /^[A-Z]{1,2}$/.test(y.primaryPrefix))]) {
+        const value = String(x[key]);
+        if (out.some((o) => o.value === value)) continue;
+        out.push({ display: `${e.label} ${value}`, value, calls: [`${x.primaryPrefix}1ABC`, `${x.primaryPrefix}2XY`, `${x.primaryPrefix}5MN`] });
+        if (out.length === 2) break;
+      }
+      return out;
+    }
     return ordered.slice(0, 2).map((x) => ({ display: x.name, value: x.primaryPrefix, calls: [`${x.primaryPrefix}1ABC`, `${x.primaryPrefix}2XY`, `${x.primaryPrefix}5MN`] }));
   }
   const by: Record<string, Array<{ display: string; value: string; calls: string[] }>> = {
@@ -39,6 +52,26 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
       { display: 'initial P', value: 'P', calls: ['PA0ABC', 'PY2XYZ', 'P29AB'] },
       { display: 'initial G', value: 'G', calls: ['G4ABC'] },
     ],
+    potaRef: [
+      { display: 'GB-0001', value: 'GB-0001', calls: ['G4ABC', 'M0XYZ', '2E0ABC'] },
+      { display: 'GB-0100', value: 'GB-0100', calls: ['GM3XYZ'] },
+    ],
+    sotaRef: [
+      { display: 'G/LD-001', value: 'G/LD-001', calls: ['G4ABC', 'M0XYZ', '2E0ABC'] },
+      { display: 'GM/SS-001', value: 'GM/SS-001', calls: ['GM3XYZ'] },
+    ],
+    wwffRef: [
+      { display: 'GFF-0001', value: 'GFF-0001', calls: ['G4ABC', 'M0XYZ', '2E0ABC'] },
+      { display: 'GFF-0100', value: 'GFF-0100', calls: ['G3XYZ'] },
+    ],
+    satName: [
+      { display: 'SO-50', value: 'SO-50', calls: ['G4ABC', 'M0XYZ', '2E0ABC'] },
+      { display: 'RS-44', value: 'RS-44', calls: ['G3XYZ'] },
+    ],
+    suffixLetter: [
+      { display: 'letter C', value: 'C', calls: ['G4ABC', 'F/DL1ABC'] },
+      { display: 'letter B', value: 'B', calls: ['M0KYB/P'] },
+    ],
   };
   // Lists and fixed sets: use their real members (e.g. WILTSHIRE, BERKSHIRE).
   const members = cc.validSet?.members ? [...cc.validSet.members].slice(0, 2).map(String) : [];
@@ -51,6 +84,12 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
     }));
   const known = by[e.of];
   if (known) return known;
+  // 012: callsigns restricted by a named pattern (special-event stations) use that pattern's examples.
+  if (e.of === 'call' || e.of === 'baseCall') {
+    const examples = patternExamples(cc.contest.contacts.where);
+    if (examples.length >= 2)
+      return examples.slice(0, 2).map((c, i) => ({ display: c, value: c, calls: i === 0 ? [c, c, c] : [c] }));
+  }
   // Callsign entities (e.g. members): the station worked *is* the thing collected.
   if (e.of === 'call' || e.of === 'baseCall')
     return [
@@ -61,6 +100,19 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
     { display: `${e.label} A`, value: 'A', calls: ['G4ABC', 'M0XYZ', '2E0ABC'] },
     { display: `${e.label} B`, value: 'B', calls: ['G3XYZ'] },
   ];
+}
+
+/** Example callsigns of the named patterns a `where` requires of the worked call (`all` branches followed). */
+function patternExamples(where: unknown): readonly string[] {
+  if (!where || typeof where !== 'object') return [];
+  const w = where as Record<string, unknown>;
+  if (Array.isArray(w.all)) return w.all.flatMap((x) => patternExamples(x));
+  for (const f of ['call', 'baseCall']) {
+    const cond = w[f] as Record<string, unknown> | undefined;
+    const name = cond && typeof cond.matches === 'string' ? cond.matches : undefined;
+    if (name && Object.hasOwn(PATTERNS, name)) return PATTERNS[name]!.examples ?? [];
+  }
+  return [];
 }
 
 export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'example' }> | null {

@@ -1,0 +1,78 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "zones-2028",
+  "title": "Worked All Zones 2028",
+  "tagline": "The 40 CQ zones on every band: a bonus for each band you complete.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "cqZone",
+    "label": "CQ zone",
+    "validSet": {
+      "values": [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40
+      ]
+    }
+  },
+  "countOncePer": ["entity", "band"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "Worked All Zones 2028 Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Worked All Zones (WORKED_ALL_SPEC §6): a classic, with a band-by-band grid.",
+    "notes": ["A CQ zone counts once on each band. Working all 40 zones on one band earns 50 bonus points for that band."]
+  },
+  "bonuses": [
+    {
+      "kind": "completeSet",
+      "points": 50,
+      "per": "band",
+      "label": "All 40 zones"
+    }
+  ]
+}

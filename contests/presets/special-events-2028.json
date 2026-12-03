@@ -1,0 +1,81 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "special-events-2028",
+  "title": "GB Special-Event Hunter 2028",
+  "tagline": "Every UK special-event station you work counts once.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "where": {
+      "all": [
+        {
+          "call": {
+            "matches": "specialEventCall"
+          }
+        },
+        {
+          "country": {
+            "in": ["G", "GM", "GW", "GI", "GD", "GU", "GJ"]
+          }
+        }
+      ]
+    }
+  },
+  "entity": {
+    "of": "call",
+    "label": "special-event station"
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "GB Special-Event Hunter 2028 Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "GB Special-Event Hunter (WORKED_ALL_SPEC §6): the busy calendar of UK special events.",
+    "notes": [
+      "A special-event station is a GB callsign followed by a digit (GB2RS, GB60ATG), worked in the UK or the Crown Dependencies. Each callsign counts once, exactly as logged."
+    ]
+  }
+}

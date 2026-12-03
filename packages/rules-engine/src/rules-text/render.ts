@@ -83,7 +83,11 @@ function collectPhrases(cc: CompiledContest, entity: EntitySpec, validSet: Compi
     collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${thousands(validSet?.size ?? 0)} in all)`;
   } else if (vs && 'values' in vs) {
     collectShort = `${vs.values.length} ${labelPlural}`;
-    collectLong = vs.values.length <= 20 ? `${labelPlural}: ${joinAnd(vs.values.map(String))}` : `${labelPlural}: ${vs.values.length} listed`;
+    // 012: a long list is described by its size and its ends ("CQ zones: all 40, from 1 to 40").
+    collectLong =
+      vs.values.length <= 20
+        ? `${labelPlural}: ${joinAnd(vs.values.map(String))}`
+        : `${labelPlural}: all ${vs.values.length}, from ${String(vs.values[0])} to ${String(vs.values[vs.values.length - 1])}`;
   } else collectLong = `${labelPlural}: any ${label} counts`;
   return { short: collectShort, long: collectLong };
 }
@@ -223,11 +227,18 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     grid6: `Each contact's ${label} is the first six characters of the worked station's locator (GRIDSQUARE in your log), such as IO91GM. Contacts without a six-character locator don't count.`,
     prefix: `Each contact's ${label} follows the CQ WPX rules: the letters and digits at the start of the callsign (G4ABC counts as G4), and a portable prefix replaces it (F/G4ABC counts as F0).`,
     prefixInitial: `Each contact counts for the first character of its CQ WPX prefix: PA0ABC, PY2XYZ and P29AB all count as P.`,
+    suffixLetter: `Each contact counts for the last letter of the worked callsign's suffix: G4ABC counts as C, and M0KYB/P counts as B.`,
+    potaRef: `Each contact's ${label} is the POTA park reference in your log (POTA_REF), such as GB-0001. Contacts without one don't count.`,
+    sotaRef: `Each contact's ${label} is the SOTA summit reference in your log (SOTA_REF), such as G/LD-001. Contacts without one don't count.`,
+    wwffRef: `Each contact's ${label} is the WWFF reference in your log (WWFF_REF), such as GFF-0001. Contacts without one don't count.`,
+    satName: `Each contact's ${label} is the satellite named in your log (SAT_NAME), such as SO-50. Contacts without one don't count.`,
     baseCall: `Each contact counts for the worked station's own callsign, ignoring portable and foreign additions: M1DST/P and F/M1DST both count as M1DST.`,
     call: `Each contact counts for the worked callsign exactly as logged.`,
   };
   if (cc.entityIsCountry) {
-    what.push(p("Each contact's country comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns."));
+    // 012: a zone or continent contest names what it collects; a country contest says "country".
+    const what1 = c.entity.of === 'country' || c.entity.of === 'countryName' || c.entity.of === 'dxcc' ? 'country' : label;
+    what.push(p(`Each contact's ${what1} comes from the worked callsign, using the country file's prefixes and its exceptions for individual callsigns.`));
     const policy = c.referenceData;
     what.push(
       p(

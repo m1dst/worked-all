@@ -1,0 +1,39 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 3,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {},
+        "reachedAt": 1840960800
+      },
+      "M0KYB": {
+        "total": 1,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1841565600
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      ["G0TST", 1],
+      ["M0KYB", 2],
+      ["G4AND", 3]
+    ]
+  },
+  "awards": [
+    ["winner", 1, "G0TST"],
+    ["winner", 2, "M0KYB"],
+    ["winner", 3, null]
+  ]
+}

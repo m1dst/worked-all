@@ -6,6 +6,7 @@
 import { CARD_FREE, linePositions, lineName } from '../bingo/card.js';
 import type { BoardRules, CompiledContest, CompiledRules } from '../compile/compile.js';
 import { groupLabel } from '../registry/dimensions.js';
+import { COUNTRY_FIELDS } from '../registry/fields.js';
 import { evaluateQso, type BoardEvaluation } from '../score/map.js';
 import { winnerKey } from '../score/merge.js';
 import { describeEntrantPredicate, describePredicate, subjectOf } from '../rules-text/describe.js';
@@ -103,7 +104,10 @@ function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: f
     case 'FIELD_MISSING':
       return `This needs ${subjectOf(r.field ?? '', cc)}, which isn't in your log for this contact.`;
     case 'ENTITY_UNKNOWN':
-      return `${eq.source.qso.workedCallsign} couldn't be matched to a ${label} (country file ${cc.ref.countryVersion}).`;
+      // 012: only a country-file field is "matched"; any other missing value is named (no locator, no satellite …).
+      return r.field && !COUNTRY_FIELDS.has(r.field)
+        ? `This contact has no value for ${subjectOf(r.field, cc)}, so it can't count.`
+        : `${eq.source.qso.workedCallsign} couldn't be matched to a ${label} (country file ${cc.ref.countryVersion}).`;
     case 'FILTER_NOT_MET':
       return r.predicate ? `Doesn't meet: ${describePredicate(r.predicate, cc)}.` : "Doesn't meet this table's conditions.";
     case 'ENTITY_NOT_IN_SET': {

@@ -1,0 +1,76 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "alphabet-2028",
+  "title": "Alphabet Soup 2028",
+  "tagline": "A to Z on every band: any contact helps.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "suffixLetter",
+    "label": "letter",
+    "validSet": {
+      "values": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+    }
+  },
+  "countOncePer": ["entity", "band"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "Alphabet Soup 2028 Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Alphabet Soup (WORKED_ALL_SPEC §6): beginner-friendly, and every contact can help.",
+    "notes": ["Each letter counts once on each band. Completing A to Z on a band earns 26 bonus points for that band."]
+  },
+  "bonuses": [
+    {
+      "kind": "completeSet",
+      "points": 26,
+      "per": "band",
+      "label": "Full alphabet"
+    }
+  ]
+}

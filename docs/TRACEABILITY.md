@@ -341,3 +341,25 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 Free plan | `apps/worker/bench/bingo-segments.bench-test.ts` | covered |
 | SC-006 next year from the presets | `scripts/admin/contest-new.test.ts` | covered |
 | SC-007 accessibility | `tests/e2e/bingo.spec.ts` | covered |
+
+## 012 scheme library
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001, FR-002 nine presets, valid with no warnings | `packages/rules-engine/test/golden/presets.test.ts` (validates) | covered |
+| FR-003, FR-004 hand-computed fixtures in three runtimes; approved rules text | `packages/rules-engine/test/golden/presets.test.ts`, `packages/rules-engine/test/runtime/presets.runtime.test.ts` (Node, workerd, jsdom); fixture READMEs | covered |
+| FR-005 nearest expressible rules, stated | preset `text.notes`, fixture READMEs, `docs/scheme-library.md`; `scripts/ops/scheme-library.node.test.ts` | covered |
+| FR-006 playground and `contest new` | `apps/web/src/playground/sources.test.ts`, `apps/web/src/playground/score.test.ts`, `scripts/admin/contest-new.test.ts` | covered |
+| FR-007 each sketch's core (bonuses shown with small sets) | `packages/rules-engine/test/unit/scheme-library.test.ts`, the golden presets | covered |
+| FR-008 `suffixLetter`; missing values named in explanations | `packages/rules-engine/test/unit/suffix-letter.test.ts`, `packages/rules-engine/test/unit/scheme-library.test.ts`; ADR-0019 | covered |
+| FR-009 no other engine behaviour; earlier goldens unchanged | `packages/rules-engine/test/golden/presets.test.ts` (earlier fixtures untouched) | covered |
+| FR-010 guide and §6 pointers | `docs/scheme-library.md`, `scripts/ops/scheme-library.node.test.ts` | covered |
+| FR-011 Free plan | `apps/worker/bench/kilometre.bench-test.ts`; `docs/FREE_TIER_BUDGET.md` (012) | covered |
+| FR-012 nothing deploys; synthetic data only | the gate (`check:portability`, `git status`) | covered |
+| SC-001 | `packages/rules-engine/test/golden/presets.test.ts`, `packages/rules-engine/test/runtime/presets.runtime.test.ts` | covered |
+| SC-002 | `packages/rules-engine/test/golden/presets.test.ts` | covered |
+| SC-003 | `specs/012-scheme-library/checklists/requirements.md` (timed) | covered |
+| SC-004 | `scripts/admin/contest-new.test.ts` | covered |
+| SC-005 | `packages/rules-engine/test/unit/suffix-letter.test.ts` (22 forms) | covered |
+| SC-006 | `apps/worker/bench/kilometre.bench-test.ts` | covered |
+| SC-007 | `scripts/ops/scheme-library.node.test.ts` | covered |

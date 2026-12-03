@@ -1,0 +1,73 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "parks-2028",
+  "title": "Worked All Parks 2028",
+  "tagline": "Every UK park you work (POTA) counts once.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "where": {
+      "country": {
+        "in": ["G", "GM", "GW", "GI", "GD", "GU", "GJ"]
+      }
+    }
+  },
+  "entity": {
+    "of": "potaRef",
+    "label": "park"
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "Worked All Parks 2028 Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Worked All Parks (WORKED_ALL_SPEC §6, \"Parks & Peaks\"): gets members outdoors, and hunting them from home.",
+    "notes": [
+      "Log the park in POTA_REF; contacts without it don't count. Only stations in the UK and Crown Dependencies count.",
+      "This is half of the idea \"Parks & Peaks\": counting parks, summits and WWFF references together, with a bonus for activating, can't be expressed by the rules vocabulary, so parks and summits are separate schemes and activating earns nothing extra."
+    ]
+  }
+}

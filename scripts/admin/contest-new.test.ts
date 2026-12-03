@@ -117,3 +117,18 @@ describe('011: next year from the new presets (SC-006)', () => {
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM contest_seeds').first()).toEqual({ n: 0 });
   });
 });
+
+describe('012: next year from the scheme library (SC-004)', () => {
+  const ids = ['parks', 'summits', 'kilometre', 'fields', 'zones', 'satellites', 'special-events', 'net-ladder', 'alphabet'];
+  for (const x of ids)
+    it(`contest new --from ${x}-2028 gives a 2029 document that validates with no warnings`, async () => {
+      const files = memFiles();
+      const r = await contestNew(adminContext(T0, { files }), ['--from', `${x}-2028`, '--id', `${x}-2029`, '--out', `tmp/${x}-2029.json`]);
+      expect(r.code, r.text).toBe(0);
+      const doc = read(files, `tmp/${x}-2029.json`);
+      expect(doc.period.start).toBe('2029-01-01T00:00:00Z');
+      const v = validateContest(doc);
+      expect(v.ok ? v.warnings : v.errors).toEqual([]);
+      if (x === 'net-ladder') expect(doc.period.segments.map((s) => s.start)[11]).toBe('2029-12-01T00:00:00Z');
+    });
+});

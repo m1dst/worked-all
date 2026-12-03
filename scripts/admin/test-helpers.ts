@@ -3,13 +3,19 @@
  * over the test D1. Synthetic data only.
  */
 import { env } from 'cloudflare:test';
-import bingo2028 from '../../contests/presets/bingo-2028.json';
-import monthly2028 from '../../contests/presets/monthly-2028.json';
-import ukei2018 from '../../contests/presets/ukei-2018.json';
-import wae2027 from '../../contests/presets/wae-2027.json';
 import type { AdminContext, AdminFiles } from './context.js';
 
-export const PRESETS: Record<string, unknown> = { 'wae-2027': wae2027, 'ukei-2018': ukei2018, 'bingo-2028': bingo2028, 'monthly-2028': monthly2028 };
+/** Every shipped preset by id, bundled at build time (012: the scheme library too). */
+const shipped = import.meta.glob('../../contests/presets/*.json', { eager: true, import: 'default' }) as Record<string, unknown>;
+export const PRESETS: Record<string, unknown> = Object.fromEntries(
+  Object.entries(shipped).map(([path, doc]) => [
+    path
+      .split('/')
+      .pop()!
+      .replace(/[.]json$/, ''),
+    doc,
+  ]),
+);
 
 export interface MemFiles extends AdminFiles {
   store: Map<string, string | Uint8Array>;
