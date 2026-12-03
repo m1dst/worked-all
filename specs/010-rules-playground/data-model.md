@@ -26,6 +26,7 @@ is stored.
 | `name` | string | the file name, or "Sample: G0TST" |
 | `callsign` | string | the entrant it belongs to; `^[A-Z0-9/]{3,20}$`, upper-cased |
 | `bytes` | ArrayBuffer | the file; transferred to the worker, never fetched or stored |
+| `aliases` | string[] | other callsigns the entrant operated as (004 rules); contacts made as any other station are "not this station" |
 | `group` | string? | invited club or member group, for list rules |
 | `declarations` | `Record<string, string>` | entry declarations, e.g. power, where the draft has them |
 | `custom` | `Record<fingerprint, Record<field, string>>` | values supplied for fields ADIF lacks |

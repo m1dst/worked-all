@@ -39,9 +39,15 @@ notice says "This is the last valid version; the document now has errors."
   - a file input and drop zone (ADIF, several files);
   - "Add sample logs" (the starting preset's synthetic fixtures, if it has them).
 
-  Each log row shows the file name, an entrant callsign field (prefilled from `STATION_CALLSIGN`
-  or `OPERATOR` when the file has one), a group field when the draft uses groups, declaration
-  pickers when the draft has declarations, the contact count, and "Remove".
+  Each log row shows:
+  - the file name;
+  - an entrant callsign field (prefilled from `STATION_CALLSIGN` or `OPERATOR` when the file has
+    one);
+  - "Also operated as" (aliases, comma-separated). It starts empty; the other station callsigns
+    found in the file are suggested below it, each with an "Add" button, so the user chooses;
+  - a group field when the draft uses groups;
+  - declaration pickers when the draft has declarations (for example "Power: QRP / Low / High");
+  - the contact count, and "Remove".
 - **Playground members**, shown when the draft uses `members` or `invited` lists and they aren't
   available: a textarea, one callsign per line, optionally `CALL GROUP`.
 - **Run:** scoring starts automatically after a valid edit or a log change, and shows a progress

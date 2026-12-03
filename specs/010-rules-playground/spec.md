@@ -208,7 +208,8 @@ nothing needs a sign-in, and member-list rules explain what they can't check.
 - **The same callsign given to two logs**: their contacts are combined as one entrant, as the
   site does with two uploads, and the playground says so.
 - **A log with a different station callsign inside** (a club call, a portable call): the station
-  is resolved as the upload preview does, with the same aliases rules (004).
+  is resolved as the upload preview does. Contacts made as one of the log's "also operated as"
+  callsigns count; others are listed as "not this station" (004's alias rules).
 - **A contest whose segments or dates are in the future**: logs are scored as if the contest
   covered them only when the organiser asks the playground to "move the dates over the logs"
   (contacts keep their own dates; only the draft's dates move, for the playground only).
@@ -242,8 +243,13 @@ nothing needs a sign-in, and member-list rules explain what they can't check.
 **Scoring**
 
 - **FR-005**: The user MUST be able to add ADIF logs (several), each assigned an entrant callsign,
-  plus the playground's synthetic sample logs; logs MUST be parsed, resolved and fingerprinted
-  exactly as the upload preview does (005).
+  plus the playground's synthetic sample logs. Each log MAY also take:
+  - the other callsigns the entrant operated as (aliases, 004);
+  - a group, where the draft uses groups;
+  - the entry declarations the draft asks for (for example a power category).
+
+  Logs MUST be parsed, resolved (with those aliases) and fingerprinted exactly as the upload
+  preview does (005).
 - **FR-006**: Scoring MUST use the engine's own map, reduce, rank and award functions over the
   draft, with the country file and lists named in FR-009, and MUST produce the same standings,
   totals and awards as the engine produces for the same logs, document and reference data.
@@ -324,7 +330,8 @@ nothing needs a sign-in, and member-list rules explain what they can't check.
   awards equal the engine's golden results, and its rules page equals the golden rules text.
 - **SC-002**: Five logs totalling 20,000 contacts score against a three-board draft in under 10
   seconds on a mid-range phone, and in under 5 seconds on a laptop; the page responds to input
-  throughout.
+  throughout. The laptop figure is measured; the phone figure is estimated from it with 005's
+  measured phone-to-laptop factor, and checked on a real phone when one is at hand.
 - **SC-003**: After an edit to a valid draft, validation and the rules page update within one
   second; re-scoring already-loaded logs starts without adding them again.
 - **SC-004**: An organiser can go from a preset to a changed, scored and downloaded draft that

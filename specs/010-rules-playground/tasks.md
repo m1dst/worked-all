@@ -94,6 +94,9 @@ The scoring core comes first because every result shown depends on its golden pa
     - contacts missing a custom field are listed in `needsValue`, and a supplied value counts them;
     - `datesMovedBy` shifts the draft's period by whole years and leaves contacts unchanged;
     - `explain(callsign, fingerprint)` returns `explainQso`'s text per board;
+    - a log's aliases: contacts made as an alias count, and contacts made as any other station are counted under the "not this station" reason;
+    - declarations: changing a log's power declaration in a 2015-style draft moves the entrant between the power boards;
+    - the rules page (SC-001): for every fixture with `rules.expected.md`, the playground's rules-page function (`renderRules` then `rulesViewToMarkdown`, through the same module the page uses) equals it exactly;
     - an invalid document throws before parsing any log;
     - the result is plain data (`structuredClone` succeeds).
 - [ ] T008 [P] [US2] Write `apps/worker/test/playground-parity.test.ts` (workerd): run the WAE 2027 and WAM 2022 cases of T007 through the same core inside workerd, with the same results (constitution IV: platform-independent).
@@ -144,6 +147,9 @@ The scoring core comes first because every result shown depends on its golden pa
     - the rules view keeps the last valid version, with the out-of-date notice;
     - malformed JSON gives the line and column.
   - **Limits:** a newer `schema` gives "this document needs a newer Worked All"; over 256 KB is refused.
+  - **Never executed (FR-019):**
+    - a document whose prose holds `<img src=x onerror=…>` and `<script>` text is shown as literal text (no element created);
+    - a source scan finds no `eval`, `new Function` or `dangerouslySetInnerHTML` in `apps/web/src/playground/` or `Playground.tsx`.
   - **Accessibility:** the status is in an `aria-live` region, and severity is text (no colour-only state).
   - **The editor:** Tab inserts two spaces; Escape then Tab leaves it.
 - [ ] T017 [US1] Implement `apps/web/src/pages/Playground.tsx` (lazy route in `apps/web/src/App.tsx`, with links from Help and the footer) and `apps/web/src/playground/{Editor,Issues}.tsx` with the debounced validation (250 ms) and `lastValid` (T016 green).
@@ -160,14 +166,18 @@ The scoring core comes first because every result shown depends on its golden pa
   - `playgroundRefData()` reads `GET /playground`, then the country table at that version (cached for the page), shipped lists from `@worked-all/refdata`, and synced lists from `GET /refdata/lists/…` only when `/auth/me` says signed in;
   - signed out, the synced lists are reported as unavailable;
   - `typedList('members', text)` parses `CALL` or `CALL GROUP` lines into a `ListSnapshot`, and reports invalid callsigns by line;
-  - locally (`local: true`), synced lists are always typed.
+  - locally (`local: true`), synced lists are always typed;
+  - a second `GET /playground` reporting a newer country version doesn't change the table the page is using until it reloads (spec edge case).
 - [ ] T019 [US2] Implement `apps/web/src/playground/refdata.ts` (T018 green).
 - [ ] T020 [P] [US2] Extend `apps/web/src/pages/playground.test.tsx`, for logs and results:
   - **Adding logs:**
     - "Add sample logs" for WAE 2027 adds three logs with their callsigns;
     - adding an ADIF file prefills the callsign from `STATION_CALLSIGN`;
-    - an invalid callsign blocks scoring with a message.
+    - an invalid callsign blocks scoring with a message;
+    - "Also operated as" suggests the file's other station callsigns, and adding one counts its contacts;
+    - a 2015-style draft shows a power picker per log, and changing it moves the entrant between boards.
   - **Results:**
+    - the banner shows the country-file and list versions used (FR-009);
     - standings per board equal `expected.json`, as do the awards;
     - an entrant's panel shows each board's scores, credits, and reasons with counts;
     - "Explain a contact" shows the engine's text.
@@ -215,7 +225,9 @@ The scoring core comes first because every result shown depends on its golden pa
   - reloading restores the draft, and "Discard draft" clears it;
   - "Download" gives `<id>.json` with two-space indentation, and warns for an invalid draft;
   - opening `/playground#d=…` loads the shared draft.
-- [ ] T025 [US4] Implement `apps/web/src/playground/{share,storage}.ts` and the actions (T024 green). Add `scripts/admin/playground-handover.test.ts` (worker project): a downloaded WAE 2027 draft with one change passes `contest check` unchanged.
+
+  Also write `scripts/admin/playground-handover.test.ts` (worker project): the download function's output for WAE 2027 with one change passes `contest check` unchanged (FR-015).
+- [ ] T025 [US4] Implement `apps/web/src/playground/{share,storage}.ts` and the actions (T024 green).
 
 ---
 
