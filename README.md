@@ -9,7 +9,7 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 [War Machines](https://github.com/m1dst/warmachines), with which it shares code through
 `@sdarc/radio-kit`.
 
-> **Status:** in development, not yet deployable. Built so far: the rules engine
+> **Status:** in development; a club's own site installs with `npm run setup`. Built so far: the rules engine
 > (`packages/rules-engine`, spec 002), reference data (`packages/refdata` and the Worker's scheduled
 > jobs, spec 003), entrants and entry (sign-in, entries, the site's frame and entrant pages,
 > spec 004), log upload and scoring (preview, upload, replace, custom values, re-scoring and
@@ -18,10 +18,15 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > lifecycle and results (automatic transitions, judges' adjustments, awards, published results
 > with corrections, and printable certificates, spec 007), and the organiser's tooling (one `npm run admin`
 > front door with a status check, next year's contest from this year's, previews, audited rules
-> amendments, and backup and restore, spec 008). Deployment follows. Start with:
+> amendments, and backup and restore, spec 008), and installation and CI/CD (a guided, re-runnable
+> `npm run setup`, `npm run deploy` with a rollback point, `npm run doctor`, and GitHub workflows
+> that check every change and deploy `main`, spec 009). Other clubs can install once the shared
+> radio-kit is public. Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)
 > - [Constitution](.specify/memory/constitution.md)
+> - [Installing and updating Worked All](docs/INSTALL.md)
+> - [CI and automatic deploys](docs/CI.md)
 > - [Running a season: the organiser's runbook](docs/OPERATIONS.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)
@@ -40,6 +45,9 @@ npm test               # unit and integration tests (Node, workerd, jsdom)
 npm run test:e2e       # Playwright: journeys, accessibility, keyboard (first: npx playwright install chromium)
 npm run entrants -- registration show --config wrangler.dev.generated.jsonc
 ```
+
+To install a club's own site, see [docs/INSTALL.md](docs/INSTALL.md) (`npm run setup`, then
+`npm run deploy` after each update, and `npm run doctor` when something looks wrong).
 
 The organiser tools are `npm run refdata` (reference data and the contest registry),
 `npm run entrants` (entrants, recovery, aliases, entries, registration) and `npm run scoring`

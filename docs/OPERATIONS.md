@@ -202,6 +202,33 @@ correction is a new revision. The published one never changes.
 That backup can't be read; nobody can recover it. Take a new encrypted backup now, and keep the
 passphrase in the club's password manager.
 
+## Updating the site
+
+When a new version of Worked All is available (or you've changed the code yourself):
+
+```text
+git pull
+npm ci
+npm run deploy
+```
+
+Deploy asks nothing. In order, it:
+1. finds the installation (from `.wa/installation.json`, written by setup);
+2. records the database's **rollback point**, a point-in-time bookmark;
+3. applies any new migrations (forward only);
+4. builds the site and checks the bundle budget;
+5. publishes it;
+6. checks the site answers with the new version.
+
+If anything fails after step 2, it prints the two commands that undo it: `wrangler rollback`
+for the site's code, and a time-travel restore to the bookmark for the database (see
+[Restoring](#restoring) below). `npm run deploy -- --dry-run` checks an update builds without
+publishing anything or signing in.
+
+If the club has set up automatic deploys, every change merged to `main` is deployed this way by
+GitHub ([CI.md](CI.md)). To check the live site at any time, run `npm run doctor`. The installation
+guide covers setup, custom domains and troubleshooting: [INSTALL.md](INSTALL.md).
+
 ## Backups
 
 - **Where they go:** `data/private/backups/`, which git ignores. The command refuses any folder
@@ -272,3 +299,9 @@ Source: Cloudflare's documentation, checked on 2 December 2026:
   version is its owner's decision; until then there are two copies.
 - **radio-kit has no tagged release yet.** Worked All uses the local kit as a recorded exception to
   the constitution's "released with a version". When the first tag exists, pin Worked All to it.
+- **Before CI can pass**, push radio-kit (its 008 and 009 commits are local) and add the
+  `RADIO_KIT_TOKEN` secret to Worked All's GitHub repository ([CI.md](CI.md)).
+- **Other clubs** can install once radio-kit is public or published (009 FR-016a,
+  [INSTALL.md](INSTALL.md)).
+- **SDARC's own site**: run `npm run setup` against SDARC's Cloudflare account, then add the
+  Deploy secrets and variables ([CI.md](CI.md#secrets-and-variables)).

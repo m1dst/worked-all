@@ -249,3 +249,33 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-006 restore guards | radio-kit `src/ops/backup.test.ts`; `scripts/admin/backup.node.test.ts` | covered |
 | SC-007 a season's backup under 2 minutes | `specs/008-organiser-operations/checklists/requirements.md` (5 s) | covered (manual) |
 | SC-008 no personal data in version control | `scripts/admin/no-private-files.node.test.ts` | covered |
+
+## 009 bootstrap and CI/CD
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-003 setup's prerequisites, answers and twelve steps | `scripts/ops/setup.node.test.ts`; radio-kit `src/ops/cloudflare.test.ts`, `config-render.test.ts` | covered |
+| FR-004 idempotent, never destroys | `scripts/ops/setup.node.test.ts` (second run, interrupted run) | covered |
+| FR-005 installation manifest without secrets | `scripts/ops/setup.node.test.ts` | covered |
+| FR-006 another product's database, database and Worker limits | `scripts/ops/setup.node.test.ts`; radio-kit `src/ops/cloudflare.test.ts` | covered |
+| FR-007, FR-008 deploy order, bookmark first, rollback output | `scripts/ops/deploy.node.test.ts`; radio-kit `src/ops/smoke.test.ts`, `version.test.ts` | covered |
+| FR-009 `--dry-run`, `--ci` | `scripts/ops/deploy.node.test.ts`; `npm run deploy -- --dry-run` (quickstart) | covered |
+| FR-010 doctor | `scripts/ops/doctor.node.test.ts` | covered |
+| FR-011 CI checks | `scripts/ops/workflows.node.test.ts`, `scripts/ops/checks.node.test.ts`; radio-kit `src/ops/checks/*.test.ts`, `git.test.ts` | covered |
+| FR-012, FR-013 pinned actions, permissions, fork guard, "not configured" | `scripts/ops/workflows.node.test.ts` | covered |
+| FR-014 portability | `scripts/ops/checks.node.test.ts`; radio-kit `src/ops/checks/portability.test.ts` | covered |
+| FR-015 the private kit (workflows and local) | `scripts/ops/workflows.node.test.ts`; setup, deploy and doctor tests ("without the kit") | covered |
+| FR-016 kit link | `scripts/ops/checks.node.test.ts` | covered |
+| FR-016a release condition | `scripts/ops/guides.node.test.ts` (release notice) | covered |
+| FR-017 shared tooling in the kit | radio-kit `src/ops/{cloudflare,config-render,version,smoke,git}.ts`, `checks/` | covered |
+| FR-018 guides | `docs/INSTALL.md`, `docs/CI.md`; `scripts/ops/guides.node.test.ts` | covered |
+| FR-019 Windows, macOS, Linux | `scripts/ops/checks.node.test.ts` (cross-platform guard) | covered |
+| FR-020 no real deploys during development | fake account in every test; `specs/009-bootstrap-cicd/checklists/requirements.md` | covered |
+| Health and version endpoints | `apps/worker/test/health.test.ts` | covered |
+| SC-001 a working site in under 15 minutes | measured at the owner's first real install | open (manual) |
+| SC-002 a second setup changes nothing | `scripts/ops/setup.node.test.ts` | covered |
+| SC-003 deploy without questions; rollback printed | `scripts/ops/deploy.node.test.ts` | covered |
+| SC-004 seeded violations caught | `scripts/ops/workflows.node.test.ts`, `checks.node.test.ts`; radio-kit check tests | covered |
+| SC-005 no secret value in output | setup, deploy and doctor tests; radio-kit `cloudflare.test.ts` | covered |
+| SC-006 CI under 20 minutes | measured at the first real CI run (local indication in the checklist) | open (manual) |
+| SC-007 Free plan | `docs/FREE_TIER_BUDGET.md` (009 section); `scripts/ops/setup.node.test.ts` (one database) | covered |

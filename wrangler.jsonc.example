@@ -1,0 +1,37 @@
+// Worked All's one committed Wrangler template (009 research R2). `npm run setup` and
+// `npm run deploy` render it to wrangler.jsonc; `npm run dev` and the e2e server render it to
+// wrangler.*.generated.jsonc. All rendered files are git-ignored: account ids, database ids and
+// domains never enter version control (constitution II).
+// Placeholders: __NAME__ (see scripts/ops/product.ts); the kit fills __ACCOUNT_LINE__,
+// __ROUTES_LINE__ and __EXTRA_VARS__ (radio-kit ops renderWranglerConfig).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "__WORKER_NAME__",
+  __ACCOUNT_LINE__
+  __ROUTES_LINE__
+  "main": "apps/worker/src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "__DATABASE_NAME__",
+      "database_id": "__DATABASE_ID__",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    __EXTRA_VARS__"ENVIRONMENT": "__ENVIRONMENT__",
+    "INSTALLATION_ID": "__INSTALLATION_ID__",
+    "APP_VERSION": "__APP_VERSION__",
+    "BUILD_ID": "__BUILD_ID__",
+    "COUNTRY_FILE_URL": "https://www.country-files.com/cty/cty.dat",
+    "MEMBERS_CSV_COLUMN": "__MEMBERS_CSV_COLUMN__"
+  }
+}

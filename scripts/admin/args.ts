@@ -14,7 +14,9 @@ export interface Args {
   all(name: string): string[];
 }
 
-export function parseArgs(argv: readonly string[]): Args {
+/** `booleans` adds flags that take no value (009's setup, deploy and doctor have their own). */
+export function parseArgs(argv: readonly string[], booleans: readonly string[] = []): Args {
+  const isBoolean = (n: string) => BOOLEAN.has(n) || booleans.includes(n);
   const positional: string[] = [];
   const flags = new Map<string, string[]>();
   for (let i = 0; i < argv.length; i++) {
@@ -25,7 +27,7 @@ export function parseArgs(argv: readonly string[]): Args {
     }
     const name = x.slice(2);
     let value = 'true';
-    if (!BOOLEAN.has(name)) {
+    if (!isBoolean(name)) {
       const v = argv[++i];
       if (v === undefined) throw new UsageError(`${x} needs a value`);
       value = v;

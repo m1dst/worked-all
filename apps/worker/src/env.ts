@@ -19,6 +19,10 @@ export interface WorkerEnv {
   MEMBERS_CSV_COLUMN?: string;
   /** Secret: JSON `{ "<GROUP>": "<csv url>" }` for invited clubs that publish a sheet. */
   INVITED_CSV_URLS?: string;
+  /** The deployed version (`major.minor.<commit count>`), rendered into the config by deploy (009). */
+  APP_VERSION?: string;
+  /** The build: short commit plus build minute (009). */
+  BUILD_ID?: string;
   /** Default https://www.country-files.com/cty/cty.dat. */
   COUNTRY_FILE_URL?: string;
 }

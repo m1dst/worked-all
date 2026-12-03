@@ -35,7 +35,15 @@
     "admin": "tsx scripts/admin.ts",
     "backup": "tsx scripts/admin.ts backup",
     "restore": "tsx scripts/admin.ts restore",
-    "make-test-log": "tsx scripts/make-test-log.ts"
+    "make-test-log": "tsx scripts/make-test-log.ts",
+    "setup": "tsx scripts/setup.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "doctor": "tsx scripts/doctor.ts",
+    "check:migrations": "tsx scripts/ops/check-migrations.ts",
+    "check:portability": "tsx scripts/ops/check-portability.ts",
+    "check:rollback-note": "tsx scripts/ops/check-rollback-note.ts",
+    "check:kit-link": "tsx scripts/ops/check-kit-link.ts",
+    "check:workflows": "tsx scripts/ops/check-workflows.ts"
   },
   "dependencies": {
     "@sdarc/radio-kit": "file:../radio-kit"
@@ -65,6 +73,9 @@
     "vite": "^8.4.1",
     "vitest": "^4.1.12",
     "wrangler": "^4.170.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

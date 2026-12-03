@@ -1,0 +1,9 @@
+# Migrations reviewed before the destructive-statement rule existed (009 research R10).
+# 0002-0004 rebuild tables (copy and rename). Never add new files here: new migrations use
+# "-- allow-destructive: <reason>" instead.
+0001_refdata.sql
+0002_entrants.sql
+0003_scoring.sql
+0004_public.sql
+0005_results.sql
+0006_amendments.sql

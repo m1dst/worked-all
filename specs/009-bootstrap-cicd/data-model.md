@@ -19,12 +19,14 @@ unrendered.
 | `__ENVIRONMENT__` | `production`, `development`, `test` |
 | `__INSTALLATION_ID__` | installation id |
 | `__APP_VERSION__`, `__BUILD_ID__` | from `productVersion` and `buildId` |
-| `__DEV_ALLOWED_ORIGINS__` | development only |
+| `__MEMBERS_CSV_COLUMN__` | the sheet's callsign column (default `Callsign`) |
 | `__ACCOUNT_LINE__` | `"account_id": "…",` or nothing |
 | `__ROUTES_LINE__` | `"routes": [{ "pattern": "<domain>", "custom_domain": true }],` or nothing |
+| `__EXTRA_VARS__` | local sites only: `IP_HASH_SALT` (a fixed test salt) and, for development, `DEV_ALLOWED_ORIGINS`; nothing in production |
 
-Rendered files: `wrangler.jsonc` (production), `wrangler.dev.generated.jsonc` and
-`wrangler.e2e.generated.jsonc`. All are git-ignored and start with a "generated, do not commit"
+Rendered files: `wrangler.jsonc` (production), `wrangler.dev.generated.jsonc`,
+`wrangler.e2e.generated.jsonc`, and the short-lived `wrangler.dryrun.generated.jsonc` (deploy's
+dry run) and `wrangler.doctor.generated.jsonc` (doctor's read-only calls). All are git-ignored and start with a "generated, do not commit"
 line.
 
 ### `.wa/installation.json` (git-ignored)

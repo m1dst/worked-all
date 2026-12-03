@@ -1,0 +1,95 @@
+# Deploy: see specs/009-bootstrap-cicd/contracts/workflows.md and docs/CI.md.
+# Runs after a successful CI run of a push to main in this repository, or by hand on main. Never
+# for a fork or a pull request. Ends with a notice (and succeeds) until the CLOUDFLARE_API_TOKEN
+# secret and the WA_INSTALLATION_ID variable are configured.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    # workflow_run's branch filter matches branch names only, so also require a push in this
+    # repository: a fork's pull request from its own "main" must never reach the deploy job.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        name: Deployment configured?
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_INSTALLATION: ${{ vars.WA_INSTALLATION_ID != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ] && [ "$HAS_INSTALLATION" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deployment isn't configured; see docs/CI.md"
+          fi
+
+  deploy:
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+          # Full history: the version's patch number is the commit count.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: radio-kit token
+        env:
+          HAS_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN != '' }}
+        run: |
+          if [ "$HAS_KIT_TOKEN" != "true" ]; then
+            echo "::error::RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access. A fork's pull request gets no secrets, so it can be checked only once radio-kit is public, or from a branch in the main repository."
+            exit 1
+          fi
+      - name: radio-kit checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: m1dst/radio-kit
+          ref: ${{ vars.RADIO_KIT_REF || 'main' }}
+          token: ${{ secrets.RADIO_KIT_TOKEN }}
+          path: radio-kit-src
+          persist-credentials: false
+      - name: radio-kit install
+        run: |
+          mv radio-kit-src ../radio-kit
+          npm ci --prefix ../radio-kit
+      - run: npm ci
+      # Writes the version, address and rollback bookmark to the run summary.
+      - name: Deploy
+        run: npm run deploy -- --ci
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WA_INSTALLATION_ID: ${{ vars.WA_INSTALLATION_ID }}
+          # Optional: a Workers Custom Domain in a zone of the same account.
+          WA_CUSTOM_DOMAIN: ${{ vars.WA_CUSTOM_DOMAIN }}
+          WA_BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}

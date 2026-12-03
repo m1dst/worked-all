@@ -264,8 +264,13 @@ state after 008 (commit 702cb67) and to War Machines' scripts. War Machines is r
     `.env`, `data/private/`, `backups/`, `*.wabak`, `*.dat` outside the synthetic fixture folders.
   - **Product rules:** any `*.workers.dev` host; custom domains (`sdarc.net`) outside `*.md`; a
     `MEMBERS_CSV_URL` value.
-  - **Allowed:** the all-zero database id, the test salt and secrets in test configs, `{{…}}`
-    placeholders, and `__PLACEHOLDER__` names.
+  - **Allowed:**
+    - the all-zero database id, the test salt and secrets in test configs;
+    - `{{…}}`, `${{ … }}` and `__PLACEHOLDER__` names;
+    - reserved hosts (RFC 2606/6761: `example`, `.test`, `.invalid`, `localhost`) in sheet
+      addresses, and `example`/`your-…`/`my-…` workers.dev hosts in docs;
+    - the club's domain in Markdown, in contest data (`contests/presets/`, `contests/lists/`),
+      and in the preset generator, which cite the club's published pages as sources.
 - **Migrations:**
   - 0002 to 0004 contain table rebuilds (`DROP TABLE` and `DELETE` in copy-and-rename). They can't
     gain markers without being edited, which forward-only forbids.

@@ -1,0 +1,150 @@
+/**
+ * 009 T026, T028: the CI and Deploy workflows follow contracts/workflows.md, and each seeded
+ * violation is caught (SC-004): an unpinned action, a write permission, pull_request_target, a
+ * deploy reachable from a fork, Cloudflare secrets in CI, a missing check, and the private kit's
+ * steps (FR-015).
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { main as checkWorkflows } from './check-workflows.js';
+import { REPO_ROOT } from './product.js';
+import { jobsOf, runScript, stepsOf, workflowProblems, type Workflows } from './workflow-rules.js';
+
+const real: Workflows = {
+  ci: readFileSync(join(REPO_ROOT, '.github', 'workflows', 'ci.yml'), 'utf8'),
+  deploy: readFileSync(join(REPO_ROOT, '.github', 'workflows', 'deploy.yml'), 'utf8'),
+};
+const seeded = (file: keyof Workflows, from: string | RegExp, to: string): Workflows => {
+  const next = real[file].replace(from, to);
+  if (next === real[file]) throw new Error(`seed didn't change ${file}: ${String(from)}`);
+  return { ...real, [file]: next };
+};
+
+describe('the workflows in this repository', () => {
+  it('follow every rule', () => {
+    expect(workflowProblems(real)).toEqual([]);
+  });
+
+  it('npm run check:workflows passes', async () => {
+    expect(
+      await checkWorkflows(
+        [],
+        REPO_ROOT,
+        () => undefined,
+        () => undefined,
+      ),
+    ).toBe(0);
+  });
+
+  it('CI has validate and e2e; Deploy has preflight and deploy', () => {
+    expect([...jobsOf(real.ci).keys()]).toEqual(['validate', 'e2e']);
+    expect([...jobsOf(real.deploy).keys()]).toEqual(['preflight', 'deploy']);
+  });
+
+  it('in every job that runs npm ci, the kit steps come first (FR-015)', () => {
+    for (const [file, text] of Object.entries(real))
+      for (const [name, job] of jobsOf(text)) {
+        const steps = stepsOf(job);
+        const ci = steps.findIndex((s) => /- run: npm ci\s*$/m.test(s));
+        if (ci < 0) continue;
+        const guard = steps.findIndex((s) => s.includes('RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access'));
+        expect(guard, `${file} ${name}`).toBeGreaterThanOrEqual(0);
+        expect(guard, `${file} ${name}`).toBeLessThan(ci);
+      }
+    expect(real.ci.match(/secrets\.RADIO_KIT_TOKEN/g)?.length).toBe(4);
+  });
+});
+
+describe('runScript', () => {
+  it('finds the script after env: and stops at the next key', () => {
+    const step = [
+      '      - name: x',
+      '        env:',
+      '          A: b',
+      '        run: |',
+      '          echo one',
+      '          echo two',
+      '        if: always()',
+    ].join('\n');
+    expect(runScript(step)).toBe(['', '          echo one', '          echo two'].join('\n'));
+    expect(runScript('      - run: npm ci')).toBe('npm ci');
+  });
+});
+
+describe('seeded violations fail (SC-004)', () => {
+  it.each([
+    ['an unpinned action', 'ci' as const, /actions\/setup-node@[0-9a-f]{40}/, 'actions/setup-node@v7', /setup-node@v7 isn't pinned/],
+    [
+      'a pinned action without its version comment',
+      'ci' as const,
+      '@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0',
+      '@949feb2413d6458794dcd2491c4babbbce0c15c1',
+      /needs its version in a comment/,
+    ],
+    ['a write permission', 'ci' as const, 'contents: read', 'contents: write', /grants a write permission/],
+    ['pull_request_target', 'ci' as const, '  pull_request:\n', '  pull_request_target:\n', /pull_request_target/],
+    [
+      'Cloudflare secrets in CI',
+      'ci' as const,
+      '      - run: npm ci\n      - run: npm run lint',
+      '      - run: npm ci\n        env:\n          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n      - run: npm run lint',
+      /reads secrets\.CLOUDFLARE_API_TOKEN/,
+    ],
+    ['a missing check', 'ci' as const, '      - run: npm run check:portability\n', '', /doesn't run npm run check:portability/],
+    ['the rollback note on every push', 'ci' as const, "        if: github.event_name == 'pull_request'\n", '', /rollback note runs on pull requests only/],
+    [
+      'a deploy reachable from a fork',
+      'deploy' as const,
+      ' &&\n       github.event.workflow_run.head_repository.full_name == github.repository',
+      '',
+      /fork guard lacks github\.event\.workflow_run\.head_repository/,
+    ],
+    ['a deploy on push', 'deploy' as const, '  workflow_dispatch:\n', '  workflow_dispatch:\n  push:\n', /must not run on pull_request or push/],
+    [
+      'a failing "not configured" path',
+      'deploy' as const,
+      `echo "::notice::Deployment isn't configured; see docs/CI.md"`,
+      `echo "::notice::Deployment isn't configured; see docs/CI.md"\n            exit 1`,
+      /must not fail/,
+    ],
+    [
+      'a deploy checkout that keeps credentials',
+      'deploy' as const,
+      /(ref: \$\{\{ github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}\n\s+)persist-credentials: false/,
+      '$1persist-credentials: true',
+      /must not persist credentials/,
+    ],
+    [
+      'a secret in a run: line',
+      'ci' as const,
+      '          mv radio-kit-src ../radio-kit\n          npm ci --prefix ../radio-kit\n      - run: npm ci\n      - run: npm run lint',
+      '          mv radio-kit-src ../radio-kit\n          echo ${{ secrets.RADIO_KIT_TOKEN }}\n          npm ci --prefix ../radio-kit\n      - run: npm ci\n      - run: npm run lint',
+      /used directly in a run: script/,
+    ],
+    [
+      'a secret in a run: script after env:',
+      'deploy' as const,
+      '            echo "configured=true" >> "$GITHUB_OUTPUT"',
+      '            echo "${{ secrets.CLOUDFLARE_API_TOKEN }}"',
+      /preflight: a secret is used directly in a run: script/,
+    ],
+    ['no kit guard', 'ci' as const, "HAS_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN != '' }}", 'HAS_KIT_TOKEN: "true"', /no radio-kit token guard before npm ci/],
+    [
+      'a kit checkout without the token',
+      'deploy' as const,
+      'token: ${{ secrets.RADIO_KIT_TOKEN }}',
+      'token: ${{ github.token }}',
+      /must use secrets\.RADIO_KIT_TOKEN/,
+    ],
+    ['a kit checkout without the ref variable', 'deploy' as const, "ref: ${{ vars.RADIO_KIT_REF || 'main' }}", 'ref: main', /vars\.RADIO_KIT_REF/],
+  ])('%s', (_name, file, from, to, problem) => {
+    expect(workflowProblems(seeded(file, from, to)).join('\n')).toMatch(problem);
+  });
+
+  it('check:kit-link runs in validate', () => {
+    expect(workflowProblems(seeded('ci', /\s+- name: radio-kit link[^\n]*\n\s+run: npm run check:kit-link[^\n]*\n\s+env:\n[^\n]+\n/, '\n')).join('\n')).toMatch(
+      /doesn't run npm run check:kit-link/,
+    );
+  });
+});

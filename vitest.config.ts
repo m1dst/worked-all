@@ -32,9 +32,10 @@ export default defineConfig({
         test: { name: 'worker', include: ['apps/worker/test/**/*.test.ts', 'scripts/refdata/**/*.test.ts', 'scripts/entrants/**/*.test.ts', 'scripts/scoring/**/*.test.ts', 'scripts/archive/**/*.test.ts', 'scripts/results/**/*.test.ts', 'scripts/admin/**/*.test.ts'], exclude: ['**/*.node.test.ts', '**/node_modules/**'], setupFiles: [workerSetup], testTimeout: 30_000 },
       },
       {
-        // 008: admin commands that need Node (files, git, Wrangler, a local D1 through openD1).
+        // 008: admin commands that need Node (files, git, Wrangler, a local D1 through openD1);
+        // 009: setup, deploy, doctor and the CI checks, over a fake account.
         server: { fs },
-        test: { name: 'admin-node', include: ['scripts/admin/**/*.node.test.ts'], environment: 'node', testTimeout: 180_000, hookTimeout: 180_000 },
+        test: { name: 'admin-node', include: ['scripts/admin/**/*.node.test.ts', 'scripts/ops/**/*.node.test.ts'], environment: 'node', testTimeout: 180_000, hookTimeout: 180_000 },
       },
       {
         // 003 budgets: each scheduled step in workerd (opt-in with `npm run bench`).

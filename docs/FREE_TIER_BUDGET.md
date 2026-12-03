@@ -285,6 +285,31 @@ Every 008 command runs in the organiser's command on their own computer, never i
 A remote backup blocks the live database while Wrangler exports it (Cloudflare's documentation),
 so the runbook says to take backups at quiet times.
 
+## 009 installation and deploys
+
+Setup and deploy run on the organiser's computer or a GitHub runner, never in a Worker request.
+What they put on the account, and what the site's two new endpoints cost:
+
+| What | Cost | Free-plan limit |
+|---|---|---|
+| An installation | 1 Worker, 1 D1 database; nothing paid is enabled (SC-007) | 100 Workers and 10 databases per account; setup counts databases before creating one |
+| `GET /api/v1/health` | 1 query (`SELECT 1`), tested | within the 10 ms and per-request query limits |
+| `GET /api/v1/version` | no query, tested | as above |
+| A deploy's smoke checks | about 10 requests: health, three or more version reads, home page, `/api/v1/config` | 100,000 requests a day |
+| `npm run doctor` | read only: a handful of Wrangler reads plus one `usage_daily` row | none to speak of |
+| Settings, country file and first contest at setup | a few hundred rows written once (the country file is the bulk) | 100,000 rows written a day |
+
+Doctor reports today's rows written against 100,000 and the database's size against 500 MB, with
+advice from 80%.
+
+Limits re-checked on 3 December 2026 against Cloudflare's pages:
+- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/): 100 Workers per
+  account, 10 ms CPU per request, 100,000 requests a day on Free.
+- [D1 limits](https://developers.cloudflare.com/d1/platform/limits/): 10 databases per account,
+  500 MB per database, 5 GB per account, Time Travel 7 days on Free.
+- [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/): 5 million rows read and
+  100,000 rows written a day on Free.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -304,6 +329,8 @@ so the runbook says to take backups at quiet times.
 
 ## History
 
+- 2026-12-03: 009 installation and deploys (section above): one Worker and one database per
+  installation; health one query, version none; Free-plan limits re-checked and cited.
 - 2026-12-02: 008 organiser operations measured (008 section above): backup 5 s and about 4% of a
   day's reads for a season; restores replay every row, so the live site's second route is
   point-in-time recovery.
