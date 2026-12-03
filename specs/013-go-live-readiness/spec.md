@@ -212,7 +212,8 @@ command in it exists in the tools' help (a test). Each step has a "done when" an
   - the recovery bookmark;
   - the custom domain, when configured;
   - the CI and Deploy secrets, by name, when they can be read.
-- **FR-002**: Each launch check line MUST say ✓, ✗ or "warning", and for ✗ and warnings the command
+- **FR-002**: Each launch check line MUST say ✓, ✗, "warning" or "can't check" (never blocking: for example
+  the GitHub secrets without GitHub access), and for ✗ and warnings the command
   or step that fixes it. The check MUST exit non-zero when any blocking line fails, and MUST write
   nothing anywhere.
 - **FR-003**: The contest the check expects MUST be named by the organiser (default: WAE 2027), so
@@ -301,7 +302,8 @@ command in it exists in the tools' help (a test). Each step has a "done when" an
   - a country file is recent within 30 days. 008's status has no threshold for it, and AD1C
     updates the file roughly monthly.
 - **The rehearsal** reuses the e2e server, the local database and the existing test helpers. It is
-  run on demand (`npm run rehearse`) and in the e2e suite, not on every unit-test run.
+  run on demand (`npm run rehearse`) and in CI's e2e job, with its own local installation (not
+  inside the shared e2e suite), not on every unit-test run.
 - **Order of release work:** the kit's release preparation is a local commit. The switch is
   exercised against a stand-in. The real switch is the owner's runbook step after tagging.
 - **Dependencies:** 008 (admin status, backup and restore), 009 (setup, deploy, doctor, CI), 007

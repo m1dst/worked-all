@@ -50,8 +50,14 @@ gives a fresh `.wrangler/e2e-state-8790`: migrations applied, the same path as
 `desktop-chromium`.
 
 - **Clock.** The server clock is `X-WA-Test-Now` and the page clock is `useClock`. Lifecycle
-  transitions and scoring finishes are triggered through the existing CLIs at chosen "now" values
-  (`--now`, as the 007 and 008 tests do), never by waiting.
+  transitions and scoring finishes are triggered through the existing CLIs at chosen "now" values,
+  never by waiting.
+- **The tools' clock.** The organiser tools take "now" from `Date.now()`
+  (`scripts/results.ts`, `scoring.ts`, `refdata.ts`, `entrants.ts`, `admin.ts`, `archive.ts`) and
+  have no `--now`. A test-only override is added: `scripts/lib/clock.ts`'s `cliNow()` reads
+  `WA_TEST_NOW` (ISO). It is honoured only for a local database. With `--env remote` it refuses
+  ("WA_TEST_NOW is for local test databases only"), so a real installation always runs on real
+  time (constitution IV). Unset, the behaviour is unchanged.
 - **The CLIs.** `cli()` from `tests/e2e/helpers.ts` is generalised to take the config and state
   folder from env, so it works for both suites.
 
