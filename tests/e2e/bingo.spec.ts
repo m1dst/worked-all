@@ -12,7 +12,8 @@ import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock 
 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000; // before uploads close (5 Dec 2027)
 const AFTER = Date.UTC(2027, 11, 6, 12) / 1000;
-const ID = 'bingo-2027';
+// Starts after WAE 2027 (and sorts after it), so the other specs' "first contest" stays WAE.
+const ID = 'bingo-e2e-2027';
 const dir = mkdtempSync(join(tmpdir(), 'wa-bingo-'));
 const INITIALS = [...'123456789ABCDEFGHIJKLMNOPRSTUVWXYZ'];
 
@@ -27,7 +28,7 @@ test.beforeAll(() => {
     ...preset,
     id: ID,
     title: 'Callsign Bingo 2027',
-    period: { start: '2027-01-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' },
+    period: { start: '2027-02-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' },
   };
   const file = join(dir, `${ID}.json`);
   writeFileSync(file, JSON.stringify(doc));
