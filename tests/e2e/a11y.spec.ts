@@ -4,37 +4,17 @@
  * violations; nothing scrolls sideways at 320 px; controls are at least 24 × 24 px; pages carry the
  * CSP; and every request stays on this site.
  */
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
+import { axe, checkPage } from './a11y-helpers.js';
 import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
 
 test.beforeAll(() => {
   cli('refdata', ['contest', 'register', 'contests/presets/wae-2027.json', '--status', 'open', '--reason', 'e2e']);
 });
-
-async function axe(page: Page, label: string) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.map((n) => n.target.join(' ')).join('; ')})`)).toEqual([]);
-}
-
-async function checkPage(page: Page, label: string) {
-  await expect(page.locator('main h1')).toBeVisible();
-  await axe(page, label);
-  // Target size (WCAG 2.5.8): buttons, fields and navigation; links inside sentences are exempt.
-  const small = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('button, input, select, nav a, .btn')]
-      .filter((el) => el.offsetParent !== null)
-      .map((el) => ({ el: el.outerHTML.slice(0, 80), r: el.getBoundingClientRect() }))
-      .filter(({ r }) => r.width < 24 || r.height < 24)
-      .map(({ el }) => el),
-  );
-  expect(small, `${label}: controls smaller than 24×24`).toEqual([]);
-}
 
 const ROUTES_SIGNED_OUT = ['/', '/register', '/signin', '/recover', '/no-such-page'];
 const ROUTES_SIGNED_IN = ['/account', '/contests/wae-2027/enter'];

@@ -117,6 +117,11 @@ The detailed guides are still the reference for each area:
    ```
    Every callsign, log and list in it is synthetic (`tests/rehearsal/fixtures/`). CI runs it
    after the end-to-end tests.
+9. **Re-check the product's acceptance** (maintainers, before launch and after big changes):
+   `npm run acceptance` re-runs the checks behind WORKED_ALL_SPEC §13's nine criteria and prints
+   the status of each ([ACCEPTANCE.md](ACCEPTANCE.md)). Two decisions in it are the owner's:
+   accepting AC2's exception (no WAE 2025 data exists), and the manual keyboard and screen-reader
+   pass for AC8.
 
 ### During the season (weekly)
 

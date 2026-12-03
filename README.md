@@ -29,7 +29,8 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > [docs/scheme-library.md](docs/scheme-library.md)). Spec 013 prepares the launch: a read-only
 > launch check (`npm run launch-check`), a rehearsal of the whole season on a local installation
 > (`npm run rehearse`), radio-kit 0.1.0 ready for its tag with `npm run kit:switch`, and the
-> owner's dated steps in [docs/LAUNCH.md](docs/LAUNCH.md). Other clubs can install once the shared
+> owner's dated steps in [docs/LAUNCH.md](docs/LAUNCH.md). Spec 014 proves WORKED_ALL_SPEC §13's nine
+> acceptance criteria in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) (`npm run acceptance`). Other clubs can install once the shared
 > radio-kit is public.
 > Start with:
 >
@@ -39,6 +40,7 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > - [CI and automatic deploys](docs/CI.md)
 > - [Running a season: the organiser's runbook](docs/OPERATIONS.md)
 > - [Launching SDARC's Worked All for WAE 2027: the owner's dated steps](docs/LAUNCH.md)
+> - [Acceptance register: WORKED_ALL_SPEC §13, criterion by criterion](docs/ACCEPTANCE.md)
 > - [The rules playground: a guide for organisers](docs/playground.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)

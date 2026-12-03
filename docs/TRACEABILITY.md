@@ -385,3 +385,28 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-004 | `scripts/ops/launch-runbook.node.test.ts` | covered |
 | SC-005 | `../radio-kit/test/release-check.test.ts`; the switched-worktree `npm test` (checklist notes) | covered |
 | SC-006 | the gate (`git status` in both repositories; no tag, no push) | covered |
+
+## 014 acceptance audit
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 the register, nine entries | `docs/ACCEPTANCE.md`, `scripts/acceptance/criteria.ts`, `docs/acceptance/records.json`; `scripts/acceptance/register.node.test.ts` | covered |
+| FR-002 cite, don't duplicate | `scripts/acceptance/criteria.ts` (`cites`); `scripts/acceptance/register.node.test.ts` (cited files exist, the register names them) | covered |
+| FR-003 AC1 | `packages/rules-engine/test/golden/presets.test.ts`; `scripts/acceptance/historical.node.test.ts` | covered |
+| FR-004 AC2 | `scripts/acceptance/wae-2025.ts`, `scripts/acceptance/wae-2025.node.test.ts`; the exception in `docs/acceptance/records.json` | covered |
+| FR-005 AC3 | `scripts/acceptance/new-contest.test.ts` | covered |
+| FR-006 AC4 | `apps/worker/test/scoring/property.test.ts`, `apps/worker/test/results/rebuild-property.test.ts` | covered |
+| FR-007 AC5 | `tests/acceptance/phone-upload.spec.ts`; `apps/worker/bench/scoring.bench-test.ts` | covered |
+| FR-008 AC6 | `packages/rules-engine/test/golden/presets.test.ts`; `scripts/acceptance/historical.node.test.ts` | covered |
+| FR-009 AC7 | `packages/rules-engine/test/unit/award-decisions.test.ts`, `rank-awards.test.ts`; `tests/acceptance/certificates.spec.ts` | covered |
+| FR-010 AC8 | `tests/acceptance/views.ts`, `views.node.test.ts`, `a11y-all.spec.ts` (with self-checks); `tests/e2e/a11y-helpers.ts`; the manual pass in `docs/ACCEPTANCE.md` | covered |
+| FR-011 AC9 | `scripts/acceptance/fresh-install.node.test.ts` | covered |
+| FR-012 `npm run acceptance` | `scripts/acceptance.ts`; `scripts/acceptance/run.node.test.ts`, `scripts/acceptance/status.node.test.ts` | covered |
+| FR-013 gaps fixed or accepted | `specs/014-acceptance-audit/checklists/requirements.md` (implementation notes) | covered |
+| FR-014 nothing outward; synthetic data | the gate; `docs/acceptance/records.json` checked for callsigns | covered |
+| SC-001 | `scripts/acceptance/register.node.test.ts` | covered |
+| SC-002 | `npm run acceptance` (7 met; AC2 and AC8 wait for the owner) | covered |
+| SC-003 | `npm run acceptance` in 240 s; a missing view reported as a gap (checklist notes) | covered |
+| SC-004 | `tests/acceptance/phone-upload.spec.ts` (433 ms at 4×; bound 1.2 s) | covered |
+| SC-005 | `tests/acceptance/a11y-all.spec.ts` (112 view checks); the manual pass pending | covered |
+| SC-006 | checklist notes (no product gap found; the checks' own gaps fixed) | covered |

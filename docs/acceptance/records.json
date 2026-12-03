@@ -1,0 +1,13 @@
+{
+  "manual": [],
+  "exceptions": [
+    {
+      "criterion": "AC2",
+      "reason": "No 2022–2025 contest data could be exported from the old system (WORKED_ALL_SPEC D4; feature 002 T082), so WAE 2025 can't be re-scored against its published table.",
+      "substitute": ["packages/rules-engine/test/real-data/scrabble-2026.test.ts", "docs/TRACEABILITY.md"],
+      "followUp": "If WAE 2025 logs and the published table are ever placed in data/private/wae-2025/ (logs/*.adi and published.csv), run npx tsx scripts/acceptance/wae-2025.ts; it compares entrant by entrant and writes its report there only.",
+      "acceptedBy": null,
+      "acceptedOn": null
+    }
+  ]
+}
