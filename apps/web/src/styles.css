@@ -594,6 +594,25 @@ th[aria-sort='descending'] button.sort::after {
 .grid__needed {
   color: var(--wa-muted);
 }
+/* 011: a Bingo card. The words carry each square's state; colour only reinforces it. */
+.bingo td {
+  text-align: center;
+  min-width: 6rem;
+}
+.bingo__marked {
+  color: var(--wa-ok);
+  font-weight: 700;
+  background: var(--wa-ok-surface);
+}
+.bingo__needed {
+  color: var(--wa-muted);
+}
+.bingo__free {
+  font-style: italic;
+}
+.break {
+  overflow-wrap: anywhere;
+}
 .toc ul {
   padding-left: 1.1rem;
 }

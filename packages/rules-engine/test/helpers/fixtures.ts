@@ -50,5 +50,7 @@ export function loadFixture(name: string, contestFile?: URL): Fixture & { dir: U
     const file = new URL(`log-${e.callsign}.adi`, dir);
     if (existsSync(file)) logs[e.callsign] = readFileSync(file, 'utf8');
   }
-  return { dir, ...fixtureFrom(contest, { entrants: entrantsText, lists, logs, cty: readFileSync(SHARED_CTY, 'utf8') }) };
+  const seedFile = new URL('seed.txt', dir);
+  const seed = existsSync(seedFile) ? readFileSync(seedFile, 'utf8') : undefined;
+  return { dir, ...fixtureFrom(contest, { entrants: entrantsText, lists, logs, cty: readFileSync(SHARED_CTY, 'utf8'), ...(seed ? { seed } : {}) }) };
 }

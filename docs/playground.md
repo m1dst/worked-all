@@ -53,6 +53,11 @@ The results show:
   them in for the playground only), and "Explain a contact", which gives the engine's reason for
   each leaderboard.
 
+A Bingo draft (011) also shows each entrant's card. The playground draws cards from
+`PREVIEW-SEED` and says "Playground cards: the real contest's cards will differ": the real cards
+come from the contest's secret seed, made when it is published. A monthly draft shows the year and
+every month's leaderboard.
+
 Every change to the document scores again, without adding the logs again. For a whole season's
 entrants, use `npm run admin -- contest preview --stored` instead.
 

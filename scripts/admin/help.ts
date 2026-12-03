@@ -47,6 +47,11 @@ export const GROUPS: readonly Group[] = [
         line: 'Score rules locally; writes nothing',
       },
       { name: 'amend', args: `<contest> <file> ${R} [--now]`, line: 'Audited rules amendment of a published, open or closed contest', writes: true },
+      {
+        name: 'cards',
+        args: '<contest> [--callsign <CALL>] [--verify]',
+        line: "A Bingo contest's fingerprint, its seed once uploads close, a card, and a check of every stored card",
+      },
       { name: 'register', args: `<file> --status <s> ${R}`, line: 'Register or replace a contest (refdata)', runner: 'refdata', writes: true },
       { name: 'pin', args: `<contest> <version> ${R}`, line: "Pin a draft contest's country file (refdata)", runner: 'refdata', writes: true },
       { name: 'validate', args: '<file>…', line: 'Validate rules or list files (contest)', runner: 'contest' },

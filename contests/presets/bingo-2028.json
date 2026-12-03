@@ -1,0 +1,84 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "bingo-2028",
+  "title": "Callsign Bingo 2028",
+  "tagline": "Your own 5 × 5 card of prefix initials: mark squares, complete lines, go for a full house.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "prefixInitial",
+    "label": "prefix initial",
+    "labelPlural": "prefix initials",
+    "validSet": {
+      "builtin": "prefixInitials"
+    }
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "bingo"
+  },
+  "bingo": {
+    "size": 5,
+    "freeCentre": true,
+    "diagonals": true,
+    "points": {
+      "square": 1,
+      "line": 5,
+      "fullHouse": 25
+    }
+  },
+  "bonuses": [
+    {
+      "kind": "firstToComplete",
+      "points": 10,
+      "label": "First full house"
+    }
+  ],
+  "leaderboards": [
+    { "id": "overall", "title": "Overall" },
+    { "id": "swindon", "title": "Swindon", "entrants": { "group": { "eq": "SWINDON" } } },
+    { "id": "andover", "title": "Andover", "entrants": { "group": { "eq": "ANDOVER" } } }
+  ],
+  "awards": [
+    { "id": "winner", "title": "Callsign Bingo Champion", "leaderboard": "overall", "places": 3 },
+    { "id": "swindon-winner", "title": "Swindon Club Winner", "leaderboard": "swindon", "places": 1 },
+    { "id": "andover-winner", "title": "Andover Club Winner", "leaderboard": "andover", "places": 1 }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Callsign Bingo (WORKED_ALL_SPEC §6): everyone gets a different card, drawn fairly from a seed fixed when the contest is published and revealed when uploads close, so anyone can check every card.",
+    "notes": [
+      "Your card is on your entrant page once the contest opens. Any contact whose prefix starts with a square's character marks it: PA0ABC, PY2XYZ and P29AB all mark P."
+    ]
+  }
+}

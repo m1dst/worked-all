@@ -153,6 +153,584 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              "rules": {
+                "type": "object",
+                "properties": {
+                  "entity": {
+                    "type": "object",
+                    "properties": {
+                      "of": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "A field, a classification, or \"entity\""
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "labelPlural": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "validSet": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "list": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48
+                              }
+                            },
+                            "required": [
+                              "list"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "countryFile": {
+                                "type": "object",
+                                "properties": {
+                                  "continent": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "AF",
+                                          "AN",
+                                          "AS",
+                                          "EU",
+                                          "NA",
+                                          "OC",
+                                          "SA"
+                                        ]
+                                      },
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "enum": [
+                                            "AF",
+                                            "AN",
+                                            "AS",
+                                            "EU",
+                                            "NA",
+                                            "OC",
+                                            "SA"
+                                          ]
+                                        },
+                                        "minItems": 1
+                                      }
+                                    ]
+                                  },
+                                  "includeWaeOnly": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "countryFile"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "maidenhead": {
+                                "type": "object",
+                                "properties": {
+                                  "fields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[A-Ra-r]{2}$"
+                                    },
+                                    "minItems": 1
+                                  },
+                                  "level": {
+                                    "type": "integer",
+                                    "minimum": 2,
+                                    "maximum": 6,
+                                    "description": "2 (fields), 4 (squares) or 6 (subsquares)"
+                                  }
+                                },
+                                "required": [
+                                  "fields",
+                                  "level"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "maidenhead"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "builtin": {
+                                "enum": [
+                                  "prefixInitials"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "builtin"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "values": {
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 5000
+                              }
+                            },
+                            "required": [
+                              "values"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "displayAs": {
+                        "enum": [
+                          "code",
+                          "name"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "of",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "countOncePer": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48,
+                      "description": "A field, a classification, or \"entity\""
+                    },
+                    "minItems": 1,
+                    "maxItems": 8
+                  },
+                  "points": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fn": {
+                                "const": "distanceKm"
+                              }
+                            },
+                            "required": [
+                              "fn"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fn": {
+                                "const": "distanceBands"
+                              },
+                              "km": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40000
+                              }
+                            },
+                            "required": [
+                              "fn",
+                              "km"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      },
+                      "multipliers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "when": {
+                              "$ref": "#/$defs/predicate"
+                            },
+                            "times": {
+                              "type": "integer",
+                              "minimum": 2,
+                              "maximum": 10
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "when",
+                            "times",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 50
+                      },
+                      "stack": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "aggregate": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "sum"
+                          },
+                          "times": {
+                            "type": "object",
+                            "properties": {
+                              "distinct": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "A field, a classification, or \"entity\""
+                              }
+                            },
+                            "required": [
+                              "distinct"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "groupMultiplier": {
+                            "type": "object",
+                            "properties": {
+                              "per": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 48,
+                                  "description": "A field, a classification, or \"entity\""
+                                },
+                                "minItems": 1,
+                                "maxItems": 4
+                              },
+                              "minCredits": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              },
+                              "times": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 100
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              }
+                            },
+                            "required": [
+                              "per",
+                              "minCredits",
+                              "times",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "best"
+                          },
+                          "per": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "A field, a classification, or \"entity\""
+                            },
+                            "minItems": 1
+                          },
+                          "take": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000
+                          },
+                          "times": {
+                            "type": "object",
+                            "properties": {
+                              "distinct": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "A field, a classification, or \"entity\""
+                              }
+                            },
+                            "required": [
+                              "distinct"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "groupMultiplier": {
+                            "type": "object",
+                            "properties": {
+                              "per": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 48,
+                                  "description": "A field, a classification, or \"entity\""
+                                },
+                                "minItems": 1,
+                                "maxItems": 4
+                              },
+                              "minCredits": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000
+                              },
+                              "times": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 100
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              }
+                            },
+                            "required": [
+                              "per",
+                              "minCredits",
+                              "times",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "per",
+                          "take"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "count"
+                          },
+                          "of": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "description": "A field, a classification, or \"entity\""
+                          },
+                          "times": {
+                            "type": "object",
+                            "properties": {
+                              "distinct": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "A field, a classification, or \"entity\""
+                              }
+                            },
+                            "required": [
+                              "distinct"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "segments"
+                          },
+                          "combine": {
+                            "enum": [
+                              "sum",
+                              "entered"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A whole-contest board combining per-segment scores (011)."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "bingo"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Squares, lines and a full house of the entrant's Bingo card (011)."
+                      }
+                    ]
+                  },
+                  "bonuses": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "completeSet"
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "per": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "A field, a classification, or \"entity\""
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "firstToComplete"
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "workedList"
+                            },
+                            "list": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "per": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "A field, a classification, or \"entity\""
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "list",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "maxItems": 20
+                  }
+                },
+                "additionalProperties": false,
+                "description": "This period's own counting rules (011); anything not given comes from the contest."
               }
             },
             "required": [
@@ -822,6 +1400,38 @@
             "of"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "segments"
+            },
+            "combine": {
+              "enum": [
+                "sum",
+                "entered"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "A whole-contest board combining per-segment scores (011)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "bingo"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "Squares, lines and a full house of the entrant's Bingo card (011)."
         }
       ]
     },
@@ -922,6 +1532,54 @@
         ]
       },
       "maxItems": 20
+    },
+    "bingo": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 5,
+          "description": "3, 4 or 5 (squares per side)"
+        },
+        "freeCentre": {
+          "type": "boolean"
+        },
+        "diagonals": {
+          "type": "boolean"
+        },
+        "points": {
+          "type": "object",
+          "properties": {
+            "square": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "fullHouse": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "line",
+            "fullHouse"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "size",
+        "points"
+      ],
+      "additionalProperties": false,
+      "description": "Callsign Bingo: each entrant's card is drawn from entity.validSet with the contest's seed (011)."
     },
     "customFields": {
       "type": "array",
@@ -1406,6 +2064,38 @@
                   "of"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "segments"
+                  },
+                  "combine": {
+                    "enum": [
+                      "sum",
+                      "entered"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "A whole-contest board combining per-segment scores (011)."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "bingo"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "Squares, lines and a full house of the entrant's Bingo card (011)."
               }
             ]
           },

@@ -3,7 +3,9 @@
  * Organiser prose (aim, notes, interpretations) is inserted; everything else is derived, so the
  * page cannot disagree with the scoring.
  */
-import type { CompiledContest } from '../compile/compile.js';
+import { lineName, linePositions } from '../bingo/card.js';
+import type { CompiledContest, CompiledValidSet } from '../compile/compile.js';
+import type { Aggregate, Bonus, EntitySpec, Points } from '../schema/types.js';
 import { groupLabel } from '../registry/dimensions.js';
 import type { ChangeEntry } from '../types.js';
 import { describeEntrantPredicate, describePredicate, subjectOf } from './describe.js';
@@ -50,6 +52,82 @@ export interface RenderOptions {
   changelog?: ChangeEntry[];
 }
 
+/** What an entity's valid set collects, in one phrase and in full. */
+function collectPhrases(cc: CompiledContest, entity: EntitySpec, validSet: CompiledValidSet | null): { short: string; long: string } {
+  const label = entity.label;
+  const labelPlural = entity.labelPlural ?? `${label}s`;
+  const vs = entity.validSet;
+  let collectShort = `any ${label}`;
+  let collectLong: string;
+  if (vs && 'countryFile' in vs) {
+    const conts = vs.countryFile.continent === undefined ? [] : Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent];
+    const where = conts.length ? ` in ${joinAnd(conts.map((x) => CONTINENT_NAMES[x] ?? x))}` : '';
+    const includeWae = vs.countryFile.includeWaeOnly !== false;
+    const wae = cc.ref.countryTable.entities.filter((e) => e.waeOnly && (!conts.length || conts.includes(e.continent))).map((e) => e.name);
+    collectShort = `${labelPlural}${where} (${validSet?.size} to find)`;
+    collectLong =
+      `${labelPlural}${where}: every ${label} the AD1C country file places ${where ? 'there' : 'anywhere'} (${validSet?.size} as of version ${cc.ref.countryVersion})` +
+      (wae.length
+        ? includeWae
+          ? `, including entities on the CQ/WAE list only, such as ${joinAnd(wae.slice(0, 3))}`
+          : ', not counting entities on the CQ/WAE list only'
+        : '');
+  } else if (vs && 'list' in vs) {
+    collectShort = `${labelPlural} on the ${vs.list} list (${validSet?.size})`;
+    collectLong = `${labelPlural}: the ${validSet?.size} on the ${vs.list} list`;
+  } else if (vs && 'builtin' in vs) {
+    collectShort = `the 34 prefix initials`;
+    collectLong = `${labelPlural}: the 34 prefix initials, A to Z except Q, and 1 to 9`;
+  } else if (vs && 'maidenhead' in vs) {
+    collectShort = `${labelPlural} in ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${validSet?.size})`;
+    collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${thousands(validSet?.size ?? 0)} in all)`;
+  } else if (vs && 'values' in vs) {
+    collectShort = `${vs.values.length} ${labelPlural}`;
+    collectLong = vs.values.length <= 20 ? `${labelPlural}: ${joinAnd(vs.values.map(String))}` : `${labelPlural}: ${vs.values.length} listed`;
+  } else collectLong = `${labelPlural}: any ${label} counts`;
+  return { short: collectShort, long: collectLong };
+}
+
+const pointsPhraseOf = (points: Points) => {
+  const value = points.value;
+  return typeof value === 'number' ? plural(value, 'point') : value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
+};
+
+/** "Your score is …" for an aggregate (not segments or bingo). */
+function aggregateSentences(cc: CompiledContest, agg: Aggregate, label: string, labelPlural: string): string[] {
+  const out: string[] = [];
+  if (agg.kind === 'segments' || agg.kind === 'bingo') return out;
+  if (agg.kind === 'count')
+    out.push(
+      agg.of === 'entity'
+        ? `Your score is the number of different ${labelPlural} you work.`
+        : `Your score is the number of different ${dimWord(agg.of, cc)}s you work.`,
+    );
+  else if (agg.kind === 'best')
+    out.push(
+      `Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`,
+    );
+  else out.push('Your score is the total of your points.');
+  if (agg.kind !== 'count' && agg.groupMultiplier) {
+    const gm = agg.groupMultiplier;
+    const words = gm.per.map((d, i) => `${i === 0 ? '' : 'in '}the same ${d === 'entity' ? label : dimWord(d, cc)}`);
+    out.push(`${gm.label}: once you have ${gm.minCredits} or more credits for ${words.join(' ')}, their points are multiplied by ${gm.times}.`);
+  }
+  if (agg.times) out.push(`Your total is then multiplied by the number of different ${dimWord(agg.times.distinct, cc)}s you work on.`);
+  return out;
+}
+
+function bonusSentences(cc: CompiledContest, bonuses: Bonus[], label: string): string[] {
+  return bonuses.map((b) => {
+    const each = 'per' in b && b.per ? ` on each ${dimWord(b.per, cc)}` : '';
+    if (b.kind === 'completeSet') return `${b.label}: ${plural(b.points, 'bonus point')} for working every ${label} in the set${each}.`;
+    if (b.kind === 'workedList') return `${b.label}: ${plural(b.points, 'bonus point')} for working every station on the ${b.list} list${each}.`;
+    return cc.bingo
+      ? `${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to make a full house.`
+      : `${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to complete the set.`;
+  });
+}
+
 export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): RulesView {
   const c = cc.contest;
   const label = c.entity.label;
@@ -61,38 +139,9 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   const hasEntity = topKeys.includes('entity');
 
   // What is collected, in one phrase and in full.
-  const vs = c.entity.validSet;
-  let collectShort = `any ${label}`;
-  let collectLong: string;
-  if (vs && 'countryFile' in vs) {
-    const conts = vs.countryFile.continent === undefined ? [] : Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent];
-    const where = conts.length ? ` in ${joinAnd(conts.map((x) => CONTINENT_NAMES[x] ?? x))}` : '';
-    const includeWae = vs.countryFile.includeWaeOnly !== false;
-    const wae = cc.ref.countryTable.entities.filter((e) => e.waeOnly && (!conts.length || conts.includes(e.continent))).map((e) => e.name);
-    collectShort = `${labelPlural}${where} (${cc.validSet?.size} to find)`;
-    collectLong =
-      `${labelPlural}${where}: every ${label} the AD1C country file places ${where ? 'there' : 'anywhere'} (${cc.validSet?.size} as of version ${cc.ref.countryVersion})` +
-      (wae.length
-        ? includeWae
-          ? `, including entities on the CQ/WAE list only, such as ${joinAnd(wae.slice(0, 3))}`
-          : ', not counting entities on the CQ/WAE list only'
-        : '');
-  } else if (vs && 'list' in vs) {
-    collectShort = `${labelPlural} on the ${vs.list} list (${cc.validSet?.size})`;
-    collectLong = `${labelPlural}: the ${cc.validSet?.size} on the ${vs.list} list`;
-  } else if (vs && 'builtin' in vs) {
-    collectShort = `the 34 prefix initials`;
-    collectLong = `${labelPlural}: the 34 prefix initials, A to Z except Q, and 1 to 9`;
-  } else if (vs && 'maidenhead' in vs) {
-    collectShort = `${labelPlural} in ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${cc.validSet?.size})`;
-    collectLong = `${labelPlural} in Maidenhead field${vs.maidenhead.fields.length === 1 ? '' : 's'} ${joinAnd(vs.maidenhead.fields.map((f) => f.toUpperCase()))} (${thousands(cc.validSet?.size ?? 0)} in all)`;
-  } else if (vs && 'values' in vs) {
-    collectShort = `${vs.values.length} ${labelPlural}`;
-    collectLong = vs.values.length <= 20 ? `${labelPlural}: ${joinAnd(vs.values.map(String))}` : `${labelPlural}: ${vs.values.length} listed`;
-  } else collectLong = `${labelPlural}: any ${label} counts`;
+  const { short: collectShort, long: collectLong } = collectPhrases(cc, c.entity, cc.validSet);
 
-  const value = c.points.value;
-  const pointsPhrase = typeof value === 'number' ? plural(value, 'point') : value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
+  const pointsPhrase = pointsPhraseOf(c.points);
   const onceSentence = hasEntity
     ? keyWords.length
       ? `Each ${label} counts once per ${joinAnd(keyWords)}.`
@@ -100,6 +149,10 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     : `Each different ${joinAnd(keyWords)} counts once.`;
 
   const sections: RulesSection[] = [];
+  const agg = c.aggregate;
+  // 011: the whole-contest board combining periods (its own aggregate, or the contest's), and whether periods differ.
+  const combining = c.leaderboards.map((l) => l.aggregate ?? agg).find((x) => x.kind === 'segments');
+  const periodsDiffer = combining?.kind === 'segments' && (c.period.segments ?? []).some((s) => s.rules);
 
   // At a glance.
   const entryShort = c.entry.entrants === 'anyone' ? 'anyone' : describeEntrantPredicate(c.entry.entrants, cc);
@@ -111,8 +164,21 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
         kind: 'list',
         items: [
           `Dates: ${formatStart(cc.period.start)} to ${formatEndInclusive(cc.period.end)} (UTC)`,
-          `Collect: ${collectShort}`,
-          `Score: ${pointsPhrase} for each new ${hasEntity ? label : 'credit'}${keyWords.length ? `, once per ${joinAnd(keyWords)}` : ''}`,
+          ...(periodsDiffer
+            ? [
+                `Collect: ${collectShort}, unless a period says otherwise (see "What counts in" below)`,
+                combining.combine === 'entered' ? 'Score: one for each period in which you score' : "Score: each period's score, added up",
+              ]
+            : [
+                `Collect: ${collectShort}`,
+                cc.bingo
+                  ? `Score: on your own ${cc.bingo.size} × ${cc.bingo.size} card, ${joinAnd([
+                      ...(cc.bingo.points.square ? [`${plural(cc.bingo.points.square, 'point')} a square`] : []),
+                      `${plural(cc.bingo.points.line, 'point')} a line`,
+                      `${plural(cc.bingo.points.fullHouse, 'point')} for a full house`,
+                    ])}`
+                  : `Score: ${pointsPhrase} for each new ${hasEntity ? label : 'credit'}${keyWords.length ? `, once per ${joinAnd(keyWords)}` : ''}`,
+              ]),
           `Upload your log ${byDeadline(cc.period.uploadsCloseAt)}`,
           `Entry: ${entryShort}`,
         ],
@@ -150,7 +216,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   sections.push({ id: 'when', heading: 'When', blocks: when });
 
   // What counts.
-  const what: Block[] = [p(`You collect ${collectLong}.`)];
+  const what: Block[] = [p(periodsDiffer ? `Unless a period says otherwise below, you collect ${collectLong}.` : `You collect ${collectLong}.`)];
   const identified: Record<string, string> = {
     grid4: `Each contact's ${label} is the first four characters of the worked station's locator (GRIDSQUARE in your log), such as IO91. Contacts without a locator don't count.`,
     grid2: `Each contact's ${label} is the first two characters of the worked station's locator (GRIDSQUARE in your log), such as IO. Contacts without a locator don't count.`,
@@ -219,42 +285,92 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   sections.push({ id: 'what-counts', heading: 'What counts', blocks: what });
 
   // How you score.
-  const how: Block[] = [p(`${onceSentence.slice(0, -1)}, scoring ${pointsPhrase} each time.`)];
+  const how: Block[] = [
+    p(
+      cc.bingo
+        ? `${onceSentence.slice(0, -1)}: your earliest contact for it marks its square on your card.`
+        : `${onceSentence.slice(0, -1)}, scoring ${pointsPhrase} each time.`,
+    ),
+  ];
   for (const m of c.points.multipliers ?? []) how.push(p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
   if ((c.points.multipliers?.length ?? 0) > 1)
     how.push(p(c.points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
-  const agg = c.aggregate;
-  if (agg.kind === 'count')
+  for (const t of aggregateSentences(cc, agg, label, labelPlural)) how.push(p(t));
+  if (combining?.kind === 'segments')
     how.push(
       p(
-        agg.of === 'entity'
-          ? `Your score is the number of different ${labelPlural} you work.`
-          : `Your score is the number of different ${dimWord(agg.of, cc)}s you work.`,
+        combining.combine === 'entered'
+          ? 'Each period has its own challenge (below). Your overall score is the number of periods in which you score.'
+          : 'Each period has its own challenge (below). Your overall score is the total of your scores in each period.',
       ),
     );
-  else if (agg.kind === 'best')
-    how.push(
-      p(
-        `Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`,
-      ),
-    );
-  else how.push(p('Your score is the total of your points.'));
-  if (agg.kind !== 'count' && agg.groupMultiplier) {
-    const gm = agg.groupMultiplier;
-    const words = gm.per.map((d, i) => `${i === 0 ? '' : 'in '}the same ${d === 'entity' ? label : dimWord(d, cc)}`);
-    how.push(p(`${gm.label}: once you have ${gm.minCredits} or more credits for ${words.join(' ')}, their points are multiplied by ${gm.times}.`));
-  }
-  if (agg.times) how.push(p(`Your total is then multiplied by the number of different ${dimWord(agg.times.distinct, cc)}s you work on.`));
-  for (const b of c.bonuses ?? []) {
-    const each = 'per' in b && b.per ? ` on each ${dimWord(b.per, cc)}` : '';
-    if (b.kind === 'completeSet') how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for working every ${label} in the set${each}.`));
-    else if (b.kind === 'workedList') how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for working every station on the ${b.list} list${each}.`));
-    else how.push(p(`${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to complete the set.`));
-  }
+  if (cc.bingo) how.push(p('You score from your Bingo card: see "Your card" below.'));
+  for (const t of bonusSentences(cc, c.bonuses ?? [], label)) how.push(p(t));
   how.push(p(`A repeat (the same ${label}${keyWords.length ? ` with the same ${joinAnd(keyWords)}` : ''}) doesn't score again: your earliest contact counts.`));
-  const example = workedExample(cc);
+  // A points-per-contact example would mislead for Bingo, where the card decides the score.
+  const example = cc.bingo ? null : workedExample(cc);
   if (example) how.push(example);
   sections.push({ id: 'how-you-score', heading: 'How you score', blocks: how });
+
+  // 011 (ADR-0017): each period with its own rules; when periods are scored separately, also each
+  // period whose contacts are narrowed (bands, modes, propagation, a condition), so no period's
+  // restriction goes unstated.
+  for (const seg of c.period.segments ?? []) {
+    const sc = seg.contacts;
+    const narrowed = !!sc && ((sc.bands && sc.bands !== 'all') || (sc.modes && sc.modes !== 'all') || !!sc.propagation || !!sc.where);
+    if (!seg.rules && !(combining && narrowed)) continue;
+    const r = cc.segmentRules[seg.id] ?? cc.rules;
+    const sl = r.entity.label;
+    const slp = r.entity.labelPlural ?? `${sl}s`;
+    const keys = r.countOncePer.map(asKey);
+    const words = keys.filter((d) => d !== 'entity').map((d) => dimWord(d, cc));
+    const once = keys.includes('entity')
+      ? words.length
+        ? `Each ${sl} counts once per ${joinAnd(words)}`
+        : `Each ${sl} counts once`
+      : `Each different ${joinAnd(words)} counts once`;
+    const blocks: Block[] = [
+      p(
+        `${formatStart(cc.segments.find((x) => x.id === seg.id)!.start)} to ${formatEndInclusive(cc.segments.find((x) => x.id === seg.id)!.end)}: you collect ${collectPhrases(cc, r.entity, r.validSet).long}.`,
+      ),
+    ];
+    if (sc?.bands && sc.bands !== 'all') blocks.push(p(`Only these bands count: ${joinAnd(sc.bands)}.`));
+    if (sc?.modes && sc.modes !== 'all') blocks.push(p(`Only these modes count: ${joinAnd(sc.modes)}.`));
+    if (sc?.propagation?.exclude?.length) blocks.push(p(`Contacts made via ${joinOr(sc.propagation.exclude.map((x) => PROPAGATION[x] ?? x))} don't count.`));
+    if (sc?.propagation?.only?.length) blocks.push(p(`Only contacts made via ${joinOr(sc.propagation.only.map((x) => PROPAGATION[x] ?? x))} count.`));
+    if (sc?.where) blocks.push(p(`A contact only counts if ${describePredicate(sc.where, cc)}.`));
+    blocks.push(p(`${once}, scoring ${pointsPhraseOf(seg.rules?.points ?? c.points)} each time.`));
+    if (r.aggregate.kind !== 'segments' && r.aggregate.kind !== 'bingo') for (const t of aggregateSentences(cc, r.aggregate, sl, slp)) blocks.push(p(t));
+    for (const t of bonusSentences(cc, r.bonuses, sl)) blocks.push(p(t));
+    sections.push({ id: `segment-${seg.id}`, heading: `What counts in ${seg.title}`, blocks });
+  }
+
+  // 011 (ADR-0018): Callsign Bingo.
+  if (cc.bingo) {
+    const b = cc.bingo;
+    const lines = linePositions(b.size, b.diagonals);
+    const kinds = b.diagonals ? 'a row, a column or a diagonal' : 'a row or a column';
+    const blocks: Block[] = [
+      p(
+        `Every entrant has their own ${b.size} × ${b.size} Bingo card of ${labelPlural} from the set above${b.freeCentre ? ', with a free square in the middle' : ''}. Working a ${label} on your card marks its square; your earliest contact for it counts.`,
+      ),
+      p(
+        `You complete a line when every square in ${kinds} is marked (${lines.length} lines in all: ${joinAnd(lines.slice(0, 3).map((l) => lineName(l.line)))} and so on).`,
+      ),
+      {
+        kind: 'list',
+        items: [
+          ...(b.points.square ? [`${plural(b.points.square, 'point')} for each marked square`] : []),
+          `${plural(b.points.line, 'point')} for each completed line`,
+          `${plural(b.points.fullHouse, 'point')} for a full house (every square marked)`,
+        ],
+      },
+      p(
+        'Cards are made from a secret seed, fixed by the site when the contest is published. Its fingerprint is shown with these rules from then on, and the seed is revealed when uploads close, so anyone can check every card.',
+      ),
+    ];
+    sections.push({ id: 'your-card', heading: 'Your card', blocks });
+  }
 
   // Leaderboards and awards.
   const lb: Block[] = [];
@@ -272,6 +388,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
       if (src.contacts?.where) parts.push(`counting only contacts where ${describePredicate(src.contacts.where, cc)}`);
       if (b.segment) parts.push(`${b.segment.title} only`);
       const ownKeys = (src.countOncePer ?? c.countOncePer).map(asKey);
+      if (src.countOncePer && b.segment && cc.segmentRules[b.segment.id]) parts.push("this table's own counting rule applies in place of the period's");
       if (src.countOncePer && ownKeys.join() !== topKeys.join()) {
         const words = ownKeys.filter((d) => d !== 'entity').map((d) => dimWord(d, cc));
         parts.push(words.length ? `each ${label} counts once per ${joinAnd(words)}` : `each ${label} counts once over the whole contest`);

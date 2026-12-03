@@ -5,7 +5,7 @@
  * Checks run in the precedence order of contracts/explanations.md.
  */
 import { baseCallsign } from '@sdarc/radio-kit/ham';
-import type { CompiledBoard, CompiledContest, CompiledFilter } from '../compile/compile.js';
+import type { BoardRules, CompiledBoard, CompiledContest, CompiledFilter } from '../compile/compile.js';
 import { COUNTRY_FIELDS } from '../registry/fields.js';
 import type { Predicate, Scalar } from '../schema/types.js';
 import type { CandidateCredit, EnrichedQso, EntrantContext, ExplanationCode } from '../types.js';
@@ -18,8 +18,8 @@ export type BoardEvaluation =
       code: Exclude<ExplanationCode, 'COUNTED' | 'ALREADY_CREDITED'>;
       /** FIELD_MISSING / ENTITY_UNKNOWN: the field that was missing. */
       field?: string;
-      /** Which rule failed: entry vs board (eligibility), excluded vs only (propagation), excluded vs operator (station), segment (period). */
-      reason?: 'entry' | 'board' | 'excluded' | 'only' | 'operator' | 'segment' | 'segment-uploads-closed';
+      /** Which rule failed: entry vs board (eligibility), excluded vs only (propagation), excluded vs operator (station), segment (period), no-card (Bingo, 011). */
+      reason?: 'entry' | 'board' | 'excluded' | 'only' | 'operator' | 'segment' | 'segment-uploads-closed' | 'no-card';
       /** BAND_EXCLUDED / MODE_EXCLUDED / PROPAGATION_EXCLUDED: what is allowed or excluded. */
       values?: string[];
       /** FILTER_NOT_MET: the condition that failed. */
@@ -67,13 +67,16 @@ interface FilterVerdict {
  */
 interface Shared {
   entryOk?: boolean;
+  /** The segment the contact falls in, if any. */
+  segId: string | undefined;
   segFilter: CompiledFilter | null;
   /** The contact arrived after its segment's uploads closed (007 research R3). */
   segClosed: boolean;
   verdicts: Array<FilterVerdict | undefined>;
   customFail?: Detail | null;
-  validSetOk?: boolean;
-  points?: { points: number; multiplierLabel?: string };
+  /** Per rule set (011): the valid-set verdict and the points. */
+  validSetOk: Array<boolean | undefined>;
+  points: Array<{ points: number; multiplierLabel?: string } | undefined>;
   /** mapQso only needs to know a board failed, not why: skip building failure details. */
   quiet?: boolean;
 }
@@ -83,7 +86,7 @@ function sharedChecks(cc: CompiledContest, eq: EnrichedQso): Shared {
   const seg = segId ? cc.segments.find((s) => s.id === segId) : undefined;
   const received = eq.source.receivedAt;
   const segClosed = seg?.uploadsCloseAt !== undefined && received !== undefined && received >= seg.uploadsCloseAt;
-  return { segFilter: seg?.filter ?? null, segClosed, verdicts: [] };
+  return { segId, segFilter: seg?.filter ?? null, segClosed, verdicts: [], validSetOk: [], points: [] };
 }
 
 function verdict(shared: Shared, f: CompiledFilter): FilterVerdict {
@@ -147,12 +150,12 @@ function failWith(boardId: string, quiet: boolean | undefined, d: Detail): Fail 
   return failure(boardId, d, quiet);
 }
 
-function dimValue(cc: CompiledContest, v: EnrichedQso['values'], d: string): Scalar | undefined {
-  return d === 'entity' ? v[cc.entityOf] : v[d];
+function dimValue(r: BoardRules, v: EnrichedQso['values'], d: string): Scalar | undefined {
+  return d === 'entity' ? v[r.rules.entityOf] : v[d];
 }
 
-function countryBased(cc: CompiledContest, d: string): boolean {
-  return d === 'entity' ? cc.entityIsCountry : COUNTRY_FIELDS.has(d);
+function countryBased(r: BoardRules, d: string): boolean {
+  return d === 'entity' ? r.rules.entityIsCountry : COUNTRY_FIELDS.has(d);
 }
 
 function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext, shared: Shared): BoardEvaluation {
@@ -170,6 +173,14 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   if (board.segment && (t < board.segment.start || t >= board.segment.end)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment' });
   if (shared.segClosed) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment-uploads-closed' });
 
+  // The rules this board counts this contact with (011): a `segments` board uses the contact's segment's.
+  let r: BoardRules = board.base;
+  if (board.bySegment) {
+    const s = shared.segId === undefined ? undefined : board.bySegment[shared.segId];
+    if (!s) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment' });
+    r = s;
+  }
+
   const filters: readonly CompiledFilter[] = shared.segFilter ? board.filters.concat(shared.segFilter) : board.filters;
 
   // 3–6. Bands, modes, propagation, station.
@@ -186,31 +197,39 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
       }
   }
   if (shared.customFail) return failure(id, shared.customFail, quiet);
-  for (const d of board.keyDims) if (dimValue(cc, v, d) === undefined && !countryBased(cc, d)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'FIELD_MISSING', field: d === 'entity' ? cc.entityOf : d });
-  for (const d of board.keyDims) if (dimValue(cc, v, d) === undefined) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_UNKNOWN', field: d === 'entity' ? cc.entityOf : d });
+  for (const d of r.keyDims) if (dimValue(r, v, d) === undefined && !countryBased(r, d)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'FIELD_MISSING', field: d === 'entity' ? r.rules.entityOf : d });
+  for (const d of r.keyDims) if (dimValue(r, v, d) === undefined) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_UNKNOWN', field: d === 'entity' ? r.rules.entityOf : d });
 
   // 9. Conditions.
   const unmet = firstFailure(shared, filters, 'where', eq);
   if (unmet) return failure(id, unmet, quiet);
 
-  // 10. Valid set.
-  if (!(shared.validSetOk ??= !cc.validSet || cc.validSet.test(v))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_NOT_IN_SET' });
+  // 10. Valid set, or for Callsign Bingo the entrant's card (011): a target on the card counts even
+  // if a later reference-data update removed it from the set, so the card replaces the set check.
+  if (cc.bingo) {
+    const card = entrant.card;
+    const target = v[r.rules.entityOf];
+    if (!card || target === undefined || !card.includes(String(target))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'NOT_ON_CARD', ...(card ? {} : { reason: 'no-card' }) });
+  } else {
+    const ri = r.rules.index;
+    if (!(shared.validSetOk[ri] ??= !r.rules.validSet || r.rules.validSet.test(v))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_NOT_IN_SET' });
+  }
 
-  const dims: Record<string, Scalar> = { entity: v[cc.entityOf] as Scalar };
-  for (const list of [board.keyDims, board.breakdown, board.extraDims])
+  const dims: Record<string, Scalar> = { entity: v[r.rules.entityOf] as Scalar };
+  for (const list of [r.keyDims, board.breakdown, r.extraDims])
     for (const d of list) {
-      const x = dimValue(cc, v, d);
+      const x = dimValue(r, v, d);
       if (x !== undefined) dims[d] = x;
     }
   let key = '';
-  for (let i = 0; i < board.keyDims.length; i++) key += (i ? '|' : '') + encodeURIComponent(String(dimValue(cc, v, board.keyDims[i]!)));
-  const { points, multiplierLabel } = (shared.points ??= cc.pointsOf(eq));
+  for (let i = 0; i < r.keyDims.length; i++) key += (i ? '|' : '') + encodeURIComponent(String(dimValue(r, v, r.keyDims[i]!)));
+  const { points, multiplierLabel } = (shared.points[r.rules.index] ??= r.rules.pointsOf(eq));
   const credit: CandidateCredit = { board: board.id, key, qsoAt: t, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points, dims };
   if (multiplierLabel !== undefined) credit.multiplierLabel = multiplierLabel;
-  if (board.aggregate.kind === 'best') {
+  if (r.aggregate.kind === 'best') {
     let bucket = '';
-    const per = board.aggregate.per;
-    for (let i = 0; i < per.length; i++) bucket += (i ? '|' : '') + encodeURIComponent(String(dimValue(cc, v, per[i] === 'day' ? 'date' : per[i]!)));
+    const per = r.aggregate.per;
+    for (let i = 0; i < per.length; i++) bucket += (i ? '|' : '') + encodeURIComponent(String(dimValue(r, v, per[i] === 'day' ? 'date' : per[i]!)));
     credit.bucket = bucket;
   }
   return { board: board.id, ok: true, credit };

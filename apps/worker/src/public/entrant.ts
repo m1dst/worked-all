@@ -11,6 +11,7 @@ import { effectText } from '../results/adjust.js';
 import { cachedStandings } from './boards.js';
 import { cachedJson } from './cache.js';
 import { contestRow } from './contest.js';
+import { cardView, type CardView, type PublicMark } from './bingo.js';
 
 /** Bounded valid sets up to this size are listed in full (worked and needed). */
 const LISTABLE_UP_TO = 500;
@@ -32,6 +33,10 @@ export interface EntrantView {
     listable: boolean;
   } | null;
   map: { kind: 'country' | 'grid2' | 'grid4' | 'grid6'; points: { id: string; label: string; lat?: number; lon?: number; worked: boolean }[] } | null;
+  /** 011: a Bingo contest's card: targets and, when marked, only the band (never a call or a time). */
+  card?: CardView<PublicMark> | null;
+  /** 011: per-period scores and ranks, for a contest with a board per period. */
+  segments?: { id: string; title: string; score: number; rank: number | null; board: string }[];
 }
 
 function entityLabel(cc: CompiledContest, v: string): string {
@@ -202,14 +207,23 @@ export async function entrantView(db: D1Database, refStore: RefStore, contestId:
       .bind(contestId, at.playerId)
       .all<{ kind: 'disallow' | 'points' | 'disqualify'; board: string | null; amount: number | null; public_reason: string }>()
   ).results.map((a) => ({ board: a.board, effect: effectText(a, title), reason: a.public_reason }));
+  const c = at.contest.contest;
+  const segments = (c.period.segments ?? []).flatMap((seg) => {
+    const b = visible.find((l) => l.segment === seg.id);
+    if (!b) return [];
+    const row = standings.boards[b.id]?.rows[me];
+    return [{ id: seg.id, title: seg.title, score: row ? row[1] : 0, rank: row ? row[0] : null, board: b.id }];
+  });
   return {
     callsign: at.callsign,
     group: at.group,
     contest: { id: at.contest.id, title: at.contest.title },
     boards,
     adjustments,
-    grid: progress.grid,
-    map: progress.map,
+    grid: c.bingo ? null : progress.grid,
+    map: c.bingo ? null : progress.map,
+    ...(c.bingo ? { card: await cardView(db, c, { playerId: at.playerId, callsign: at.callsign }, false) } : {}),
+    ...(segments.length ? { segments } : {}),
   };
 }
 

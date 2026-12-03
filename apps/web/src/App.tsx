@@ -22,6 +22,8 @@ import { Upload } from './pages/Upload.js';
 
 // The rules playground loads as its own chunk (010 FR-021): other pages don't grow.
 const Playground = lazy(() => import('./pages/Playground.js'));
+// 011: the Bingo card verifier carries the engine's card code, so it loads as its own chunk too.
+const Cards = lazy(() => import('./pages/Cards.js'));
 
 const TITLES: Record<string, string> = {
   '/': 'Contests',
@@ -47,14 +49,21 @@ function Routes() {
   const revision = matchPath('/contests/:id/results/revisions/:n', path);
   const cert = matchPath('/certificates/:ref', path);
   const verify = matchPath('/verify/:ref', path);
+  const cards = matchPath('/contests/:id/cards', path);
   const tabMatch =
     (['rules', 'leaderboards', 'results', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
     (matchPath('/contests/:id', path) ? { t: 'overview' as const, m: matchPath('/contests/:id', path) } : null);
-  const page = enter ? 'Enter a contest' : mine ? 'Your contacts' : board ? 'Leaderboard' : person ? 'Entrant' : archived ? 'Hall of Fame' : cert ? 'Certificate' : verify || path === '/verify' ? 'Verify a certificate' : revision || tabMatch ? 'Contest' : (TITLES[path] ?? 'Not found');
+  const page = cards ? 'Check the Bingo cards' : enter ? 'Enter a contest' : mine ? 'Your contacts' : board ? 'Leaderboard' : person ? 'Entrant' : archived ? 'Hall of Fame' : cert ? 'Certificate' : verify || path === '/verify' ? 'Verify a certificate' : revision || tabMatch ? 'Contest' : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
 
+  if (cards)
+    return (
+      <Suspense fallback={<p role="status">Loading the card checker…</p>}>
+        <Cards contestId={cards.id!} />
+      </Suspense>
+    );
   if (enter) return <Enter contestId={enter.id!} />;
   if (mine) return <MyContacts contestId={mine.id!} />;
   if (board) return <Leaderboard contestId={board.id!} boardId={board.board!} />;

@@ -12,6 +12,7 @@ import { recentActivity, type ActivityLine } from './activity.js';
 import { boardView, cachedStandings, type BoardView } from './boards.js';
 import { cachedJson } from './cache.js';
 import { contestVersionStmt } from './versions.js';
+import { rulesBingo } from './bingo.js';
 
 interface ContestRow {
   id: string;
@@ -140,6 +141,30 @@ export interface ContestView {
   rule: string;
   entrants: number;
   boards: { id: string; title: string; entrants: number }[];
+  /** 011: the period in progress for a contest with periods (its board and what it counts), else null. */
+  currentSegment: { id: string; title: string; counts: string; board: string | null } | null;
+}
+
+/** "Collect continents." / "Collect squares, 6m only." From the document alone (no reference data). */
+export function segmentCounts(contest: Contest, segmentId: string): string {
+  const seg = contest.period.segments?.find((s) => s.id === segmentId);
+  if (!seg) return '';
+  const entity = seg.rules?.entity ?? contest.entity;
+  const plural = entity.labelPlural ?? `${entity.label}s`;
+  const parts: string[] = [];
+  const bands = seg.contacts?.bands;
+  if (bands && bands !== 'all') parts.push(`${bands.join(', ')} only`);
+  if (seg.contacts?.propagation?.only?.length) parts.push(`via ${seg.contacts.propagation.only.join(' or ')} only`);
+  if (seg.contacts?.where) parts.push('with a condition (see the rules)');
+  return `Collect ${plural}${parts.length ? `, ${parts.join(', ')}` : ''}.`;
+}
+
+/** The segment in progress at `now`, if any. */
+export function currentSegmentOf(contest: Contest, now: number): ContestView['currentSegment'] {
+  const seg = contest.period.segments?.find((s) => Date.parse(s.start) / 1000 <= now && now < Date.parse(s.end) / 1000);
+  if (!seg) return null;
+  const board = contest.leaderboards.find((l) => l.segment === seg.id && !l.hidden)?.id ?? null;
+  return { id: seg.id, title: seg.title, counts: segmentCounts(contest, seg.id), board };
 }
 
 export async function contestRow(db: D1Database, id: string): Promise<(ContestRow & { contest: Contest }) | null> {
@@ -166,16 +191,28 @@ export async function contestView(db: D1Database, id: string, now: number): Prom
     rule: e === 'anyone' ? 'Anyone may enter.' : ruleSentence(describeEntrantPredicate(e, { contest: r.contest } as never)),
     entrants: await entrantsOf(db, id),
     boards: visibleBoards(r.contest).map((b) => ({ id: b.id, title: b.title, entrants: standings.boards[b.id]?.entrants ?? 0 })),
+    currentSegment: currentSegmentOf(r.contest, now),
   };
 }
 
-/** The engine's rules page for the contest as published (identical to the organiser's preview). */
-export async function rulesView(db: D1Database, refStore: RefStore, id: string, now: number): Promise<RulesView | null> {
+/**
+ * The engine's rules page for the contest as published (identical to the organiser's preview). A
+ * Bingo contest adds its seed block: the fingerprint, and the seed once uploads close (011).
+ */
+export async function rulesView(
+  db: D1Database,
+  refStore: RefStore,
+  id: string,
+  now: number,
+): Promise<(RulesView & { bingo?: Awaited<ReturnType<typeof rulesBingo>> }) | null> {
   const r = await contestRow(db, id);
   if (!r) return null;
   const sc = await compiledFor(refStore, db, id, now);
+  if (!sc) return null;
   // 008: the contest's amendments, shown as the rules page's "Changes" section (constitution V).
-  return sc ? renderRules(sc.cc, { changelog: await amendmentChangelog(db, id) }) : null;
+  const view = renderRules(sc.cc, { changelog: await amendmentChangelog(db, id) });
+  const bingo = await rulesBingo(db, r.contest, r.uploads_close_at, now);
+  return bingo ? { ...view, bingo } : view;
 }
 
 export async function changelogView(db: D1Database, id: string): Promise<{ at: string; kind: string; text: string }[] | null> {

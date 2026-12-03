@@ -20,7 +20,8 @@ EntrantContext.card?: string[]
 
 // Reduce
 aggregate { kind: 'bingo' }:
-  squares  = positions whose target has a winning credit, plus FREE
+  squares  = positions whose target has a winning credit, plus FREE once at least one is marked
+             (nothing marked scores 0, like every other aggregate with no credits)
   lines    = cardLines(...)
   total    = squares × square + lines × line + (all marked ? fullHouse : 0)
   breakdown = { squares, lines, fullHouse: 0 | 1 }

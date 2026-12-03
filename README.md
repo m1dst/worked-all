@@ -22,7 +22,9 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > `npm run setup`, `npm run deploy` with a rollback point, `npm run doctor`, and GitHub workflows
 > that check every change and deploy `main`, spec 009), and the rules playground (design a rules
 > document, see its rules page and score logs against it in the browser or with
-> `npm run playground`, spec 010). Other clubs can install once the shared radio-kit is public.
+> `npm run playground`, spec 010), and two new formats: monthly challenges, where each period counts
+> something different, and Callsign Bingo, with fair, checkable cards (spec 011). Other clubs can
+> install once the shared radio-kit is public.
 > Start with:
 >
 > - [Product, rules-engine and delivery specification](WORKED_ALL_SPEC.md)

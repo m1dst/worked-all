@@ -5,7 +5,7 @@
  * adjustments and final ones corrections (007), so both are refused.
  */
 import { listsUsed, RefdataError, uploadsCloseAt } from '@worked-all/refdata';
-import { rulesHash, validateContest, type ChangeEntry, type Contest } from '@worked-all/rules-engine';
+import { bingoDefinition, rulesHash, validateContest, type ChangeEntry, type Contest } from '@worked-all/rules-engine';
 import { utcText } from '../lifecycle/transitions.js';
 import { bumpScoresStmt } from '../public/versions.js';
 import { auditStmt } from '../refdata/audit.js';
@@ -52,8 +52,18 @@ export async function validateAmendment(row: ContestRow, doc: unknown, now: numb
   if (row.ends_at <= now && end > now)
     return refuse(`Contest ${row.id} is ${row.status} and ended on ${utcText(row.ends_at)}; its end can't move into the future (${utcText(end)}).`);
   if (row.status === 'open' && end <= start) return refuse(`The amended end (${utcText(end)}) is not after the start (${utcText(start)}).`);
+  // 011 (ADR-0018): a published Bingo contest's cards come from its card definition and entity, frozen with the seed.
+  const prior = JSON.parse(row.rules_json) as Contest;
+  if (!!prior.bingo !== !!next.bingo)
+    return refuse(
+      `Contest ${row.id} was published ${prior.bingo ? 'with' : 'without'} Bingo cards; adding or removing them would change every card, so it can't be amended that way.`,
+    );
+  if (prior.bingo && next.bingo && bingoDefinition(prior).definitionKey !== bingoDefinition(next).definitionKey)
+    return refuse(
+      `Changing contest ${row.id}'s Bingo card (its size, free square, lines, points or what is collected) would change every card, so it can't be amended.`,
+    );
   if (frozenAt !== null) {
-    const before = JSON.parse(row.rules_json) as Contest;
+    const before = prior;
     if (deadlines(before) !== deadlines(next))
       return refuse(`Contest ${row.id}'s reference data froze when uploads closed (${utcText(frozenAt)}); its uploads-close time can't change any more.`);
     if (JSON.stringify(listsUsed(before)) !== JSON.stringify(listsUsed(next)))

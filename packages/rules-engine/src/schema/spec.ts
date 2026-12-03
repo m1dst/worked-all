@@ -63,6 +63,8 @@ const AGGREGATE: Spec = {
     sum: obj({ kind: { t: 'const', value: 'sum' }, times: DISTINCT_TIMES, groupMultiplier: GROUP_MULTIPLIER }, ['kind']),
     best: obj({ kind: { t: 'const', value: 'best' }, per: arr(DIMENSION, { min: 1 }), take: int(1, 1000), times: DISTINCT_TIMES, groupMultiplier: GROUP_MULTIPLIER }, ['kind', 'per', 'take']),
     count: obj({ kind: { t: 'const', value: 'count' }, of: DIMENSION, times: DISTINCT_TIMES }, ['kind', 'of']),
+    segments: obj({ kind: { t: 'const', value: 'segments' }, combine: str({ enum: ['sum', 'entered'] }) }, ['kind'], 'A whole-contest board combining per-segment scores (011).'),
+    bingo: obj({ kind: { t: 'const', value: 'bingo' } }, ['kind'], "Squares, lines and a full house of the entrant's Bingo card (011)."),
   },
 };
 
@@ -76,6 +78,43 @@ const BONUS: Spec = {
   },
 };
 
+const ENTITY = obj({ of: DIMENSION, label: str({ min: 1, max: 40 }), labelPlural: str({ min: 1, max: 40 }), validSet: VALID_SET, displayAs: str({ enum: ['code', 'name'] }) }, ['of', 'label']);
+
+const POINTS = obj(
+  {
+    value: {
+      t: 'either',
+      options: [
+        int(0, 100000),
+        obj({ fn: { t: 'const', value: 'distanceKm' } }, ['fn']),
+        obj({ fn: { t: 'const', value: 'distanceBands' }, km: int(1, 40000) }, ['fn', 'km']),
+      ],
+    },
+    multipliers: arr(obj({ when: QSO_PREDICATE, times: int(2, 10), label: NAME }, ['when', 'times', 'label']), { max: 50 }),
+    stack: { t: 'boolean' },
+  },
+  ['value'],
+);
+
+/** 011 (ADR-0017): a segment's own counting rules. */
+const SEGMENT_RULES = obj(
+  { entity: ENTITY, countOncePer: arr(DIMENSION, { min: 1, max: 8 }), points: POINTS, aggregate: AGGREGATE, bonuses: arr(BONUS, { max: 20 }) },
+  [],
+  "This period's own counting rules (011); anything not given comes from the contest.",
+);
+
+/** 011 (ADR-0018): Callsign Bingo. */
+const BINGO = obj(
+  {
+    size: { t: 'integer', min: 3, max: 5, description: '3, 4 or 5 (squares per side)' },
+    freeCentre: { t: 'boolean' },
+    diagonals: { t: 'boolean' },
+    points: obj({ square: int(0, 100), line: int(0, 1000), fullHouse: int(0, 10000) }, ['line', 'fullHouse']),
+  },
+  ['size', 'points'],
+  "Callsign Bingo: each entrant's card is drawn from entity.validSet with the contest's seed (011).",
+);
+
 export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
   {
     $schema: str({ max: 200 }),
@@ -88,7 +127,7 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
         start: TIME,
         end: TIME,
         uploadsCloseAt: TIME,
-        segments: arr(obj({ id: ID, title: NAME, start: TIME, end: TIME, uploadsCloseAt: TIME, contacts: obj(CONTACTS_PROPS) }, ['id', 'title', 'start', 'end']), { max: 24 }),
+        segments: arr(obj({ id: ID, title: NAME, start: TIME, end: TIME, uploadsCloseAt: TIME, contacts: obj(CONTACTS_PROPS), rules: SEGMENT_RULES }, ['id', 'title', 'start', 'end']), { max: 24 }),
       },
       ['start', 'end', 'uploadsCloseAt'],
     ),
@@ -103,25 +142,12 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
     ),
     contacts: obj(CONTACTS_PROPS, ['bands', 'modes']),
     dimensions: { t: 'map', values: obj({ map: { t: 'map', values: arr({ t: 'scalar' }, { min: 1 }) }, of: DIMENSION, else: str({ min: 1, max: 40 }) }, ['map', 'else']) },
-    entity: obj({ of: DIMENSION, label: str({ min: 1, max: 40 }), labelPlural: str({ min: 1, max: 40 }), validSet: VALID_SET, displayAs: str({ enum: ['code', 'name'] }) }, ['of', 'label']),
+    entity: ENTITY,
     countOncePer: arr(DIMENSION, { min: 1, max: 8 }),
-    points: obj(
-      {
-        value: {
-          t: 'either',
-          options: [
-            int(0, 100000),
-            obj({ fn: { t: 'const', value: 'distanceKm' } }, ['fn']),
-            obj({ fn: { t: 'const', value: 'distanceBands' }, km: int(1, 40000) }, ['fn', 'km']),
-          ],
-        },
-        multipliers: arr(obj({ when: QSO_PREDICATE, times: int(2, 10), label: NAME }, ['when', 'times', 'label']), { max: 50 }),
-        stack: { t: 'boolean' },
-      },
-      ['value'],
-    ),
+    points: POINTS,
     aggregate: AGGREGATE,
     bonuses: arr(BONUS, { max: 20 }),
+    bingo: BINGO,
     customFields: arr(obj({ id: ID, label: NAME, appliesWhen: QSO_PREDICATE, validSet: VALID_SET, required: { t: 'boolean' } }, ['id', 'label', 'validSet', 'required']), { max: 10 }),
     referenceData: obj({ countryFile: str({ enum: ['follow', 'pinned'] }), countryFileVersion: str({ pattern: /^\d{4}-\d{2}-\d{2}$/, patternText: '^\\d{4}-\\d{2}-\\d{2}$' }), lists: { t: 'map', values: str({ enum: ['follow', 'pinned'] }) } }),
     leaderboards: arr(

@@ -246,6 +246,22 @@ export async function listSnapshot(store: RefStore, version: string): Promise<Li
   return snap;
 }
 
+/**
+ * Loads, in one query, every stored list version that `versions` (several contests' versions in
+ * force) need and the cache doesn't hold, so compiling those contests one by one reads no more lists
+ * (011: the order contests compile in no longer decides how many list queries an upload costs).
+ */
+export async function preloadLists(store: RefStore, versions: readonly VersionsInForce[]): Promise<void> {
+  const missing = [...new Set(versions.flatMap((v) => Object.values(v.lists)))].filter((lv) => !SHIPPED_LISTS[splitVersion(lv).name] && !listCache.has(lv));
+  if (!missing.length) return;
+  const periods = await store.periodsOf([...new Set(missing.map((lv) => splitVersion(lv).name))]);
+  for (const lv of missing) {
+    const { name, n } = splitVersion(lv);
+    if (listCache.size >= MAX_LISTS) listCache.delete(listCache.keys().next().value!);
+    listCache.set(lv, snapshotAt(name, periods.get(name) ?? [], n));
+  }
+}
+
 /** The engine's reference snapshot for a contest at `at` (FR-030), built from the recorded versions. */
 export async function refDataFor(store: RefStore, contestId: string, at: number, known?: VersionsInForce): Promise<RefData> {
   const v = known ?? (await versionsInForce(store, contestId, at));

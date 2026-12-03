@@ -112,6 +112,20 @@ export function Help() {
           Yes: the <Link to="/playground">rules playground</Link> shows a draft rules document's rules page and scores logs against it, entirely in your
           browser. Nothing you add there is uploaded.
         </p>
+        <h3>How does Callsign Bingo work, and is my card fair?</h3>
+        <p>
+          In a Bingo contest everyone has their own card of targets, such as prefix initials. Your earliest contact with each target marks its square, and you
+          score for marked squares, completed rows, columns and diagonals, and a full house. Your card is on your entrant page. Cards are drawn from a secret
+          seed fixed when the contest is published: its fingerprint is shown on the rules page from the start, and the seed is revealed when uploads close. Then
+          anyone can check the seed and redraw any card on the contest's "Check the Bingo cards" page (<code>/contests/&lt;contest&gt;/cards</code>, linked from
+          the rules page).
+        </p>
+        <h3>How do monthly challenges work?</h3>
+        <p>
+          A monthly contest counts something different each month: the rules page has a "What counts in" section for every month, and the contest's overview
+          says what this month counts. Each month has its own leaderboard, and the year's table adds your monthly scores up. Your entrant page lists your score
+          and place in each month.
+        </p>
         <h3>Who can see my progress?</h3>
         <p>
           Leaderboards and your progress page (which countries or squares you've worked, on which bands) are public. Your contacts and their details are only

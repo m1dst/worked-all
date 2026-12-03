@@ -24,7 +24,7 @@ import {
   winnersOf,
 } from '../packages/rules-engine/src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, RefData } from '../packages/rules-engine/src/index.js';
-import { validateShippedList } from '@worked-all/refdata';
+import { SHIPPED_LISTS, shippedSnapshot, validateShippedList } from '@worked-all/refdata';
 import { runIfMain } from './lib/is-main.js';
 
 const SYNTHETIC_CTY = 'contests/presets/__fixtures__/_shared/cty-test.dat';
@@ -47,7 +47,9 @@ function loadRef(path: string | undefined): RefData {
     file = SYNTHETIC_CTY;
   }
   const table = parseCountryFile(readFileSync(file, 'utf8'), { source: file });
-  return { countryTable: table, countryVersion: table.version?.date ?? 'unknown', lists: {} };
+  // The lists shipped in contests/lists/ (003); a club's own lists (members) live in its database.
+  const lists = Object.fromEntries(Object.keys(SHIPPED_LISTS).map((name) => [name, shippedSnapshot(name)]));
+  return { countryTable: table, countryVersion: table.version?.date ?? 'unknown', lists };
 }
 
 /** Reads and validates the rules, loads the country file, and normalises the entrant's log. */

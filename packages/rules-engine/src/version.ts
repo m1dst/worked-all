@@ -10,5 +10,7 @@
  *        (decision D12, ADR-0010, 004 T021); `checkEntry` added (004 T022).
  * 0.5.0  segment upload deadlines: a contact first stored at or after its segment's
  *        `uploadsCloseAt` doesn't count (`EngineQso.receivedAt`); `explainAwards` (007 T007, T008).
+ * 0.6.0  per-segment rules and the `segments` aggregate (ADR-0017); Callsign Bingo: `bingo`, the
+ *        `bingo` aggregate, `EntrantContext.card`, `NOT_ON_CARD` (ADR-0018) (011).
  */
-export const ENGINE_VERSION = '0.5.0';
+export const ENGINE_VERSION = '0.6.0';

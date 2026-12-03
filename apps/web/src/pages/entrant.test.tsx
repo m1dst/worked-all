@@ -117,3 +117,69 @@ describe('Entrant page adjustments (007 T024)', () => {
     expect(within(section).getByText('Disqualified from Swindon: Not a Swindon member in 2027')).toBeTruthy();
   });
 });
+
+describe('011: Bingo and per-period entrant pages', () => {
+  const squares = (marked: (i: number) => object | null) =>
+    ['A', 'B', 'C', 'D', 'FREE', 'F', 'G', 'H', 'I'].map((t, i) => ({
+      row: Math.floor(i / 3) + 1,
+      column: (i % 3) + 1,
+      target: t,
+      label: t === 'FREE' ? 'Free' : t,
+      free: t === 'FREE',
+      marked: t === 'FREE' ? null : marked(i),
+    }));
+  const BINGO = {
+    ...VIEW,
+    contest: { id: 'bingo-2027', title: 'Callsign Bingo 2027' },
+    grid: null,
+    map: null,
+    card: { size: 3, squares: squares((i) => (i < 3 ? { band: '20m' } : null)), lines: [{ kind: 'row', index: 1 }], fullHouse: false },
+  };
+  const OWN = { card: { ...BINGO.card, squares: squares((i) => (i < 3 ? { band: '20m', call: `${'ABC'[i]}A1ABC`, at: '2027-06-01T10:00:00Z' } : null)) } };
+  const bingoRoutes = (signedIn: boolean) => ({
+    ...me(signedIn),
+    'GET /contests/bingo-2027/entrants/G4OED': () => ({ json: BINGO }),
+    'GET /contests/bingo-2027/me/next': () => ({ json: { items: [] } }),
+    'GET /me/contests/bingo-2027/card': () => ({ json: OWN }),
+  });
+
+  it('visitors see the card with bands only; the entrant sees their own marking contacts', async () => {
+    window.history.replaceState(null, '', '/contests/bingo-2027/entrants/G4OED');
+    fakeApi(bingoRoutes(false));
+    const { unmount } = render(<App />);
+    const table = await screen.findByRole('table', { name: "G4OED's Bingo card" });
+    expect(within(table).getByText('✓ A, 20m')).toBeTruthy();
+    expect(within(table).getByText('D needed')).toBeTruthy();
+    expect(screen.getByText('Lines: Row 1.')).toBeTruthy();
+    expect(screen.queryByText(/AA1ABC/)).toBeNull();
+    unmount();
+    fakeApi(bingoRoutes(true));
+    render(<App />);
+    expect(await screen.findByText('✓ A: AA1ABC, 1 Jun 2027 10:00 UTC, 20m')).toBeTruthy();
+  });
+
+  it('a per-period contest lists each month with its score, rank and board', async () => {
+    window.history.replaceState(null, '', '/contests/monthly-2027/entrants/G4OED');
+    fakeApi({
+      ...me(false),
+      'GET /contests/monthly-2027/entrants/G4OED': () => ({
+        json: {
+          ...VIEW,
+          contest: { id: 'monthly-2027', title: 'Monthly 2027' },
+          segments: [
+            { id: 'jan', title: 'January: continents', score: 3, rank: 1, board: 'jan' },
+            { id: 'feb', title: 'February: 6m squares', score: 0, rank: 2, board: 'feb' },
+          ],
+        },
+      }),
+    });
+    render(<App />);
+    const months = (await screen.findByRole('heading', { name: 'Months' })).closest('section')!;
+    expect(
+      within(months)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['January: continents: 3, 1st', 'February: 6m squares: 0']);
+    expect(within(months).getByRole('link', { name: 'January: continents' }).getAttribute('href')).toBe('/contests/monthly-2027/leaderboards/jan');
+  });
+});

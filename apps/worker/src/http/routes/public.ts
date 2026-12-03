@@ -12,6 +12,7 @@ import { cachedJson, publicJson } from '../../public/cache.js';
 import { contestVersionStmt, SITE_VERSION_SQL } from '../../public/versions.js';
 import { activityView, changelogView, contestView, homeView, rulesView } from '../../public/contest.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
+import { cardsView } from '../../public/bingo.js';
 import { codes } from '../errors.js';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -66,15 +67,33 @@ async function home(c: RequestContext<WorkerEnv>): Promise<Response> {
 
 async function contest(c: RequestContext<WorkerEnv>): Promise<Response> {
   const id = contestId(c);
-  return serve(c, `contest:${id}`, contestVersionStmt(c.env.DB, id), () => contestView(c.env.DB, id, c.now), 'No such contest.');
+  // 011: the hour is part of the version, because the period in progress changes with time.
+  const version = c.env.DB.prepare(
+    `SELECT c.rules_hash || ':' || c.status || ':' || c.updated_at || ':' || COALESCE(v.scores_version, 0) || '|' || ?2 AS v
+       FROM contests c LEFT JOIN contest_versions v ON v.contest_id = c.id WHERE c.id = ?1`,
+  ).bind(id, Math.floor(c.now / 3600));
+  return serve(c, `contest:${id}`, version, () => contestView(c.env.DB, id, c.now), 'No such contest.');
+}
+
+/** 011: whether uploads have closed, in a cache version, so a Bingo seed appears with the first request after the close. */
+const REVEALED_SQL = "CASE WHEN ?2 >= c.uploads_close_at THEN 'revealed' ELSE 'secret' END";
+
+async function cards(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const id = contestId(c);
+  const version = c.env.DB.prepare(
+    `SELECT c.rules_hash || ':' || c.status || ':' || ${REVEALED_SQL} || ':' || COALESCE((SELECT fingerprint FROM contest_seeds WHERE contest_id = c.id), '') AS v
+       FROM contests c WHERE c.id = ?1`,
+  ).bind(id, c.now);
+  return serve(c, `cards:${id}`, version, () => cardsView(c.env.DB, id, c.now), 'This contest has no Bingo cards.');
 }
 
 async function rules(c: RequestContext<WorkerEnv>): Promise<Response> {
   const id = contestId(c);
   const version = c.env.DB.prepare(
-    `SELECT c.rules_hash || ':' || COALESCE((SELECT group_concat(version, ',') FROM (SELECT version FROM contest_refdata_applied WHERE contest_id = c.id ORDER BY id)), '') AS v
+    `SELECT c.rules_hash || ':' || COALESCE((SELECT group_concat(version, ',') FROM (SELECT version FROM contest_refdata_applied WHERE contest_id = c.id ORDER BY id)), '')
+            || ':' || ${REVEALED_SQL} || ':' || COALESCE((SELECT fingerprint FROM contest_seeds WHERE contest_id = c.id), '') AS v
        FROM contests c WHERE c.id = ?1`,
-  ).bind(id);
+  ).bind(id, c.now);
   return serve(c, `rules:${id}`, version, () => rulesView(c.env.DB, createD1RefStore(c.env.DB), id, c.now), 'No such contest.');
 }
 
@@ -133,6 +152,7 @@ export function registerPublicRoutes(router: Router<WorkerEnv>): void {
   router.get('/home', home);
   router.get('/contests/:id', contest);
   router.get('/contests/:id/rules', rules);
+  router.get('/contests/:id/cards', cards);
   router.get('/contests/:id/changelog', changelog);
   router.get('/contests/:id/activity', activity);
   router.get('/contests/:id/boards/:board', board);

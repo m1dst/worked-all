@@ -1,0 +1,95 @@
+{
+  "boards": {
+    "overall": {
+      "G0TST": {
+        "total": 110,
+        "credits": 24,
+        "entities": 24,
+        "breakdown": {
+          "fullHouse": 1,
+          "lines": 12,
+          "squares": 25
+        },
+        "reachedAt": 1834999200
+      },
+      "M0KYB": {
+        "total": 11,
+        "credits": 5,
+        "entities": 5,
+        "breakdown": {
+          "fullHouse": 0,
+          "lines": 1,
+          "squares": 6
+        },
+        "reachedAt": 1835863200
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {
+          "fullHouse": 0,
+          "lines": 0,
+          "squares": 0
+        },
+        "reachedAt": null
+      }
+    },
+    "swindon": {
+      "G0TST": {
+        "total": 110,
+        "credits": 24,
+        "entities": 24,
+        "breakdown": {
+          "fullHouse": 1,
+          "lines": 12,
+          "squares": 25
+        },
+        "reachedAt": 1834999200
+      },
+      "M0KYB": {
+        "total": 11,
+        "credits": 5,
+        "entities": 5,
+        "breakdown": {
+          "fullHouse": 0,
+          "lines": 1,
+          "squares": 6
+        },
+        "reachedAt": 1835863200
+      }
+    },
+    "andover": {
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {
+          "fullHouse": 0,
+          "lines": 0,
+          "squares": 0
+        },
+        "reachedAt": null
+      }
+    }
+  },
+  "standings": {
+    "overall": [
+      ["G0TST", 1],
+      ["M0KYB", 2],
+      ["G4AND", 3]
+    ],
+    "swindon": [
+      ["G0TST", 1],
+      ["M0KYB", 2]
+    ],
+    "andover": [["G4AND", 1]]
+  },
+  "awards": [
+    ["winner", 1, "G0TST"],
+    ["winner", 2, "M0KYB"],
+    ["winner", 3, null],
+    ["swindon-winner", 1, "G0TST"],
+    ["andover-winner", 1, null]
+  ]
+}

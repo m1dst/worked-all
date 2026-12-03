@@ -60,6 +60,31 @@ The detailed guides are still the reference for each area:
    ```
    The contest opens by itself at its start time.
 
+   **A Callsign Bingo contest** (such as one from the `bingo-2028` preset, ADR-0018):
+   - Publishing creates its secret seed and prints the card fingerprint. The fingerprint is on the
+     rules page from then on. The seed stays secret until uploads close, and then appears on the
+     rules page and at `/contests/<id>/cards`, where anyone can check every card.
+   - A draft has no seed. Its previews draw cards from `PREVIEW-SEED` and say the real cards will
+     differ.
+   - Its card can't be amended once published (the size, free square, lines, points or what is
+     collected): that would change every card. Its text and awards can be.
+   - To check the cards at any time (the seed is printed only after uploads close):
+     ```text
+     npm run admin -- contest cards bingo-2028 --env remote
+     npm run admin -- contest cards bingo-2028 --callsign G4ABC --env remote
+     npm run admin -- contest cards bingo-2028 --verify --env remote
+     ```
+     `--verify` recomputes every stored card from the seed and the members frozen at publish. It
+     exits 1 and names any card that differs.
+   - If `admin status` reports BINGO_SEED_MISSING, register the contest again with its current
+     status (`npm run refdata -- contest register <file> --status <status> --reason "…"`). That
+     creates the seed. It never replaces an existing one.
+
+   **A monthly contest** (the `monthly-2028` preset, ADR-0017) counts something different each
+   month. The rules page has a "What counts in" section per month. Each month has its own board,
+   and "The year" adds the months up. November's UK counties come from the County value entrants
+   give when they upload.
+
 ### During the season (weekly)
 
 - **Check the status.** Lines that need you start with "Action:".

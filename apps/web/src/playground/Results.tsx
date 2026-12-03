@@ -6,6 +6,7 @@
 import type { Explanation } from '@worked-all/rules-engine';
 import { useState } from 'react';
 import type { EntrantResult, PlaygroundResult } from './score.js';
+import { BingoCard } from '../public/BingoCard.js';
 
 const REASONS: Record<string, string> = {
   OUTSIDE_PERIOD: 'outside the contest’s dates',
@@ -137,6 +138,24 @@ function EntrantPanel({ e, result, custom, onCustom, onExplain }: { e: EntrantRe
         {e.callsign}: {e.contacts.toLocaleString('en-GB')} contacts, {e.inPeriod.toLocaleString('en-GB')} in the contest’s dates
       </summary>
       <p>Logs: {e.logs.join(', ')}</p>
+      {e.card && (
+        <BingoCard
+          caption={`${e.callsign}'s playground card`}
+          card={{
+            size: e.card.size,
+            squares: e.card.targets.map((t, i) => ({
+              row: Math.floor(i / e.card!.size) + 1,
+              column: (i % e.card!.size) + 1,
+              target: t,
+              label: t === 'FREE' ? 'Free' : t,
+              free: t === 'FREE',
+              marked: e.card!.marked[t] !== undefined ? { band: e.card!.marked[t]! } : null,
+            })),
+            lines: e.card.lines,
+            fullHouse: e.card.fullHouse,
+          }}
+        />
+      )}
       <h5>Scores</h5>
       {Object.keys(e.scores).length === 0 ? (
         <p>Not on any leaderboard (not eligible, or nothing counted).</p>

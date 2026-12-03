@@ -8,7 +8,17 @@ export type Block =
   | { kind: 'callout'; text: string };
 
 export interface RulesSection {
-  id: 'at-a-glance' | 'who-can-enter' | 'when' | 'what-counts' | 'how-you-score' | 'leaderboards-and-awards' | 'aim-and-notes' | 'changes';
+  id:
+    | 'at-a-glance'
+    | 'who-can-enter'
+    | 'when'
+    | 'what-counts'
+    | 'how-you-score'
+    | `segment-${string}`
+    | 'your-card'
+    | 'leaderboards-and-awards'
+    | 'aim-and-notes'
+    | 'changes';
   heading: string;
   blocks: Block[];
 }

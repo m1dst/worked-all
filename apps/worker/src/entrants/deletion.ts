@@ -24,6 +24,8 @@ export async function deleteAccount(db: D1Database, input: { playerId: number; c
       )
       .bind(playerId, now),
     db.prepare('DELETE FROM sessions WHERE player_id = ?1').bind(playerId),
+    // 011: the players row is kept, so its Bingo cards are deleted here (no cascade would fire).
+    db.prepare('DELETE FROM bingo_cards WHERE player_id = ?1').bind(playerId),
     db.prepare('DELETE FROM credentials WHERE player_id = ?1').bind(playerId),
     db.prepare("UPDATE alias_requests SET status = 'withdrawn', decided_at = ?2, decided_by = 'deletion' WHERE player_id = ?1 AND status = 'requested'").bind(playerId, now),
     db.prepare("UPDATE alias_requests SET status = 'revoked', decided_at = ?2, decided_by = 'deletion' WHERE player_id = ?1 AND status = 'approved'").bind(playerId, now),

@@ -70,6 +70,9 @@ describe('migration 0001_refdata', () => {
         'result_rows',
         // 008 (migration 0006)
         'contest_amendments',
+        // 011 (migration 0007)
+        'bingo_cards',
+        'contest_seeds',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

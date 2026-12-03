@@ -11,6 +11,8 @@ import { accountView } from '../../entrants/account.js';
 import type { WorkerEnv } from '../../env.js';
 import { auth, LIMITS, publicPrincipal } from '../../identity.js';
 import { codes } from '../errors.js';
+import { cardView } from '../../public/bingo.js';
+import { contestRow } from '../../public/contest.js';
 import { MAX_BODY_BYTES } from '../limits.js';
 
 async function me(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -60,7 +62,21 @@ async function del(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse({ deleted: true });
 }
 
+/** 011: the signed-in entrant's own Bingo card, with each square's marking contact (private, never cached). */
+async function ownCard(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const p = await auth.requireSession(c);
+  const id = c.params.id ?? '';
+  const r = /^[a-z0-9][a-z0-9-]{0,63}$/.test(id) ? await contestRow(c.env.DB, id) : null;
+  const entered = r?.contest.bingo
+    ? await c.env.DB.prepare("SELECT 1 AS x FROM entries WHERE contest_id = ?1 AND player_id = ?2 AND status <> 'withdrawn'").bind(id, p.playerId).first()
+    : null;
+  const card = r && entered ? await cardView(c.env.DB, r.contest, { playerId: p.playerId, callsign: p.callsign }, true) : null;
+  if (!card) throw codes.fail('NOT_FOUND', "You don't have a Bingo card in this contest.");
+  return jsonResponse({ card }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
 export function registerMeRoutes(router: Router<WorkerEnv>): void {
+  router.get('/me/contests/:id/card', ownCard);
   router.get('/me', me);
   router.get('/me/export', exportData);
   router.post('/me/aliases', postAlias);

@@ -97,3 +97,23 @@ describe('contest new', () => {
     await expect(contestNew(ctx, ['--from', 'wae-2027'])).rejects.toThrow(/usage: contest new/);
   });
 });
+
+describe('011: next year from the new presets (SC-006)', () => {
+  it('contest new --from bingo-2028 and --from monthly-2028 give documents that validate; the Bingo copy has no seed', async () => {
+    const { env } = await import('cloudflare:test');
+    for (const [from, id] of [
+      ['bingo-2028', 'bingo-2029'],
+      ['monthly-2028', 'monthly-2029'],
+    ] as const) {
+      const files = memFiles();
+      const r = await contestNew(adminContext(T0, { files }), ['--from', from, '--id', id, '--out', `tmp/${id}.json`]);
+      expect(r.code, r.text).toBe(0);
+      const doc = read(files, `tmp/${id}.json`);
+      expect(doc.period.start).toBe('2029-01-01T00:00:00Z');
+      const v = validateContest(doc);
+      expect(v.ok ? v.warnings : v.errors).toEqual([]);
+      if (id === 'monthly-2029') expect(doc.period.segments.map((s) => s.start)[1]).toBe('2029-02-01T00:00:00Z');
+    }
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM contest_seeds').first()).toEqual({ n: 0 });
+  });
+});

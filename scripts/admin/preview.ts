@@ -7,8 +7,10 @@
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
 import {
+  bingoDrawSet,
   checkEntry,
   enrichQso,
+  PREVIEW_SEED,
   evaluateQso,
   explainAwards,
   mapQso,
@@ -19,6 +21,7 @@ import {
   type EntrantContext,
 } from '@worked-all/rules-engine';
 import { getContest, type ContestRow } from '../../apps/worker/src/contests/store.js';
+import { getSeed, type SeedFacts } from '../../apps/worker/src/contests/seed.js';
 import { buildContext, listContext, listsFor } from '../../apps/worker/src/entries/context.js';
 import { aliasesOf } from '../../apps/worker/src/entries/store.js';
 import { rankScores, type RankedRow } from '../../apps/worker/src/public/boards.js';
@@ -75,6 +78,8 @@ export interface Preview {
   awards: PreviewAward[];
   /** Contacts that count nowhere, by the engine's reason code; `ALREADY_CREDITED` for contacts beaten by another. */
   notCounted: Record<string, number>;
+  /** 011: where a Bingo contest's cards came from: its stored seed, or PREVIEW-SEED (the real cards will differ). */
+  cards?: 'stored-seed' | 'preview-seed';
 }
 
 interface Entrant {
@@ -169,6 +174,7 @@ async function storedEntrants(
   row: ContestRow | null,
   cc: CompiledContest,
   now: number,
+  cardOpts: { cardSeed?: SeedFacts } = {},
 ): Promise<{ person: StoredPerson; ctx: EntrantContext }[]> {
   const out: { person: StoredPerson; ctx: EntrantContext }[] = [];
   const entered =
@@ -199,6 +205,7 @@ async function storedEntrants(
             firstUploadAt: p.first_upload_at,
           },
           now,
+          cardOpts,
         ),
       });
     return out;
@@ -216,7 +223,7 @@ async function storedEntrants(
     const lists = await listsFor(db, contest, p.callsign, now);
     const group = listContext(contest, lists, p.callsign, now).group;
     const facts = { playerId: p.player_id, callsign: p.callsign, aliases: await aliasesOf(db, p.player_id), grp: group, declarations: {}, firstUploadAt: null };
-    const ctx = await buildContext(db, contest, facts, now);
+    const ctx = await buildContext(db, contest, facts, now, cardOpts);
     if (!checkEntry(contest, ctx, lists).eligible) continue;
     out.push({ person: { player_id: p.player_id, callsign: p.callsign, grp: group, declarations_json: '{}', first_upload_at: null }, ctx });
   }
@@ -265,12 +272,20 @@ export async function preview(db: D1Database, contest: Contest, now: number, opt
   } as ContestRow;
   const sc: ScoringContest = await compiledFrom(createD1RefStore(db), row, contest, now, versions);
   const cc = sc.cc;
+  // 011: a Bingo contest's cards, drawn in memory (nothing is written): from the stored seed of a
+  // published contest, else from PREVIEW-SEED and the set as it is now.
+  let cardSeed: SeedFacts | undefined;
+  if (contest.bingo) {
+    const s = loaded ? await getSeed(db, contest.id) : null;
+    cardSeed = s ? { seed: s.seed, members: JSON.parse(s.members) as string[] } : { seed: PREVIEW_SEED, members: bingoDrawSet(contest, cc.ref) };
+  }
+  const cardOpts = cardSeed ? { cardSeed } : {};
   const reasons: Record<string, number> = {};
   const entrants: Entrant[] = [];
   let contacts = 0;
 
   if (opts.stored) {
-    const people = await storedEntrants(db, contest, loaded?.row ?? null, cc, now);
+    const people = await storedEntrants(db, contest, loaded?.row ?? null, cc, now, cardOpts);
     for (const [i, { person, ctx }] of people.entries()) {
       const winners: Winners = new Map();
       const mapped = new Set<string>();
@@ -293,7 +308,13 @@ export async function preview(db: D1Database, contest: Contest, now: number, opt
     const { callsign, contacts: qsos } = logContacts(file, reasons);
     const lists = await listsFor(db, contest, callsign, now);
     const group = listContext(contest, lists, callsign, now).group;
-    const ctx = await buildContext(db, contest, { playerId: -(i + 1), callsign, aliases: [], grp: group, declarations: {}, firstUploadAt: null }, now);
+    const ctx = await buildContext(
+      db,
+      contest,
+      { playerId: -(i + 1), callsign, aliases: [], grp: group, declarations: {}, firstUploadAt: null },
+      now,
+      cardOpts,
+    );
     const winners: Winners = new Map();
     const mapped = new Set<string>();
     contacts += scoreContacts(cc, ctx, qsos, winners, reasons, mapped);
@@ -359,6 +380,7 @@ export async function preview(db: D1Database, contest: Contest, now: number, opt
       notAwarded: a.notAwarded.map((n) => n.place),
     })),
     notCounted: Object.fromEntries(Object.entries(reasons).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))),
+    ...(cardSeed ? { cards: cardSeed.seed === PREVIEW_SEED ? ('preview-seed' as const) : ('stored-seed' as const) } : {}),
   };
 }
 
@@ -370,6 +392,9 @@ export function previewText(p: Preview, opts: { board?: string; top?: number } =
     `Preview of ${p.contest.title} (${p.contest.id}${p.contest.registered ? '' : ', not registered'}): ${p.entrants} entrant${p.entrants === 1 ? '' : 's'}, ${p.contacts} contacts. Nothing was written.`,
     `Country file ${p.versions.country}${Object.keys(p.versions.lists).length ? `; lists ${Object.values(p.versions.lists).join(', ')}` : ''}`,
   ];
+  if (p.cards === 'preview-seed')
+    lines.push("Bingo cards: drawn from PREVIEW-SEED, because this contest has no seed yet. The real contest's cards will differ.");
+  if (p.cards === 'stored-seed') lines.push("Bingo cards: the contest's own cards (its stored seed).");
   for (const b of p.boards) {
     if (opts.board ? b.id !== opts.board : b.hidden) continue;
     lines.push('', `${b.title} (${b.id}): ${b.rows.length} ranked`);

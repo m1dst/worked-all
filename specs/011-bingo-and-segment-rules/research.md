@@ -114,7 +114,9 @@ state after 010 (commit 758403b).
     fails `NOT_ON_CARD`, and the explanation says the card is missing.
   - **Reduce:** a new aggregate kind `bingo` (the default for boards of a Bingo contest; validation
     refuses others there):
-    - marked squares are the card positions whose target has a winning credit, plus `FREE`;
+    - marked squares are the card positions whose target has a winning credit, plus `FREE` once at
+      least one target is marked (an entrant with no credits scores 0, so a free square alone never
+      reaches an award's minimum);
     - `total = squares × points.square + lines × points.line + (full ? points.fullHouse : 0)`;
     - lines are rows, columns and (when `diagonals`) both diagonals, each counted once when every
       square in it is marked;

@@ -3,12 +3,13 @@
  * contacts for 3 entrants go through the real Worker in random batch splits (1 to the batch size) and random
  * interleavings, are finished, and must equal `rebuildContest` byte for byte. WAE 2027, and the
  * Worked All Members preset (members-only entities, 17 boards) moved to 2027 so the same reference
- * data is in force.
+ * data is in force. 011 adds a Bingo contest and the monthly per-period contest (SC-003).
  */
 import { env } from 'cloudflare:test';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import wam2022 from '../../../../contests/presets/wam-2022.json';
+import { bingo2027, monthly2027 } from '../bingo-helpers.js';
 import { client, registerContest, type Client } from '../client.js';
 import { NOW, setupWae, token } from '../scoring-helpers.js';
 import { createD1RefStore } from '../../src/refdata/d1-store.js';
@@ -26,6 +27,9 @@ async function setup() {
   await setupWae([...ENTRANTS, ...MEMBERS]);
   const wam = { ...wam2022, id: 'wam-test', period: { start: '2027-01-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' } };
   await registerContest(wam, 'open');
+  // 011 (T014): a Bingo contest (cards from the stored seed) and a per-period contest.
+  await registerContest(bingo2027, 'open');
+  await registerContest(monthly2027, 'open');
   for (const call of ENTRANTS) {
     const c = client({ now: NOW });
     const r = await c.post('/auth/register', { callsign: call });
@@ -97,7 +101,7 @@ describe('incremental equals rebuild (property)', () => {
               if (!f.json.pending?.length) break;
             }
           }
-          for (const contest of ['wae-2027', 'wam-test']) {
+          for (const contest of ['wae-2027', 'wam-test', 'bingo-2027', 'monthly-2027']) {
             const rebuilt = await rebuildContest(env.DB, createD1RefStore(env.DB), contest, NOW);
             expect(compareResults(await storedContest(env.DB, contest), rebuilt)).toEqual([]);
           }

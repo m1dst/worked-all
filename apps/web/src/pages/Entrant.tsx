@@ -10,6 +10,7 @@ import { useApp } from '../lib/app-state.js';
 import { api } from '../lib/site.js';
 import { ProgressGrid, type GridData } from '../public/grid.js';
 import { ProgressMap, type MapData } from '../public/map.js';
+import { BingoCard, type CardData } from '../public/BingoCard.js';
 import { signed } from './Leaderboard.js';
 
 interface EntrantView {
@@ -21,6 +22,10 @@ interface EntrantView {
   adjustments?: { board: string | null; effect: string; reason: string }[];
   grid: GridData | null;
   map: MapData | null;
+  /** 011: a Bingo contest's public card. */
+  card?: CardData | null;
+  /** 011: each period's score and rank. */
+  segments?: { id: string; title: string; score: number; rank: number | null; board: string }[];
 }
 
 export function Entrant({ contestId, callsign }: { contestId: string; callsign: string }) {
@@ -28,6 +33,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   const [view, setView] = useState<EntrantView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [next, setNext] = useState<{ label: string; holders: number }[] | null>(null);
+  const [ownCard, setOwnCard] = useState<CardData | null>(null);
   const own = principal?.callsign === callsign.toUpperCase();
 
   useEffect(() => {
@@ -37,6 +43,16 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
       .get<EntrantView>(`/contests/${encodeURIComponent(contestId)}/entrants/${encodeURIComponent(callsign)}`)
       .then(setView, (e) => setError(api.errorText(e)));
   }, [contestId, callsign]);
+  // 011: on their own page, the entrant's card shows each square's marking contact.
+  const bingo = !!view?.card;
+  useEffect(() => {
+    setOwnCard(null);
+    if (own && bingo)
+      api.get<{ card: CardData }>(`/me/contests/${encodeURIComponent(contestId)}/card`).then(
+        (r) => setOwnCard(r.card),
+        () => setOwnCard(null),
+      );
+  }, [own, bingo, contestId]);
   useEffect(() => {
     setNext(null);
     if (own)
@@ -121,6 +137,20 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
           <p>
             <Link to={`${base}/my-contacts`}>Your contacts</Link>
           </p>
+        </section>
+      )}
+      {view.card && <BingoCard card={ownCard ?? view.card} caption={`${view.callsign}'s Bingo card`} />}
+      {(view.segments?.length ?? 0) > 0 && (
+        <section aria-labelledby="months-heading">
+          <h2 id="months-heading">Months</h2>
+          <ul>
+            {view.segments!.map((s) => (
+              <li key={s.id}>
+                <Link to={`${base}/leaderboards/${encodeURIComponent(s.board)}`}>{s.title}</Link>: {s.score}
+                {s.rank !== null && s.score > 0 ? `, ${ordinal(s.rank)}` : ''}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {view.map && <ProgressMap data={view.map} title={`${view.callsign}'s ${view.contest.title} map`} />}

@@ -127,6 +127,24 @@ describe('admin status', () => {
     expect(statusText(r, 'x')).toMatch(/Contests:\n {2}none registered/);
   });
 
+  it('011: flags a published Bingo contest with no seed (BINGO_SEED_MISSING), and not once it has one', async () => {
+    await db()
+      .prepare(
+        `INSERT INTO contests (id, title, status, rules_json, rules_hash, starts_at, ends_at, uploads_close_at, created_at, updated_at)
+         VALUES ('bingo-x', 'Bingo', 'open', '{"bingo":{"size":5}}', 'h', 0, 1, 2, 0, 0), ('bingo-d', 'Draft', 'draft', '{"bingo":{"size":5}}', 'h', 0, 1, 2, 0, 0)`,
+      )
+      .run();
+    const actions = async () => (await statusReport(db(), NOW, [], 'local')).needsAction.filter((a) => a.includes('BINGO_SEED_MISSING'));
+    expect(await actions()).toEqual([
+      'bingo-x is a Bingo contest with no seed (BINGO_SEED_MISSING), so no card can be drawn: register it again with --status open to create one',
+    ]);
+    await db()
+      .prepare("INSERT INTO contest_seeds (contest_id, seed, members, fingerprint, created_at) VALUES ('bingo-x', ?1, '[]', ?2, 0)")
+      .bind('a'.repeat(32), 'b'.repeat(64))
+      .run();
+    expect(await actions()).toEqual([]);
+  });
+
   it('reads with at most 12 statements and writes nothing; --json is the same report', async () => {
     const before = await db().prepare('SELECT COUNT(*) AS n FROM audit_log').first();
     const ro = readOnly(db());

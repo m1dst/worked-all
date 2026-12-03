@@ -1,0 +1,377 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "monthly-2028",
+  "title": "Monthly Mini-Challenges 2028",
+  "tagline": "A new challenge every month: one point for each different thing the month asks for.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z",
+    "segments": [
+      {
+        "id": "jan",
+        "title": "January: continents",
+        "start": "2028-01-01T00:00:00Z",
+        "end": "2028-02-01T00:00:00Z",
+        "rules": {
+          "entity": {
+            "of": "continent",
+            "label": "continent"
+          }
+        }
+      },
+      {
+        "id": "feb",
+        "title": "February: 6m squares",
+        "start": "2028-02-01T00:00:00Z",
+        "end": "2028-03-01T00:00:00Z",
+        "contacts": {
+          "bands": ["6m"]
+        },
+        "rules": {
+          "entity": {
+            "of": "grid4",
+            "label": "square"
+          }
+        }
+      },
+      {
+        "id": "mar",
+        "title": "March: club members",
+        "start": "2028-03-01T00:00:00Z",
+        "end": "2028-04-01T00:00:00Z",
+        "contacts": {
+          "where": {
+            "isMember": {
+              "eq": true
+            }
+          }
+        },
+        "rules": {
+          "entity": {
+            "of": "baseCall",
+            "label": "member"
+          }
+        }
+      },
+      {
+        "id": "apr",
+        "title": "April: CQ zones",
+        "start": "2028-04-01T00:00:00Z",
+        "end": "2028-05-01T00:00:00Z",
+        "rules": {
+          "entity": {
+            "of": "cqZone",
+            "label": "CQ zone"
+          }
+        }
+      },
+      {
+        "id": "may",
+        "title": "May: prefix initials on 2m",
+        "start": "2028-05-01T00:00:00Z",
+        "end": "2028-06-01T00:00:00Z",
+        "contacts": {
+          "bands": ["2m"]
+        },
+        "rules": {
+          "entity": {
+            "of": "prefixInitial",
+            "label": "prefix initial",
+            "validSet": {
+              "builtin": "prefixInitials"
+            }
+          }
+        }
+      },
+      {
+        "id": "jun",
+        "title": "June: UK and Irish squares",
+        "start": "2028-06-01T00:00:00Z",
+        "end": "2028-07-01T00:00:00Z",
+        "rules": {
+          "entity": {
+            "of": "grid4",
+            "label": "UK/EI square",
+            "validSet": {
+              "list": "uk-ei-squares"
+            }
+          }
+        }
+      },
+      {
+        "id": "jul",
+        "title": "July: countries on 6m",
+        "start": "2028-07-01T00:00:00Z",
+        "end": "2028-08-01T00:00:00Z",
+        "contacts": {
+          "bands": ["6m"]
+        }
+      },
+      {
+        "id": "aug",
+        "title": "August: countries by satellite",
+        "start": "2028-08-01T00:00:00Z",
+        "end": "2028-09-01T00:00:00Z",
+        "contacts": {
+          "propagation": {
+            "only": ["SAT"]
+          }
+        }
+      },
+      {
+        "id": "sep",
+        "title": "September: WPX prefixes",
+        "start": "2028-09-01T00:00:00Z",
+        "end": "2028-10-01T00:00:00Z",
+        "rules": {
+          "entity": {
+            "of": "prefix",
+            "label": "prefix",
+            "labelPlural": "prefixes"
+          }
+        }
+      },
+      {
+        "id": "oct",
+        "title": "October: countries on 160m",
+        "start": "2028-10-01T00:00:00Z",
+        "end": "2028-11-01T00:00:00Z",
+        "contacts": {
+          "bands": ["160m"]
+        }
+      },
+      {
+        "id": "nov",
+        "title": "November: UK counties",
+        "start": "2028-11-01T00:00:00Z",
+        "end": "2028-12-01T00:00:00Z",
+        "rules": {
+          "entity": {
+            "of": "custom.county",
+            "label": "county",
+            "labelPlural": "counties",
+            "validSet": {
+              "list": "uk-counties-2015"
+            }
+          }
+        }
+      },
+      {
+        "id": "dec",
+        "title": "December: prefix initials on 10m",
+        "start": "2028-12-01T00:00:00Z",
+        "end": "2029-01-01T00:00:00Z",
+        "contacts": {
+          "bands": ["10m"]
+        },
+        "rules": {
+          "entity": {
+            "of": "prefixInitial",
+            "label": "prefix initial",
+            "validSet": {
+              "builtin": "prefixInitials"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    }
+  },
+  "customFields": [
+    {
+      "id": "county",
+      "label": "County",
+      "validSet": {
+        "list": "uk-counties-2015"
+      },
+      "required": false
+    }
+  ],
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    }
+  },
+  "entity": {
+    "of": "country",
+    "label": "country",
+    "labelPlural": "countries",
+    "displayAs": "name"
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "leaderboards": [
+    {
+      "id": "year",
+      "title": "The year",
+      "aggregate": {
+        "kind": "segments",
+        "combine": "sum"
+      }
+    },
+    {
+      "id": "jan",
+      "title": "January",
+      "segment": "jan"
+    },
+    {
+      "id": "feb",
+      "title": "February",
+      "segment": "feb"
+    },
+    {
+      "id": "mar",
+      "title": "March",
+      "segment": "mar"
+    },
+    {
+      "id": "apr",
+      "title": "April",
+      "segment": "apr"
+    },
+    {
+      "id": "may",
+      "title": "May",
+      "segment": "may"
+    },
+    {
+      "id": "jun",
+      "title": "June",
+      "segment": "jun"
+    },
+    {
+      "id": "jul",
+      "title": "July",
+      "segment": "jul"
+    },
+    {
+      "id": "aug",
+      "title": "August",
+      "segment": "aug"
+    },
+    {
+      "id": "sep",
+      "title": "September",
+      "segment": "sep"
+    },
+    {
+      "id": "oct",
+      "title": "October",
+      "segment": "oct"
+    },
+    {
+      "id": "nov",
+      "title": "November",
+      "segment": "nov"
+    },
+    {
+      "id": "dec",
+      "title": "December",
+      "segment": "dec"
+    }
+  ],
+  "awards": [
+    {
+      "id": "year-winner",
+      "title": "Monthly Mini-Challenges Champion",
+      "leaderboard": "year",
+      "places": 3
+    },
+    {
+      "id": "jan-winner",
+      "title": "January Winner",
+      "leaderboard": "jan",
+      "places": 1
+    },
+    {
+      "id": "feb-winner",
+      "title": "February Winner",
+      "leaderboard": "feb",
+      "places": 1
+    },
+    {
+      "id": "mar-winner",
+      "title": "March Winner",
+      "leaderboard": "mar",
+      "places": 1
+    },
+    {
+      "id": "apr-winner",
+      "title": "April Winner",
+      "leaderboard": "apr",
+      "places": 1
+    },
+    {
+      "id": "may-winner",
+      "title": "May Winner",
+      "leaderboard": "may",
+      "places": 1
+    },
+    {
+      "id": "jun-winner",
+      "title": "June Winner",
+      "leaderboard": "jun",
+      "places": 1
+    },
+    {
+      "id": "jul-winner",
+      "title": "July Winner",
+      "leaderboard": "jul",
+      "places": 1
+    },
+    {
+      "id": "aug-winner",
+      "title": "August Winner",
+      "leaderboard": "aug",
+      "places": 1
+    },
+    {
+      "id": "sep-winner",
+      "title": "September Winner",
+      "leaderboard": "sep",
+      "places": 1
+    },
+    {
+      "id": "oct-winner",
+      "title": "October Winner",
+      "leaderboard": "oct",
+      "places": 1
+    },
+    {
+      "id": "nov-winner",
+      "title": "November Winner",
+      "leaderboard": "nov",
+      "places": 1
+    },
+    {
+      "id": "dec-winner",
+      "title": "December Winner",
+      "leaderboard": "dec",
+      "places": 1
+    }
+  ],
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "A fresh goal every month (WORKED_ALL_SPEC \u00a76, \"Monthly Mini-Challenges\"): each month counts something different, and the year adds the months up.",
+    "notes": [
+      "For November, give the county of each UK station you work (the County column when you upload, or APP_WA_COUNTY in your log). Other months ignore it."
+    ]
+  }
+}

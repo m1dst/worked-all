@@ -11,7 +11,8 @@
  *   firstToComplete is contest-wide and applied in rankBoard.
  */
 import { baseCallsign } from '@sdarc/radio-kit/ham';
-import type { CompiledContest } from '../compile/compile.js';
+import { CARD_FREE, linePositions } from '../bingo/card.js';
+import type { BoardRules, CompiledContest } from '../compile/compile.js';
 import type { BonusAward, CandidateCredit, EntrantContext, Epoch, Score } from '../types.js';
 import { compareCredits } from './merge.js';
 
@@ -60,11 +61,96 @@ function groupBy(credits: CandidateCredit[], key: (c: CandidateCredit) => unknow
   return out;
 }
 
+interface Reduced {
+  total: number;
+  reachedAt: Epoch | null;
+  breakdown: Record<string, number>;
+  bonuses: BonusAward[];
+  completedAt?: Epoch;
+}
+
 export function reduceBoard(cc: CompiledContest, boardId: string, winners: Iterable<CandidateCredit>, entrant: EntrantContext): Score {
   const board = cc.boards.find((b) => b.id === boardId);
   if (!board) throw new Error(`Unknown leaderboard "${boardId}"`);
   const all = [...winners].filter((c) => c.board === boardId).sort(compareCredits);
   const agg = board.aggregate;
+  let r: Reduced;
+  if (agg.kind === 'segments' && board.bySegment) r = reduceSegments(cc, board.bySegment, agg.combine ?? 'sum', all);
+  else if (agg.kind === 'bingo') r = reduceBingo(cc, all, entrant);
+  else r = reduceWith(cc, board.base, board.breakdown, all);
+
+  const sorted: Record<string, number> = {};
+  for (const k of Object.keys(r.breakdown).sort()) sorted[k] = r.breakdown[k]!;
+  const score: Score = {
+    entrantId: entrant.entrantId,
+    board: boardId,
+    total: r.total,
+    breakdown: sorted,
+    entities: new Set(all.map((c) => String(c.dims.entity))).size,
+    bonuses: r.bonuses,
+    reachedAt: r.reachedAt,
+    credits: all.length,
+    versions: cc.versions,
+  };
+  if (r.completedAt !== undefined) score.completedAt = r.completedAt;
+  return score;
+}
+
+/**
+ * A `segments` board (011, ADR-0017): each segment's credits reduced with that segment's rules, then
+ * combined: the sum of segment totals, or the number of segments with a total above zero.
+ * Order-independent because each segment's reduction is, and a sum or a count is.
+ */
+function reduceSegments(cc: CompiledContest, bySegment: Record<string, BoardRules>, combine: 'sum' | 'entered', all: CandidateCredit[]): Reduced {
+  const groups = groupBy(all, (c) => c.dims.segment);
+  const breakdown: Record<string, number> = {};
+  const bonuses: BonusAward[] = [];
+  let total = 0;
+  let reachedAt: Epoch | null = null;
+  for (const seg of cc.segments) {
+    const credits = groups.get(seg.id);
+    const rules = bySegment[seg.id];
+    if (!credits || !rules) continue;
+    const r = reduceWith(cc, rules, [], credits);
+    breakdown[seg.id] = r.total;
+    for (const b of r.bonuses) bonuses.push({ ...b, label: `${b.label} (${seg.title})` });
+    if (r.total <= 0) continue;
+    total += combine === 'sum' ? r.total : 1;
+    if (r.reachedAt !== null && (reachedAt === null || r.reachedAt > reachedAt)) reachedAt = r.reachedAt;
+  }
+  return { total, reachedAt, breakdown, bonuses };
+}
+
+/**
+ * Callsign Bingo (011, ADR-0018): squares marked by a winning credit (plus the free square), the
+ * completed lines, and a full house. Order-independent: the marked set is the set of winning keys.
+ */
+function reduceBingo(cc: CompiledContest, all: CandidateCredit[], entrant: EntrantContext): Reduced {
+  const b = cc.bingo!;
+  const card = entrant.card ?? [];
+  const markedAt = firstSeen(all, (c) => c.dims.entity);
+  const marked = new Set(card.filter((t) => t !== CARD_FREE && markedAt.has(t)));
+  const timeOf = (i: number): Epoch | null => (card[i] === CARD_FREE ? null : (markedAt.get(card[i]!) ?? null));
+  // The free square counts only alongside a real mark: an entrant with no credits scores nothing.
+  const isMarked = (t: string) => marked.has(t) || (t === CARD_FREE && marked.size > 0);
+  const squares = card.filter(isMarked).length;
+  const lines = linePositions(b.size, b.diagonals).filter((l) => l.cells.every((i) => isMarked(card[i]!)));
+  const full = card.length === b.size * b.size && squares === card.length;
+  const total = squares * b.points.square + lines.length * b.points.line + (full ? b.points.fullHouse : 0);
+  const contributing = b.points.square > 0 ? card.map((_, i) => i) : lines.flatMap((l) => l.cells);
+  const reachedAt = total > 0 ? maxOf(contributing.map(timeOf).filter((t): t is Epoch => t !== null)) : null;
+  const r: Reduced = { total, reachedAt, breakdown: { squares, lines: lines.length, fullHouse: full ? 1 : 0 }, bonuses: [] };
+  if (full) {
+    const at = maxOf(card.map((_, i) => timeOf(i)).filter((t): t is Epoch => t !== null));
+    if (at !== null) r.completedAt = at;
+  }
+  return r;
+}
+
+/** One rule set's reduction: totals, breakdown and per-entrant bonuses (the engine before 011). */
+function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[], all: CandidateCredit[]): Reduced {
+  const agg = br.aggregate;
+  if (agg.kind === 'segments' || agg.kind === 'bingo') throw new Error(`The ${agg.kind} aggregate can't be used here.`);
 
   // Which credits count towards the total.
   let selected = all;
@@ -82,16 +168,16 @@ export function reduceBoard(cc: CompiledContest, boardId: string, winners: Itera
   let total: number;
   let reachedAt: Epoch | null;
   const breakdown: Record<string, number> = {};
-  const breakdownKey = (c: CandidateCredit) => board.breakdown.map((d) => String(dimOf(c, d) ?? '—')).join(' · ');
+  const breakdownKey = (c: CandidateCredit) => breakdownDims.map((d) => String(dimOf(c, d) ?? '—')).join(' · ');
   if (agg.kind === 'count') {
     const seen = firstSeen(all, (c) => dimOf(c, agg.of));
     total = seen.size;
     reachedAt = maxOf(seen.values());
-    if (board.breakdown.length) for (const [k, g] of groupBy(all, breakdownKey)) breakdown[k] = firstSeen(g, (c) => dimOf(c, agg.of)).size;
+    if (breakdownDims.length) for (const [k, g] of groupBy(all, breakdownKey)) breakdown[k] = firstSeen(g, (c) => dimOf(c, agg.of)).size;
   } else {
     total = selected.reduce((sum, c) => sum + pts(c), 0);
     reachedAt = maxOf(selected.filter((c) => c.points > 0).map((c) => c.qsoAt));
-    if (board.breakdown.length) for (const c of selected) breakdown[breakdownKey(c)] = (breakdown[breakdownKey(c)] ?? 0) + pts(c);
+    if (breakdownDims.length) for (const c of selected) breakdown[breakdownKey(c)] = (breakdown[breakdownKey(c)] ?? 0) + pts(c);
   }
   if (agg.times) {
     const seen = firstSeen(agg.kind === 'count' ? all : selected, (c) => dimOf(c, agg.times!.distinct));
@@ -103,12 +189,12 @@ export function reduceBoard(cc: CompiledContest, boardId: string, winners: Itera
   // Bonuses computed per entrant.
   const bonuses: BonusAward[] = [];
   let completedAt: Epoch | undefined;
-  const members = cc.validSet?.members ?? null;
+  const members = br.rules.validSet?.members ?? null;
   if (members) {
     const at = completion(members, firstSeen(all, (c) => c.dims.entity));
     if (at !== null) completedAt = at;
   }
-  for (const b of cc.bonuses) {
+  for (const b of br.rules.bonuses) {
     if (b.kind === 'firstToComplete') continue;
     const target: Iterable<unknown> | null =
       b.kind === 'completeSet' ? members : (cc.ref.lists[b.list]?.entries.filter((e) => e.validTo === undefined).map((e) => e.value) ?? null);
@@ -125,20 +211,7 @@ export function reduceBoard(cc: CompiledContest, boardId: string, winners: Itera
     total += b.points;
     if (reachedAt === null || b.at > reachedAt) reachedAt = b.at;
   }
-
-  const sorted: Record<string, number> = {};
-  for (const k of Object.keys(breakdown).sort()) sorted[k] = breakdown[k]!;
-  const score: Score = {
-    entrantId: entrant.entrantId,
-    board: boardId,
-    total,
-    breakdown: sorted,
-    entities: new Set(all.map((c) => String(c.dims.entity))).size,
-    bonuses,
-    reachedAt,
-    credits: all.length,
-    versions: cc.versions,
-  };
-  if (completedAt !== undefined) score.completedAt = completedAt;
-  return score;
+  const r: Reduced = { total, reachedAt, breakdown, bonuses };
+  if (completedAt !== undefined) r.completedAt = completedAt;
+  return r;
 }

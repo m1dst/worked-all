@@ -54,6 +54,8 @@ export interface EntrantContext {
   /** List names the entrant is on now. */
   lists: string[];
   firstUploadAt: Epoch | null;
+  /** Callsign Bingo (011, ADR-0018): the entrant's card, size² targets row by row, 'FREE' where free. Supplied by the caller. */
+  card?: string[];
 }
 
 /** A QSO plus the derived field values the contest needs. Absent values are `undefined`. */
@@ -131,6 +133,7 @@ export type ExplanationCode =
   | 'ENTITY_UNKNOWN'
   | 'FILTER_NOT_MET'
   | 'ENTITY_NOT_IN_SET'
+  | 'NOT_ON_CARD'
   | 'ALREADY_CREDITED'
   | 'COUNTED';
 

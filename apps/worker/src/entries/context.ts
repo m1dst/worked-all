@@ -5,6 +5,8 @@
  */
 import type { Contest, EntrantContext, ListSnapshot, RefData } from '@worked-all/rules-engine';
 import { entrantContext, listsUsed, SHIPPED_LISTS, shippedSnapshot } from '@worked-all/refdata';
+import { cardFor, drawCard } from './card.js';
+import type { SeedFacts } from '../contests/seed.js';
 
 export interface ListPeriodRow {
   list: string;
@@ -56,13 +58,18 @@ export interface EntryFacts {
   firstUploadAt: number | null;
 }
 
-/** The engine's view of an entrant in a contest (FR-023): exactly these fields. */
-export async function buildContext(db: D1Database, contest: Contest, f: EntryFacts, now: number): Promise<EntrantContext> {
-  return contextFrom(contest, f, await listsFor(db, contest, f.callsign, now), now);
+/**
+ * The engine's view of an entrant in a contest (FR-023): exactly these fields, plus the Bingo card
+ * for a Bingo contest (011: stored once on first need; BINGO_SEED_MISSING when unseeded).
+ */
+export async function buildContext(db: D1Database, contest: Contest, f: EntryFacts, now: number, opts: { cardSeed?: SeedFacts } = {}): Promise<EntrantContext> {
+  // A given seed (previews) draws the card in memory and writes nothing.
+  const card = contest.bingo && opts.cardSeed ? drawCard(contest, opts.cardSeed, f.callsign) : await cardFor(db, contest, f);
+  return contextFrom(contest, f, await listsFor(db, contest, f.callsign, now), now, card);
 }
 
-/** `buildContext` from lists already loaded (`listsFromRows`). */
-export function contextFrom(contest: Contest, f: EntryFacts, lists: RefData['lists'], now: number): EntrantContext {
+/** `buildContext` from lists (`listsFromRows`) and the card already loaded. */
+export function contextFrom(contest: Contest, f: EntryFacts, lists: RefData['lists'], now: number, card?: string[]): EntrantContext {
   return {
     entrantId: String(f.playerId),
     callsign: f.callsign,
@@ -71,5 +78,6 @@ export function contextFrom(contest: Contest, f: EntryFacts, lists: RefData['lis
     declarations: f.declarations,
     lists: listContext(contest, lists, f.callsign, now).lists,
     firstUploadAt: f.firstUploadAt,
+    ...(card ? { card } : {}),
   };
 }

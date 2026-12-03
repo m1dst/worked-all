@@ -1,6 +1,6 @@
 /** 008 T013 (US3; FR-009–FR-011; SC-003): local previews equal the live boards and write nothing. */
 import { env } from 'cloudflare:test';
-import { validateContest, type Contest } from '@worked-all/rules-engine';
+import { bingoCard, bingoDefinition, validateContest, type Contest } from '@worked-all/rules-engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { boardView } from '../../apps/worker/src/public/boards.js';
 import { awardsPreview } from '../../apps/worker/src/results/awards-preview.js';
@@ -9,7 +9,8 @@ import g4oed1200 from '../../apps/worker/test/fixtures/logs/g4oed-1200.adi?raw';
 import m1dst300 from '../../apps/worker/test/fixtures/logs/m1dst-300.adi?raw';
 import { playerId, wae2027 } from '../../apps/worker/test/scoring-helpers.js';
 import { scriptedSeason, SEASON_END } from '../../apps/worker/test/season-005.js';
-import { contestPreview, PAGE, preview } from './preview.js';
+import { contestPreview, PAGE, preview, previewText } from './preview.js';
+import { bingo2027, monthly2027, seedRow } from '../../apps/worker/test/bingo-helpers.js';
 import { readOnlyDb } from './read-only.js';
 import { adminContext, memFiles } from './test-helpers.js';
 
@@ -101,5 +102,51 @@ describe('contest preview', () => {
     expect(r.code, r.text).toBe(0);
     expect(r.text).toMatch(/not registered/);
     expect(r.text).toMatch(/… and 1 more/);
+  });
+});
+
+describe('011: previews of Bingo and per-period contests', () => {
+  beforeEach(seasonWithAdjustment);
+  const log = (station: string, calls: string[], month = '06') =>
+    enc(
+      '<EOH>\n' +
+        calls
+          .map(
+            (call, i) =>
+              `<STATION_CALLSIGN:${station.length}>${station} <CALL:${call.length}>${call} <QSO_DATE:8>2027${month}0${i + 1} <TIME_ON:4>1000 <BAND:3>20m <MODE:2>CW <EOR>`,
+          )
+          .join('\n'),
+    );
+  const calls = ['AA1ABC', 'BA1ABC', 'CA1ABC', 'DA1ABC', 'EA1ABC', 'FA1ABC', 'GA1ABC', 'HA1ABC', 'IA1ABC'];
+
+  it('a published Bingo contest previews with its stored seed (the cards the site uses); nothing is written', async () => {
+    await registerContest(bingo2027, 'open', NOW);
+    const ro = readOnlyDb(env.DB);
+    const p = await preview(ro.db, bingo2027, NOW, { logs: [{ name: 'g4oed.adi', bytes: log('G4OED', calls) }] });
+    expect(p.cards).toBe('stored-seed');
+    const s = (await seedRow())!;
+    const card = bingoCard(JSON.parse(s.members) as string[], { contest: bingo2027, bingo: bingoDefinition(bingo2027) }, s.seed, 'G4OED');
+    const marked = calls.map((c) => c[0]!).filter((t) => card.includes(t)).length;
+    expect(p.boards.find((b) => b.id === 'overall')!.rows[0]).toMatchObject({ callsign: 'G4OED', total: expect.any(Number) });
+    expect(p.boards.find((b) => b.id === 'overall')!.rows[0]!.total).toBeGreaterThanOrEqual(marked === 0 ? 0 : marked + 1);
+    expect(previewText(p)).toContain("Bingo cards: the contest's own cards (its stored seed).");
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM bingo_cards').first()).toEqual({ n: 0 });
+  });
+
+  it('a file of Bingo rules (no seed yet) previews with PREVIEW-SEED and says so', async () => {
+    const files = memFiles({ 'b.json': JSON.stringify({ ...bingo2027, id: 'bingo-file' }), 'g4oed.adi': log('G4OED', calls) });
+    const r = await contestPreview(adminContext(NOW, { files }), ['b.json', '--logs', 'g4oed.adi']);
+    expect(r.code, r.text).toBe(0);
+    expect((r.json as { cards: string }).cards).toBe('preview-seed');
+    expect(r.text).toContain("Bingo cards: drawn from PREVIEW-SEED, because this contest has no seed yet. The real contest's cards will differ.");
+  });
+
+  it('the per-period preset previews: the year and each month', async () => {
+    // January counts continents: EU, SA and NA.
+    const p = await preview(env.DB, monthly2027, NOW, { logs: [{ name: 'g4oed.adi', bytes: log('G4OED', ['DL1AAA', 'PY2AAA', 'K1AAA'], '01') }] });
+    expect(p.boards.map((b) => b.id)).toEqual(['year', 'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']);
+    expect(p.boards.find((b) => b.id === 'jan')!.rows[0]).toMatchObject({ callsign: 'G4OED', total: 3 });
+    expect(p.boards.find((b) => b.id === 'year')!.rows[0]).toMatchObject({ callsign: 'G4OED', total: 3 });
+    expect(p.cards).toBeUndefined();
   });
 });

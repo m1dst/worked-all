@@ -20,6 +20,25 @@ export interface Segment {
   end: string;
   uploadsCloseAt?: string;
   contacts?: ContactFilterOverride;
+  /** 011 (ADR-0017): what counts in this segment, overriding the contest's counting rules. */
+  rules?: SegmentRules;
+}
+
+/** 011 (ADR-0017): a segment's own counting rules. Anything not given comes from the contest. */
+export interface SegmentRules {
+  entity?: EntitySpec;
+  countOncePer?: string[];
+  points?: Points;
+  aggregate?: Aggregate;
+  bonuses?: Bonus[];
+}
+
+/** 011 (ADR-0018): Callsign Bingo. Each entrant's card is drawn from `entity.validSet` with the contest's seed. */
+export interface Bingo {
+  size: 3 | 4 | 5;
+  freeCentre?: boolean;
+  diagonals?: boolean;
+  points: { square?: number; line: number; fullHouse: number };
 }
 
 export interface Period {
@@ -97,7 +116,11 @@ export interface GroupMultiplier {
 export type Aggregate =
   | { kind: 'sum'; times?: { distinct: string }; groupMultiplier?: GroupMultiplier }
   | { kind: 'best'; per: string[]; take: number; times?: { distinct: string }; groupMultiplier?: GroupMultiplier }
-  | { kind: 'count'; of: string; times?: { distinct: string } };
+  | { kind: 'count'; of: string; times?: { distinct: string } }
+  /** 011: a whole-contest board combining per-segment scores (sum, or the number of segments entered). */
+  | { kind: 'segments'; combine?: 'sum' | 'entered' }
+  /** 011: squares, lines and a full house of the entrant's Bingo card. */
+  | { kind: 'bingo' };
 
 export type Bonus =
   | { kind: 'completeSet'; points: number; per?: string; label: string }
@@ -154,6 +177,7 @@ export interface Contest {
   points: Points;
   aggregate: Aggregate;
   bonuses?: Bonus[];
+  bingo?: Bingo;
   customFields?: CustomField[];
   referenceData?: ReferenceDataPolicy;
   leaderboards: Leaderboard[];

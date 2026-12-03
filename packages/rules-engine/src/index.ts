@@ -8,7 +8,17 @@ export type * from './schema/types.js';
 export { CONTEST_SCHEMA } from './schema/types.js';
 export { rulesHash } from './schema/hash.js';
 export { validateContest, type ValidationResult, type ValidateOptions } from './validate/index.js';
-export { compileContest, RefDataError, type CompiledContest, type CompiledBoard } from './compile/compile.js';
+export {
+  bingoDefinition,
+  compileContest,
+  RefDataError,
+  type BoardRules,
+  type CompiledBingo,
+  type CompiledBoard,
+  type CompiledContest,
+  type CompiledRules,
+} from './compile/compile.js';
+export { bingoCard, bingoDrawSet, bingoMembers, CARD_FREE, PREVIEW_SEED, cardLines, lineName, linePositions, type CardLine } from './bingo/card.js';
 export { enrichQso } from './enrich/enrich.js';
 export { mapQso, evaluateQso, isOnBoard, type BoardEvaluation } from './score/map.js';
 export { compareCredits, winnersOf, winnerKey } from './score/merge.js';

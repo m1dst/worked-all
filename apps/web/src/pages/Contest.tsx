@@ -23,6 +23,8 @@ interface Overview {
   rule: string;
   entrants: number;
   boards: { id: string; title: string; entrants: number }[];
+  /** 011: the period in progress. */
+  currentSegment?: { id: string; title: string; counts: string; board: string | null } | null;
 }
 
 const TABS: { tab: ContestTab; label: string; path: string }[] = [
@@ -88,9 +90,20 @@ function Lines({ id, kind }: { id: string; kind: 'activity' | 'changelog' }) {
 }
 
 function Rules({ id }: { id: string }) {
-  const { data, error } = useJson<RulesViewData>(`/contests/${encodeURIComponent(id)}/rules`);
+  const { data, error } = useJson<RulesViewData & { bingo?: { fingerprint: string | null; seed: string | null } }>(`/contests/${encodeURIComponent(id)}/rules`);
   if (error) return <ErrorSummary message={error} />;
-  return data ? <RulesView view={data} /> : <p>Loading…</p>;
+  if (!data) return <p>Loading…</p>;
+  return (
+    <>
+      <RulesView view={data} />
+      {data.bingo?.fingerprint && (
+        <p>
+          Card fingerprint: <code className="break">{data.bingo.fingerprint}</code>.{' '}
+          <Link to={`/contests/${encodeURIComponent(id)}/cards`}>Check the cards</Link>
+        </p>
+      )}
+    </>
+  );
 }
 
 export function Contest({ contestId, tab, revision }: { contestId: string; tab: ContestTab; revision?: number }) {
@@ -137,6 +150,17 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
             <dt>Entrants</dt>
             <dd>{o.entrants}</dd>
           </dl>
+          {o.currentSegment && (
+            <p className="notice notice--info">
+              This month:{' '}
+              {o.currentSegment.board ? (
+                <Link to={`${base}/leaderboards/${encodeURIComponent(o.currentSegment.board)}`}>{o.currentSegment.title}</Link>
+              ) : (
+                o.currentSegment.title
+              )}
+              , {o.currentSegment.counts}
+            </p>
+          )}
           <p className="row">
             <Link to={`${base}/enter`} className="btn btn--primary">
               Enter or manage your entry

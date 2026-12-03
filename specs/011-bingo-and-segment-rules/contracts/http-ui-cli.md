@@ -7,7 +7,8 @@
 ```json
 { "id": "bingo-2028", "size": 5, "freeCentre": true, "diagonals": true,
   "members": ["1", "2", "A", "B", "…"],
-  "fingerprint": "9f…64 hex", "seed": null, "revealsAt": "2028-12-05T00:00:00Z" }
+  "fingerprint": "9f…64 hex", "publishedAt": "2028-01-02T09:00:00Z",
+  "seed": null, "revealsAt": "2028-12-05T00:00:00Z" }
 ```
 
 - `members` is the frozen, sorted draw set (public: it's the targets).

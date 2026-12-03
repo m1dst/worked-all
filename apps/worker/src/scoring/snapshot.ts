@@ -6,6 +6,7 @@
  */
 import type { Contest, EntrantContext } from '@worked-all/rules-engine';
 import type { ContestRow } from '../contests/store.js';
+import { BingoSeedMissing, drawCard } from '../entries/card.js';
 import { contextFrom, listsFromRows, memberPeriodsSql, type ListPeriodRow } from '../entries/context.js';
 import { listVersionFrom, versionsFrom, type VersionsInForce } from '../refdata/contest-policy.js';
 import { appliedRow, policyRow } from '../refdata/d1-store.js';
@@ -28,7 +29,7 @@ export interface UploadSnapshot {
 const OPEN = `(c.status = 'open' OR c.status = 'closed') AND ?2 < c.uploads_close_at`;
 
 export async function loadUploadSnapshot(db: D1Database, player: { playerId: number; callsign: string }, now: number): Promise<UploadSnapshot> {
-  const [contests, policies, applied, lists, periods, aliases] = await db.batch<Record<string, unknown>>([
+  const [contests, policies, applied, lists, periods, aliases, seeds] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
         `SELECT c.id, c.title, c.status, c.rules_json, c.rules_hash, c.starts_at, c.ends_at, c.uploads_close_at,
@@ -44,7 +45,17 @@ export async function loadUploadSnapshot(db: D1Database, player: { playerId: num
     db.prepare('SELECT name, revision FROM lists'),
     db.prepare(memberPeriodsSql).bind(player.callsign, now),
     db.prepare("SELECT callsign FROM player_aliases WHERE player_id = ?1 AND status = 'approved' ORDER BY callsign").bind(player.playerId),
+    // 011: Bingo seeds of the open contests and this player's stored cards (cards are deterministic,
+    // so a card not yet stored is drawn in memory; the entry path stores it).
+    db
+      .prepare(
+        `SELECT s.contest_id, s.seed, s.members, b.targets FROM contest_seeds s JOIN contests c ON c.id = s.contest_id
+           LEFT JOIN bingo_cards b ON b.contest_id = s.contest_id AND b.player_id = ?1
+          WHERE ${OPEN}`,
+      )
+      .bind(player.playerId, now),
   ]);
+  const seedOf = new Map((seeds!.results as { contest_id: string; seed: string; members: string; targets: string | null }[]).map((s) => [s.contest_id, s]));
   const revisions = new Map((lists!.results as { name: string; revision: number }[]).map((l) => [l.name, l.revision]));
   const policyOf = new Map((policies!.results as Record<string, unknown>[]).map((r) => [String(r.contest_id), policyRow(r)]));
   const appliedRows = (applied!.results as Record<string, unknown>[]).map(appliedRow);
@@ -93,11 +104,20 @@ export async function loadUploadSnapshot(db: D1Database, player: { playerId: num
       const c = open.find((o) => o.row.id === contestId);
       const e = entry ?? c?.entry;
       if (!c || !e) return null;
+      let card: string[] | undefined;
+      if (c.contest.bingo) {
+        const s = seedOf.get(contestId);
+        if (!s) throw new BingoSeedMissing(contestId);
+        card = s.targets
+          ? (JSON.parse(s.targets) as string[])
+          : drawCard(c.contest, { seed: s.seed, members: JSON.parse(s.members) as string[] }, player.callsign);
+      }
       return contextFrom(
         c.contest,
         { playerId: player.playerId, callsign: player.callsign, aliases: aliasList, grp: e.grp, declarations: e.declarations, firstUploadAt: e.firstUploadAt },
         listsFromRows(c.contest, memberRows, player.callsign),
         now,
+        card,
       );
     },
   };

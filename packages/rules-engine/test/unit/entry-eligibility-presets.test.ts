@@ -48,6 +48,6 @@ describe.each(presets.map((c) => [c.id, c] as const))('%s', (_id, contest) => {
   });
 });
 
-it('covers all 13 presets', () => {
-  expect(presets).toHaveLength(13);
+it('covers all 15 presets', () => {
+  expect(presets).toHaveLength(15);
 });

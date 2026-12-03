@@ -142,4 +142,18 @@ describe('Contest page', () => {
     render(<App />);
     expect(await screen.findByText("Country file updated. 3 entrants' totals changed.")).toBeTruthy();
   });
+
+  it('011: a contest with periods says what this month counts, linking its board', async () => {
+    window.history.replaceState(null, '', '/contests/wae-2027');
+    fakeApi({
+      ...routes(false),
+      'GET /contests/wae-2027': () => ({
+        json: { ...OVERVIEW, currentSegment: { id: 'mar', title: 'March: club members', counts: 'Collect members.', board: 'mar' } },
+      }),
+    });
+    render(<App />);
+    const notice = (await screen.findByText(/This month:/)).closest('p')!;
+    expect(notice.textContent).toBe('This month: March: club members, Collect members.');
+    expect(screen.getByRole('link', { name: 'March: club members' }).getAttribute('href')).toBe('/contests/wae-2027/leaderboards/mar');
+  });
 });

@@ -14,7 +14,7 @@ import { isOnBoard, type CompiledContest, type Contest, type EngineQso, type Ent
 import type { ContestRow } from '../contests/store.js';
 import { createJobsStmts } from './jobs.js';
 import { loadUploadSnapshot, type SnapshotContest, type UploadSnapshot } from './snapshot.js';
-import type { VersionsInForce } from '../refdata/contest-policy.js';
+import { preloadLists, type VersionsInForce } from '../refdata/contest-policy.js';
 import { ensureEntry, markFirstUploadStmt } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFrom } from './contest-cache.js';
@@ -204,6 +204,7 @@ export function createScoringStore(
     async applyStatements(accepted, ctx) {
       if (!accepted.length) return [];
       const stmts: D1PreparedStatement[] = [upsertContactsStmt(db, ctx, accepted, opts.handEntered ? 1 : 0), clearExclusionsStmt(db, ctx.playerId, accepted)];
+      await preloadLists(refStore, open.flatMap((c) => (c.versions ? [c.versions] : [])));
       for (const c of open) {
         const id = c.row.id;
         const mine = accepted.filter((a) => a.contests.includes(id));

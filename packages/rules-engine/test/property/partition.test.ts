@@ -63,3 +63,75 @@ describe('incremental scoring equals a full rebuild', () => {
 function mapQsoAll(qsos: EngineQso[]): CandidateCredit[] {
   return qsos.flatMap((eq) => mapQso(cc, enrichQso(cc, eq), me));
 }
+
+/** 011 T007, T014: the same invariant for per-segment rules and for Callsign Bingo. */
+describe('incremental scoring equals a full rebuild: per-segment rules and Bingo', () => {
+  const core = loadFixture('wae-core').contest;
+  const segmented = compileContest(
+    {
+      ...core,
+      period: {
+        start: '2026-12-01T00:00:00Z',
+        end: '2028-01-10T00:00:00Z',
+        uploadsCloseAt: '2028-01-15T00:00:00Z',
+        segments: [
+          {
+            id: 'a',
+            title: 'A',
+            start: '2026-12-01T00:00:00Z',
+            end: '2027-04-01T00:00:00Z',
+            rules: { entity: { of: 'continent', label: 'continent' }, countOncePer: ['entity'] },
+          },
+          {
+            id: 'b',
+            title: 'B',
+            start: '2027-04-01T00:00:00Z',
+            end: '2027-09-01T00:00:00Z',
+            rules: { countOncePer: ['entity', 'band'], points: { value: 2 } },
+          },
+          { id: 'c', title: 'C', start: '2027-09-01T00:00:00Z', end: '2028-01-10T00:00:00Z' },
+        ],
+      },
+      leaderboards: [
+        { id: 'year', title: 'Year', aggregate: { kind: 'segments', combine: 'sum' } },
+        { id: 'b', title: 'B', segment: 'b' },
+      ],
+      awards: [],
+    },
+    loadRef(),
+  );
+  const bingo = compileContest(
+    {
+      ...core,
+      period: { start: '2026-12-01T00:00:00Z', end: '2028-01-10T00:00:00Z', uploadsCloseAt: '2028-01-15T00:00:00Z' },
+      entity: { of: 'country', label: 'country', validSet: { countryFile: { continent: 'EU' } } },
+      countOncePer: ['entity'],
+      aggregate: { kind: 'bingo' },
+      leaderboards: [{ id: 'overall', title: 'Overall' }],
+      awards: [],
+      bingo: { size: 3, freeCentre: true, diagonals: true, points: { square: 1, line: 5, fullHouse: 25 } },
+    },
+    loadRef(),
+  );
+  const carded = entrant('G0TST', { card: ['DL', 'GM', 'IT9', 'F', 'FREE', 'PA', 'OE', 'SP', 'UA'] });
+
+  for (const [name, c, board, who] of [
+    ['per-segment year', segmented, 'year', me],
+    ['per-segment board', segmented, 'b', me],
+    ['bingo', bingo, 'overall', carded],
+  ] as const)
+    it(`${name}: for any partition and ordering (500 runs)`, () => {
+      const map = (qs: EngineQso[]) => qs.flatMap((eq) => mapQso(c, enrichQso(c, eq), who));
+      fc.assert(
+        fc.property(uniqueQsos, fc.array(fc.nat(), { maxLength: 60 }), fc.integer({ min: 1, max: 6 }), (qsos, seeds, parts) => {
+          const full = reduceBoard(c, board, winnersOf(map(qsos)).values(), who);
+          const uploads: EngineQso[][] = Array.from({ length: parts }, () => []);
+          qsos.forEach((eq, i) => uploads[(seeds[i] ?? i) % parts]!.push(eq));
+          let stored: CandidateCredit[] = [];
+          for (const upload of uploads.reverse()) stored = [...map(upload), ...stored];
+          expect(reduceBoard(c, board, winnersOf(stored).values(), who)).toEqual(full);
+        }),
+        { numRuns: 500 },
+      );
+    });
+});

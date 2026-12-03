@@ -8,6 +8,7 @@ import { diffCountryFiles, type CompiledCountryTable, type CountryFileDiff } fro
 import { RefdataError, SHIPPED_LISTS, shippedSnapshot, snapshotAt, uploadsCloseAt } from '@worked-all/refdata';
 import { rulesHash, validateContest } from '@worked-all/rules-engine';
 import { getContest, putContestStmt, refdataStatus, type ContestStatus } from '../../apps/worker/src/contests/store.js';
+import { seedStatement } from '../../apps/worker/src/contests/seed.js';
 import { registerContest } from '../../apps/worker/src/refdata/contest-policy.js';
 import { auditStmt } from '../../apps/worker/src/refdata/audit.js';
 import { listMembersAt, listSizes } from '../../apps/worker/src/refdata/contest-policy.js';
@@ -465,7 +466,19 @@ async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResu
     return refused(`Contest ${contest.id} is ${existing.row.status}; it can't be registered again. Use npm run results -- adjust (or correct, once final).`);
   if (existing && existing.row.rules_hash !== hash && !['draft', 'published'].includes(existing.row.status))
     return refused(`Contest ${contest.id} is ${existing.row.status}; its rules can't be replaced here. Changing them is an audited rules amendment (feature 007).`);
+  // 011 (ADR-0018): publishing a Bingo contest creates its seed and freezes the draw set, once.
+  // A country-file draw set needs a country file: refuse before anything is written.
+  const vs = contest.entity.validSet;
+  if (status !== 'draft' && contest.bingo && vs && 'countryFile' in vs && !(await c.store.latestVersion()))
+    return refused(`Contest ${contest.id}'s Bingo cards draw from the country file, and none is imported yet. Import one first: country import <file>`);
+  let seed: D1PreparedStatement | null = null;
   await registerContest(c.store, { contest, status: refdataStatus(status), now: c.now });
+  if (status !== 'draft' && contest.bingo)
+    try {
+      seed = await seedStatement(db, c.store, contest, c.now);
+    } catch (e) {
+      return refused(`Contest ${contest.id}'s Bingo cards can't be drawn yet: ${e instanceof Error ? e.message : String(e)}`);
+    }
   await c.store.batch([
     putContestStmt(db, {
       id: contest.id,
@@ -478,6 +491,7 @@ async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResu
       uploadsCloseAt: uploadsCloseAt(contest),
       now: c.now,
     }),
+    ...(seed ? [seed] : []),
     auditStmt(c.store, { at: c.now, actor: c.actor, action: 'contest.register', target: contest.id, reason, detail: { status, rulesHash: hash } }),
   ]);
   const warnings = v.warnings.map((w) => `  warning ${w.code} ${w.path}: ${w.message}`);

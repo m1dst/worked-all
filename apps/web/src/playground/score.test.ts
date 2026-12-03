@@ -3,11 +3,11 @@
  * every fixture (SC-001), and its rules page equals the approved rules text.
  */
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
-import type { Contest, ListSnapshot } from '@worked-all/rules-engine';
+import { bingoCard, bingoMembers, compileContest, PREVIEW_SEED, type Contest, type ListSnapshot } from '@worked-all/rules-engine';
 import { describe, expect, it } from 'vitest';
-import { explain, rulesMarkdown, scorePlayground, type PlaygroundLog, type ScoreInput } from './score.js';
+import { explain, PLAYGROUND_CARDS_NOTE, refDataOf, rulesMarkdown, scorePlayground, type PlaygroundLog, type ScoreInput } from './score.js';
 
-const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,md}', { eager: true, query: '?raw', import: 'default' }) as Record<
+const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,md,txt}', { eager: true, query: '?raw', import: 'default' }) as Record<
   string,
   string
 >;
@@ -77,7 +77,9 @@ function fixture(id: string) {
     awards: [string, number, string | null][];
   };
   const rulesText = files[`${dir}rules.expected.md`];
-  return { doc, entrants, lists, logs, expected, rulesText };
+  // 011: a Bingo fixture's cards come from its seed.
+  const seed = files[`${dir}seed.txt`]?.trim();
+  return { doc, entrants, lists, logs, expected, rulesText, seed };
 }
 
 const ids = [
@@ -103,7 +105,7 @@ describe('scorePlayground equals the golden results (SC-001)', () => {
   for (const id of ids) {
     it(id, () => {
       const f = fixture(id);
-      const r = scorePlayground(input(f));
+      const r = scorePlayground(input(f, f.seed ? { cardSeed: f.seed } : {}));
       const boards = Object.fromEntries(
         r.boards.map((b) => [
           b.id,
@@ -126,8 +128,10 @@ describe('scorePlayground equals the golden results (SC-001)', () => {
         Object.entries(f.expected.standings).map(([b, rows]) => [b, rows.filter(([call]) => f.logs.some((l) => l.callsign === call))]),
       );
       expect(standings).toEqual(goldenStandings);
-      // Standings carry each entrant's total, equal to their board score.
-      for (const b of r.boards) for (const s of b.standings) expect(s.total).toBe(b.scores.find((x) => x.callsign === s.callsign)!.total);
+      // Standings carry each entrant's total, equal to their board score (plus a first-to-complete
+      // bonus, which is added when ranking).
+      const rankBonus = f.doc.bonuses?.some((x) => x.kind === 'firstToComplete');
+      if (!rankBonus) for (const b of r.boards) for (const s of b.standings) expect(s.total).toBe(b.scores.find((x) => x.callsign === s.callsign)!.total);
       if (f.logs.length === f.entrants.length) expect(r.awards.map((a) => [a.awardId, a.place, a.callsign])).toEqual(f.expected.awards);
     });
   }
@@ -233,5 +237,25 @@ describe('scorePlayground behaviour', () => {
       /not valid/,
     );
     expect(() => structuredClone(scorePlayground(input(f)))).not.toThrow();
+  });
+});
+
+describe('011: Bingo and per-period contests in the playground', () => {
+  it('a Bingo contest: each entrant has a card from PREVIEW-SEED, and the results say the real cards will differ', () => {
+    const f = fixture('bingo-2028');
+    const r = scorePlayground(input(f));
+    expect(r.notes).toContain(PLAYGROUND_CARDS_NOTE);
+    const cc = compileContest(f.doc, refDataOf(input(f)));
+    for (const e of r.entrants) expect(e.card!.targets).toEqual(bingoCard(bingoMembers(cc), cc, PREVIEW_SEED, e.callsign));
+    // With the fixture's own seed, G0TST's card is the hand-checked one and is a full house.
+    const own = scorePlayground(input(f, { cardSeed: f.seed! }));
+    expect(own.notes).not.toContain(PLAYGROUND_CARDS_NOTE);
+    expect(own.entrants.find((e) => e.callsign === 'G0TST')!.card).toMatchObject({ fullHouse: true });
+  });
+
+  it('the per-period preset scores in the playground', () => {
+    const r = scorePlayground(input(fixture('monthly-2028')));
+    expect(r.boards.find((b) => b.id === 'year')!.standings.map((s) => s.callsign)).toEqual(['G0TST', 'G4AND', 'M0KYB']);
+    expect(r.entrants.every((e) => e.card === undefined)).toBe(true);
   });
 });

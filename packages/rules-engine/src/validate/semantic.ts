@@ -233,13 +233,75 @@ export function checkSemantics(ctx: SemanticContext): void {
     });
   }
 
+  // 011 (ADR-0017): each segment's own rules, checked like the contest's.
+  const segmentsWithRules = new Set<string>();
+  if (Array.isArray(period.segments))
+    period.segments.forEach((s, i) => {
+      if (!isRecord(s) || !isRecord(s.rules)) return;
+      if (typeof s.id === 'string') segmentsWithRules.add(s.id);
+      const path = `/period/segments/${i}/rules`;
+      const r = s.rules;
+      const ent = isRecord(r.entity) ? r.entity : null;
+      if (ent && typeof ent.of === 'string' && ctx.qsoFieldType(ent.of) === undefined) {
+        const sg = suggest(ent.of, ctx.qsoFieldNames());
+        issues.error('UNKNOWN_FIELD', `${path}/entity/of`, `"${ent.of}" isn't a field rules can collect${didYouMean(sg)}`, sg);
+      }
+      if (ent) checkValidSet(ent.validSet, `${path}/entity/validSet`);
+      checkDims(r.countOncePer, `${path}/countOncePer`);
+      checkAggregate(r.aggregate, `${path}/aggregate`);
+      if (isRecord(r.aggregate) && (r.aggregate.kind === 'segments' || r.aggregate.kind === 'bingo'))
+        issues.error('SEGMENTS_AGGREGATE_MISPLACED', `${path}/aggregate`, `a period's own rules can't use the "${r.aggregate.kind}" total`);
+      if (Array.isArray(r.bonuses))
+        r.bonuses.forEach((b, j) => {
+          if (!isRecord(b)) return;
+          if (b.kind === 'firstToComplete') issues.error('SEGMENT_FIRST_TO_COMPLETE', `${path}/bonuses/${j}`, '"firstToComplete" is contest-wide: put it in the contest\'s bonuses, not a period\'s');
+          if (b.kind === 'completeSet' && !(ent ? ent.validSet : entity.validSet))
+            issues.error('MISSING_VALID_SET', `${path}/bonuses/${j}`, 'a "completeSet" bonus needs a valid set to know what the complete set is');
+          if (b.kind === 'workedList' && typeof b.list === 'string') ctx.checkList(b.list, `${path}/bonuses/${j}/list`);
+          checkDim(b.per, `${path}/bonuses/${j}/per`);
+        });
+    });
+
+  // 011 (ADR-0018): Callsign Bingo.
+  const bingo = isRecord(doc.bingo) ? doc.bingo : null;
+  if (bingo) {
+    const size = bingo.size;
+    if (size !== 3 && size !== 4 && size !== 5) issues.error('BINGO_SIZE', '/bingo/size', 'a Bingo card is 3, 4 or 5 squares across');
+    if (bingo.freeCentre === true && typeof size === 'number' && size % 2 === 0) issues.error('BINGO_FREE_CENTRE_EVEN', '/bingo/freeCentre', `a ${size} × ${size} card has no centre square`);
+    if (segmentsWithRules.size) issues.error('BINGO_WITH_SEGMENT_RULES', '/bingo', "a Bingo contest can't also give periods their own rules");
+    const vs = isRecord(entity.validSet) ? entity.validSet : null;
+    if (!vs) issues.error('BINGO_SET_NOT_LISTABLE', '/entity', 'a Bingo card is drawn from "entity.validSet", which this contest doesn\'t have');
+    else if ('maidenhead' in vs) issues.error('BINGO_SET_NOT_LISTABLE', '/entity/validSet', 'a Bingo card needs a set that can be listed (a list, a country-file filter, prefix initials or values), not Maidenhead squares');
+    else if (typeof size === 'number' && size >= 3 && size <= 5) {
+      const needed = size * size - (bingo.freeCentre === true ? 1 : 0);
+      // Sizes known without reference data; lists and country-file filters are checked when compiled.
+      const n = vs.builtin === 'prefixInitials' ? 34 : Array.isArray(vs.values) ? new Set(vs.values.map((x) => (typeof x === 'string' ? x.toUpperCase() : x))).size : null;
+      if (n !== null && n > 0 && n < needed)
+        issues.error('BINGO_SET_TOO_SMALL', '/entity/validSet', `a ${size} × ${size} card needs ${needed} targets, but the set has ${n} (${needed - n} short)`);
+      else if (n !== null && n > 0 && n < Math.ceil(needed * 1.2))
+        issues.warn('BINGO_SET_BARELY_BIGGER', '/entity/validSet', `the set (${n}) is barely bigger than a card (${needed}): every entrant's card will hold almost the same targets`);
+    }
+  }
+
   // Leaderboards.
   const boardIds: string[] = [];
   const fingerprints = new Map<string, number>();
+  const contestAgg = isRecord(doc.aggregate) ? doc.aggregate : {};
+  if (contestAgg.kind === 'bingo' && !bingo) issues.error('BINGO_AGGREGATE_WITHOUT_CARD', '/aggregate', 'the "bingo" total needs a "bingo" card');
   if (Array.isArray(doc.leaderboards)) {
     doc.leaderboards.forEach((lb, i) => {
       if (!isRecord(lb)) return;
       const path = `/leaderboards/${i}`;
+      // 011: the totals a board may use, given segment rules and Bingo.
+      const ownAgg = isRecord(lb.aggregate) ? lb.aggregate : null;
+      const effective = ownAgg ?? contestAgg;
+      const aggPath = ownAgg ? `${path}/aggregate` : '/aggregate';
+      if (ownAgg?.kind === 'bingo' && !bingo) issues.error('BINGO_AGGREGATE_WITHOUT_CARD', aggPath, 'the "bingo" total needs a "bingo" card');
+      if (bingo && effective.kind !== 'bingo') issues.error('BINGO_AGGREGATE', aggPath, 'every leaderboard of a Bingo contest is scored from the card: use the "bingo" total');
+      if (effective.kind === 'segments' && (!segmentsWithRules.size || typeof lb.segment === 'string'))
+        issues.error('SEGMENTS_AGGREGATE_MISPLACED', aggPath, typeof lb.segment === 'string' ? 'a one-period leaderboard can\'t combine periods' : 'the "segments" total combines periods that have their own rules, and none do');
+      else if (segmentsWithRules.size && typeof lb.segment !== 'string' && effective.kind !== 'segments')
+        issues.error('SEGMENT_RULES_NEED_SEGMENTS_AGGREGATE', path, 'some periods have their own rules, so a whole-contest leaderboard must combine them: use { "kind": "segments" }');
       if (typeof lb.id === 'string') {
         if (boardIds.includes(lb.id)) issues.error('DUPLICATE_ID', `${path}/id`, `another leaderboard is already called "${lb.id}"`);
         boardIds.push(lb.id);

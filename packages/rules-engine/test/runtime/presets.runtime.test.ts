@@ -11,10 +11,11 @@ import { fixtureFrom, fullResults } from '../helpers/pipeline.js';
 
 const ROOT = '../../../../contests/presets/';
 const presets = import.meta.glob('../../../../contests/presets/*.json', { eager: true, import: 'default' }) as Record<string, Contest>;
-const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,dat,md}', { eager: true, query: '?raw', import: 'default' }) as Record<
-  string,
-  string
->;
+const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,dat,md,txt}', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>;
 // The full shipped lists (003 T059): every fixture scores against them.
 const shipped = Object.values(
   import.meta.glob('../../../../contests/lists/*.json', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>,
@@ -37,13 +38,14 @@ function fixture(name: string) {
     if (log) logs[log[1]!] = text;
     if (path.startsWith(`${dir}lists/`)) lists.push(text);
   }
-  return fixtureFrom(contestFor(name), { entrants: files[`${dir}entrants.json`]!, lists, logs, cty });
+  const seed = files[`${dir}seed.txt`];
+  return fixtureFrom(contestFor(name), { entrants: files[`${dir}entrants.json`]!, lists, logs, cty, ...(seed ? { seed } : {}) });
 }
 
 describe(`all presets and fixtures, in this runtime`, () => {
   it('finds every fixture (bundled at build time)', () => {
     expect(fixtureNames.length).toBeGreaterThanOrEqual(15);
-    expect(Object.keys(presets)).toHaveLength(13);
+    expect(Object.keys(presets)).toHaveLength(15);
   });
   for (const name of fixtureNames) {
     it(`${name}: validates, scores to the hand-computed results, and renders the approved rules text`, () => {

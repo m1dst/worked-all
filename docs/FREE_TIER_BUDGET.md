@@ -329,6 +329,37 @@ The playground scores in the visitor's browser: **no Worker CPU per contact**. I
 - **Bundle (SC-006):** the main chunk is 95.0 KB gzipped (94.6 KB after 009). The page is its own
   chunk (17.9 KB) and its worker another (28.7 KB). Presets and sample logs load only when chosen.
 
+## 011 Callsign Bingo and per-period rules
+
+**Measured 2026-12-03** (`apps/worker/bench/bingo-segments.bench-test.ts`, workerd). The contests
+are WAE 2027, `bingo-2028` and the twelve-month `monthly-2028`, both moved to 2027, with batches of
+125 (005's size):
+
+| Step | CPU (median) | D1 queries | Budget |
+|---|---|---|---|
+| Upload batch, cold | 5 ms | 20 | ≤ 8 ms, ≤ 20 |
+| Upload batch, warm | 4 ms | 17 | ≤ 8 ms, ≤ 20 |
+| Finish, Bingo, warm | 1 ms | 22 | ≤ 8 ms, ≤ 45 |
+| Finish, monthly (13 boards), warm | 1 ms | 20 | ≤ 8 ms, ≤ 45 |
+| Finish, monthly, cold | 1–2 ms | 23 | ≤ 8 ms, ≤ 45 |
+
+- **Cards cost no extra query on upload.** The open contests' seeds and the entrant's stored cards
+  are one more statement in the upload's single context batch (a batch counts once). A card not yet
+  stored is drawn in memory, and it is stored once, by the entry path.
+- **Stored once:** a card is one `bingo_cards` row per entrant per contest, written on first need.
+  The seed is one `contest_seeds` row per contest, written in the publish batch.
+- **The reveal costs nothing extra:** `/rules` and `/cards` add a "revealed" flag to their version
+  query, so the first request after uploads close rebuilds once. The contest overview's version
+  adds the hour, because "this month" changes with time: at most one rebuild an hour per contest
+  page.
+- **Found while measuring:** contests compile in id order, so a contest sorting before WAE loaded
+  the members list alone, and WAE then loaded its invited list in a second query (21 > 20). The
+  upload now preloads every open contest's missing lists in one query (`preloadLists`), so the
+  order no longer matters.
+- **Bundle:** the main chunk is 96.1 KB gzipped (95.0 KB after 010): the card table and the months
+  list are on entrant pages. The card checker is its own lazy chunk (1.4 KB, with the engine's card
+  code shared with the playground's).
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -348,6 +379,9 @@ The playground scores in the visitor's browser: **no Worker CPU per contact**. I
 
 ## History
 
+- 2026-12-03: 011 Callsign Bingo and per-period rules (section above): upload batches unchanged
+  (cold 20 queries after the one-query list preload, warm 17); finish ≤ 23 queries; cards stored
+  once; the seed's reveal costs one rebuild; main chunk +1.1 KB.
 - 2026-12-03: 010 rules playground (section above): 0 Worker CPU per contact; two cached reads; 20,000
   contacts in 250 ms; main chunk +0.4 KB.
 - 2026-12-03: 009 installation and deploys (section above): one Worker and one database per

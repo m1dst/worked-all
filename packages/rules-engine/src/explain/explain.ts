@@ -3,7 +3,8 @@
  * visible leaderboard saying what it did, or why it didn't count. Codes are stable; messages are
  * en-GB and reuse the rules-page phrases.
  */
-import type { CompiledContest } from '../compile/compile.js';
+import { CARD_FREE, linePositions, lineName } from '../bingo/card.js';
+import type { BoardRules, CompiledContest, CompiledRules } from '../compile/compile.js';
 import { groupLabel } from '../registry/dimensions.js';
 import { evaluateQso, type BoardEvaluation } from '../score/map.js';
 import { winnerKey } from '../score/merge.js';
@@ -20,30 +21,58 @@ const at = (t: number) => {
 const joinOr = (items: string[]) => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`);
 
 /** A display name for an entity value: the country name for countries, otherwise the value. */
-function entityName(cc: CompiledContest, value: Scalar | undefined): string {
+function entityName(cc: CompiledContest, value: Scalar | undefined, rules: CompiledRules = cc.rules): string {
   if (value === undefined) return '?';
-  if (cc.entityIsCountry && cc.entityOf === 'country') return cc.ref.countryTable.entities.find((e) => e.primaryPrefix === value)?.name ?? String(value);
+  if (rules.entityIsCountry && rules.entityOf === 'country') return cc.ref.countryTable.entities.find((e) => e.primaryPrefix === value)?.name ?? String(value);
   return String(value);
+}
+
+/** The rules a board counts a credit with (011: a `segments` board uses the credit's segment's). */
+function rulesFor(cc: CompiledContest, boardId: string, segment: Scalar | undefined): BoardRules {
+  const board = cc.boards.find((b) => b.id === boardId)!;
+  return (board.bySegment && segment !== undefined ? board.bySegment[String(segment)] : undefined) ?? board.base;
 }
 
 /** "Germany · 20m · Voice": the credit key with readable labels. */
 export function creditLabel(cc: CompiledContest, boardId: string, dims: Record<string, Scalar>): string {
-  const board = cc.boards.find((b) => b.id === boardId)!;
-  return board.keyDims
+  const r = rulesFor(cc, boardId, dims.segment);
+  return r.keyDims
     .map((d) => {
       const v = dims[d];
-      if (d === 'entity') return entityName(cc, v);
+      if (d === 'entity') return entityName(cc, v, r.rules);
+      if (d === 'segment') return cc.segments.find((s) => s.id === String(v))?.title ?? String(v);
       if (d === 'modeGroup' || d === 'bandGroup') return groupLabel(String(v));
       return String(v);
     })
     .join(' · ');
 }
 
+/** "marks Row 2, Column 4" and "completes Row 2" (011): where a Bingo credit lands on the entrant's card. */
+function bingoPlacement(cc: CompiledContest, target: string, entrant: EntrantContext, winners: WinnerLookup | undefined, boardId: string): string {
+  const b = cc.bingo;
+  const card = entrant.card;
+  if (!b || !card) return '';
+  const i = card.indexOf(target);
+  if (i < 0) return '';
+  const row = Math.floor(i / b.size) + 1;
+  const col = (i % b.size) + 1;
+  let text = `, marks Row ${row}, Column ${col}`;
+  if (winners) {
+    const marked = new Set([...winners.values()].filter((w) => w.board === boardId).map((w) => String(w.dims.entity)));
+    marked.add(target);
+    const done = linePositions(b.size, b.diagonals).filter((l) => l.cells.includes(i) && l.cells.every((c) => card[c] === CARD_FREE || marked.has(card[c]!)));
+    if (done.length) text += ` and completes ${done.map((l) => lineName(l.line)).join(' and ')}`;
+  }
+  return text;
+}
+
 function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: false }>, eq: EnrichedQso): string {
   const board = cc.boards.find((b) => b.id === r.board)!;
   const src = cc.contest.leaderboards.find((l) => l.id === r.board);
-  const label = cc.contest.entity.label;
-  const labelPlural = cc.contest.entity.labelPlural ?? `${label}s`;
+  // The rules of the contact's segment (011), so "continent" in January, "square" in February.
+  const rules = rulesFor(cc, r.board, cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined).rules;
+  const label = rules.entity.label;
+  const labelPlural = rules.entity.labelPlural ?? `${label}s`;
   switch (r.code) {
     case 'ENTRANT_NOT_ELIGIBLE': {
       if (r.reason === 'entry') return "You're not eligible to enter this contest.";
@@ -78,10 +107,14 @@ function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: f
     case 'FILTER_NOT_MET':
       return r.predicate ? `Doesn't meet: ${describePredicate(r.predicate, cc)}.` : "Doesn't meet this table's conditions.";
     case 'ENTITY_NOT_IN_SET': {
-      const name = entityName(cc, eq.values[cc.entityOf]);
-      const count = cc.validSet?.size;
-      return `${name} isn't one of the ${count === undefined || count === null ? '' : `${count} `}${labelPlural} in this contest.`;
+      const name = entityName(cc, eq.values[rules.entityOf], rules);
+      const count = rules.validSet?.size;
+      const where = rules.segmentId ? (cc.segments.find((s) => s.id === rules.segmentId)?.title ?? 'this period') : 'this contest';
+      return `${name} isn't one of the ${count === undefined || count === null ? '' : `${count} `}${labelPlural} in ${where}.`;
     }
+    case 'NOT_ON_CARD':
+      if (r.reason === 'no-card') return "Your Bingo card isn't available yet, so nothing can be marked.";
+      return `${entityName(cc, eq.values[rules.entityOf], rules)} isn't on your card.`;
   }
 }
 
@@ -110,6 +143,16 @@ export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: Entran
     }
     const mult = r.credit.multiplierLabel ? ` (${r.credit.multiplierLabel})` : '';
     const approx = eq.approximations.includes('distance') ? ' (distance estimated from country centres)' : '';
+    if (cc.bingo) {
+      out.push({
+        board: r.board,
+        outcome: 'counted',
+        code: 'COUNTED',
+        message: `Counts: ${label}${bingoPlacement(cc, String(r.credit.dims.entity), entrant, winners, r.board)}.`,
+        credit: { key: r.credit.key, label, points: r.credit.points },
+      });
+      continue;
+    }
     out.push({
       board: r.board,
       outcome: 'counted',

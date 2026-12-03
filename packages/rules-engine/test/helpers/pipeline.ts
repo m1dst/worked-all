@@ -5,7 +5,7 @@
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
 import { normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
-import { allocateAwards, compileContest, enrichQso, isOnBoard, mapQso, rankBoard, reduceBoard, winnersOf } from '../../src/index.js';
+import { allocateAwards, bingoCard, bingoMembers, compileContest, enrichQso, isOnBoard, mapQso, rankBoard, reduceBoard, winnersOf } from '../../src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, ListSnapshot, RefData, Score, Standing } from '../../src/index.js';
 
 export function entrant(callsign: string, extra: Partial<EntrantContext> = {}): EntrantContext {
@@ -70,13 +70,22 @@ function toSnapshot(l: ListSnapshot | ShippedListFile): ListSnapshot {
   return l as ListSnapshot;
 }
 
-/** Builds a fixture from file contents: entrants.json, lists/*.json (fixture and shipped), log-<CALL>.adi and the country file. */
-export function fixtureFrom(contest: Contest, files: { entrants: string; lists: string[]; logs: Record<string, string>; cty: string }): Fixture {
-  const entrants = (JSON.parse(files.entrants) as Array<Partial<EntrantContext> & { callsign: string }>).map((e) => entrant(e.callsign, e));
+/**
+ * Builds a fixture from file contents: entrants.json, lists/*.json (fixture and shipped), log-<CALL>.adi,
+ * the country file and, for a Bingo contest, seed.txt (011 T019: each entrant's card is drawn from it).
+ */
+export function fixtureFrom(contest: Contest, files: { entrants: string; lists: string[]; logs: Record<string, string>; cty: string; seed?: string }): Fixture {
+  let entrants = (JSON.parse(files.entrants) as Array<Partial<EntrantContext> & { callsign: string }>).map((e) => entrant(e.callsign, e));
   const ref = refFrom(
     files.cty,
     files.lists.map((l) => toSnapshot(JSON.parse(l) as ListSnapshot | ShippedListFile)),
   );
+  const seed = files.seed?.trim();
+  if (contest.bingo && seed) {
+    const cc = compileContest(contest, ref);
+    const members = bingoMembers(cc);
+    entrants = entrants.map((e) => ({ ...e, card: bingoCard(members, cc, seed, e.callsign) }));
+  }
   const logs = new Map(entrants.map((e) => [e.entrantId, files.logs[e.callsign] ? logFromAdif(files.logs[e.callsign]!, e) : []]));
   return { contest, entrants, logs, ref };
 }

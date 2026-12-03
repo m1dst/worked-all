@@ -48,7 +48,7 @@ interface ContestRow {
 }
 
 export async function statusReport(db: D1Database, now: number, backups: readonly BackupSeen[], environment: string): Promise<StatusReport> {
-  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes] = await db.batch<Record<string, unknown>>([
+  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded] = await db.batch<Record<string, unknown>>([
     db.prepare('SELECT id, title, status, starts_at, ends_at, uploads_close_at FROM contests ORDER BY starts_at, id'),
     db.prepare('SELECT COUNT(*) AS n FROM rescore_requests WHERE done_at IS NULL'),
     db.prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE status IN ('pending', 'running')"),
@@ -63,9 +63,18 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
         "SELECT COUNT(*) AS n FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?1)",
       )
       .bind(now),
+    // 011: a published Bingo contest with no seed can't draw cards (BINGO_SEED_MISSING).
+    db.prepare(
+      `SELECT c.id, c.status FROM contests c WHERE c.status <> 'draft' AND json_extract(c.rules_json, '$.bingo') IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM contest_seeds s WHERE s.contest_id = c.id) ORDER BY c.id`,
+    ),
   ]);
   const n = (r: D1Result<Record<string, unknown>> | undefined) => Number(r?.results[0]?.n ?? 0);
   const actions: string[] = [];
+  for (const u of unseeded!.results as { id: string; status: string }[])
+    actions.push(
+      `${u.id} is a Bingo contest with no seed (BINGO_SEED_MISSING), so no card can be drawn: register it again with --status ${u.status} to create one`,
+    );
 
   const contestList = (contests!.results as unknown as ContestRow[]).map((row) => {
     const step = nextTransition(row);

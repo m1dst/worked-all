@@ -8,8 +8,15 @@ afterEach(() => vi.unstubAllGlobals());
 describe('presets', () => {
   it('lists every shipped preset by title and year, newest first', () => {
     const list = presets();
-    expect(list.length).toBe(13);
-    expect(list[0]).toMatchObject({ id: 'wae-2027', title: 'Worked All Europe 2027', year: 2027 });
+    expect(list.length).toBe(15);
+    // 011's two 2028 presets come first, then WAE 2027.
+    expect(
+      list
+        .slice(0, 2)
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual(['bingo-2028', 'monthly-2028']);
+    expect(list[2]).toMatchObject({ id: 'wae-2027', title: 'Worked All Europe 2027', year: 2027 });
     expect(list.map((p) => p.year)).toEqual([...list.map((p) => p.year)].sort((a, b) => b - a));
   });
   it('loads one preset’s text on demand', async () => {

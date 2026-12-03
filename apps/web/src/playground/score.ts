@@ -10,7 +10,12 @@ import type { CountryTable } from '@sdarc/radio-kit/dxcc';
 import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
 import {
   allocateAwards,
+  bingoCard,
+  bingoMembers,
+  CARD_FREE,
+  cardLines,
   compareCredits,
+  PREVIEW_SEED,
   compileContest,
   creditLabel,
   enrichQso,
@@ -63,6 +68,8 @@ export interface ScoreInput extends RefInput {
   custom?: Record<string, Record<string, string>>;
   /** Move the draft's dates by whole years over the logs, for scoring only (FR-011). */
   fitDates?: boolean;
+  /** 011: the seed Bingo cards are drawn with; PREVIEW-SEED unless a test supplies a fixture's seed. */
+  cardSeed?: string;
   now: number;
   onProgress?: (done: number, total: number) => void;
 }
@@ -91,6 +98,14 @@ export interface EntrantResult {
   needsValue: (ContactRef & { field: string; label: string })[];
   reasons: ReasonCount[];
   contactList: ContactRef[];
+  /** 011: a Bingo contest's playground card (from PREVIEW-SEED), with the band of each marked square. */
+  card?: {
+    size: number;
+    targets: string[];
+    marked: Record<string, string>;
+    lines: { kind: 'row' | 'column' | 'diagonal'; index: number }[];
+    fullHouse: boolean;
+  };
 }
 
 export interface BoardResult {
@@ -226,7 +241,13 @@ interface Prepared {
   datesMovedBy: number;
   parsed: Parsed[];
   notes: string[];
+  /** 011: the draw set for playground cards (a Bingo contest only). */
+  members: string[] | null;
+  cardSeed: string;
 }
+
+/** The playground's own seed: the real contest's cards come from a secret seed and will differ. */
+export const PLAYGROUND_CARDS_NOTE = "Playground cards: the real contest's cards will differ.";
 
 function prepare(input: ScoreInput): Prepared {
   let contest = validDocument(input.document);
@@ -246,7 +267,10 @@ function prepare(input: ScoreInput): Prepared {
     }
   }
   const ref = refDataOf(input);
-  return { contest, cc: compileContest(contest, ref), ref, datesMovedBy, parsed, notes };
+  const cc = compileContest(contest, ref);
+  const cardSeed = input.cardSeed ?? PREVIEW_SEED;
+  if (cc.bingo && cardSeed === PREVIEW_SEED) notes.push(PLAYGROUND_CARDS_NOTE);
+  return { contest, cc, ref, datesMovedBy, parsed, notes, members: cc.bingo ? bingoMembers(cc) : null, cardSeed };
 }
 
 function contextOf(prep: Prepared, p: Parsed): EntrantContext {
@@ -260,6 +284,7 @@ function contextOf(prep: Prepared, p: Parsed): EntrantContext {
     declarations: p.declarations,
     lists: fromLists.lists,
     firstUploadAt: null,
+    ...(prep.members ? { card: bingoCard(prep.members, prep.cc, prep.cardSeed, p.callsign) } : {}),
   };
 }
 
@@ -344,6 +369,16 @@ export function scorePlayground(input: ScoreInput): PlaygroundResult {
       needsValue,
       reasons: counts(reasons),
       contactList,
+      ...(ctx.card
+        ? {
+            card: cardOf(
+              cc,
+              ctx.card,
+              [...winners.values()].filter((w) => w.board === main),
+              contactList,
+            ),
+          }
+        : {}),
     });
   }
   input.onProgress?.(total, total);
@@ -385,6 +420,25 @@ export function scorePlayground(input: ScoreInput): PlaygroundResult {
     awards,
     entrants,
     notes: prep.notes,
+  };
+}
+
+/** A playground card: which targets are marked (with the marking contact's band), its lines and full house. */
+function cardOf(cc: CompiledContest, targets: string[], won: CandidateCredit[], contacts: ContactRef[]): NonNullable<EntrantResult['card']> {
+  const band = new Map(contacts.map((c) => [c.fingerprint, c.band]));
+  const marked: Record<string, string> = {};
+  for (const w of won) {
+    const t = String(w.dims.entity);
+    if (targets.includes(t)) marked[t] = band.get(w.fingerprint) ?? '';
+  }
+  const set = new Set(Object.keys(marked));
+  const b = cc.bingo!;
+  return {
+    size: b.size,
+    targets,
+    marked,
+    lines: set.size ? cardLines(targets, set, b.size, b.diagonals) : [],
+    fullHouse: set.size === targets.filter((t) => t !== CARD_FREE).length,
   };
 }
 

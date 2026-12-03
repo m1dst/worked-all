@@ -133,11 +133,22 @@ export async function contestPublish(c: AdminContext, argv: readonly string[]): 
   const question = `Publish ${id} (${loaded.title}) on ${c.database}? Its rules are then fixed, and changing them needs an audited amendment.`;
   if (!a.has('yes') && !(c.confirm && (await c.confirm(question)))) return refused('Nothing was changed.');
   const stored = `stored rules of ${id}`;
-  return refdataCommand(
+  const r = await refdataCommand(
     refdataContext(c, async (p) => {
       if (p !== stored) throw new Error(`unexpected read of ${p}`);
       return loaded.rules_json;
     }),
     ['contest', 'register', stored, '--status', 'published', '--reason', reason],
   );
+  // 011: a Bingo contest's seed was created with the publish; its fingerprint is public from now on.
+  const seed =
+    r.code === 0 ? await c.db.prepare('SELECT fingerprint FROM contest_seeds WHERE contest_id = ?1').bind(id).first<{ fingerprint: string }>() : null;
+  return seed
+    ? {
+        ...r,
+        text: `${r.text}
+Bingo card fingerprint: ${seed.fingerprint} (the seed stays secret until uploads close).`,
+        json: { ...(r.json as object), fingerprint: seed.fingerprint },
+      }
+    : r;
 }

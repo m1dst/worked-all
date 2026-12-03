@@ -367,7 +367,7 @@ All of these are expressible in the §5 vocabulary. Ones marked ★ need one new
 | Idea | Rules sketch | Why it's fun |
 |---|---|---|
 | **Worked All Parks & Peaks** | `entity: any of potaRef / wwffRef / sotaRef`, UK-only valid sets; bonus for activating (own `MY_POTA_REF`) | Gets members outdoors; ADIF 3.1.4 carries the refs |
-| **Callsign Bingo** ★ | Each entrant gets a deterministic 5×5 card of targets (prefix initials, countries, squares), seeded and committed like War Machines' fleet; lines and full house earn bonuses | Reuses War Machines' PRNG and commitment; very visual |
+| **Callsign Bingo** ★ | Each entrant gets a deterministic 5×5 card of targets (prefix initials, countries, squares), seeded and committed like War Machines' fleet; lines and full house earn bonuses | Reuses War Machines' PRNG and commitment; very visual. Built in 011 (ADR-0018; preset `bingo-2028`) |
 | **Around the World (Kilometre Club)** | `points: distanceKm`, `countOncePer: [baseCall]`; goal 40,075 km, progress bar circling the globe | Rewards QRP and DX alike; nice progress visual |
 | **Worked All Fields** | `entity: grid2` (324 fields) with world map progress; bonus per continent's fields completed | Easy to grasp, satisfying map |
 | **Worked All Continents series** | The WAE document with `continent eq AF` / `AS` / `OC`…: Worked All Africa, Asia, Oceania in later years, straight from `cty.dat` (D9) | Zero new engine work; a fresh target each year |
@@ -376,7 +376,7 @@ All of these are expressible in the §5 vocabulary. Ones marked ★ need one new
 | **Worked All Satellites** | `contacts.where propMode eq SAT`, `entity: satName`, bonus for grids via satellite | For the VHF/UHF crowd |
 | **GB Special-Event Hunter** | `contacts.where call matches specialEventCall`, `entity: call` | Busy calendar of UK special events |
 | **Club Net Ladder** | Monthly segments, `entity: baseCall` in members, points for members worked on club nets; per-month winners | Builds club activity month by month |
-| **Monthly Mini-Challenges** ★ | A contest with 12 one-month segments, each collecting something different (a new continent focus, a band of the month, club-station hunts) | Fresh goal every month; needs "per-segment rules override" |
+| **Monthly Mini-Challenges** ★ | A contest with 12 one-month segments, each collecting something different (a new continent focus, a band of the month, club-station hunts) | Fresh goal every month; needs "per-segment rules override". Built in 011 (ADR-0017; preset `monthly-2028`) |
 
 ---
 

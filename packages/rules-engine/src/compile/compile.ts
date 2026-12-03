@@ -7,9 +7,10 @@ import { listMember, makeOperatorEnv, OPERATORS } from '../registry/operators.js
 import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
 import { COUNTRY_FIELDS, CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
 import type { DimensionDescriptor, OperatorEnv } from '../registry/registry.js';
-import { contentKey } from '../schema/hash.js';
+import { canonicalJson } from '@sdarc/radio-kit/ham';
+import { contentKey, quickHash } from '../schema/hash.js';
 import { ENGINE_VERSION } from '../version.js';
-import type { Aggregate, Bonus, ContactFilterOverride, Contest, Leaderboard, Predicate, Scalar, ValidSet } from '../schema/types.js';
+import type { Aggregate, Bonus, ContactFilterOverride, Contest, EntitySpec, Leaderboard, Points, Predicate, Scalar, ValidSet } from '../schema/types.js';
 import type { EnrichedQso, EntrantContext, Epoch, RefData } from '../types.js';
 
 export type QsoTest = (eq: EnrichedQso) => boolean;
@@ -39,6 +40,42 @@ export interface CompiledSegment {
   filter: CompiledFilter | null;
 }
 
+/**
+ * One set of counting rules (011, ADR-0017): the contest's own, or a segment's with its overrides
+ * applied. Indexed so per-QSO caches can hold one verdict per rule set.
+ */
+export interface CompiledRules {
+  index: number;
+  /** The segment whose rules these are; null for the contest's own. */
+  segmentId: string | null;
+  entity: EntitySpec;
+  entityOf: string;
+  entityIsCountry: boolean;
+  validSet: CompiledValidSet | null;
+  pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string };
+  countOncePer: string[];
+  aggregate: Aggregate;
+  bonuses: Bonus[];
+}
+
+/** How one board counts contacts under one rule set. */
+export interface BoardRules {
+  rules: CompiledRules;
+  keyDims: string[];
+  extraDims: string[];
+  aggregate: Aggregate;
+}
+
+/** 011 (ADR-0018): Callsign Bingo, compiled. */
+export interface CompiledBingo {
+  size: number;
+  freeCentre: boolean;
+  diagonals: boolean;
+  points: { square: number; line: number; fullHouse: number };
+  /** Identifies the card definition: a change here (not a title change) gives different cards. */
+  definitionKey: string;
+}
+
 export interface CompiledBoard {
   id: string;
   title: string;
@@ -51,6 +88,10 @@ export interface CompiledBoard {
   segment: CompiledSegment | null;
   /** Extra dimensions carried on credits for totals and bonuses (best-per buckets, count-of, × distinct, bonus per). */
   extraDims: string[];
+  /** The rules this board counts with (a segment board: its segment's). */
+  base: BoardRules;
+  /** A `segments` board (011): the rules for each segment, by segment id. */
+  bySegment: Record<string, BoardRules> | null;
 }
 
 export interface CompiledValidSet {
@@ -86,6 +127,12 @@ export interface CompiledContest {
   pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string };
   boards: CompiledBoard[];
   bonuses: Bonus[];
+  /** The contest's own counting rules (011). */
+  rules: CompiledRules;
+  /** Segments with their own counting rules (011, ADR-0017), by segment id. */
+  segmentRules: Record<string, CompiledRules>;
+  /** Callsign Bingo (011, ADR-0018), when the contest has a card. */
+  bingo: CompiledBingo | null;
   customFields: CompiledCustomField[];
   /** Reference data versions every result states (FR-032). */
   versions: { country: string; lists: Record<string, string> };
@@ -183,31 +230,59 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
   }));
   const segmentAt = (t: Epoch) => segments.find((s) => s.start <= t && t < s.end)?.id;
 
-  // Entity and valid set.
-  const entityOf = contest.entity.of;
-  need(entityOf);
-  const entityIsCountry = COUNTRY_FIELDS.has(entityOf);
-  const validSet = contest.entity.validSet ? compileValidSet(contest.entity.validSet, entityOf, ref, need) : null;
-
-  // Points and multipliers (computed per QSO in map, research R4).
-  const value = contest.points.value;
-  if (typeof value !== 'number') need('distanceKm');
-  const multipliers = (contest.points.multipliers ?? []).map((m) => ({ test: compileWhere(m.when), times: m.times, label: m.label }));
-  const stack = contest.points.stack === true;
-  const pointsOf = (eq: EnrichedQso): { points: number; multiplierLabel?: string } => {
-    let base: number;
-    if (typeof value === 'number') base = value;
-    else {
-      const km = eq.values.distanceKm;
-      if (typeof km !== 'number') return { points: 0 };
-      base = value.fn === 'distanceKm' ? km : Math.floor(km / value.km);
-    }
-    const hits = multipliers.filter((m) => m.test(eq));
-    if (hits.length === 0) return { points: base };
-    if (stack) return { points: hits.reduce((p, m) => p * m.times, base), multiplierLabel: hits.map((m) => m.label).join(' + ') };
-    const best = hits.reduce((a, b) => (b.times > a.times ? b : a));
-    return { points: base * best.times, multiplierLabel: best.label };
+  // Entity, valid set and points: the contest's own rules, then each segment's (011, ADR-0017).
+  let rulesCount = 0;
+  const compileRules = (segmentId: string | null, entity: EntitySpec, countOncePer: string[], points: Points, aggregate: Aggregate, bonuses: Bonus[]): CompiledRules => {
+    const entityOf = entity.of;
+    need(entityOf);
+    const validSet = entity.validSet ? compileValidSet(entity.validSet, entityOf, ref, need) : null;
+    // Points and multipliers (computed per QSO in map, research R4).
+    const value = points.value;
+    if (typeof value !== 'number') need('distanceKm');
+    const multipliers = (points.multipliers ?? []).map((m) => ({ test: compileWhere(m.when), times: m.times, label: m.label }));
+    const stack = points.stack === true;
+    const pointsOf = (eq: EnrichedQso): { points: number; multiplierLabel?: string } => {
+      let base: number;
+      if (typeof value === 'number') base = value;
+      else {
+        const km = eq.values.distanceKm;
+        if (typeof km !== 'number') return { points: 0 };
+        base = value.fn === 'distanceKm' ? km : Math.floor(km / value.km);
+      }
+      const hits = multipliers.filter((m) => m.test(eq));
+      if (hits.length === 0) return { points: base };
+      if (stack) return { points: hits.reduce((p, m) => p * m.times, base), multiplierLabel: hits.map((m) => m.label).join(' + ') };
+      const best = hits.reduce((a, b) => (b.times > a.times ? b : a));
+      return { points: base * best.times, multiplierLabel: best.label };
+    };
+    for (const b of bonuses) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
+    return { index: rulesCount++, segmentId, entity, entityOf, entityIsCountry: COUNTRY_FIELDS.has(entityOf), validSet, pointsOf, countOncePer, aggregate, bonuses };
   };
+  const rules = compileRules(null, contest.entity, contest.countOncePer, contest.points, contest.aggregate, contest.bonuses ?? []);
+  const segmentRules: Record<string, CompiledRules> = {};
+  for (const s of contest.period.segments ?? [])
+    if (s.rules)
+      segmentRules[s.id] = compileRules(
+        s.id,
+        s.rules.entity ?? contest.entity,
+        s.rules.countOncePer ?? contest.countOncePer,
+        s.rules.points ?? contest.points,
+        s.rules.aggregate ?? withinPeriod(contest.aggregate),
+        s.rules.bonuses ?? (contest.bonuses ?? []).filter((b) => b.kind !== 'firstToComplete'),
+      );
+  if (Object.keys(segmentRules).length) need('segment');
+  const { entityOf, entityIsCountry, validSet, pointsOf } = rules;
+
+  // Callsign Bingo (011, ADR-0018): the card is drawn from the valid set, which must be enumerable and big enough.
+  let bingo: CompiledBingo | null = null;
+  if (contest.bingo) {
+    const b = contest.bingo;
+    const needed = b.size * b.size - (b.freeCentre ? 1 : 0);
+    if (!validSet?.members) throw new RefDataError('A Bingo card needs an enumerable entity.validSet (a list, a country-file filter, prefix initials or values).');
+    if (validSet.members.size < needed)
+      throw new RefDataError(`BINGO_SET_TOO_SMALL: a ${b.size}×${b.size} card needs ${needed} targets, but the set has ${validSet.members.size} (${needed - validSet.members.size} short).`);
+    bingo = bingoDefinition(contest);
+  }
 
   // Custom fields (FR-026): values outside their set count as missing; required ones are checked in map.
   const customFields: CompiledCustomField[] = (contest.customFields ?? []).map((cf) => {
@@ -219,9 +294,8 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
   const top = compileFilter(contest.contacts)!;
   const entryTest = contest.entry.entrants === 'anyone' ? () => true : compileEntrantPredicate(contest.entry.entrants, ref);
 
-  const boards = contest.leaderboards.map((lb) => compileBoard(lb, contest, top, segments, compileFilter, need, ref));
-  for (const b of contest.bonuses ?? []) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
-  if (boards.some((b) => b.segment)) need('segment');
+  const boards = contest.leaderboards.map((lb) => compileBoard(lb, contest, top, segments, rules, segmentRules, compileFilter, need, ref));
+  if (boards.some((b) => b.segment || b.bySegment)) need('segment');
 
   const listVersions = Object.values(ref.lists)
     .map((l) => `${l.name}@${l.version}`)
@@ -243,10 +317,55 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     pointsOf,
     boards,
     bonuses: contest.bonuses ?? [],
+    rules,
+    segmentRules,
+    bingo,
     customFields,
     versions: { country: ref.countryVersion, lists: Object.fromEntries(Object.values(ref.lists).map((l) => [l.name, l.version]).sort(([a], [b]) => (a! < b! ? -1 : 1))) },
     needs: [...needs].sort(),
   };
+}
+
+/**
+ * A Bingo contest's card definition (011, ADR-0018), from the document alone: no reference data,
+ * so the Worker can draw a card without compiling the contest. The definition key covers what
+ * shapes a card (the `bingo` block and the entity), so a title or text change keeps every card.
+ */
+export function bingoDefinition(contest: Contest): CompiledBingo {
+  const b = contest.bingo;
+  if (!b) throw new Error(`Contest ${contest.id} has no Bingo card.`);
+  return {
+    size: b.size,
+    freeCentre: b.freeCentre === true,
+    diagonals: b.diagonals !== false,
+    points: { square: b.points.square ?? 0, line: b.points.line, fullHouse: b.points.fullHouse },
+    definitionKey: quickHash(canonicalJson({ bingo: b, entity: contest.entity })),
+  };
+}
+
+/**
+ * The aggregate a single period reduces with: `segments` and `bingo` combine or replace whole
+ * totals, so a period that would inherit one of them sums its points instead (011).
+ */
+function withinPeriod(a: Aggregate): Aggregate {
+  return a.kind === 'segments' || a.kind === 'bingo' ? { kind: 'sum' } : a;
+}
+
+// As a credit dimension, "day" means the calendar date (contract: "day (= date)"), not the day of the month.
+const asKey = (d: string) => (d === 'day' ? 'date' : d);
+
+/** Dimensions credits must carry for an aggregate's totals and bonuses (best-per buckets, count-of, × distinct, bonus per). */
+function extraDimsOf(aggregate: Aggregate, bonuses: Bonus[]): string[] {
+  const a = aggregate;
+  return [
+    ...(a.kind === 'best' ? a.per : []),
+    ...(a.kind === 'count' ? [a.of] : []),
+    ...((a.kind === 'sum' || a.kind === 'best' || a.kind === 'count') && a.times ? [a.times.distinct] : []),
+    ...((a.kind === 'sum' || a.kind === 'best') && a.groupMultiplier ? a.groupMultiplier.per : []),
+    ...bonuses.flatMap((b) => ('per' in b && b.per ? [b.per] : [])),
+  ]
+    .map(asKey)
+    .filter((d, i, all) => all.indexOf(d) === i);
 }
 
 function compileBoard(
@@ -254,40 +373,49 @@ function compileBoard(
   contest: Contest,
   top: CompiledFilter,
   segments: CompiledSegment[],
+  rules: CompiledRules,
+  segmentRules: Record<string, CompiledRules>,
   compileFilter: (f: ContactFilterOverride | undefined) => CompiledFilter | null,
   need: (name: string) => void,
   ref: RefData,
 ): CompiledBoard {
-  // As a credit dimension, "day" means the calendar date (contract: "day (= date)"), not the day of the month.
-  const asKey = (d: string) => (d === 'day' ? 'date' : d);
-  const keyDims = (lb.countOncePer ?? contest.countOncePer).map(asKey);
   const breakdown = (lb.breakdown ?? []).map(asKey);
-  for (const d of [...keyDims, ...breakdown]) need(d);
-  const aggregate = lb.aggregate ?? contest.aggregate;
-  const extraDims = [
-    ...(aggregate.kind === 'best' ? aggregate.per : []),
-    ...(aggregate.kind === 'count' ? [aggregate.of] : []),
-    ...(aggregate.times ? [aggregate.times.distinct] : []),
-    ...(aggregate.kind !== 'count' && aggregate.groupMultiplier ? aggregate.groupMultiplier.per : []),
-    ...(contest.bonuses ?? []).flatMap((b) => ('per' in b && b.per ? [b.per] : [])),
-  ]
-    .map(asKey)
-    .filter((d, i, all) => all.indexOf(d) === i);
-  for (const d of extraDims) need(d);
+  for (const d of breakdown) need(d);
   const segment = lb.segment ? (segments.find((s) => s.id === lb.segment) ?? null) : null;
   if (lb.segment && !segment) throw new Error(`Leaderboard "${lb.id}" refers to unknown segment "${lb.segment}"`);
-  const own = compileFilter(lb.contacts);
+
+  // A leaderboard's own countOncePer and aggregate beat its segment's (011 precedence).
+  const boardRules = (r: CompiledRules, extraKeyDims: string[] = []): BoardRules => {
+    const aggregate = lb.aggregate && lb.aggregate.kind !== 'segments' ? lb.aggregate : r.aggregate.kind === 'segments' ? withinPeriod(r.aggregate) : r.aggregate;
+    const keyDims = [...extraKeyDims, ...(lb.countOncePer ?? r.countOncePer).map(asKey)];
+    const extraDims = extraDimsOf(aggregate, r.bonuses);
+    for (const d of [...keyDims, ...extraDims]) need(d);
+    return { rules: r, keyDims, extraDims, aggregate };
+  };
+  const own = (lb.aggregate ?? contest.aggregate).kind === 'segments' && !lb.segment;
+  let base: BoardRules;
+  let bySegment: Record<string, BoardRules> | null = null;
+  if (segment) base = boardRules(segmentRules[segment.id] ?? rules);
+  else if (own) {
+    bySegment = Object.fromEntries(segments.map((s) => [s.id, boardRules(segmentRules[s.id] ?? rules, ['segment'])]));
+    const inner = boardRules(rules, ['segment']);
+    base = { ...inner, aggregate: lb.aggregate ?? contest.aggregate };
+  } else base = boardRules(rules);
+
+  const ownFilter = compileFilter(lb.contacts);
   return {
     id: lb.id,
     title: lb.title,
     hidden: lb.hidden === true,
     entrantTest: lb.entrants ? compileEntrantPredicate(lb.entrants, ref) : () => true,
-    filters: own ? [top, own] : [top],
-    keyDims,
+    filters: ownFilter ? [top, ownFilter] : [top],
+    keyDims: base.keyDims,
     breakdown,
-    aggregate,
+    aggregate: base.aggregate,
     segment,
-    extraDims,
+    extraDims: base.extraDims,
+    base,
+    bySegment,
   };
 }
 
@@ -352,7 +480,7 @@ export function compileEntrantPredicate(p: Predicate, ref: RefData): EntrantTest
   return (e) => tests.every((t) => t(e));
 }
 
-function compileValidSet(vs: ValidSet, entityOf: string, ref: RefData, need: (name: string) => void): CompiledValidSet {
+export function compileValidSet(vs: ValidSet, entityOf: string, ref: RefData, need: (name: string) => void): CompiledValidSet {
   if ('countryFile' in vs) {
     const conts = vs.countryFile.continent === undefined ? null : new Set(Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent]);
     const includeWae = vs.countryFile.includeWaeOnly !== false;

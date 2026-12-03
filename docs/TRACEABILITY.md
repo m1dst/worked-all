@@ -310,3 +310,34 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 nothing leaves the browser | `apps/web/src/pages/playground.test.tsx`, `tests/e2e/playground.spec.ts` | covered |
 | SC-006 bundle | `npm run build`; `docs/FREE_TIER_BUDGET.md` | covered |
 | SC-007 accessibility | `tests/e2e/playground.spec.ts` | covered |
+
+## 011 Callsign Bingo and per-segment rules
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001, FR-002 per-segment overrides; each contact under its segment's rules | `packages/rules-engine/test/unit/segment-rules.test.ts`, `packages/rules-engine/test/unit/schema-011.test.ts`, `contests/presets/__fixtures__/monthly-2028/` | covered |
+| FR-003 combining segments (`segments`, sum or entered); a board's override beats its segment's | `packages/rules-engine/test/unit/segment-rules.test.ts`, `packages/rules-engine/test/golden/presets.test.ts` (monthly-2028) | covered |
+| FR-004 validation of overrides and Bingo | `packages/rules-engine/test/validator/segment-rules.test.ts`, `packages/rules-engine/test/validator/bingo.test.ts` | covered |
+| FR-005 rules page, entrant page and boards per segment | `packages/rules-engine/test/unit/rules-text-011.test.ts`, `contests/presets/__fixtures__/monthly-2028/rules.expected.md`, `apps/worker/test/public/bingo-pages.test.ts`, `apps/web/src/pages/entrant.test.tsx`, `apps/web/src/pages/home-contest.test.tsx` | covered |
+| FR-006, FR-007 card definition; deterministic cards from the frozen set | `packages/rules-engine/test/unit/bingo-card.test.ts` (golden cards, checked twice), `packages/rules-engine/test/runtime/bingo-cards.runtime.test.ts` | covered |
+| FR-008 marking, lines, full house, first full house; the free square only with a mark | `packages/rules-engine/test/unit/bingo-score.test.ts`, `packages/rules-engine/test/golden/presets.test.ts` (bingo-2028) | covered |
+| FR-009 card size, free square and set checks | `packages/rules-engine/test/validator/bingo.test.ts` | covered |
+| FR-010 the card on the site (public: target and band; own: the contact) | `apps/worker/test/public/bingo-pages.test.ts`, `apps/web/src/public/bingo-card.test.tsx`, `apps/web/src/pages/entrant.test.tsx`, `tests/e2e/bingo.spec.ts` | covered |
+| FR-011 the seed: secure, once, at publish, never replaced | `apps/worker/test/contests/seed.test.ts`, `apps/worker/test/migration-0007.test.ts` | covered |
+| FR-012 fingerprint from the start; seed revealed at the close, through the cache | `apps/worker/test/contests/seed.test.ts`, `apps/worker/test/public/bingo-pages.test.ts` | covered |
+| FR-013 the verifier page and `contest cards` | `apps/web/src/pages/cards.test.tsx`, `scripts/admin/cards.test.ts`, `tests/e2e/bingo.spec.ts` | covered |
+| FR-014 backups keep seeds and cards; card-changing amendments refused | `scripts/admin/backup-bingo.node.test.ts`, `apps/worker/test/contests/amend-bingo.test.ts` | covered |
+| FR-015 the two presets with hand-computed fixtures | `packages/rules-engine/test/golden/presets.test.ts`, `packages/rules-engine/test/runtime/presets.runtime.test.ts` (Node, workerd, jsdom) | covered |
+| FR-016 preview and playground (stored seed, else PREVIEW-SEED) | `scripts/admin/preview.test.ts`, `apps/web/src/playground/score.test.ts` | covered |
+| FR-017 schema and engine versions (contest@1 optional fields; engine 0.6.0) | `packages/rules-engine/test/unit/schema-011.test.ts`; every earlier golden unchanged | covered |
+| FR-018 Help, organiser guide, rules text | `apps/web/src/pages/Help.tsx`, `docs/OPERATIONS.md`, `docs/playground.md`, ADR-0017, ADR-0018; `scripts/admin/runbook.test.ts` | covered |
+| FR-019 Free plan | `apps/worker/bench/bingo-segments.bench-test.ts`; `docs/FREE_TIER_BUDGET.md` (011) | covered |
+| FR-020 public cards, private seed; account deletion removes cards | `apps/worker/test/privacy-011.test.ts`, `apps/worker/test/migration-0007.test.ts` | covered |
+| FR-021 accessible card | `apps/web/src/public/bingo-card.test.tsx`, `tests/e2e/bingo.spec.ts` (axe in both themes, keyboard) | covered |
+| SC-001 presets and golden results | `packages/rules-engine/test/golden/presets.test.ts` | covered |
+| SC-002 identical cards in every runtime | `packages/rules-engine/test/runtime/bingo-cards.runtime.test.ts` | covered |
+| SC-003 incremental equals rebuild | `packages/rules-engine/test/property/partition.test.ts`, `apps/worker/test/scoring/property.test.ts` | covered |
+| SC-004 no seed before the close | `apps/worker/test/privacy-011.test.ts` | covered |
+| SC-005 Free plan | `apps/worker/bench/bingo-segments.bench-test.ts` | covered |
+| SC-006 next year from the presets | `scripts/admin/contest-new.test.ts` | covered |
+| SC-007 accessibility | `tests/e2e/bingo.spec.ts` | covered |
