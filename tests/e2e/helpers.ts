@@ -36,15 +36,31 @@ export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'clos
 }
 
 /** Runs an organiser CLI command (`npm run entrants` or `npm run refdata`) against the e2e database; returns stdout. */
-export function cli(tool: 'entrants' | 'refdata' | 'archive' | 'scoring' | 'results' | 'admin', args: string[]): string {
+export type Tool = 'entrants' | 'refdata' | 'archive' | 'scoring' | 'results' | 'admin';
+export function cli(tool: Tool, args: string[], extraEnv: Record<string, string> = {}): string {
+  try {
+    return run(tool, args, extraEnv);
+  } catch (e) {
+    const x = e as { stdout?: string; stderr?: string };
+    const said = `${x.stdout ?? ''}${(x.stderr ?? '').replace(/^\(node:\d+\) Warning: .*\n(\(Use .*\n)?/gm, '')}`.trim();
+    throw new Error(`npm run ${tool} -- ${args.join(' ')} failed:\n${said}`, { cause: e });
+  }
+}
+
+function run(tool: Tool, args: string[], extraEnv: Record<string, string>): string {
   return execFileSync(
     process.execPath,
     [resolve('node_modules/tsx/dist/cli.mjs'), resolve(`scripts/${tool}.ts`), ...args, '--config', CONFIG, '--persist-to', STATE, '--as', 'e2e'],
     {
       encoding: 'utf8',
-      env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
+      env: { ...process.env, WRANGLER_SEND_METRICS: 'false', ...extraEnv },
     },
   );
+}
+
+/** An organiser command run at a test time (013: `WA_TEST_NOW`, honoured for local databases only). */
+export function cliAt(tool: Tool, args: string[], at: string): string {
+  return cli(tool, args, { WA_TEST_NOW: at });
 }
 
 let ipN = Math.floor(Math.random() * 200);

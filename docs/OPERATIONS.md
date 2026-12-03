@@ -86,6 +86,37 @@ The detailed guides are still the reference for each area:
    month. The rules page has a "What counts in" section per month. Each month has its own board,
    and "The year" adds the months up. November's UK counties come from the County value entrants
    give when they upload.
+7. **A week before it opens, run the launch check.** It only reads, and it lists everything the
+   first day needs, each with ✓, ! (a warning), ✗ or ? (it couldn't check), and the command that
+   fixes each problem:
+   ```text
+   npm run launch-check -- --contest wae-2028
+   ```
+   It checks:
+   - the site's health and version, migrations and the Worker's secrets (as `doctor` does);
+   - the country file (✗ if none, ! if older than 30 days);
+   - the members and invited lists, with their counts;
+   - the club name and registration mode;
+   - the contest: published before its start, open after it, and its dates for you to confirm;
+   - a backup from the last **7 days** (stricter than `admin status`'s 30: launch is the moment
+     for a fresh one);
+   - the recovery bookmark from the last deploy;
+   - the custom domain, if you use one (a warning before the start, ✗ after);
+   - the GitHub secrets and variables, by name only (`gh` must be installed and signed in;
+     otherwise "?").
+
+   It exits 1 while anything blocking fails. `--at 2028-01-02T00:00:00Z` checks as if it were
+   that time, `--json` gives the result as data, and `--local` checks your local database
+   instead (no Cloudflare or GitHub call). Against a real account it is an owner-approved step
+   ([LAUNCH.md](LAUNCH.md)).
+8. **Rehearse the season** (maintainers, before each season and after any big change). This runs
+   the whole of WAE 2027 on a fresh local installation, by a test clock, from install to a
+   restored backup, and writes a step-by-step report to `test-results/rehearsal/report.md`:
+   ```text
+   npm run rehearse
+   ```
+   Every callsign, log and list in it is synthetic (`tests/rehearsal/fixtures/`). CI runs it
+   after the end-to-end tests.
 
 ### During the season (weekly)
 
@@ -259,6 +290,12 @@ If the club has set up automatic deploys, every change merged to `main` is deplo
 GitHub ([CI.md](CI.md)). To check the live site at any time, run `npm run doctor`. The installation
 guide covers setup, custom domains and troubleshooting: [INSTALL.md](INSTALL.md).
 
+## Test clock (tests only)
+
+The organiser tools take "now" from `WA_TEST_NOW` (an ISO time) when it's set, so tests and the
+season rehearsal can open and close a contest without waiting. It works against local databases
+only. With `--env remote` the tools refuse it, so a real installation always runs on real time.
+
 ## Backups
 
 - **Where they go:** `data/private/backups/`, which git ignores. The command refuses any folder
@@ -323,6 +360,8 @@ Source: Cloudflare's documentation, checked on 2 December 2026:
 - [Import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/)
 
 ## Follow-ups for the owner
+
+The dated launch steps, from now to the first day, are in [LAUNCH.md](LAUNCH.md).
 
 - **War Machines** has its own copy of the backup and restore scripts. The shared kit
   (radio-kit) now has the same code, made product-neutral. Moving War Machines to the kit's

@@ -149,3 +149,26 @@ export function statusText(r: StatusReport, database: string): string {
   lines.push('', ...(r.needsAction.length ? r.needsAction.map((x) => `Action: ${x}`) : ['Nothing needs attention.']));
   return lines.join('\n');
 }
+
+/** 013 (launch check): entries open now on the members and invited lists. */
+export async function listCounts(db: D1Database, now: number): Promise<{ members: number; invited: number; invitedGroups: string[] }> {
+  const open = 'valid_from <= ?1 AND (valid_to IS NULL OR valid_to > ?1)';
+  const [counts, groups] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT list, COUNT(*) AS n FROM list_periods WHERE ${open} AND list IN ('members', 'invited') GROUP BY list`).bind(now),
+    db.prepare(`SELECT DISTINCT grp FROM list_periods WHERE ${open} AND list = 'invited' AND grp <> '' ORDER BY grp`).bind(now),
+  ]);
+  const of = (list: string) => Number((counts!.results as { list: string; n: number }[]).find((r) => r.list === list)?.n ?? 0);
+  return { members: of('members'), invited: of('invited'), invitedGroups: (groups!.results as { grp: string }[]).map((r) => r.grp) };
+}
+
+/** 013 (launch check): the club's name and registration mode, or null when unset. */
+export async function clubSettings(db: D1Database): Promise<{ clubName: string | null; registrationMode: string | null }> {
+  const rows = (
+    await db.prepare("SELECT key, value_json FROM settings WHERE key IN ('club.name', 'registration.mode')").all<{ key: string; value_json: string }>()
+  ).results;
+  const get = (k: string) => {
+    const r = rows.find((x) => x.key === k);
+    return r ? (JSON.parse(r.value_json) as string) : null;
+  };
+  return { clubName: get('club.name'), registrationMode: get('registration.mode') };
+}

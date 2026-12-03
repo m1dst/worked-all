@@ -396,6 +396,11 @@ operation per contact.
 
 ## History
 
+- 2026-12-03: 013 go-live readiness. Nothing new runs in a request. A country-file or list update
+  now ends with one UPDATE that re-stamps the reference versions on the score rows its re-score
+  didn't touch (research R2 in spec 013). That writes at most one row per entrant per board, once
+  per update: for WAE 2027 about 150 rows a month, against 100,000 a day. The launch check reads
+  one batch and a few metadata calls.
 - 2026-12-03: 012 scheme library (section above): distance scoring within the batch budget (cold
   20 queries, warm 17).
 - 2026-12-03: 011 Callsign Bingo and per-period rules (section above): upload batches unchanged

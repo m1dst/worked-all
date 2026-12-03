@@ -13,6 +13,7 @@ import { buildId, openD1, productVersion, wranglerBinPath, wranglerRunnerFor } f
 import { nodeFiles } from '../admin.js';
 import { viteBin } from '../lib/local-site.js';
 import type { OpsContext, Prompts } from './common.js';
+import type { GhRunner } from './launch-checks.js';
 import { REPO_ROOT } from './product.js';
 
 function inherit(args: string[], cwd = REPO_ROOT): Promise<void> {
@@ -91,5 +92,31 @@ export function nodeContext(opts: { interactive: boolean }): OpsContext {
       version: productVersion(join(REPO_ROOT, 'package.json'), { cwd: REPO_ROOT, buildNumberVar: 'WA_BUILD_NUMBER' }),
       build: buildId({ cwd: REPO_ROOT, ...(process.env.WA_BUILD_SHA ? { env: { GITHUB_SHA: process.env.WA_BUILD_SHA } } : {}) }),
     }),
+  };
+}
+
+/**
+ * 013: the repository's GitHub Actions secret and variable names through the `gh` CLI (names only;
+ * gh never prints values). Null when gh is missing or can't read them.
+ */
+export function nodeGh(cwd = REPO_ROOT): GhRunner {
+  const names = async (kind: 'secret' | 'variable'): Promise<string[] | null> => {
+    try {
+      const out = execFileSync('gh', [kind, 'list', '--json', 'name'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return (JSON.parse(out) as { name: string }[]).map((x) => x.name);
+    } catch {
+      return null;
+    }
+  };
+  return {
+    hasRemote: () => {
+      try {
+        return /github\.com/.test(execFileSync('git', ['remote', 'get-url', 'origin'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+      } catch {
+        return false;
+      }
+    },
+    secretNames: () => names('secret'),
+    variableNames: () => names('variable'),
   };
 }

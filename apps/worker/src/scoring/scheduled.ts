@@ -39,6 +39,6 @@ export async function scoringStep(db: D1Database, store: RefStore, now: number, 
       await recordWrites(db, [{ meta: { rows_written: r.rowsWritten } }], now);
     }
   }
-  counts.requestsCompleted = await completeRequests(db, now);
+  counts.requestsCompleted = await completeRequests(db, now, store);
   return { outcome, counts, again: await scoringDue(db) };
 }

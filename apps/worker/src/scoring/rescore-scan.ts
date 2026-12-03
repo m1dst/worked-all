@@ -5,8 +5,12 @@
  * entrant changes nothing. When a request's scan is done and all its jobs are, it is completed and
  * 003's changelog entry gains how many entrants' totals changed.
  */
+import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { createJobsStmts, type JobCause } from './jobs.js';
+import { compiledFrom } from './contest-cache.js';
+import { getContest } from '../contests/store.js';
 import { bumpScoresStmt } from '../public/versions.js';
+import type { RefStore } from '../refdata/d1-store.js';
 
 export const LIST_VALUES_PER_STEP = 500;
 export const PREFIXES_PER_STEP = 40;
@@ -198,10 +202,22 @@ async function deletionStep(db: D1Database, req: RescoreRequest, player: number,
 }
 
 /**
- * Completes requests whose scan is done and whose jobs are all finished; for country and list
- * requests, adds the count of entrants whose totals changed to 003's changelog entry.
+ * The reference versions now in force for a contest that is still being scored, as `scores`
+ * stores them; null for a draft, published or final contest (whose scores are frozen or absent).
  */
-export async function completeRequests(db: D1Database, now: number): Promise<number> {
+async function versionsNow(db: D1Database, store: RefStore, contestId: string, now: number): Promise<string | null> {
+  const loaded = await getContest(db, contestId);
+  if (!loaded || !['open', 'closed', 'judging'].includes(loaded.row.status)) return null;
+  return canonicalJson((await compiledFrom(store, loaded.row, loaded.contest, now)).versions);
+}
+
+/**
+ * Completes requests whose scan is done and whose jobs are all finished; for country and list
+ * requests, adds the count of entrants whose totals changed to 003's changelog entry. 013: the
+ * entrants the update didn't touch are re-stamped with the versions now in force (their scores are
+ * the same under them), so stored results stay equal to a full rebuild (007, constitution V).
+ */
+export async function completeRequests(db: D1Database, now: number, store?: RefStore): Promise<number> {
   const ready = (
     await db
       .prepare(
@@ -234,6 +250,8 @@ export async function completeRequests(db: D1Database, now: number): Promise<num
         )
         .bind(r.id, r.contest_id, key),
     );
+    const v = store ? await versionsNow(db, store, r.contest_id, now) : null;
+    if (v) stmts.push(db.prepare('UPDATE scores SET versions_json = ?2 WHERE contest_id = ?1 AND versions_json <> ?2').bind(r.contest_id, v));
   }
   await db.batch(stmts);
   return ready.length;

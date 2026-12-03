@@ -6,7 +6,7 @@ All of these commands follow 009's conventions:
 - exit 0 means ok, 1 means a failure, 2 means a usage error;
 - secrets are names only.
 
-## `npm run launch-check -- [--contest <id>] [--local] [--json] [--now <ISO>]`
+## `npm run launch-check -- [--contest <id>] [--local] [--json] [--at <ISO>]`
 
 Read only (FR-002). It reports the launch conditions of [data-model.md](../data-model.md).
 
@@ -15,7 +15,7 @@ Read only (FR-002). It reports the launch conditions of [data-model.md](../data-
 | `--contest <id>` | the contest that must be ready (default `wae-2027`) |
 | `--local` | check the local development database and the local site. No Cloudflare or GitHub calls. |
 | `--json` | the launch check result as JSON |
-| `--now <ISO>` | evaluate "before/after the start" and the ages at this time (default: now) |
+| `--at <ISO>` | evaluate "before/after the start" and the ages at this time (default: now) |
 
 Without `--local`, it uses `.wa/installation.json` and the signed-in Wrangler account. In
 development this is only ever the fake account (tests). Against SDARC's real account it is an
@@ -39,7 +39,7 @@ Season
   ! Invited list: 0 entries
       fix: npm run refdata -- list import invited --group <club> <file> --reason "…"
   ✓ Club: SDARC, registration "lists"
-  ✓ WAE 2027: published (opens 2027-01-01 00:00 UTC)
+  ✓ WAE 2027: published (starts 2027-01-01 00:00 UTC)
   ✓ Dates: 2027-01-01 → 2027-11-30, uploads close 2027-12-05 (confirm against D1)
 Safety
   ✗ Backup: newest is 12 days old (needs ≤ 7)

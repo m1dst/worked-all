@@ -363,3 +363,25 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 | `packages/rules-engine/test/unit/suffix-letter.test.ts` (22 forms) | covered |
 | SC-006 | `apps/worker/bench/kilometre.bench-test.ts` | covered |
 | SC-007 | `scripts/ops/scheme-library.node.test.ts` | covered |
+
+## 013 go-live readiness
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 launch check: every condition | `scripts/ops/launch-check.node.test.ts` (prepared, each broken in turn), `scripts/admin/status.test.ts` (listCounts, clubSettings) | covered |
+| FR-002 ✓ / ! / ✗ / ?, fixes, exit, read only | `scripts/ops/launch-check.node.test.ts` (readOnlyRunner, read-only database, folder unchanged, no secret value) | covered |
+| FR-003 the contest named by the organiser | `scripts/ops/launch-check.node.test.ts` (`--contest`) | covered |
+| FR-004 season rehearsal with a step report | `tests/rehearsal/season.spec.ts`, `tests/rehearsal/report.ts` (`npm run rehearse`; `REHEARSAL_BREAK`) | covered |
+| FR-005 rebuild identical, certificates, restore identical | `tests/rehearsal/season.spec.ts` steps 11 and 12; `apps/worker/test/rescore-scan.test.ts` (013 re-stamp) | covered |
+| FR-006 synthetic data, no real account | `tests/rehearsal/fixtures/README.md`; `scripts/lib/clock.ts` refuses `--env remote` (`scripts/ops/test-clock.node.test.ts`) | covered |
+| FR-007 radio-kit 0.1.0 and its release check | `../radio-kit/test/release-check.test.ts`; `npm --prefix ../radio-kit run release:check` | covered |
+| FR-008 kit:switch | `scripts/ops/switch-kit.node.test.ts` (bare stand-in, refusal, restore, token, allow-git); a full switch with `npm test` in a throwaway worktree (checklist notes) | covered |
+| FR-009 the launch runbook | `scripts/ops/launch-runbook.node.test.ts` | covered |
+| FR-010 nothing outward without the owner | `scripts/ops/launch-runbook.node.test.ts` (approval markers); tests use the fake account and stubbed gh; no push, tag or real account in development | covered |
+| FR-011 existing tools unchanged | `scripts/ops/doctor.node.test.ts`, `scripts/admin/status.test.ts` (unchanged and passing) | covered |
+| SC-001 | `scripts/ops/launch-check.node.test.ts` (21 broken conditions) | covered |
+| SC-002 | `npm run rehearse` (95 s with the build; checklist notes) | covered |
+| SC-003 | `tests/rehearsal/season.spec.ts` step 12 | covered |
+| SC-004 | `scripts/ops/launch-runbook.node.test.ts` | covered |
+| SC-005 | `../radio-kit/test/release-check.test.ts`; the switched-worktree `npm test` (checklist notes) | covered |
+| SC-006 | the gate (`git status` in both repositories; no tag, no push) | covered |

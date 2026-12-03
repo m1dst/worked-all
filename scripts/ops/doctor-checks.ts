@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { d1Info, findD1, pendingMigrations, scanFiles, secretNames, trackedFiles, whoami } from '@sdarc/radio-kit/ops';
 import { parseArgs } from '../admin/args.js';
 import { accountEnv, nodeVersionOk, UsageError, type OpsContext } from './common.js';
-import { readManifest } from './installation.js';
+import { readManifest, type Manifest } from './installation.js';
 import { databaseNameFor, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig } from './product.js';
 import { PORTABILITY } from './rules.js';
 
@@ -148,7 +148,20 @@ async function localChecks(c: OpsContext, add: (x: Check) => void): Promise<void
   }
 }
 
-async function accountChecks(c: OpsContext, add: (x: Check) => void): Promise<void> {
+export interface AccountCheckOptions {
+  /** Doctor's Free-plan lines (rows written today, database size). Default true. */
+  freePlan?: boolean;
+  /** 013: more checks that need the installation (its manifest and a temporary config), run before the config is removed. */
+  extra?: (config: string, manifest: Manifest) => Promise<void>;
+  /** The site address to check (default: the custom domain if any, else the workers.dev address). */
+  siteBase?: (manifest: Manifest) => string | undefined;
+}
+
+/**
+ * Sign-in, installation, database, migrations, Worker secrets and site health and version (009 US4).
+ * Doctor and 013's launch check share these. The temporary config is removed afterwards.
+ */
+export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts: AccountCheckOptions = {}): Promise<void> {
   const who = await whoami(c.run, {});
   if (!who.loggedIn) {
     add({ section: 'Cloudflare', name: 'Sign-in', status: 'fail', detail: 'not signed in', fix: 'npx wrangler login (or set CLOUDFLARE_API_TOKEN)' });
@@ -225,7 +238,7 @@ async function accountChecks(c: OpsContext, add: (x: Check) => void): Promise<vo
     }
 
     // Site.
-    const base = m.customDomain ? `https://${m.customDomain}` : m.workerUrl;
+    const base = opts.siteBase ? opts.siteBase(m) : m.customDomain ? `https://${m.customDomain}` : m.workerUrl;
     if (!base) add({ section: 'Site', name: 'Health', status: 'fail', detail: 'no address recorded', fix: 'npm run deploy' });
     else {
       const health = await c.fetch(`${base}/api/v1/health`).then(
@@ -262,6 +275,9 @@ async function accountChecks(c: OpsContext, add: (x: Check) => void): Promise<vo
         );
       }
     }
+
+    if (opts.extra) await opts.extra(config, m);
+    if (opts.freePlan === false) return;
 
     // Free plan.
     const { db: d1, dispose } = await c.openDb(config);

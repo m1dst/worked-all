@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
 import { parseArgs, runCommand, UsageError } from './scoring/commands.js';
 import { runIfMain } from './lib/is-main.js';
+import { cliNow } from './lib/clock.js';
 
 function takeOption(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(`--${name}`);
@@ -63,7 +64,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
       return 1;
     }
     const result = await runCommand(
-      { db, now: Math.floor(Date.now() / 1000), actor },
+      { db, now: cliNow(process.env, envName === 'remote'), actor },
       argv.filter((a) => a !== '--json' && a !== '--yes'),
     );
     console.log(json ? JSON.stringify(result.json, null, 2) : result.text);

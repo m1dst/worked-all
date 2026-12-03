@@ -49,6 +49,9 @@ in your git settings, never in a file in the repository:
 git config --global url."https://x-access-token:<token>@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
 ```
 
+The switch to a tagged kit is `npm run kit:switch -- --tag vX.Y.Z` ([CI.md](CI.md#adopting-a-kit-release)).
+It reads the token from `RADIO_KIT_TOKEN` for that one command.
+
 If radio-kit is missing, `npm run setup`, `npm run deploy` and `npm run doctor` stop straight
 away with "radio-kit isn't installed: see docs/INSTALL.md#radio-kit-access".
 

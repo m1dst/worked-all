@@ -26,7 +26,10 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > something different, and Callsign Bingo, with fair, checkable cards (spec 011), and a scheme library
 > of ready, tested presets for new kinds of Worked All (parks, summits, distance, fields, zones,
 > satellites, special events, a club net ladder and Alphabet Soup; spec 012,
-> [docs/scheme-library.md](docs/scheme-library.md)). Other clubs can install once the shared
+> [docs/scheme-library.md](docs/scheme-library.md)). Spec 013 prepares the launch: a read-only
+> launch check (`npm run launch-check`), a rehearsal of the whole season on a local installation
+> (`npm run rehearse`), radio-kit 0.1.0 ready for its tag with `npm run kit:switch`, and the
+> owner's dated steps in [docs/LAUNCH.md](docs/LAUNCH.md). Other clubs can install once the shared
 > radio-kit is public.
 > Start with:
 >
@@ -35,6 +38,7 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > - [Installing and updating Worked All](docs/INSTALL.md)
 > - [CI and automatic deploys](docs/CI.md)
 > - [Running a season: the organiser's runbook](docs/OPERATIONS.md)
+> - [Launching SDARC's Worked All for WAE 2027: the owner's dated steps](docs/LAUNCH.md)
 > - [The rules playground: a guide for organisers](docs/playground.md)
 > - [Reference data: a guide for organisers](docs/reference-data.md)
 > - [Entrants: a guide for organisers](docs/entrants.md)
@@ -51,6 +55,8 @@ npm install
 npm run dev            # local database, the Worker on :8787 and the site on http://localhost:5173
 npm test               # unit and integration tests (Node, workerd, jsdom)
 npm run test:e2e       # Playwright: journeys, accessibility, keyboard (first: npx playwright install chromium)
+npm run rehearse       # the whole WAE 2027 season on a fresh local install; report in test-results/rehearsal/
+npm run launch-check -- --local   # is this installation ready for the season's first day?
 npm run entrants -- registration show --config wrangler.dev.generated.jsonc
 ```
 

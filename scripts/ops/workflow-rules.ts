@@ -123,6 +123,8 @@ export function workflowProblems(w: Workflows): string[] {
   const rollback = stepsOf(validate).find((s) => s.includes('check:rollback-note'));
   if (rollback && !/if: github\.event_name == 'pull_request'/.test(rollback)) p.push('ci.yml validate: the rollback note runs on pull requests only');
   if (!(ciJobs.get('e2e') ?? '').includes('npm run test:e2e')) p.push("ci.yml e2e: doesn't run npm run test:e2e");
+  // 013: the WAE season rehearsal (its own local installation) after the e2e suite.
+  if (!/npm run test:e2e[\s\S]*npm run rehearse/.test(ciJobs.get('e2e') ?? '')) p.push("ci.yml e2e: doesn't run npm run rehearse after npm run test:e2e");
   for (const m of w.ci.matchAll(/secrets\.(\w+)/g)) if (m[1] !== 'RADIO_KIT_TOKEN') p.push(`ci.yml: reads secrets.${m[1]} (CI reads only RADIO_KIT_TOKEN)`);
   if (/deploy\b.*--ci|wrangler deploy/.test(w.ci)) p.push('ci.yml: must never deploy');
 

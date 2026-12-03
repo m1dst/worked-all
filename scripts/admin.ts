@@ -19,6 +19,7 @@ import type { AdminContext, AdminFiles } from './admin/context.js';
 import { route, writes } from './admin/dispatch.js';
 import { isPrivatePath, listBackups } from './admin/files.js';
 import { runIfMain } from './lib/is-main.js';
+import { cliNow } from './lib/clock.js';
 
 export const BACKUP_DIR = 'data/private/backups';
 
@@ -158,7 +159,7 @@ async function runAdmin(group: string, command: string | null, input: readonly s
   }
   const interactive = !o.yes && process.stdin.isTTY;
   const base = {
-    now: Math.floor(Date.now() / 1000),
+    now: cliNow(process.env, o.environment === 'remote'),
     actor: o.actor,
     environment: o.environment,
     database,

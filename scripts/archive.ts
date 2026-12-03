@@ -14,6 +14,7 @@ import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
 import { OFFLINE, parseArgs, runCommand, UsageError } from './archive/commands.js';
 import { runIfMain } from './lib/is-main.js';
+import { cliNow } from './lib/clock.js';
 
 function takeOption(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(`--${name}`);
@@ -44,7 +45,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
   const json = argv.includes('--json');
   const yes = argv.includes('--yes');
   const { positional } = parseArgs(argv);
-  const ctx = { now: Math.floor(Date.now() / 1000), actor, readFile: (p: string) => readFile(p, 'utf8') };
+  const ctx = { now: cliNow(process.env, envName === 'remote'), actor, readFile: (p: string) => readFile(p, 'utf8') };
   const print = (r: { text: string; json: unknown; code: number }) => {
     console.log(json ? JSON.stringify(r.json, null, 2) : r.text);
     return r.code;

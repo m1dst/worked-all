@@ -99,6 +99,28 @@ gives git the token (in the runner's global settings, never in a file in the rep
 `npm ci` then fetches the tagged kit. From then on `check:kit-link` refuses a change that switches
 back to a local link.
 
+### Adopting a kit release
+
+The switch itself is one command, run after the owner has pushed the kit and its tag
+([LAUNCH.md](LAUNCH.md)):
+
+```text
+npm run kit:switch -- --tag v0.1.0
+```
+
+It:
+- checks that the tag exists first, and changes nothing when it doesn't ("tag v0.1.0 not found")
+  or when it can't read the private kit (set `RADIO_KIT_TOKEN` in your environment; the command
+  gives it to git through `GIT_CONFIG_*` variables only, never on a command line or in a file);
+- sets `@sdarc/radio-kit` to `github:m1dst/radio-kit#v0.1.0`;
+- adds `allow-git=root` to `.npmrc`. npm 12 fetches no git dependency by default; `root` allows
+  only the ones Worked All's own `package.json` names;
+- runs `npm install`, and puts `package.json`, `package-lock.json` and `.npmrc` back exactly as
+  they were if that fails.
+
+Then run `npm test`, replace the kit steps in both workflows as above, and commit. `check:kit-link`
+refuses a later change back to `file:../radio-kit`. ADR-0020 records the decision.
+
 ## Rollback notes
 
 A pull request that changes `migrations/`, `scripts/`, `.github/workflows/` or

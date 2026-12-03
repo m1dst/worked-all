@@ -113,6 +113,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # playwright.config.ts starts scripts/e2e-server.ts (SPA build, fresh local D1, wrangler dev).
       - run: npm run test:e2e
+      # 013: the whole WAE season on its own fresh local installation; its report is in test-results/rehearsal/.
+      - run: npm run rehearse
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

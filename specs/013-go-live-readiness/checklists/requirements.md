@@ -43,3 +43,39 @@
     30 days;
   - the domain is optional (D8);
   - the repository is created private at first.
+
+## Implementation notes (2026-12-03)
+
+- **T001 baseline:** doctor 10 passed, status 6 passed, and check:kit-link ✓, before any change.
+- **T018 rehearsal:** 12 of 12 steps pass in 85–93 s, or 95–105 s with the build (budget: 10
+  minutes). With `REHEARSAL_BREAK=6`, the report names step 6 with its expected and actual
+  results, and steps 7–12 as "not run".
+- **The rehearsal found a real bug.** After a country-file update, the entrants the re-score
+  didn't touch kept the old version stamp, so `scoring rebuild` reported differences. It is fixed
+  in `completeRequests`, with regression tests (research R2).
+- **T026 switch rehearsal.** In a throwaway worktree, against a bare stand-in of the kit tagged
+  v0.1.0 there only:
+  - `npm run kit:switch -- --tag v9.9.9` was refused, with nothing changed;
+  - `--tag v0.1.0` switched in 5 s;
+  - `npm test` gave 1,480 passed;
+  - three worker tests timed out under the full parallel load and passed when run alone (9 of
+    9);
+  - one switch test assumed a folder link and was fixed.
+
+  The worktree was removed afterwards. No tag was made in `../radio-kit`.
+- **npm 12 refuses git dependencies by default** (`allow-git=none`). `kit:switch` adds
+  `allow-git=root` to `.npmrc` (ADR-0020).
+- **The gate:**
+  - typecheck and lint are clean;
+  - `npm test` has 203 files: 1,515 passed and 1 skipped before the guide-test fix, and the
+    re-run files pass;
+  - the build is 96.1 KB;
+  - check:workflows, check:kit-link, check:migrations, check:portability (939 tracked files and
+    the 24 new ones) and audit all pass;
+  - the e2e suite has 73 passed and 3 skipped (unchanged);
+  - the rehearsal passes.
+- **The radio-kit gate:** typecheck is clean, and 365 tests pass after the `ops` timeout change.
+  `release:check` passes every line except "working tree clean" until the 0.1.0 preparation is
+  committed.
+- **Formatting:** only new files and files that were clean at HEAD are formatted. Seven files I
+  had reformatted by mistake were rebuilt as HEAD plus 013's edits.

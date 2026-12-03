@@ -142,6 +142,10 @@ describe('seeded violations fail (SC-004)', () => {
     expect(workflowProblems(seeded(file, from, to)).join('\n')).toMatch(problem);
   });
 
+  it('013: the e2e job runs the season rehearsal after the e2e suite', () => {
+    expect(workflowProblems(seeded('ci', '      - run: npm run rehearse\n', '')).join('\n')).toMatch(/doesn't run npm run rehearse/);
+  });
+
   it('check:kit-link runs in validate', () => {
     expect(workflowProblems(seeded('ci', /\s+- name: radio-kit link[^\n]*\n\s+run: npm run check:kit-link[^\n]*\n\s+env:\n[^\n]+\n/, '\n')).join('\n')).toMatch(
       /doesn't run npm run check:kit-link/,

@@ -1,7 +1,7 @@
 /** 008 T007 (US1 AS3, AS4; FR-005): `admin status` reports what needs attention and writes nothing. */
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { statusReport, statusText, type BackupSeen } from './status.js';
+import { clubSettings, listCounts, statusReport, statusText, type BackupSeen } from './status.js';
 
 const db = () => env.DB;
 const NOW = Date.UTC(2027, 5, 10, 12) / 1000;
@@ -152,5 +152,30 @@ describe('admin status', () => {
     expect(ro.prepared()).toBeLessThanOrEqual(12);
     expect(await db().prepare('SELECT COUNT(*) AS n FROM audit_log').first()).toEqual(before);
     expect(JSON.parse(JSON.stringify(r))).toEqual(r);
+  });
+});
+
+describe('013 launch-check reads', () => {
+  it('listCounts: entries open now, by list, and the invited clubs', async () => {
+    const add = (list: string, value: string, grp: string, from: number, to: number | null) =>
+      db()
+        .prepare(
+          `INSERT INTO list_periods (list, value, grp, valid_from, valid_to, opened_rev, closed_rev, opened_by) VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, 'test')`,
+        )
+        .bind(list, value, grp, from, to, to === null ? null : 2)
+        .run();
+    await add('members', 'G0AAA', '', 0, null);
+    await add('members', 'G0BBB', '', 0, null);
+    await add('members', 'G0OLD', '', 0, NOW - DAY);
+    await add('members', 'G0NEW', '', NOW + DAY, null);
+    await add('invited', 'M0SWA', 'SWINDON', 0, null);
+    await add('invited', 'M0AND', 'ANDOVER', 0, null);
+    expect(await listCounts(readOnly(db()).db, NOW)).toEqual({ members: 2, invited: 2, invitedGroups: ['ANDOVER', 'SWINDON'] });
+  });
+
+  it('clubSettings: the name and registration mode, or null', async () => {
+    expect(await clubSettings(readOnly(db()).db)).toEqual({ clubName: null, registrationMode: null });
+    await db().prepare(`INSERT INTO settings (key, value_json, updated_at) VALUES ('club.name', '"Test ARC"', 0), ('registration.mode', '"lists"', 0)`).run();
+    expect(await clubSettings(db())).toEqual({ clubName: 'Test ARC', registrationMode: 'lists' });
   });
 });

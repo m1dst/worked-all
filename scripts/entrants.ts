@@ -15,6 +15,7 @@ import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
 import { parseArgs, runCommand, UsageError } from './entrants/commands.js';
 import { runIfMain } from './lib/is-main.js';
+import { cliNow } from './lib/clock.js';
 
 const READS = new Set(['entrants list', 'entrants show', 'aliases pending', 'registration show']);
 
@@ -60,7 +61,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
       return 1;
     }
     const result = await runCommand(
-      { db, now: Math.floor(Date.now() / 1000), actor },
+      { db, now: cliNow(process.env, envName === 'remote'), actor },
       argv.filter((a) => a !== '--json' && a !== '--yes'),
     );
     console.log(json ? JSON.stringify(result.json, null, 2) : result.text);

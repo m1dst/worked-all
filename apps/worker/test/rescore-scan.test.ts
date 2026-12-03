@@ -163,4 +163,35 @@ describe('list and country requests', () => {
     expect(entry.text).toBe("Country file updated to 2027-03-14. 1 entrant's total changed.");
     expect(JSON.parse(entry.detail_json)).toMatchObject({ entrantsChanged: 1 });
   });
+
+  it('013: entrants the update did not touch get the versions now in force, so a full rebuild is identical', async () => {
+    // Found by the season rehearsal: after a country-file update only affected entrants were re-scored,
+    // so the others kept the old file's version stamp and `scoring rebuild` reported a difference.
+    const versionsOf = async (pid: number) =>
+      (await db().prepare("SELECT versions_json AS v FROM scores WHERE player_id = ?1 AND board = 'overall'").bind(pid).first<{ v: string }>())!.v;
+    const current = await versionsOf(mid);
+    const old = JSON.stringify({ ...(JSON.parse(current) as object), country: '2026-11-30' });
+    await db().prepare('UPDATE scores SET versions_json = ?1').bind(old).run();
+    // A change that touches only G4OED's contacts: M1DST gets no job.
+    await db()
+      .prepare("UPDATE contacts SET worked_call = 'GM3ZET' WHERE player_id = ?1 AND fingerprint = (SELECT MIN(fingerprint) FROM contacts WHERE player_id = ?1)")
+      .bind(gid)
+      .run();
+    await request('country', { from: '2026-11-30', to: 'now', prefixes: [], exact: ['GM3ZET'] });
+    await runScoring();
+    expect((await jobsFor()).map((j) => j.player_id)).toEqual([gid]);
+    expect(await versionsOf(gid)).toBe(current);
+    expect(await versionsOf(mid)).toBe(current);
+    expect(await count('SELECT COUNT(*) AS n FROM scores WHERE versions_json <> ?1', current)).toBe(0);
+  });
+
+  it('013: a final contest keeps its stamps (its results are frozen)', async () => {
+    const before = (await db().prepare('SELECT versions_json AS v FROM scores ORDER BY player_id, board').all<{ v: string }>()).results;
+    await db().prepare("UPDATE scores SET versions_json = 'frozen'").run();
+    await db().prepare("UPDATE contests SET status = 'final' WHERE id = 'wae-2027'").run();
+    await request('country', { from: 'a', to: 'b', prefixes: [], exact: ['GM3ZET'] });
+    await runScoring();
+    expect(await count("SELECT COUNT(*) AS n FROM scores WHERE versions_json <> 'frozen'")).toBe(0);
+    expect(before.length).toBeGreaterThan(0);
+  });
 });

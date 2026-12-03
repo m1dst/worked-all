@@ -20,7 +20,7 @@ The new conditions:
 | Condition | Blocks? | Rule |
 |---|---|---|
 | Contest state | yes | The `--contest` contest (default `wae-2027`) exists. Before its start it is `published` or `open`; after its start, `open`. A draft or a missing contest fails, with `npm run admin -- contest publish <id>`. |
-| Contest dates | warning | The start, end and upload close are shown for the organiser to confirm against D1. |
+| Contest dates | ✓ (information) | The start, end and upload close are shown for the organiser to confirm against D1. A permanent warning would stop a prepared installation passing, so the line is ✓ and says "confirm". |
 | Country file age | yes / warning | None imported fails. Older than 30 days is a warning, with `npm run refdata -- country check` then `country import`. |
 | Lists | yes | In `lists`/`allowlist` mode, an empty members list fails. An empty invited list is a warning. Counts are shown. |
 | Backup age | yes | No backup, or the newest older than 7 days, fails with `npm run backup`. Status's 30-day warning is unchanged. |
@@ -87,6 +87,17 @@ failure expected and actual) and writes `test-results/rehearsal/report.md` and `
 `afterAll`. That folder is git-ignored. On a failure, the remaining steps are recorded as
 "not run". `REHEARSAL_BREAK=<n>` deliberately breaks step n's expectation, so the failure
 report itself can be checked (quickstart §2).
+
+**What the first run found (implementation, 2026-12-03).** Step 12 failed: `scoring -- rebuild`
+reported four differences with equal totals. After the country-file update, the targeted re-score
+had re-scored only the entrants whose contacts changed. The others kept the old file's version
+stamp in `scores.versions_json`, while a rebuild stamps everyone with the file in force. The scores
+were right, but the stored results no longer equalled a rebuild byte for byte, which 007 promises.
+
+The fix: when a country or list request completes, `completeRequests` re-stamps the contest's
+other score rows with the versions now in force. That's one UPDATE per request, and only for
+open, closed or judging contests. Final contests stay frozen. Regression tests are in
+`apps/worker/test/rescore-scan.test.ts`.
 
 **`npm run rehearse`** is `playwright test -c playwright.rehearsal.config.ts`. CI's e2e job runs
 it after `test:e2e`.

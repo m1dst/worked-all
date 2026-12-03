@@ -19,6 +19,7 @@ import { openD1 } from '@sdarc/radio-kit/ops';
 import { createD1RefStore } from '../apps/worker/src/refdata/d1-store.js';
 import { parseArgs, runCommand, UsageError } from './refdata/commands.js';
 import { runIfMain } from './lib/is-main.js';
+import { cliNow } from './lib/clock.js';
 
 const WRITES = new Set([
   'country check',
@@ -82,7 +83,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
     const result = await runCommand(
       {
         store,
-        now: Math.floor(Date.now() / 1000),
+        now: cliNow(process.env, envName === 'remote'),
         actor,
         fetch,
         readFile: (p) => readFile(p, 'utf8'),
