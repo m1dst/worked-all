@@ -51,7 +51,7 @@ first, then made to pass on the real code.
 
 **Goal**: SC-001. **Independent test**: quickstart §1.
 
-- [ ] T005 [US1] In `KIT/CHANGELOG.md` Unreleased, record lint, formatting and the release check's two new steps; remove the "Known gaps" lint entry from the 0.1.0 section (prepared, not yet tagged, so it may still change). In `WA/docs/decisions/0020-kit-release-and-switch.md`, add a dated note under Consequences: lint gap closed by 018. Commit the kit change.
+- [ ] T005 [US1] In `KIT/CHANGELOG.md` Unreleased, record lint, formatting and the release check's two new steps; remove the "Known gaps" lint entry from the 0.1.0 section (prepared, not yet tagged, so it may still change). Don't fold "Unreleased" into 0.1.0: add an owner step to `WA/docs/LAUNCH.md` and `WM/specs/011-adopt-radio-kit/spec.md` ("decide whether 0.1.0 includes the Unreleased entries, or tag 0.1.0 at its prepared commit and release the rest as 0.2.0"). In `WA/docs/decisions/0020-kit-release-and-switch.md`, add a dated note under Consequences: lint gap closed by 018. Commit the kit change.
 
 ---
 
@@ -59,10 +59,11 @@ first, then made to pass on the real code.
 
 **Goal**: FR-005–FR-007, SC-002. **Independent test**: quickstart §2.
 
-- [ ] T006 [P] [US2] Write `KIT/src/ops/kit-pin.test.ts` with synthetic `package.json`/`package-lock.json` pairs ([contracts/checks.md](contracts/checks.md)): passes for `github:<owner>/radio-kit#v0.1.0` with a 40-hex `resolved` and `version` `0.1.0`; pending for `file:../radio-kit` (local) and refused in strict mode; refused, one line each, for `link:`, a bare path, `latest`, `^0.1.0`, `#main`, a 40-hex commit ref, `#semver:^0.1`, a lock root spec that differs, a missing lock entry, `resolved` without a sha, a lock `version` that differs, two copies, and (strict) no lock.
+- [ ] T006 [P] [US2] Write `KIT/src/ops/kit-pin.test.ts` with synthetic `package.json`/`package-lock.json` pairs ([contracts/checks.md](contracts/checks.md)), using the placeholder owner `example` throughout so the forkability scan (T017) passes: passes for `github:example/radio-kit#v0.1.0` with a 40-hex `resolved` and `version` `0.1.0`; pending for `file:../radio-kit` (local) and refused in strict mode; refused, one line each, for `link:`, a bare path, `latest`, `^0.1.0`, `#main`, a 40-hex commit ref, `#semver:^0.1`, a lock root spec that differs, a missing lock entry, `resolved` without a sha, a lock `version` that differs, two copies, and (strict) no lock.
 - [ ] T007 [US2] Implement `KIT/src/ops/kit-pin.ts` (`kitPinProblems`) and the runnable `KIT/src/ops/check-kit-pin.ts` (`--strict`, `--name`), export from `src/ops/index.ts`, make T006 pass. Commit.
 - [ ] T008 [US2] In `WA`: `"check:kit-pin": "tsx node_modules/@sdarc/radio-kit/src/ops/check-kit-pin.ts"` in `package.json`; a step after `check:kit-link` in `.github/workflows/ci.yml` (local mode); update `scripts/ops/workflow-rules.ts` and its test if `check:workflows` needs it; a line in `docs/LAUNCH.md`'s after-the-tag steps: switch the CI step to `--strict` (owner). Run `npm run check:kit-pin` (pending) and `npm run check:workflows`.
 - [ ] T009 [US2] In `WM`: the same command in `package.json`; a step in `scripts/ci-local.ts` and `.github/workflows/ci.yml` (local mode), keeping `scripts/test/ci-checks.test.ts` ("ci:local stays in sync with ci.yml") passing; a line in `specs/011-adopt-radio-kit/spec.md` owner step 3: run it with `--strict` after the tag.
+- [ ] T009b [US2] In `WM`, close the 017 gap (analysis I1, research R5): `.github/workflows/ci.yml` and `deploy.yml` get Worked All's three token-gated steps before `npm ci` (`radio-kit token` failing clearly without `RADIO_KIT_TOKEN`; `radio-kit checkout` with the pinned `actions/checkout` sha, `repository` from the kit's owner, `ref: ${{ vars.RADIO_KIT_REF || 'main' }}`, `persist-credentials: false`, path `radio-kit-src`; `radio-kit install` moving it to `../radio-kit` and running `npm ci --prefix ../radio-kit`). The token goes through `env`/`with` only, never a `run:` line. Update `scripts/test/ci-checks.test.ts` (pinned actions, no secrets in `run:`, ci:local sync) and `docs/CI_SETUP.md` (the secret and variable; replaced by the tag install at the owner's switch). Nothing in `ci:local` changes for this.
 
 ---
 
@@ -72,8 +73,8 @@ first, then made to pass on the real code.
 
 - [ ] T010 [P] [US4] In `KIT/src/auth/identity.test.ts`, test first: `identityClashes` names every shared value among `productId`, `keyPrefix`, `cryptoDomain`, `sessionCookie`, `manifestDir`, `backup.extension`, `backup.cryptoDomain`, `backup.magic` for synthetic pairs; the two real identities don't clash; `WMBAK2` differs from Worked All's magic; `WM`/`WA` aren't a clash. Implement `identityClashes` and `assertNoIdentityClash` in `src/auth/identity.ts`, export them. Commit.
 - [ ] T011 [US4] Write `KIT/src/ops/isolation.test.ts` first (research R9), with two local databases migrated from synthetic migration sets (`0001_alpha.sql`, `0001_beta.sql`): `databaseOwnerProblem` passes for an empty database, a database without `d1_migrations`, and its own first migration, and refuses the other's, naming both names; `installationProblem` refuses a record whose `product` differs and accepts one without `product`; a refused run leaves both databases' row counts and migration lists unchanged. Implement `KIT/src/ops/installation-guards.ts`, export from `src/ops/index.ts`. Commit.
-- [ ] T012 [US4] In `WM`: `product?: string` on `InstallationManifest` (`scripts/lib/manifest.ts`); setup writes `product: 'war-machines'`; `readManifest` callers apply `installationProblem` (setup, deploy, doctor); deploy and setup call `databaseOwnerProblem(db, '0001_initial.sql')` on the target database before migrations, and doctor reports it. Tests in `scripts/test/unit.test.ts` (record) and `scripts/test/integration.test.ts` (database). `characterise-ops` snapshots unchanged.
-- [ ] T013 [US4] In `WA`: `product?: string` on `Manifest` (`scripts/ops/installation.ts`); setup writes `product: 'worked-all'`; `scripts/ops/{setup-steps,deploy-steps,doctor-checks}.ts` apply both guards (first migration `0001_refdata.sql`) before any change, doctor as a check row. Tests in `scripts/ops/{setup,deploy,doctor}.node.test.ts`.
+- [ ] T012 [US4] In `WM`: `product?: string` on `InstallationManifest` (`scripts/lib/manifest.ts`); setup writes `product: 'war-machines'`; `readManifest` callers apply `installationProblem` (setup, deploy, doctor); deploy and setup call `databaseOwnerProblem(db, '0001_initial.sql')` on the target database before migrations, and doctor reports it. Tests in `scripts/test/unit.test.ts` (record) and `scripts/test/integration.test.ts` (database), plus an assertion that setup and deploy name the Worker `<id>` and the database `<id>-db` from one installation id (analysis C1: the database guard covers the Worker only because of this). `characterise-ops` snapshots unchanged.
+- [ ] T013 [US4] In `WA`: `product?: string` on `Manifest` (`scripts/ops/installation.ts`); setup writes `product: 'worked-all'`; `scripts/ops/{setup-steps,deploy-steps,doctor-checks}.ts` apply both guards (first migration `0001_refdata.sql`) before any change, doctor as a check row. Tests in `scripts/ops/{setup,deploy,doctor}.node.test.ts`, plus an assertion that `workerNameFor` and `databaseNameFor` derive from the same installation id (analysis C1).
 
 ---
 
@@ -109,7 +110,7 @@ first, then made to pass on the real code.
 
 ## Phase 9: Polish
 
-- [ ] T023 Commit `WM` (T009, T012, T015) on `011-adopt-radio-kit`, explicit paths, with a Rollback note in the message; update `WM/specs/011-adopt-radio-kit/tasks.md` with an 018 line.
+- [ ] T023 Commit `WM` (T009, T009b, T012, T015) on `011-adopt-radio-kit`, explicit paths, with a Rollback note in the message; update `WM/specs/011-adopt-radio-kit/tasks.md` with an 018 line.
 - [ ] T024 Full gates: `KIT` `npm run lint`, `format:check`, `typecheck`, `test`, and `release:check -- --skip-tests` on a clean tree; `WM` `ci:local -- --skip-docker`; `WA` typecheck, lint, test, build, `check:kit-link`, `check:kit-pin`, `check:no-duplicates`, `check:workflows`, `acceptance -- --no-browser` (AC2 and AC8 only).
 - [ ] T025 Final check, recorded in the checklist Notes: every task `[X]`; `git log origin/main..HEAD` and `git tag --contains HEAD` in `KIT` and `WM` show only local work and no tag; no deploy run (SC-007); any difference found was put to the owner.
 
@@ -120,12 +121,12 @@ first, then made to pass on the real code.
 - **T001** first. **T002 → T003 → T004** before any other kit commit (formatting and lint gate
   later kit work).
 - **US1 (T005)** after T004.
-- **US2 (T006–T009)**: T006 → T007 → T008, T009.
+- **US2 (T006–T009b)**: T006 → T007 → T008, T009; T009b independent of the kit-pin work.
 - **US4 (T010–T013)**: T010 and T011 in parallel; T012 and T013 after T011.
 - **US5 (T014–T016)**: T014 → T015, T016.
 - **US3 (T017)** any time after T003.
 - **US6 (T018–T022)**: T018, T019 in parallel; T020 after the kit checks; T021, T022 last.
-- **Polish (T023–T025)** last. War Machines' changes (T009, T012, T015) are committed together in
+- **Polish (T023–T025)** last. War Machines' changes (T009, T009b, T012, T015) are committed together in
   T023 after its `ci:local` passes.
 
 ## Parallel examples

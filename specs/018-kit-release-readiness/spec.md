@@ -253,11 +253,13 @@ tasks: each is either open with a reason or ticked with evidence.
   checks. It fails when a product file matches a kit file by name and content, or a product
   function matches a kit export by name and body. Allowed adapters are listed with a reason.
 - **FR-010**: The kit MUST provide an identity-clash check. Two identities that share product id,
-  key prefix, crypto domain, session cookie, manifest folder or backup magic MUST be refused,
-  naming each shared value. The two real identities MUST pass.
-- **FR-011**: The kit's setup and deploy steps MUST refuse, before changing anything, to act on an
-  installation record made for a different product, naming both. Records without a product id are
-  read by their folder. Each product's setup, deploy and doctor MUST apply this rule.
+  key prefix, crypto domain, session cookie, manifest folder, backup file extension, backup
+  crypto domain or backup magic MUST be refused, naming each shared value. The two real identities
+  MUST pass.
+- **FR-011**: Each product's setup, deploy and doctor MUST refuse, before changing anything, to act
+  on an installation record made for a different product, or on a database holding the other
+  product's data, naming both. The kit provides the guards; the products call them. Records without
+  a product id are read by their folder.
 - **FR-012**: With two installation records for different products in one account, either
   product's tools MUST never read, write or delete the other's resources. This is tested with a
   fake account.
@@ -289,7 +291,8 @@ tasks: each is either open with a reason or ticked with evidence.
   (pending until the first release) or anything else (refused). It is read from the product's
   dependency setting and its lock file.
 - **Product identity**: the values that make an installation one product and not another: product
-  id, key prefix, crypto domain, session cookie, manifest folder and backup magic.
+  id, key prefix, crypto domain, session cookie, manifest folder, and the backup file extension,
+  crypto domain and magic.
 - **Installation record**: the per-installation file in a product's manifest folder, naming the
   worker, database and (from 018) the product.
 - **Allowed adapter**: a product file that wraps a kit part and is listed, with a reason, as not a
@@ -302,9 +305,9 @@ tasks: each is either open with a reason or ticked with evidence.
 
 - **SC-001**: The kit's release check runs every planned step (version, changelog, clean tree, tag,
   lint, format, typecheck, tests) and passes, with no known gap listed.
-- **SC-002**: 100% of the kit-pin cases pass or fail as specified: 1 tag case passes; 4 refusal
-  cases (branch, untagged commit, range, lock disagreement) fail; a folder link is pending
-  locally and fails in strict mode.
+- **SC-002**: 100% of the kit-pin cases pass or fail as specified: the tag case passes; every
+  refusal case in [contracts/checks.md](contracts/checks.md) fails, naming the problem; a folder
+  link is pending locally and fails in strict mode.
 - **SC-003**: The forkability, no-duplicates and identity-clash checks each pass on the real code
   and each fail on a planted synthetic case, naming the place.
 - **SC-004**: A deploy against the other product's installation record stops with 0 changes made.

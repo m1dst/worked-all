@@ -50,3 +50,13 @@
   - local mode for the kit-pin check until the owner tags;
   - installation records without a product id are read by their folder;
   - owner steps from 001 stay out of scope.
+- **Analysis (2026-12-04)**: 7 findings, all applied.
+  - **I1 (high):** War Machines' hosted CI has had no kit checkout since 017 stage 1, so its
+    `npm ci` would fail on the folder link. Added T009b (Worked All's token-gated checkout steps in
+    War Machines' `ci.yml` and `deploy.yml`) and research R5's note.
+  - **A1:** FR-011 says the products' tools refuse, using the kit's guards.
+  - **A2:** FR-010 and Key Entities list all eight identity values.
+  - **A3:** the forkability scan covers tests in `src/`; fixtures use the owner `example` (R6, T006).
+  - **C1:** T012 and T013 assert that the Worker and database names come from one installation id.
+  - **U1:** SC-002 refers to every refusal case in the contract.
+  - **D1:** T005 adds the owner's 0.1.0-or-0.2.0 decision to the owner steps.

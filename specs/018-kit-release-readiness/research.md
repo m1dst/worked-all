@@ -67,11 +67,21 @@ Survey of the three repositories on 2026-12-04: radio-kit at `0c4201a`, War Mach
     `.github/workflows/ci.yml`, both in local mode, keeping `ci-checks.test.ts`'s "ci:local stays
     in sync with ci.yml" test true.
 - **Rationale:** FR-007 says hosted CI MAY name the step but not switch it to strict mode.
+- **Gap found in analysis (I1):** Worked All's hosted CI checks the kit out beside the repository
+  (token-gated `radio-kit token`, `radio-kit checkout`, `radio-kit install` steps), so a folder link
+  installs there. War Machines' `ci.yml` has no such steps: since 017 stage 1 its hosted `npm ci`
+  would fail on `file:../radio-kit`. 018 gives War Machines' `ci.yml` the same three token-gated
+  steps (pinned actions, `persist-credentials: false`, the ref from `vars.RADIO_KIT_REF`, default
+  `main`), and updates `ci-checks.test.ts`. `ci:local` runs beside the local kit already, so it
+  needs no change for this. `deploy.yml` needs the same steps; they are added there too, so a
+  deploy after the owner's push can build. All of it is replaced by the plain tag install at the
+  owner's switch.
 
 ## R6. Forkability
 
-- **Decision:** `test/forkability.test.ts` scans every tracked file under `src/` and `scripts/`
-  (not tests' fixtures) with the kit's portability rules (`KIT_RULES`: tokens, account and
+- **Decision:** `test/forkability.test.ts` scans every tracked file under `src/` and `scripts/`,
+  tests in `src/` included (only `test/fixtures/` and `src/**/__golden__/` are skipped), so test
+  data must use a placeholder owner such as `github:example/radio-kit#v0.1.0`. It scans with the kit's portability rules (`KIT_RULES`: tokens, account and
   database ids, installation addresses), plus a rule for the owner's account names (`m1dst`) and
   the club's name (`SDARC`, any case) outside the package's own scope name (`@sdarc/radio-kit`).
   Allowed by name: the default country-file address, and `src/auth/identities.ts` (the two frozen
