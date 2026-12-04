@@ -43,7 +43,7 @@
   dark; `tests/e2e/keyboard.spec.ts` covers four keyboard journeys but not every view;
   `tests/e2e/a11y.spec.ts` checks sideways scrolling at 320 px for some views only; AC8's records
   have no manual entry.
-- **Defaults** (in Assumptions): 014's views and widths; themes only for focus visibility; a
+- **Defaults** (in Assumptions): 014's views and widths; themes only for the keyboard walk; a
   measurable focus indicator; reading order from positions.
 - **Analysis (2026-12-04)**: 5 findings, all applied.
   - **I1:** no sampling in the Tab walk (FR-002); a slow project gets a longer timeout instead.
