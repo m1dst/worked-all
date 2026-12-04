@@ -32,4 +32,5 @@ npm run bench        # kit; Workers runtime
 ```
 
 Prints: `[bench] dxcc VER20261130: load 3.1 ms (001 target 2 ms; Worked All budget 4 ms), 500 lookups 0.4 ms (target 1 ms)`.
-Asserts: 500 lookups < 1 ms; load ≤ 4 ms. Skips with a notice when `.cache/cty.dat` is absent.
+Asserts, on medians: 500 lookups < 1 ms (raw calls, so normalisation is included); load ≤ 4 ms,
+rerun once on a miss. Skips with a notice when `.cache/cty.dat` is absent.

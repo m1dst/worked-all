@@ -43,3 +43,12 @@
   the table load at 3.3–4.75 ms in workerd against a ≤ 4 ms budget, and notes 001's 2 ms aim.
 - **Defaults** (in Assumptions): the local file is current; no download; 500 corpus calls stand
   for an upload batch.
+- **Analysis (2026-12-04)**: 5 findings, all applied.
+  - **I1 (high):** research R3 wrongly expected `RAEM` to resolve; the kit's callsign rules reject
+    calls without a digit (checked), so the special case records `unknown:invalid-callsign` and the
+    summary lists it as a known limitation. No kit change.
+  - **A1:** SC-001's 2,000 and 100% cover the calls that are run; skipped kinds are reported.
+  - **I2:** the benchmark gives raw calls, so its timing includes normalisation (001 SC-004).
+  - **R1:** the load budget is asserted on medians, rerun once on a miss; the benchmark is opt-in.
+  - **U1:** T005 notes that Worked All's tests see an uncommitted kit change through the folder
+    link.

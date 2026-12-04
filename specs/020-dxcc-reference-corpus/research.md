@@ -46,7 +46,11 @@ Survey on 2026-12-04: radio-kit at `57ed497`; the real file at `radio-kit/.cache
   - `2E0ABC` → G;
   - `VER20261130` → not an exact call (the version marker), resolved by prefix or unknown, never as
     the marker;
-  - `RAEM` (no digit) → resolved by prefix (UA), as a valid callsign.
+  - `RAEM` (no digit) → `unknown:invalid-callsign`: the kit's callsign rules (both products) reject
+    calls without a digit, so lookup returns "invalid callsign" (checked 2026-12-04:
+    `baseCallsign('RAEM')` is null). Their WPX prefix is a separate function (`wpxPrefix`). Recorded
+    as a known limitation in the summary; changing the callsign rules would be the owner's decision
+    (analysis I1).
 
   Each case's reason cites 001's edge cases or AD1C's file conventions.
 
@@ -73,10 +77,14 @@ Survey on 2026-12-04: radio-kit at `57ed497`; the real file at `radio-kit/.cache
   { query: '?raw' })`, as Worked All's `refdatafor.bench-test.ts` does; without it the test skips
   with a notice. It measures, as medians of 20 runs after a warm-up:
   - **load:** `loadCompiledTable(JSON.parse(json))` of the compiled table;
-  - **500 lookups:** `lookup` over 500 corpus calls (a mix of alias, exact and special calls).
+  - **500 lookups:** `lookup` over 500 corpus calls (a mix of alias, exact and special calls), given
+    raw, in mixed case with stray spaces, so the timing includes normalisation (`lookup` normalises
+    each call itself), as 001 SC-004 asks (analysis I2).
 
   Targets from 001: load < 2 ms; 500 lookups < 1 ms. The test asserts the lookup target and
-  Worked All's budget for load (≤ 4 ms, FREE_TIER_BUDGET), and prints both against 001's targets.
+  Worked All's budget for load (≤ 4 ms, FREE_TIER_BUDGET) on the medians, rerunning once on a miss
+  because the load time is sensitive to machine load (analysis R1), and prints both against 001's
+  targets. The benchmark is opt-in and not part of `npm test`.
 - **If load misses 2 ms:** try making it faster without changing results. Candidates: building the
   two maps from arrays instead of `Object.entries` of a large object, and a smaller compiled
   form. A change keeps the same `CompiledCountryTable` format or adds a new one beside it, and the

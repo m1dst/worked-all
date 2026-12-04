@@ -39,7 +39,7 @@ change a published Worked All contest's results without the owner.
 
 **Goal**: FR-004; SC-002.
 
-- [ ] T004 [US2] Create `KIT/src/dxcc/corpus/special-cases.json` per research R3 (synthetic calls; each `{ call, expect, reason }`) and `SPECIAL_CASES` in `corpus.ts`; `buildCorpus` includes them (counting "not applicable" when the expected entity isn't in the file). Extend T002's test: every applicable special case agrees on the synthetic fixture and on the real file; the version marker is never resolved as an exact call.
+- [ ] T004 [US2] Create `KIT/src/dxcc/corpus/special-cases.json` per research R3 (synthetic calls; each `{ call, expect, reason }`) and `SPECIAL_CASES` in `corpus.ts`; `buildCorpus` includes them (counting "not applicable" when the expected entity isn't in the file). Extend T002's test: every applicable special case agrees on the synthetic fixture and on the real file; the version marker is never resolved as an exact call; `RAEM` is `unknown:invalid-callsign` (analysis I1).
 
 ---
 
@@ -47,7 +47,7 @@ change a published Worked All contest's results without the owner.
 
 **Goal**: FR-007; SC-003.
 
-- [ ] T005 Run T002's real-file test. For each disagreement: decide whether it is the kit's or the file's. A kit bug: before fixing, run WA's golden and real-data tests (`npx vitest run test/golden packages/rules-engine/test/real-data` and AC1/AC6 through `npm run acceptance -- --no-browser`) against the fix; if a published contest's results change, stop and put it to the owner. Otherwise fix it in `KIT/src/dxcc/` or `KIT/src/ham/` with a synthetic-call test, as a local kit commit. A file inconsistency: list it in the summary (T008) as the file's, not fixed. Repeat until 100%.
+- [ ] T005 Run T002's real-file test. For each disagreement: decide whether it is the kit's or the file's. A kit bug: before fixing, run WA's golden and real-data tests (WA links the kit folder with `file:`, so its tests see the uncommitted kit change) (`npx vitest run test/golden packages/rules-engine/test/real-data` and AC1/AC6 through `npm run acceptance -- --no-browser`) against the fix; if a published contest's results change, stop and put it to the owner. Otherwise fix it in `KIT/src/dxcc/` or `KIT/src/ham/` with a synthetic-call test, as a local kit commit. A file inconsistency: list it in the summary (T008) as the file's, not fixed. Repeat until 100%.
 
 ---
 
@@ -65,7 +65,7 @@ change a published Worked All contest's results without the owner.
 
 **Goal**: FR-009–FR-011; SC-004.
 
-- [ ] T009 [US3] Add a `bench` project to `KIT/vitest.config.ts` (Workers pool, `include: ['bench/**/*.bench-test.ts']`, not run by `npm test`) and `"bench": "vitest run --project bench"`. Write `KIT/bench/dxcc.bench-test.ts` per research R6: the real file via `import.meta.glob('../.cache/cty.dat', { query: '?raw' })`, skipping with a notice when absent; medians of 20 runs after a warm-up for the compiled-table load and for 500 lookups over corpus calls; assert 500 lookups < 1 ms and load ≤ 4 ms; print both against 001's targets.
+- [ ] T009 [US3] Add a `bench` project to `KIT/vitest.config.ts` (Workers pool, `include: ['bench/**/*.bench-test.ts']`, not run by `npm test`) and `"bench": "vitest run --project bench"`. Write `KIT/bench/dxcc.bench-test.ts` per research R6: the real file via `import.meta.glob('../.cache/cty.dat', { query: '?raw' })`, skipping with a notice when absent; medians of 20 runs after a warm-up for the compiled-table load and for 500 lookups over corpus calls; 500 raw calls in mixed case with spaces (normalisation included); assert 500 lookups < 1 ms and load ≤ 4 ms on the medians, rerunning once on a miss; print both against 001's targets.
 - [ ] T010 [US3] Run `npm run bench`. If load ≥ 2 ms: try a faster load with identical results (research R6), proving it by the full real-file corpus agreeing before and after and the compiled-table tests; commit it if it reaches 2 ms. If not, put the target to the owner with the numbers (AskUserQuestion), and record the decision.
 - [ ] T011 [US3] Record the numbers in `KIT/docs/corpus/cty-VER20261130.md` and, if they differ from its recorded ones, in `WA/docs/FREE_TIER_BUDGET.md` (the country-table rows), with machine and date.
 

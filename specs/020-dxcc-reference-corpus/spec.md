@@ -185,7 +185,8 @@ kit's tests with and without the local file.
 **The benchmark (001 FR-026, SC-004)**
 
 - **FR-009**: A benchmark in the Workers runtime MUST measure loading the compiled table once and
-  classifying 500 contacts, with the local file, reporting the median of several runs. Without the
+  classifying 500 contacts (country lookup including callsign normalisation), with the local file,
+  reporting the median of several runs. Without the
   local file it MUST skip with a notice.
 - **FR-010**: The results MUST be compared with 001's targets (load under 2 ms; 500 lookups under
   1 ms). A target that isn't met MUST be met by a faster method that gives identical results
@@ -216,8 +217,10 @@ kit's tests with and without the local file.
 
 ### Measurable Outcomes
 
-- **SC-001**: The corpus built from the current file has at least 2,000 calls, and 100% of them
-  resolve as expected.
+- **SC-001**: The corpus built from the current file has at least 2,000 calls that are run (alias,
+  exact and applicable special calls), and 100% of them resolve as expected. Aliases covered by
+  longer aliases, exact calls that aren't valid callsigns and special cases that don't apply to the
+  file are counted and reported, never hidden.
 - **SC-002**: Every special case resolves to its recorded result.
 - **SC-003**: Every disagreement found is fixed with a test, or decided by the owner; 0 remain open.
 - **SC-004**: The benchmark reports load and 500-lookup times; each of 001's targets is either met
