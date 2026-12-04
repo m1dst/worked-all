@@ -155,6 +155,8 @@ export function workflowProblems(w: Workflows): string[] {
     'npm run check:migrations',
     'npm run check:portability',
     'npm run check:kit-link',
+    'npm run check:kit-pin',
+    'npm run check:no-duplicates',
     'npm run check:workflows',
     'npm run check:rollback-note',
     'npm audit --audit-level=high',

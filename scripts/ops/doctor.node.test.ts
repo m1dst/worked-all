@@ -147,3 +147,29 @@ describe('doctor', () => {
     expect(c.lines.join('\n')).toMatch(/✗ Sign-in: not signed in\n\s+fix: npx wrangler login/);
   }, 300_000);
 });
+
+// 018 (FR-011): doctor names another product's installation record or database as a failure.
+describe('doctor and another product', () => {
+  it('reports the database owner, and fails for another product’s data or record', async () => {
+    const { f, c } = await installed();
+    expect(await doctor(c, [])).toBe(0);
+    expect(c.lines.join('\n')).toMatch(/✓ Database owner: Worked All data \(or none yet\)/);
+
+    c.lines.length = 0;
+    const { db, dispose } = await f.openDb(join(c.root, 'wrangler.jsonc'));
+    try {
+      await db.prepare("UPDATE d1_migrations SET name = '0001_initial.sql' WHERE id = (SELECT MIN(id) FROM d1_migrations)").run();
+    } finally {
+      await dispose();
+    }
+    expect(await doctor(c, [])).not.toBe(0);
+    expect(failing(c).join('\n')).toMatch(/Database owner.*first migration is 0001_initial\.sql/);
+
+    c.lines.length = 0;
+    const { readFileSync, writeFileSync } = await import('node:fs');
+    const p = join(c.root, '.wa', 'installation.json');
+    writeFileSync(p, JSON.stringify({ ...(JSON.parse(readFileSync(p, 'utf8')) as object), product: 'war-machines' }));
+    expect(await doctor(c, [])).not.toBe(0);
+    expect(failing(c).join('\n')).toMatch(/Installation.*belongs to war-machines, not worked-all/);
+  }, 300_000);
+});

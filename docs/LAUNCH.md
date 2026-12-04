@@ -32,7 +32,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Approval:** none
 - **Command:** `npm --prefix ../radio-kit run release:check`
 - **Done when:** every line is ✓ (version 0.1.0, its changelog heading, a clean tree, no tag yet,
-  typecheck and tests). It ends with the owner's steps below.
+  lint, the format check, typecheck and tests). It ends with the owner's steps below.
 - **Undo:** nothing to undo (it only reads).
 
 ## The repositories
@@ -60,7 +60,10 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **When:** by 2026-12-08
 - **Who:** owner
 - **Approval:** owner approval (a release tag on GitHub)
-- **Command:** `git -C ../radio-kit tag -a v0.1.0 -m "radio-kit 0.1.0"`, then
+- **Command:** first decide what 0.1.0 holds: the kit's changelog has "Unreleased" entries
+  (Worked All 016–018) above the prepared 0.1.0 section. Either move them into 0.1.0, or tag 0.1.0
+  at its prepared commit and release the rest as 0.2.0. Then
+  `git -C ../radio-kit tag -a v0.1.0 -m "radio-kit 0.1.0"` and
   `git -C ../radio-kit push origin v0.1.0`
 - **Done when:** `git ls-remote --tags https://github.com/m1dst/radio-kit.git v0.1.0` shows it.
 - **Undo:** before anyone has adopted it: `git -C ../radio-kit push origin :refs/tags/v0.1.0`, then
@@ -81,10 +84,11 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Approval:** owner approval (the result is pushed to GitHub)
 - **Command:** `npm run kit:switch -- --tag v0.1.0` (with `RADIO_KIT_TOKEN` set in the
   environment for that one command), then `npm test`. Replace the kit steps in both workflows with
-  the token step ([CI.md](CI.md#radio-kit-after-the-tag)), commit `package.json`,
+  the token step ([CI.md](CI.md#radio-kit-after-the-tag)), make CI's kit-pin step strict
+  (`npm run check:kit-pin -- --strict`), commit `package.json`,
   `package-lock.json`, `.npmrc` and the workflows, and push.
 - **Done when:** `package.json` names `github:m1dst/radio-kit#v0.1.0`, `npm test` passes, and
-  `npm run check:kit-link` says ✓.
+  `npm run check:kit-link` and `npm run check:kit-pin -- --strict` say ✓.
 - **Undo:** before pushing, `git checkout -- package.json package-lock.json .npmrc` and
   `npm ci`. After pushing, a revert commit (check:kit-link will name it; the owner approves it
   in review).

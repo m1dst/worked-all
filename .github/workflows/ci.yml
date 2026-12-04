@@ -69,6 +69,11 @@ jobs:
         run: npm run check:kit-link -- --base "$BASE_SHA"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      # 018: local mode passes on the folder link; after the tag, the owner adds --strict (docs/LAUNCH.md step 7).
+      - name: radio-kit pin (a release tag)
+        run: npm run check:kit-pin
+      - name: radio-kit copies (constitution VI)
+        run: npm run check:no-duplicates
       - run: npm run check:workflows
       - name: Rollback note (pull requests touching migrations, scripts, workflows, the config template)
         if: github.event_name == 'pull_request'

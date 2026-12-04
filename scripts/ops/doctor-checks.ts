@@ -5,11 +5,11 @@
  */
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { d1Info, findD1, pendingMigrations, scanFiles, secretNames, trackedFiles, whoami } from '@sdarc/radio-kit/ops';
+import { d1Info, databaseOwnerProblem, findD1, pendingMigrations, scanFiles, secretNames, trackedFiles, whoami } from '@sdarc/radio-kit/ops';
 import { parseArgs } from '../admin/args.js';
 import { accountEnv, nodeVersionOk, UsageError, type OpsContext } from './common.js';
 import { readManifest, type Manifest } from './installation.js';
-import { databaseNameFor, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig } from './product.js';
+import { databaseNameFor, FIRST_MIGRATION, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig } from './product.js';
 import { PORTABILITY } from './rules.js';
 
 export type Status = 'ok' | 'advice' | 'fail';
@@ -167,7 +167,20 @@ export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts
     add({ section: 'Cloudflare', name: 'Sign-in', status: 'fail', detail: 'not signed in', fix: 'npx wrangler login (or set CLOUDFLARE_API_TOKEN)' });
     return;
   }
-  const m = readManifest(c.root);
+  let m: Manifest | null;
+  try {
+    m = readManifest(c.root);
+  } catch (e) {
+    // 018: another product's installation record (or an unreadable one).
+    add({
+      section: 'Cloudflare',
+      name: 'Installation',
+      status: 'fail',
+      detail: (e as Error).message,
+      fix: 'run this product’s tools only on its own installation',
+    });
+    return;
+  }
   add({
     section: 'Cloudflare',
     name: 'Sign-in',
@@ -215,6 +228,21 @@ export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts
     }),
   );
   try {
+    // 018 (FR-011): the database holds Worked All's data, or none yet.
+    const { db: ownerDb, dispose: closeOwnerDb } = await c.openDb(config);
+    const owner = await databaseOwnerProblem(ownerDb, FIRST_MIGRATION, db.name).finally(() => closeOwnerDb());
+    add(
+      owner
+        ? {
+            section: 'Cloudflare',
+            name: 'Database owner',
+            status: 'fail',
+            detail: owner,
+            fix: 'use another --installation-id; never deploy over another product',
+          }
+        : { section: 'Cloudflare', name: 'Database owner', status: 'ok', detail: 'Worked All data (or none yet)' },
+    );
+    if (owner) return;
     const pending = await pendingMigrations(db.name, config, c.run, env).catch(() => null);
     add(
       pending === null

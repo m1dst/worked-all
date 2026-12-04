@@ -48,3 +48,5 @@ Two facts shaped the switch:
   timed out at 5 s on a busy machine.
 - **Lint.** radio-kit still has no ESLint configuration, so its release check doesn't lint. The
   changelog lists this as a known gap.
+  - *Update 2026-12-04 (018):* closed. The kit has lint rules, and the release check runs lint and
+    the format check; the "known gap" entry is gone from the changelog.

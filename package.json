@@ -48,6 +48,8 @@
     "check:portability": "tsx scripts/ops/check-portability.ts",
     "check:rollback-note": "tsx scripts/ops/check-rollback-note.ts",
     "check:kit-link": "tsx scripts/ops/check-kit-link.ts",
+    "check:kit-pin": "tsx node_modules/@sdarc/radio-kit/src/ops/check-kit-pin.ts",
+    "check:no-duplicates": "tsx node_modules/@sdarc/radio-kit/src/ops/check-no-duplicates.ts",
     "check:workflows": "tsx scripts/ops/check-workflows.ts",
     "playground": "tsx scripts/playground.ts"
   },

@@ -209,4 +209,16 @@ describe('seeded violations fail (SC-004)', () => {
       /doesn't run npm run check:kit-link/,
     );
   });
+
+  it('018: check:no-duplicates runs in validate', () => {
+    expect(workflowProblems(seeded('ci', /\s+- name: radio-kit copies[^\n]*\n\s+run: npm run check:no-duplicates\n/, '\n')).join('\n')).toMatch(
+      /doesn't run npm run check:no-duplicates/,
+    );
+  });
+
+  it('018: check:kit-pin runs in validate', () => {
+    expect(workflowProblems(seeded('ci', /\s+- name: radio-kit pin[^\n]*\n\s+run: npm run check:kit-pin\n/, '\n')).join('\n')).toMatch(
+      /doesn't run npm run check:kit-pin/,
+    );
+  });
 });

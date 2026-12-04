@@ -134,3 +134,39 @@ describe('deploy', () => {
     expect(existsSync(join(c.root, 'wrangler.dryrun.generated.jsonc'))).toBe(true);
   }, 300_000);
 });
+
+// 018 (FR-011, FR-012; SC-004): another product's installation is refused before any change.
+describe('another product’s installation', () => {
+  it('a database holding another product’s data stops deploy at step 3: no bookmark, no migrations, no publish', async () => {
+    const { f, c } = await installed();
+    const { db, dispose } = await f.openDb(join(c.root, 'wrangler.jsonc'));
+    try {
+      // Synthetic: the shared database's history now starts with War Machines' first migration.
+      await db.prepare("UPDATE d1_migrations SET name = '0001_initial.sql' WHERE id = (SELECT MIN(id) FROM d1_migrations)").run();
+    } finally {
+      await dispose();
+    }
+    const before = f.site.version;
+    expect(await deploy(c, [])).not.toBe(0);
+    expect(c.lines.join('\n')).toMatch(
+      /\[3\/8\] Database test-club-db holds another product's data \(its first migration is 0001_initial\.sql; this product's first migration is 0001_refdata\.sql\)\. Nothing was changed\./,
+    );
+    expect(kinds(f)).toEqual(['d1 list']);
+    expect(f.site.version).toBe(before);
+  }, 300_000);
+
+  it('another product’s installation record is refused before any call', async () => {
+    const { f, c } = await installed();
+    const p = join(c.root, '.wa', 'installation.json');
+    const m = JSON.parse(readFileSync(p, 'utf8')) as Record<string, unknown>;
+    expect(m.product).toBe('worked-all');
+    writeFileSync(p, JSON.stringify({ ...m, product: 'war-machines' }));
+    await expect(deploy(c, [])).rejects.toThrow(/\.wa\/installation\.json\) belongs to war-machines, not worked-all/);
+    expect(f.calls).toEqual([]);
+  }, 300_000);
+
+  it('the Worker and the database are named from one installation id (C1)', async () => {
+    const { databaseNameFor, workerNameFor } = await import('./product.js');
+    expect([workerNameFor('club-x'), databaseNameFor('club-x')]).toEqual(['club-x', 'club-x-db']);
+  });
+});

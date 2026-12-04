@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import {
   applyMigrations,
   CloudflareLimitError,
+  databaseOwner,
   deployWorker,
   ensureD1,
   isValidCustomDomain,
@@ -37,13 +38,12 @@ import {
   type Manifest,
   type RegistrationMode,
 } from './installation.js';
-import { databaseNameFor, PRODUCTION_CONFIG, renderConfig, workerNameFor } from './product.js';
+import { databaseNameFor, FIRST_MIGRATION, PRODUCTION_CONFIG, renderConfig, workerNameFor } from './product.js';
 
 export const SETUP_BOOLEANS = ['yes', 'update-settings', 'skip-deploy', 'members-csv-url', 'invited-csv-urls'] as const;
 const TOTAL = 12;
 /** The Free plan's D1 database limit per account. */
 export const FREE_D1_LIMIT = 10;
-const FIRST_MIGRATION = '0001_refdata.sql';
 /** Cloudflare's refusal of a custom-domain route whose zone isn't on the account. */
 const DOMAIN_NOT_ON_ACCOUNT = /could not find zone|zone (?:was )?not found|no zone|isn't a zone|not a zone you own|custom domain/i;
 const SYNTHETIC_COUNTRY_FILE = /(?:^|[\\/])(?:__fixtures__|fixtures)[\\/]/;
@@ -386,20 +386,12 @@ async function answers(c: OpsContext, a: Args, manifest: Manifest | null, accoun
   };
 }
 
-/** empty: no tables; worked-all: its migrations start with ours; other: anything else. */
+/** empty, worked-all or other, by radio-kit's `databaseOwner` (018; the rule came from this check). */
 async function databaseKind(c: OpsContext, configPath: string): Promise<'empty' | 'worked-all' | 'other'> {
   const { db, dispose } = await c.openDb(configPath);
   try {
-    const tables = (
-      await db
-        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
-        .all<{ name: string }>()
-    ).results.map((r) => r.name);
-    if (!tables.length) return 'empty';
-    if (!tables.includes('d1_migrations')) return 'other';
-    const first = await db.prepare('SELECT name FROM d1_migrations ORDER BY id LIMIT 1').first<{ name: string }>();
-    if (!first) return tables.length === 1 ? 'empty' : 'other';
-    return first.name === FIRST_MIGRATION ? 'worked-all' : 'other';
+    const o = await databaseOwner(db, FIRST_MIGRATION);
+    return o.owner === 'ours' ? 'worked-all' : o.owner;
   } finally {
     await dispose();
   }

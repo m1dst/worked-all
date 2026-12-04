@@ -83,18 +83,21 @@ Everything in War Machines that is not about battleships:
 | `dxcc` | *new*, ported from `SdarcFunctions/PrefixProcessorService.cs` | Parser for AD1C `cty.dat` (D9; `wl_cty.dat` also accepted for parity tests) with exact-call (`=`) and override handling, longest-prefix match, continent, CQ/ITU zones, WPX prefix, version marker, and an updater that fetches and validates the latest file |
 | `auth` | `apps/worker/src/auth/*`, `packages/shared/keys.ts` | Access keys, recovery codes, sessions, guards, rate limits; the key/cookie prefix and crypto domain strings become parameters (`wm` → `wa`) |
 | `http` | `apps/worker/src/http/*`, error envelope, `errors.ts` | Router, JSON body limits, error responses, security headers |
-| `import-protocol` | ADR-0011 batch protocol | Idempotent batches, merge/replace |
+| `imports` | ADR-0011 batch protocol | Idempotent batches, merge/replace |
 | `ops` | `scripts/lib/*`, setup/deploy/doctor/backup/restore | Parameterised by product name, manifest directory, migrations path |
 | `web` | `lib/router.tsx`, `lib/api.ts`, `KeyDialog`, `RememberKey`, upload worker plumbing | Unstyled. Each product supplies its own theme |
+| `random` | the game engine's PRNG | Seeded random numbers (War Machines' fleets, Worked All's bingo cards) |
+| `testing` | *new* | Test helpers (`adif()`, `fakeFetch()`) |
 
 ### Distribution
 
 - New repository `m1dst/radio-kit` (MIT), a single package of TypeScript-source modules
   (no build step, matching War Machines' convention), tagged releases (`v0.x`).
 - One package with subpath exports (`@sdarc/radio-kit/ham`, `/dxcc`, …), since npm cannot install a sub-folder of a git repo. Consumers depend on a tag: `"@sdarc/radio-kit": "github:m1dst/radio-kit#v0.1.0"`
-  (decided: D5, GitHub tags; recorded as an ADR in 001).
-- Local development across repos uses `npm link` or a `file:` override that is never committed
-  (a check enforces this).
+  (decided: D5, GitHub tags; recorded in ADR-0001 and the kit's own decision records).
+- Until the owner's first release, both products link the sibling folder (`file:../radio-kit`);
+  after it, `check:kit-pin -- --strict` refuses anything but a pinned tag, and `check:kit-link`
+  refuses a switch back (018, 009).
 - 001 is done when War Machines' full CI passes on the kit with no behaviour change (its own
   tests are the regression suite), and Worked All consumes the same tag.
 

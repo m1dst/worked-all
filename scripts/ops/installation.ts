@@ -5,13 +5,16 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { INSTALLATION_ID } from './product.js';
+import { assertInstallation } from '@sdarc/radio-kit/ops';
+import { INSTALLATION_ID, PRODUCT } from './product.js';
 
 export type RegistrationMode = 'open' | 'lists' | 'allowlist' | 'closed';
 export const REGISTRATION_MODES: readonly RegistrationMode[] = ['open', 'lists', 'allowlist', 'closed'];
 
 export interface Manifest {
   schemaVersion: 1;
+  /** `worked-all`; written from 018 on. A record without it is Worked All's by its folder (.wa). */
+  product?: string;
   installationId: string;
   workerName: string;
   databaseName: string;
@@ -51,12 +54,13 @@ export function readManifest(root: string): Manifest | null {
   if (!existsSync(p)) return null;
   const m = JSON.parse(readFileSync(p, 'utf8')) as Manifest;
   if (m.schemaVersion !== 1 || !isValidInstallationId(m.installationId)) throw new Error(`${p} isn't a Worked All installation manifest (schemaVersion 1).`);
+  assertInstallation(m, PRODUCT); // 018: refuses another product's record
   return m;
 }
 
 /** Writes the manifest (no secret values: the type has no field for one). */
 export function writeManifest(root: string, m: Manifest, now: Date): Manifest {
-  const next: Manifest = { ...m, updatedAt: now.toISOString() };
+  const next: Manifest = { ...m, product: PRODUCT.productId, updatedAt: now.toISOString() };
   const p = manifestPath(root);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, JSON.stringify(next, null, 2) + '\n');

@@ -6,11 +6,21 @@
  */
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyMigrations, CloudflareLimitError, deployWorker, findD1, runSmoke, secretNames, timeTravelBookmark, waitForHealthy } from '@sdarc/radio-kit/ops';
+import {
+  applyMigrations,
+  CloudflareLimitError,
+  databaseOwnerProblem,
+  deployWorker,
+  findD1,
+  runSmoke,
+  secretNames,
+  timeTravelBookmark,
+  waitForHealthy,
+} from '@sdarc/radio-kit/ops';
 import { parseArgs, type Args } from '../admin/args.js';
 import { accountEnv, KIT_MISSING, siteChecks, StepFailed, stepLine, UsageError, type OpsContext } from './common.js';
 import { isValidInstallationId, readManifest, writeManifest, type Manifest } from './installation.js';
-import { databaseNameFor, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig, workerNameFor } from './product.js';
+import { databaseNameFor, FIRST_MIGRATION, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig, workerNameFor } from './product.js';
 
 export const DEPLOY_BOOLEANS = ['ci', 'dry-run', 'skip-smoke'] as const;
 const TOTAL = 8;
@@ -140,6 +150,10 @@ async function runDeploy(c: OpsContext, a: Args): Promise<number> {
       ...(t.customDomain ? { customDomain: t.customDomain } : {}),
     }),
   );
+  // 018 (FR-011): a database holding another product's data is refused before any change.
+  const { db: d1, dispose } = await c.openDb(configPath);
+  const owner = await databaseOwnerProblem(d1, FIRST_MIGRATION, databaseName).finally(() => dispose());
+  if (owner) throw new StepFailed(`[3/${TOTAL}] ${owner}`);
   step(3, 'Configuration', '✓', `${PRODUCTION_CONFIG} rendered for version ${version} (build ${build})`);
 
   const bookmark = await timeTravelBookmark(databaseName, configPath, c.run, env);

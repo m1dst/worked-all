@@ -20,6 +20,11 @@ export const INSTALLATION_ID = /^[a-z][a-z0-9-]{1,40}[a-z0-9]$/;
 export const workerNameFor = (installationId: string) => installationId;
 export const databaseNameFor = (installationId: string) => `${installationId}-db`;
 
+/** 018: which product an installation record and a database belong to (one product's tools refuse the other's). */
+export const PRODUCT = { productId: 'worked-all', manifestDir: '.wa' } as const;
+/** Worked All's first migration: a database that starts with another holds another product's data. */
+export const FIRST_MIGRATION = '0001_refdata.sql';
+
 export type Environment = 'production' | 'development' | 'test';
 
 export interface ConfigInput {

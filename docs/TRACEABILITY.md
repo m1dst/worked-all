@@ -10,16 +10,24 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 
 | Requirement | Test file(s) | Status |
 |---|---|---|
-| FR-001–FR-005 (repository, modules, releases, pin check, CI) | — | planned |
+| FR-001–FR-003 (repository, modules, releases) | `radio-kit/package.json` exports; `radio-kit/test/release-check.test.ts`; kit ADRs 0001–0003 (018) | covered (local; tags are the owner's) |
+| FR-004 pin check in each product's CI | `radio-kit/src/ops/kit-pin.test.ts`; Worked All and War Machines `check:kit-pin` (018) | covered (local mode until the tag) |
+| FR-005 the kit's own CI | `npm run release:check` runs lint, format, typecheck and tests (018) | partial: no hosted workflow until the repository is pushed (001 T009) |
 | FR-010 extended ADIF fields | `radio-kit/src/adif/extended-fields.test.ts` | covered (local) |
 | FR-011 normalisation identical to War Machines | `radio-kit/src/ham/ham.test.ts`, `radio-kit/src/adif/adif.test.ts` | covered (local) |
 | FR-012 product-specific code stays in War Machines | `radio-kit/src/ham/ham.test.ts` (mode-rule helpers removed) | partial |
 | FR-020–FR-024, FR-028 country file parse, lookup, WPX, version, continent | `radio-kit/src/dxcc/dxcc.test.ts` | covered (local) |
 | FR-025 reference corpus | — | planned |
 | FR-026 lookup performance | — | planned (Node probe: load 4.1 ms, 500 lookups 0.7 ms) |
-| FR-027 updater | — | planned |
-| FR-030–FR-063 | — | planned |
-| SC-001–SC-007 | — | planned |
+| FR-027 updater | `radio-kit/src/dxcc/update.test.ts` (003) | covered (local) |
+| FR-030–FR-034 sign-in, HTTP, imports, schema | `radio-kit/src/{auth,http,imports}/*.test.ts`, `radio-kit/test/schema.sql` (004, 005) | covered (local) |
+| FR-031 War Machines' existing names | `radio-kit/src/auth/auth.test.ts` (golden `__golden__/war-machines.json`); War Machines `apps/worker/test/identity.test.ts` (017) | covered (local) |
+| FR-040–FR-041 organiser tooling, War Machines unchanged | `radio-kit/src/ops/*.test.ts` (008, 009); War Machines `scripts/test/characterise-ops.test.ts` (017) | covered (local) |
+| FR-042 one product never touches another's installation | `radio-kit/src/ops/isolation.test.ts`, `src/auth/identity.test.ts`; Worked All `scripts/ops/{deploy,doctor}.node.test.ts`; War Machines `scripts/test/{unit,integration}.test.ts` (018) | covered (local) |
+| FR-050 web building blocks | `radio-kit/src/web/web.test.tsx` (004) | covered (local) |
+| FR-060–FR-061 War Machines on the kit, its own governance | War Machines spec 011 and `ci:local` after each stage (017) | covered (local); production adoption is T090 (owner) |
+| FR-062–FR-063 no copies in either product | `check:no-duplicates` in both products (018); War Machines' copies removed (017) | covered (local; the tag is T059, owner) |
+| SC-001–SC-007 | 001 quickstart scenarios | blocked: need the released kit (001 T089) |
 
 ## 002 contest rules engine
 
@@ -500,3 +508,35 @@ Paths starting `WM/` are in the War Machines repository (branch `011-adopt-radio
 | SC-005 stages revert, checks pass after each | rollback proof (T025) | covered |
 | SC-006 Worked All's checks and acceptance unchanged | T029 gate; `npm run acceptance -- --no-browser` | covered |
 | SC-007 nothing left this computer | T026 | covered |
+
+## 018 radio-kit release readiness
+
+`KIT` = radio-kit (local commits `1c53516`–`57ed497`); `WM` = War Machines (branch
+`011-adopt-radio-kit`, local).
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 lint rules | `KIT/eslint.config.js`; `npm run lint` | covered |
+| FR-002 formatting, fixtures excluded | `npm run format:check` in `KIT`; `.prettierignore` | covered |
+| FR-003 release check runs lint and format | `KIT/test/release-check.test.ts` | covered |
+| FR-004 lint gap closed | `KIT/CHANGELOG.md`; `docs/decisions/0020-kit-release-and-switch.md` (dated note) | covered |
+| FR-005–FR-006 kit pin, local and strict | `KIT/src/ops/kit-pin.test.ts` | covered |
+| FR-007 both products run it | `scripts/ops/workflows.node.test.ts` (018 block); `WM/scripts/test/ci-checks.test.ts` | covered |
+| FR-008 forkability | `KIT/test/forkability.test.ts` | covered |
+| FR-009 no duplicates | `KIT/src/ops/no-duplicates.test.ts`; `check:no-duplicates` in both products | covered |
+| FR-010 identity clashes | `KIT/src/auth/identity.test.ts` (018 block) | covered |
+| FR-011 installation guards in setup, deploy, doctor | `scripts/ops/{deploy,doctor}.node.test.ts` (018 blocks); `WM/scripts/test/{unit,integration}.test.ts` | covered |
+| FR-012 never touch the other's resources | `KIT/src/ops/isolation.test.ts` | covered |
+| FR-013 kit decision records | `KIT/docs/decisions/0001`–`0005` | covered |
+| FR-014 pull-request template | `KIT/.github/pull_request_template.md` | covered |
+| FR-015 001 reconciled; traceability | `specs/001-radio-kit-foundations/tasks.md`; this section and 001's rows | covered |
+| FR-016 local commits only | 018 T025 check | covered |
+| FR-017 everything green, no visible change | 018 T024 gates | covered |
+| FR-018 synthetic data | synthetic owners (`example`), callsigns (`M1ABC`) and migrations in the new tests | covered |
+| SC-001 release check complete | `KIT/test/release-check.test.ts`; `npm run release:check -- --skip-tests` | covered |
+| SC-002 kit-pin cases | `KIT/src/ops/kit-pin.test.ts` | covered |
+| SC-003 scans pass and fail as planted | `forkability`, `no-duplicates`, `identity` tests | covered |
+| SC-004 a refused deploy changes nothing | `KIT/src/ops/isolation.test.ts`; `scripts/ops/deploy.node.test.ts` (018 block) | covered |
+| SC-005 001 has no unexplained open task | `specs/001-radio-kit-foundations/tasks.md` | covered |
+| SC-006 every gate green, no new acceptance gap | 018 T024 | covered |
+| SC-007 nothing left this computer | 018 T025 | covered |
