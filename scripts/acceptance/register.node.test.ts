@@ -79,3 +79,13 @@ describe('docs/ACCEPTANCE.md', () => {
     for (const f of c.cites) expect(section, `${id} cites ${f}`).toContain(f);
   });
 });
+
+// 019 (FR-018): AC8 runs the checklist sweep and its own certificate print check.
+describe('AC8', () => {
+  it('runs the 014 sweep, the 019 checklist and the certificate print check', () => {
+    const ac8 = CRITERIA.find((c) => c.id === 'AC8')!;
+    const specs = ac8.checks.flatMap((k) => (k.kind === 'playwright' ? k.specs : []));
+    expect(specs).toEqual(['tests/acceptance/a11y-all.spec.ts', 'tests/acceptance/a11y-checklist.spec.ts', 'tests/acceptance/certificates.spec.ts']);
+    expect(ac8.method).toEqual(['automated', 'manual']);
+  });
+});

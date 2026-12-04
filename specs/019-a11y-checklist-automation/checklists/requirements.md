@@ -51,3 +51,30 @@
   - **A1:** the dialog returns focus to an element in the main content.
   - **A2:** themes matter for the whole keyboard walk.
   - **U1:** T001 installs Playwright's Chromium locally if it's missing.
+- **Implementation (2026-12-04)**: T001–T021 done.
+  - **Baseline** (T001): Chromium already installed; 014's `a11y-all.spec.ts` passed (112 view
+    checks, both projects, 1.5 min); the audit showed AC2 and AC8 as gaps only.
+  - **Setup** (T002): 014's setup moved to `tests/acceptance/sweep-setup.ts` with a prefix so two
+    sweeps can share one server; 014's sweep is unchanged in behaviour.
+  - **Checks** (T003–T014): `tests/e2e/a11y-checklist.ts`; sweep, forms, dialog, upload and six
+    self-check tests in `tests/acceptance/a11y-checklist.spec.ts`; forms in
+    `tests/acceptance/forms.ts`. Every self-check catches its planted failure.
+  - **Findings** (T015): two in the site, fixed: heading order on the Leaderboards tab, and reflow
+    in the rules playground at 320 px. Nine in the checks, fixed in the checks. One radio-kit change
+    (the router following a replaced heading) was tried and reverted because the dialog test passes
+    without it; the kit is unchanged. See `findings.md`.
+  - **Last sweep:** 28 views at both widths, 0 failures. Elements examined: 1,764 tab stops (both
+    themes), 56 skip links per project, 3,540 structure nodes, 880 named controls, 116 table
+    nodes, 2 certificates, 3,492 elements at 320 px, 4,497 text elements with text spacing, 2,172
+    at 200%. Run time: desktop 3.3 min, phone about 4 min; no sampling was needed.
+  - **Audit and docs** (T017–T019): AC8 runs `a11y-all`, `a11y-checklist` and `certificates` specs;
+    ACCEPTANCE.md's AC8 lists each check against the step it replaces, and the manual pass is now a
+    listening pass on five views; TRACEABILITY has a 019 section.
+  - **Gates** (T020): typecheck, lint, build pass; `npm test` 1,772 passed, 1 skipped; the e2e
+    suite 73 passed, 3 skipped (9.7 min); every acceptance spec 19 passed, 9 skipped (one-project
+    tests) in 9.2 min, the checklist with 0 failures at both widths; `npm run acceptance` with a
+    browser: AC1, AC3–AC7 and AC9 met, AC2 and AC8 gaps as before. AC8's four automated checks
+    pass; its gap is only the manual (listening) pass, which the owner records. Every changed file
+    is formatted (the three reformatted ones were clean at HEAD).
+  - **Final check** (T021): every task `[X]`; findings all fixed, none open; radio-kit and War
+    Machines unchanged; nothing pushed or deployed.

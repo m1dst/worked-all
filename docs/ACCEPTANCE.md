@@ -151,30 +151,48 @@ Last full run: 2026-12-03, on the development computer (Windows 11, Node 26).
       large text. Decorative symbols axe can't measure are exempt when they are `aria-hidden` and
       their meaning is also given as text.
   - Two self-checks show that the sweep catches a contrast failure.
+  - `tests/acceptance/a11y-checklist.spec.ts` (019) checks, on every view, what the old manual
+    checklist asked a person to check, wherever a machine can judge it
+    ([the list of checks](../specs/019-a11y-checklist-automation/contracts/checks.md)):
+
+    | Old manual step | Now checked automatically | Themes · widths |
+    |---|---|---|
+    | 1. Skip link | the first Tab focuses a visible "Skip to content"; Enter moves focus to the main content and its h1 | light · desktop, phone |
+    | 2. Tab order, visible focus, no trap | every tab stop is reached in reading order, shows a focus change (an outline at least 3:1 where measurable), and the walk comes back round; no focused element is wholly hidden under fixed or sticky content (WCAG 2.2 2.4.11) | light, dark · desktop, phone |
+    | 3. Headings and landmarks | exactly one h1, no skipped levels, one banner, main and footer, a navigation, nothing outside landmarks | desktop |
+    | 4. Forms and the dialog | every field, button, select and link has a name; an error on each of the six forms (register, sign in, recover, upload, add a contact, enter a contest) is announced; the access-key dialog keeps focus and gives it back to the page | desktop, phone |
+    | 5. Tables | every data table has a caption or name and header cells tied to its data | desktop |
+    | 6. Live updates | upload progress and "Preview ready" change inside a polite live region that was already there, and focus doesn't move | desktop, phone |
+    | 7. Certificates | the certificate has a name saying what it is; it prints on one A4 page (`tests/acceptance/certificates.spec.ts`) | desktop |
+    | WCAG 1.4.10, 1.4.12, 1.4.4 | no sideways scrolling at 320 px except data tables in their own scroll area; no text clipped with WCAG's text spacing; at 200% zoom nothing clipped, no sideways scrolling, no control lost | as listed in the checks |
+
+    Every check reports what it examined, and a self-check shows each one catching a planted
+    failure.
   - The earlier evidence: `tests/e2e/a11y.spec.ts` and `tests/e2e/keyboard.spec.ts`.
-- **Last result:** 112 view checks passed (28 views × 2 themes × 2 widths).
-- **Manual check:** pending. The keyboard and screen-reader pass below has to be done by a person,
-  and recorded in `docs/acceptance/records.json`.
+- **Last result** (2026-12-04): 112 view checks passed (28 views × 2 themes × 2 widths). The 019
+  checklist passed on all 28 views at both widths, with 0 failures: 1,764 tab stops walked (both
+  themes), 880 controls named, 116 table cells and headers, 3,492 elements at 320 px, and 4,497
+  text elements with WCAG text spacing and 2,172 at 200%; the six forms, the access-key dialog and
+  the upload's live region passed at both widths, and every self-check caught its planted failure.
+  The sweep found two problems, now fixed
+  ([findings](../specs/019-a11y-checklist-automation/findings.md)).
+- **Manual check:** pending. The listening pass below has to be done by a person, and recorded in
+  `docs/acceptance/records.json`.
 - **Status:** gap, until the manual pass is recorded. Then: met.
 
-### The manual pass (keyboard and screen reader)
+### The manual pass (listening with a screen reader)
 
-Use NVDA (Windows) with Firefox or Chrome, and the keyboard only, at desktop width. Then check the
-same views on a phone with its screen reader (TalkBack or VoiceOver) if one is to hand. On every
-view in `tests/acceptance/views.ts`, check:
+Everything a machine can judge is checked above. What's left is whether the announcements make
+sense to a listener. Use NVDA (Windows) with Firefox or Chrome at desktop width, and a phone's
+screen reader (TalkBack or VoiceOver) if one is to hand. On the home page, Register, Upload a log,
+a leaderboard and a certificate, listen for:
 
-1. **The skip link:** the first Tab shows "Skip to content", and Enter moves to the main heading.
-2. **Tab order:** it follows the page visually, focus is always visible, and nothing traps it.
-3. **Headings and landmarks:** NVDA's lists (Insert+F7) show one h1, sensible levels, and the
-   banner, navigation, main and footer.
-4. **Forms (register, sign in, recover, upload, add a contact):**
-   - every field is announced with its label;
-   - errors are announced when they appear;
-   - the access-key dialog traps focus until it is confirmed.
-5. **Tables:** the leaderboards, the entrant grid and the preview's table are announced with
-   their captions and headers. NVDA's table navigation (Ctrl+Alt+arrows) works.
-6. **Live updates:** upload progress and "Preview ready" are announced without moving focus.
-7. **Certificates:** the certificate is announced by its name, and Print gives one page.
+1. **Names read naturally:** fields, buttons and links say what they do, without repeats or codes.
+2. **Errors and progress heard once:** a form error, upload progress and "Preview ready" are each
+   announced, and not read twice.
+3. **Tables make sense:** in a leaderboard, NVDA's table navigation (Ctrl+Alt+arrows) reads each
+   cell with its row and column headers.
+4. **The certificate:** it is announced by its name, and reading it through makes sense.
 
 Record the result in `docs/acceptance/records.json` under `manual`:
 

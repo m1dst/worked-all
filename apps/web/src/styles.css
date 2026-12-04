@@ -683,7 +683,15 @@ th[aria-sort='descending'] button.sort::after {
 /* 010 rules playground */
 .playground {
   display: grid;
+  /* 019: one column that can shrink to the window (WCAG 1.4.10 at 320 px). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
+}
+.playground .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.playground select {
+  max-width: 100%;
 }
 @media (min-width: 900px) {
   .playground {

@@ -94,10 +94,14 @@ export const CRITERIA: readonly Criterion[] = [
     id: 'AC8',
     claim: 'WCAG 2.2 AA on every view, both themes, phone to desktop',
     method: ['automated', 'manual'],
-    cites: ['tests/e2e/a11y.spec.ts', 'tests/e2e/keyboard.spec.ts'],
+    cites: ['tests/e2e/a11y.spec.ts', 'tests/e2e/keyboard.spec.ts', 'specs/019-a11y-checklist-automation/contracts/checks.md'],
     checks: [
       { kind: 'vitest', project: 'admin-node', files: ['tests/acceptance/views.node.test.ts'] },
       { kind: 'playwright', specs: ['tests/acceptance/a11y-all.spec.ts'] },
+      // 019: the manual checklist's machine-checkable steps, and reflow, text spacing, resize.
+      { kind: 'playwright', specs: ['tests/acceptance/a11y-checklist.spec.ts'] },
+      // 019 (analysis C1): AC8's own evidence that certificates print on one A4 page.
+      { kind: 'playwright', specs: ['tests/acceptance/certificates.spec.ts'], project: 'desktop-chromium' },
     ],
   },
   {

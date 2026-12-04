@@ -540,3 +540,31 @@ Paths starting `WM/` are in the War Machines repository (branch `011-adopt-radio
 | SC-005 001 has no unexplained open task | `specs/001-radio-kit-foundations/tasks.md` | covered |
 | SC-006 every gate green, no new acceptance gap | 018 T024 | covered |
 | SC-007 nothing left this computer | 018 T025 | covered |
+
+## 019 automate the AC8 manual checklist
+
+Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/a11y-checklist.spec.ts`
+(`CL` below); forms: `tests/acceptance/forms.ts`.
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 skip link | `CL` (sweep: `skipLink`; self-check "skip link") | covered |
+| FR-002 Tab order, visible focus, no trap | `CL` (`tabWalk`; self-check "Tab walk") | covered |
+| FR-003 focus not obscured (2.4.11) | `CL` (`tabWalk`; self-check "covered focus") | covered |
+| FR-004 one h1, heading order, landmarks | `CL` (`structure`; self-check "structure and names") | covered |
+| FR-005 names | `CL` (`names`) | covered |
+| FR-006 errors announced | `CL` ("every form announces its errors"; self-check "errors and dialogs") | covered |
+| FR-007 the access-key dialog | `CL` ("the access-key dialog keeps focus") | covered |
+| FR-008 tables | `CL` (`tables`; self-check) | covered |
+| FR-009 live regions | `CL` ("upload progress … announced"; self-check) | covered |
+| FR-010 certificate name and one-page print | `CL` (`certificateName`); `tests/acceptance/certificates.spec.ts` | covered |
+| FR-011 reflow at 320 px | `CL` (`reflow`; self-check) | covered |
+| FR-012 text spacing | `CL` (`noClippedText` with WCAG spacing; self-check) | covered |
+| FR-013 200% resize | `CL` (`resize200`) | covered |
+| FR-014 self-checks | `CL` (describe "self-checks") | covered |
+| FR-015 elements examined | `CL` (totals printed per project; empty checks fail on form and table views) | covered |
+| FR-016 findings fixed and listed | `specs/019-a11y-checklist-automation/findings.md` | covered |
+| FR-017 the shorter manual pass | `docs/ACCEPTANCE.md` AC8; `scripts/acceptance/register.node.test.ts` (cited files named) | covered |
+| FR-018 the audit runs the checks | `scripts/acceptance/criteria.ts`; `register.node.test.ts` ("AC8") | covered |
+| FR-019 nothing else changed | the e2e suite, 014's sweep, `npm test` | covered |
+| SC-001–SC-006 | the sweep's totals and 0 failures; the audit | covered |

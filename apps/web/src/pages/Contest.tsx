@@ -48,14 +48,16 @@ function useJson<T>(path: string): { data: T | null; error: string | null } {
   return { data, error };
 }
 
-function Boards({ o }: { o: Overview }) {
+/** `top`: the cards sit directly under the page's h1 (the Leaderboards tab), so they are h2s, styled as before (019). */
+function Boards({ o, top = false }: { o: Overview; top?: boolean }) {
+  const Heading = top ? 'h2' : 'h3';
   return (
     <ul className="cards">
       {o.boards.map((b) => (
         <li key={b.id} className="card">
-          <h3>
+          <Heading className={top ? 'h3' : undefined}>
             <Link to={`/contests/${encodeURIComponent(o.id)}/leaderboards/${encodeURIComponent(b.id)}`}>{b.title}</Link>
-          </h3>
+          </Heading>
           <p>
             {b.entrants} {b.entrants === 1 ? 'entrant' : 'entrants'}
           </p>
@@ -176,7 +178,7 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
         </>
       )}
       {tab === 'rules' && <Rules id={o.id} />}
-      {tab === 'leaderboards' && <Boards o={o} />}
+      {tab === 'leaderboards' && <Boards o={o} top />}
       {tab === 'results' && <Results contestId={o.id} {...(revision ? { revision } : {})} />}
       {tab === 'activity' && <Lines id={o.id} kind="activity" />}
       {tab === 'changelog' && <Lines id={o.id} kind="changelog" />}
