@@ -40,6 +40,18 @@ function rows(statement: string, state = STATE): Record<string, unknown>[] {
   return (JSON.parse(out) as { results: Record<string, unknown>[] }[])[0]!.results;
 }
 
+/** 015: the season watch's codes for the rehearsal's database, print only (nothing is sent). */
+function watchCodes(at: string): string[] {
+  const out = execFileSync(
+    process.execPath,
+    [resolve('node_modules/tsx/dist/cli.mjs'), resolve('scripts/watch.ts'), '--local', '--config', CONFIG, '--persist-to', STATE, '--json'],
+    { encoding: 'utf8', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WA_TEST_NOW: at } },
+  );
+  const json = JSON.parse(out.slice(out.lastIndexOf('\n{') + 1)) as { mode: string; plan: { kind: string }; actions: { code: string }[] };
+  expect(json.plan.kind).toBe('print');
+  return json.actions.map((a) => a.code);
+}
+
 /** SHA-256 of a table's rows, order-independent. */
 const digest = (table: string, state?: string) =>
   createHash('sha256')
@@ -112,6 +124,8 @@ test('the WAE 2027 season, end to end', async ({ browser }) => {
     const page = await at(browser, OPENING);
     await page.goto('/');
     await expect(page.getByRole('link', { name: expected(4, /Enter Worked All Europe 2027/) })).toBeVisible();
+    // 015: on opening day the season watch has one thing to say: no backup yet.
+    expect(watchCodes(OPENING)).toEqual(['backup-none']);
   });
 
   await step(5, async () => {
@@ -162,6 +176,8 @@ test('the WAE 2027 season, end to end', async ({ browser }) => {
     await signInViaUi(page, 'G4RHA', keys.get('G4RHA')!);
     await page.goto('/upload');
     await expect(page.getByText(expected(8, 'There are no contests taking uploads at the moment.'))).toBeVisible();
+    // 015: closing went as scheduled, so still only the backup.
+    expect(watchCodes('2027-12-06T12:00:00Z')).toEqual(['backup-none']);
   });
 
   await step(9, async () => {
@@ -228,5 +244,7 @@ test('the WAE 2027 season, end to end', async ({ browser }) => {
     const differ = TABLES.filter((t) => digest(t) !== digest(t, fresh));
     expect(differ).toEqual(expected(12, []));
     for (const t of TABLES) expect(rows(`SELECT COUNT(*) AS n FROM ${t}`, fresh)[0]!.n, t).toBeGreaterThan(0);
+    // 015: the backup is recorded in the database, so the season watch has nothing left to say.
+    expect(watchCodes(JUDGING)).toEqual([]);
   });
 });

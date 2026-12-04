@@ -39,6 +39,8 @@ export const AUDIT_ACTIONS = [
   // 008 (data-model.md)
   'contest.amend',
   'backup.restore',
+  // 015: the last backup, for status and the season watch (no path or file name)
+  'backup.taken',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

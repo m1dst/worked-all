@@ -165,7 +165,9 @@ To check an update builds before publishing, without any Cloudflare sign-in:
 npm run deploy -- --dry-run
 ```
 
-For automatic deploys from GitHub whenever `main` changes, see [CI.md](CI.md).
+For automatic deploys from GitHub whenever `main` changes, see [CI.md](CI.md). The same secrets
+switch on the season watch: a daily GitHub notice when something needs you
+([OPERATIONS.md](OPERATIONS.md#the-season-watch)).
 
 ## Undoing an update
 

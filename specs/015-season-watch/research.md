@@ -104,6 +104,9 @@ the local manifests (as now) and the newest `backup.taken` entry.
 **Rationale**: the scheduled run has no `data/private/backups/` folder, so status would always say
 "no backup yet". The audit log is append-only, and one row a month is negligible.
 
+**As built**: every backup records it, local ones too (in the local database), so the command's own
+tests and the season rehearsal can see it. A local entry never reaches the live database.
+
 ## R6. The workflow and its rules
 
 **Decision**: `watch.yml`:
@@ -171,9 +174,9 @@ The count is set in the same `job_state` statement as the outcome:
 uploads closed within the last 28 days:
 
 - **entrants:** `entries` with status `active`;
-- **uploads this week:** completed `imports` in the past 7 days whose `affected_games_json`
-  includes the contest (`json_each`);
-- **contacts:** accepted contacts, from the same imports' `records_accepted`;
+- **uploads this week:** the contest's `import_finishes` rows in the past 7 days (005 records one
+  per upload and contest it fed; as built, instead of parsing `imports.affected_games_json`);
+- **contacts:** accepted contacts, from those imports' `records_accepted`;
 - **total contacts:** the `contacts` of entrants with an active entry, between the contest's start
   and end;
 - **time to close:** the days to `uploads_close_at`.

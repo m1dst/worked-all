@@ -1,0 +1,98 @@
+# Season watch: see specs/015-season-watch/contracts/workflow.md and docs/OPERATIONS.md ("The
+# season watch"). Daily, it reads the installation's status (read only) and keeps one notice issue
+# in this repository; on Mondays it adds the week's summary. Ends with a notice (and succeeds) when
+# the installation isn't configured, or when the repository variable WA_WATCH is "off".
+name: Season watch
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # the daily check
+    - cron: '0 7 * * 1' # the weekly summary (Mondays)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'check (update the notice), summary (post the weekly summary) or print (send nothing)'
+        type: choice
+        options: [print, check, summary]
+        default: print
+
+permissions:
+  contents: read
+
+concurrency:
+  group: season-watch
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    # Only this repository's default branch: scheduled runs already are; a manual run must be too.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        name: Season watch on?
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_INSTALLATION: ${{ vars.WA_INSTALLATION_ID != '' }}
+          WATCH: ${{ vars.WA_WATCH }}
+        run: |
+          if [ "$WATCH" = "off" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The season watch is off (WA_WATCH is off); see docs/OPERATIONS.md"
+          elif [ "$HAS_TOKEN" = "true" ] && [ "$HAS_INSTALLATION" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deployment isn't configured, so there is nothing to watch; see docs/CI.md"
+          fi
+
+  watch:
+    needs: preflight
+    if: needs.preflight.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: radio-kit token
+        env:
+          HAS_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN != '' }}
+        run: |
+          if [ "$HAS_KIT_TOKEN" != "true" ]; then
+            echo "::error::RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access. A fork's pull request gets no secrets, so it can be checked only once radio-kit is public, or from a branch in the main repository."
+            exit 1
+          fi
+      - name: radio-kit checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: m1dst/radio-kit
+          ref: ${{ vars.RADIO_KIT_REF || 'main' }}
+          token: ${{ secrets.RADIO_KIT_TOKEN }}
+          path: radio-kit-src
+          persist-credentials: false
+      - name: radio-kit install
+        run: |
+          mv radio-kit-src ../radio-kit
+          npm ci --prefix ../radio-kit
+      - run: npm ci
+      # Reads the site through a read-only guard; writes only this repository's issues.
+      - name: Watch
+        run: npm run watch -- --ci $WATCH_ARGS
+        env:
+          WATCH_ARGS: ${{ (github.event.schedule == '0 7 * * 1' || inputs.mode == 'summary') && '--summary' || (inputs.mode == 'print' && '--print' || '') }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WA_INSTALLATION_ID: ${{ vars.WA_INSTALLATION_ID }}
+          GITHUB_TOKEN: ${{ github.token }}

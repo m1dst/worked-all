@@ -1,6 +1,10 @@
 /**
  * `admin status` (008 research R3; data-model "Status report"): what needs attention, read only,
  * in one D1 batch plus a list of backup manifests the caller found on disk. Runtime-neutral.
+ *
+ * 015: every action has a stable `code` (no counts, so a repeat can be told from a change) and the
+ * command that deals with it (specs/015-season-watch/contracts/status-actions.md), and status
+ * reports scheduled jobs that have stopped or keep failing, and backups recorded in the audit log.
  */
 import { nextTransition, utcText } from '../../apps/worker/src/lifecycle/transitions.js';
 import { UPLOAD_ROWS_PER_DAY } from '../../apps/worker/src/scoring/limits.js';
@@ -9,6 +13,10 @@ import { dayOf } from '../../apps/worker/src/scoring/usage.js';
 export const DAILY_WRITES = 100_000;
 const DAY = 86_400;
 const BACKUP_STALE_DAYS = 30;
+/** 015: no scheduler heartbeat for longer than this means the scheduled jobs have stopped. */
+export const STOPPED_AFTER = 3_600;
+/** 015: this many failed runs in a row makes a job an action. */
+export const FAILING_AFTER = 3;
 
 /** A backup manifest found in the backups folder (only the fields status needs). */
 export interface BackupSeen {
@@ -31,8 +39,23 @@ export interface StatusReport {
   members: { lastRun: { list: string; status: string; finishedAt: string | null } | null; held: number };
   aliasRequests: number;
   recoveryCodesOutstanding: number;
-  lastBackup: { file: string; createdAt: string; ageDays: number } | null;
+  lastBackup: { file: string; createdAt: string; ageDays: number; source: 'file' | 'audit' } | null;
+  /** 015: when the scheduled jobs last ran (the heartbeat), and whether that's too long ago. */
+  scheduler: { lastRunAt: string | null; stopped: boolean };
+  /** 015: each scheduled job's last outcome and its run of consecutive failures. */
+  jobs: { job: string; lastStatus: string | null; lastRunAt: string | null; failures: number; failing: boolean }[];
+  actions: StatusAction[];
+  /** The actions' texts (008), kept for the text output, launch check and JSON users. */
   needsAction: string[];
+}
+
+/** 015: one thing that needs the organiser. */
+export interface StatusAction {
+  /** Stable while the condition is unchanged; no counts (contracts/status-actions.md). */
+  code: string;
+  text: string;
+  /** The command that deals with it, as typed; empty when there's nothing to run. */
+  command: string;
 }
 
 const iso = (t: number) => new Date(t * 1000).toISOString().replace('.000Z', 'Z');
@@ -48,7 +71,9 @@ interface ContestRow {
 }
 
 export async function statusReport(db: D1Database, now: number, backups: readonly BackupSeen[], environment: string): Promise<StatusReport> {
-  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded] = await db.batch<Record<string, unknown>>([
+  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded, heartbeat, jobRows, backupAudit] = await db.batch<
+    Record<string, unknown>
+  >([
     db.prepare('SELECT id, title, status, starts_at, ends_at, uploads_close_at FROM contests ORDER BY starts_at, id'),
     db.prepare('SELECT COUNT(*) AS n FROM rescore_requests WHERE done_at IS NULL'),
     db.prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE status IN ('pending', 'running')"),
@@ -68,44 +93,94 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       `SELECT c.id, c.status FROM contests c WHERE c.status <> 'draft' AND json_extract(c.rules_json, '$.bingo') IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM contest_seeds s WHERE s.contest_id = c.id) ORDER BY c.id`,
     ),
+    // 015: the health record (migration 0008) and the newest backup recorded in the audit log.
+    db.prepare('SELECT at FROM scheduler_heartbeat WHERE id = 1'),
+    db.prepare('SELECT job, last_status, last_run_at, last_reason, failures FROM job_state ORDER BY job'),
+    db.prepare("SELECT MAX(at) AS at FROM audit_log WHERE action = 'backup.taken'"),
   ]);
+  const env = environment === 'remote' ? ' --env remote' : '';
   const n = (r: D1Result<Record<string, unknown>> | undefined) => Number(r?.results[0]?.n ?? 0);
-  const actions: string[] = [];
+  const actions: StatusAction[] = [];
+  const act = (code: string, text: string, command = '') => void actions.push({ code, text, command });
+
+  // 015: stopped and failing scheduled jobs come first: they hide every other problem.
+  const beatAt = (heartbeat!.results[0] as { at: number } | undefined)?.at ?? null;
+  const stopped = beatAt === null ? environment === 'remote' : now - beatAt > STOPPED_AFTER;
+  if (stopped)
+    act('jobs-stopped', beatAt === null ? 'scheduled jobs have never run' : `scheduled jobs have not run since ${utcText(beatAt)}`, 'npm run doctor');
+  const jobList = (
+    jobRows!.results as { job: string; last_status: string | null; last_run_at: number | null; last_reason: string | null; failures: number }[]
+  ).map((j) => {
+    const failing = j.failures >= FAILING_AFTER;
+    if (failing)
+      act(
+        `job-failing:${j.job}`,
+        `${j.job} has failed ${j.failures} runs in a row${j.last_reason ? `: ${j.last_reason}` : ''}`,
+        j.job.startsWith('country-')
+          ? `npm run refdata -- country check${env}`
+          : j.job === 'members-sync' || j.job === 'invited-sync'
+            ? `npm run refdata -- status${env}`
+            : 'npm run doctor',
+      );
+    return { job: j.job, lastStatus: j.last_status, lastRunAt: j.last_run_at === null ? null : iso(j.last_run_at), failures: j.failures, failing };
+  });
+
   for (const u of unseeded!.results as { id: string; status: string }[])
-    actions.push(
+    act(
+      `bingo-seed:${u.id}`,
       `${u.id} is a Bingo contest with no seed (BINGO_SEED_MISSING), so no card can be drawn: register it again with --status ${u.status} to create one`,
+      `npm run refdata -- contest register <file> --status ${u.status} --reason "…"${env}`,
     );
 
   const contestList = (contests!.results as unknown as ContestRow[]).map((row) => {
     const step = nextTransition(row);
     const next = step ? { to: step.to, dueAt: iso(step.dueAt), overdue: step.dueAt <= now } : null;
-    if (next?.overdue) actions.push(`${row.id} should have become ${step!.to} on ${utcText(step!.dueAt)} (results advance ${row.id})`);
+    if (next?.overdue)
+      act(
+        `contest-overdue:${row.id}:${step!.to}`,
+        `${row.id} should have become ${step!.to} on ${utcText(step!.dueAt)} (results advance ${row.id})`,
+        `npm run admin -- results advance ${row.id}${env}`,
+      );
     return { id: row.id, title: row.title, status: row.status, next };
   });
 
   const rowsWritten = Number(usage!.results[0]?.rows_written ?? 0);
   const uploadsPaused = rowsWritten >= UPLOAD_ROWS_PER_DAY;
-  if (uploadsPaused) actions.push(`uploads are paused until midnight UTC: ${rowsWritten.toLocaleString('en-GB')} rows written today`);
+  if (uploadsPaused) act('uploads-paused', `uploads are paused until midnight UTC: ${rowsWritten.toLocaleString('en-GB')} rows written today`);
 
   const v = country!.results[0] as { id: string; retrieved_at: number } | undefined;
   const st = staging!.results[0] as { marker: string; retrieved_at: number; stage: string } | undefined;
-  if (st) actions.push(`a country file update (${st.marker}) is staged at "${st.stage}" and waiting (country versions; country check)`);
-  if (!v) actions.push('no country file yet (country check or country import <file>)');
+  if (st)
+    act(
+      `country-staged:${st.marker}`,
+      `a country file update (${st.marker}) is staged at "${st.stage}" and waiting (country versions; country check)`,
+      `npm run admin -- country versions${env}`,
+    );
+  if (!v) act('country-none', 'no country file yet (country check or country import <file>)', `npm run refdata -- country check${env}`);
 
   const run = lastRun!.results[0] as { list: string; status: string; finished_at: number | null } | undefined;
   const heldRuns = n(held);
-  if (heldRuns) actions.push(`${plural(heldRuns, 'members sync')} held for confirmation (members confirm <run>)`);
+  if (heldRuns)
+    act('members-held', `${plural(heldRuns, 'members sync')} held for confirmation (members confirm <run>)`, `npm run admin -- members confirm <run>${env}`);
 
   const aliasRequests = n(aliases);
-  if (aliasRequests) actions.push(`${plural(aliasRequests, 'alias request')} waiting (aliases pending)`);
+  if (aliasRequests) act('aliases-waiting', `${plural(aliasRequests, 'alias request')} waiting (aliases pending)`, `npm run admin -- aliases pending${env}`);
 
   const mine = backups.filter((b) => b.environment === environment).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const newest = mine[0];
-  const lastBackup = newest
-    ? { file: newest.file, createdAt: newest.createdAt, ageDays: Math.max(0, Math.floor((now - Date.parse(newest.createdAt) / 1000) / DAY)) }
-    : null;
-  if (!lastBackup) actions.push('no backup yet (backup)');
-  else if (lastBackup.ageDays > BACKUP_STALE_DAYS) actions.push(`the last backup is older than ${BACKUP_STALE_DAYS} days (backup)`);
+  // 015: a backup recorded in the audit log counts too (the scheduled watch has no backups folder).
+  const auditAt = (backupAudit!.results[0] as { at: number | null } | undefined)?.at ?? null;
+  const fileAt = newest ? Date.parse(newest.createdAt) / 1000 : null;
+  const ageOf = (t: number) => Math.max(0, Math.floor((now - t) / DAY));
+  const lastBackup =
+    fileAt !== null && (auditAt === null || fileAt >= auditAt)
+      ? { file: newest!.file, createdAt: newest!.createdAt, ageDays: ageOf(fileAt), source: 'file' as const }
+      : auditAt !== null
+        ? { file: '(recorded in the audit log)', createdAt: iso(auditAt), ageDays: ageOf(auditAt), source: 'audit' as const }
+        : null;
+  const backupCommand = environment === 'remote' ? 'npm run admin -- backup --env remote --encrypt' : 'npm run admin -- backup';
+  if (!lastBackup) act('backup-none', 'no backup yet (backup)', backupCommand);
+  else if (lastBackup.ageDays > BACKUP_STALE_DAYS) act('backup-stale', `the last backup is older than ${BACKUP_STALE_DAYS} days (backup)`, backupCommand);
 
   return {
     contests: contestList,
@@ -124,7 +199,10 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
     aliasRequests,
     recoveryCodesOutstanding: n(codes),
     lastBackup,
-    needsAction: actions,
+    scheduler: { lastRunAt: beatAt === null ? null : iso(beatAt), stopped },
+    jobs: jobList,
+    actions,
+    needsAction: actions.map((a) => a.text),
   };
 }
 
@@ -145,6 +223,14 @@ export function statusText(r: StatusReport, database: string): string {
     `Alias requests waiting: ${r.aliasRequests}`,
     `Recovery codes issued, not yet used: ${r.recoveryCodesOutstanding}`,
     `Last backup: ${r.lastBackup ? `${r.lastBackup.createdAt} (${r.lastBackup.ageDays} days ago), ${r.lastBackup.file}` : 'none'}`,
+    `Scheduled jobs: ${r.scheduler.lastRunAt ? `last ran ${r.scheduler.lastRunAt}` : 'never run'}${
+      r.jobs.some((j) => j.failing)
+        ? `; failing: ${r.jobs
+            .filter((j) => j.failing)
+            .map((j) => `${j.job} (${j.failures})`)
+            .join(', ')}`
+        : ''
+    }`,
   );
   lines.push('', ...(r.needsAction.length ? r.needsAction.map((x) => `Action: ${x}`) : ['Nothing needs attention.']));
   return lines.join('\n');

@@ -105,6 +105,24 @@ export async function backup(c: BackupContext, argv: readonly string[]): Promise
     ...(passphrase ? { passphrase } : {}),
     ...(c.wrangler ? { wrangler: c.wrangler } : {}),
   });
+  // 015 (research R5): recorded in the database itself, so status (and the scheduled season watch,
+  // which has no backups folder) knows when the last backup was. No path or file name.
+  const { db, dispose } = await openD1(where(c));
+  try {
+    const store = createD1RefStore(db);
+    await store.batch([
+      auditStmt(store, {
+        at: c.now,
+        actor: c.actor ?? 'organiser',
+        action: 'backup.taken',
+        target: c.database,
+        reason: null,
+        detail: { encrypted: Boolean(passphrase) },
+      }),
+    ]);
+  } finally {
+    await dispose();
+  }
   const total = Object.values(r.manifest.rowCounts).reduce((x, y) => x + y, 0);
   const lines = [
     `Backed up ${c.database} (${c.environment}): ${total.toLocaleString('en-GB')} rows in ${Object.keys(r.manifest.rowCounts).length} tables, ${r.manifest.migrations.length} migrations.`,

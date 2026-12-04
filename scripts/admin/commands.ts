@@ -7,6 +7,7 @@ import { contestCheck, contestDraft, contestPublish, contestRules } from './cont
 import { contestNew } from './contest-new.js';
 import type { AdminContext } from './context.js';
 import { statusReport, statusText, type BackupSeen } from './status.js';
+import { summaryReport, summaryText } from './summary.js';
 
 export interface AdminDeps {
   /** Backup manifests in the backups folder. */
@@ -25,6 +26,12 @@ export async function runAdminCommand(
       parseArgs(argv);
       const r = await statusReport(c.db, c.now, await deps.backups(), c.environment);
       return { code: 0, text: statusText(r, c.database), json: r };
+    }
+    if (group === 'summary') {
+      parseArgs(argv);
+      const s = await statusReport(c.db, c.now, await deps.backups(), c.environment);
+      const r = await summaryReport(c.db, c.now, s.lastBackup);
+      return { code: 0, text: summaryText(r), json: r };
     }
     if (group === 'contest') {
       switch (command) {

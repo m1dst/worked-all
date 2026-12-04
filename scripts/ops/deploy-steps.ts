@@ -16,7 +16,7 @@ export const DEPLOY_BOOLEANS = ['ci', 'dry-run', 'skip-smoke'] as const;
 const TOTAL = 8;
 const DRY_RUN_CONFIG = 'wrangler.dryrun.generated.jsonc';
 
-interface Target {
+export interface Target {
   installationId: string;
   accountId: string | undefined;
   customDomain: string | undefined;
@@ -65,7 +65,8 @@ export async function deploy(c: OpsContext, argv: readonly string[]): Promise<nu
   }
 }
 
-function resolveTarget(c: OpsContext, a: Args): Target {
+/** The installation to act on: from the environment with --ci, else the manifest (015's watch uses it too). */
+export function resolveTarget(c: OpsContext, a: Args): Target {
   if (a.has('ci')) {
     const missing = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'WA_INSTALLATION_ID'].filter((n) => !c.env[n]);
     if (missing.length) throw new UsageError(`--ci needs ${missing.join(', ')} in the environment (docs/CI.md).`);

@@ -12,7 +12,7 @@
 - **The last backup is older than 30 days.**
   `npm run admin -- backup --env remote --encrypt`
 
-Checked 2027-03-14 06:02 UTC · site version 1.0.123 · [what these mean](docs/OPERATIONS.md#the-season-watch)
+Checked 14 March 2027 at 06:02 UTC. When everything here is dealt with, the next daily check closes this notice. What each line means: docs/OPERATIONS.md, "The season watch".
 ```
 
 - **Title:** `Season watch: 2 things need you`.
@@ -44,6 +44,9 @@ Site: country file VER20270310 (4 days old) · last backup 12 days ago · busies
 
 - With no active contest: `No contest is open or recently closed.` followed by the health line.
 - A busiest day at 80 % or more ends with ` ⚠ close to the daily limit (docs/OPERATIONS.md#…)`.
+
+Times are written as words ("14 March 2027 at 06:02 UTC"), never ISO: `…00Z` would look like a
+callsign to the scan. The site's version isn't shown: the watch reads the database, not the site.
 
 ## Personal data
 

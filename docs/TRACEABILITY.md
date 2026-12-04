@@ -410,3 +410,29 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-004 | `tests/acceptance/phone-upload.spec.ts` (433 ms at 4×; bound 1.2 s) | covered |
 | SC-005 | `tests/acceptance/a11y-all.spec.ts` (112 view checks); the manual pass pending | covered |
 | SC-006 | checklist notes (no product gap found; the checks' own gaps fixed) | covered |
+
+## 015 season watch
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 heartbeat and failure history | `migrations/0008_watch.sql`; `apps/worker/test/migration-0008.test.ts`, `apps/worker/test/watch-health.test.ts` | covered |
+| FR-002 stopped and failing jobs in status | `scripts/admin/status.test.ts` (015 block) | covered |
+| FR-003 a daily check outside the Worker | `.github/workflows/watch.yml`; `scripts/watch/watch.node.test.ts`, `scripts/watch/remote.node.test.ts` | covered |
+| FR-004 one notice; alert on new actions only | `scripts/watch/notice.node.test.ts`, `scripts/watch/watch.node.test.ts` | covered |
+| FR-004a a scan hit sends the withheld notice | `scripts/watch/watch.node.test.ts`, `scripts/watch/render.node.test.ts` | covered |
+| FR-005 an unreadable site | `scripts/watch/watch.node.test.ts`, `scripts/watch/remote.node.test.ts` | covered |
+| FR-006 the weekly summary | `scripts/admin/summary.test.ts`; `scripts/watch/render.node.test.ts`, `scripts/watch/watch.node.test.ts` | covered |
+| FR-007 no personal data | `scripts/watch/render.node.test.ts` (`assertNoPersonalData`), `scripts/watch/watch.node.test.ts` | covered |
+| FR-008 print only | `scripts/watch/watch.node.test.ts` (print only) | covered |
+| FR-009 the switch, setup and launch check | `scripts/ops/workflows.node.test.ts`, `scripts/ops/launch-check.node.test.ts`, `scripts/ops/setup.node.test.ts` | covered |
+| FR-010 the Free plan | `apps/worker/test/watch-health.test.ts` (≤ 96 rows a day); `docs/FREE_TIER_BUDGET.md` | covered |
+| FR-011 secrets; read only | `scripts/ops/workflows.node.test.ts` (secrets through env); `scripts/watch/watch.node.test.ts` (writes refused); `scripts/watch/remote.node.test.ts` (read-only Wrangler calls) | covered |
+| FR-012 nothing outward; fakes | `scripts/watch/fake-tracker.ts`, the 009 fake account | covered |
+| FR-013 the docs | `docs/OPERATIONS.md`, `docs/LAUNCH.md` (step 12), `docs/CI.md`, `docs/INSTALL.md`; `scripts/ops/launch-runbook.node.test.ts` | covered |
+| SC-001 every action becomes a notice | `scripts/watch/watch.node.test.ts` (every action code) | covered |
+| SC-002 one alert for a week-long problem | `scripts/watch/watch.node.test.ts` (unchanged: no comment) | covered |
+| SC-003 stopped jobs within 1 h / 24 h | `scripts/admin/status.test.ts`; the daily schedule in `watch.yml` | covered |
+| SC-004 closed once resolved | `scripts/watch/watch.node.test.ts` | covered |
+| SC-005 counts match; no personal data | `scripts/admin/summary.test.ts`; `scripts/watch/render.node.test.ts` | covered |
+| SC-006 no cost; under 1 % of writes | `apps/worker/test/watch-health.test.ts` | covered |
+| SC-007 no weekly hand check needed | `tests/rehearsal/season.spec.ts` (steps 4, 8, 12) | covered |

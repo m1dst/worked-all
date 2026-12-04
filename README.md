@@ -30,7 +30,9 @@ Each club runs its **own installation** on Cloudflare's **Free plan**, like its 
 > launch check (`npm run launch-check`), a rehearsal of the whole season on a local installation
 > (`npm run rehearse`), radio-kit 0.1.0 ready for its tag with `npm run kit:switch`, and the
 > owner's dated steps in [docs/LAUNCH.md](docs/LAUNCH.md). Spec 014 proves WORKED_ALL_SPEC §13's nine
-> acceptance criteria in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) (`npm run acceptance`). Other clubs can install once the shared
+> acceptance criteria in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) (`npm run acceptance`). Spec 015 adds the
+> season watch: a daily GitHub notice when the site needs the organiser, and a weekly summary
+> (`npm run watch`; [docs/OPERATIONS.md](docs/OPERATIONS.md#the-season-watch)). Other clubs can install once the shared
 > radio-kit is public.
 > Start with:
 >

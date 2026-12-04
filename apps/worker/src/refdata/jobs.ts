@@ -67,11 +67,18 @@ export function nextMondayUtc(now: number): number {
   return (day + (7 - weekday)) * DAY;
 }
 
+/** 015 (research R9): outcomes that count as a failed run; any other outcome resets the count. */
+export const FAILED_OUTCOMES = ['error', 'failed', 'refused'] as const;
+const failedOutcome = (outcome: string) => (FAILED_OUTCOMES as readonly string[]).includes(outcome);
+
+/** 003's callsign pattern, shared with 015's personal-data scan (scripts/watch/render.ts). */
+export const CALLSIGN_PATTERN = /\b[A-Z0-9]{1,4}\d[A-Z0-9]{0,7}[A-Z](?:\/[A-Z0-9]+)*\b/g;
+
 /** Removes anything that could identify a person or a secret from an error message. */
 export function scrub(message: string): string {
   return message
     .replace(/https?:\/\/\S+/g, '<url>')
-    .replace(/\b[A-Z0-9]{1,4}\d[A-Z0-9]{0,7}[A-Z](?:\/[A-Z0-9]+)*\b/g, '<call>')
+    .replace(CALLSIGN_PATTERN, '<call>')
     .slice(0, 300);
 }
 
@@ -79,6 +86,9 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   const started = performance.now();
   const store = createD1RefStore(env.DB);
   const jobs = deps.jobs ?? (await import('./registry.js')).JOBS;
+
+  // 0. 015: the heartbeat, first, so a run that fails later still counts as having run.
+  await store.heartbeatStmt(now).run();
 
   // 1. Freeze (always; cheap): contests whose uploads have closed keep the versions in force then.
   const frozen = await store.freezeStmt(now).run();
@@ -102,7 +112,16 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
     try {
       const r = await jobs[pick.job]({ store, env, now, fetch: deps.fetch ?? fetch, cursor: state?.cursor ?? null });
       const cursor = r.cursor === undefined ? (state?.cursor ?? null) : r.cursor;
-      await store.batch([store.jobStateStmt({ job: pick.job, nextRunAt: r.again ? now : pick.next(now), lastRunAt: now, lastStatus: r.outcome, cursor })]);
+      await store.batch([
+        store.jobStateStmt({
+          job: pick.job,
+          nextRunAt: r.again ? now : pick.next(now),
+          lastRunAt: now,
+          lastStatus: r.outcome,
+          cursor,
+          failed: failedOutcome(r.outcome),
+        }),
+      ]);
       summary = { event: 'refdata_jobs', job: pick.job, outcome: r.outcome, ms: 0, counts: { ...r.counts, frozen: frozenCount } };
     } catch (e) {
       const reason = scrub(e instanceof Error ? e.message : String(e));
@@ -114,6 +133,7 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
           lastStatus: 'error',
           lastReason: reason,
           cursor: state?.cursor ?? null,
+          failed: true,
         }),
       ]);
       summary = { event: 'refdata_jobs', job: pick.job, outcome: 'error', ms: 0, counts: { frozen: frozenCount } };

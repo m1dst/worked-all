@@ -98,6 +98,16 @@ describe('admin backup and restore', () => {
     expect(r.text).not.toContain(UNENCRYPTED_WARNING); // local
   });
 
+  it('015: records backup.taken in the audit log, with no path, so status sees it without the backups folder', async () => {
+    const { db, dispose } = await openD1({ configPath: CONFIG, binding: 'DB', remote: false, persistTo: source });
+    try {
+      const rows = (await db.prepare("SELECT at, actor, target, reason, detail_json FROM audit_log WHERE action = 'backup.taken'").all()).results;
+      expect(rows).toEqual([{ at: NOW, actor: 'organiser:test', target: DB, reason: null, detail_json: '{"encrypted":false}' }]);
+    } finally {
+      await dispose();
+    }
+  });
+
   it('refuses an --out inside the repository that git does not ignore', async () => {
     const r = await runBackupCommand('backup', ctx(source), ['--out', 'scripts/admin/not-ignored']);
     expect(r.code).toBe(1);

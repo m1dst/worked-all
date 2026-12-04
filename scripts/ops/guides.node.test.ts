@@ -11,8 +11,12 @@ import { kitDependency } from './rules.js';
 
 const read = (...p: string[]) => readFileSync(join(REPO_ROOT, ...p), 'utf8');
 const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-// 009's commands, and 013's (launch-check, rehearse, kit:switch).
-const contract = [read('specs', '009-bootstrap-cicd', 'contracts', 'cli.md'), read('specs', '013-go-live-readiness', 'contracts', 'cli.md')].join('\n');
+// 009's commands, 013's (launch-check, rehearse, kit:switch) and 015's (watch).
+const contract = [
+  read('specs', '009-bootstrap-cicd', 'contracts', 'cli.md'),
+  read('specs', '013-go-live-readiness', 'contracts', 'cli.md'),
+  read('specs', '015-season-watch', 'contracts', 'watch-cli.md'),
+].join('\n');
 
 /** Options per script from contracts/cli.md: each `## npm run X` section, and each check's row. */
 function contractOptions(): Map<string, Set<string>> {

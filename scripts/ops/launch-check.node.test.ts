@@ -52,7 +52,7 @@ let f: FakeAccount;
 let c: TestContext;
 let config: string;
 let backups: BackupSeen[];
-let gh: GhRunner & { secrets: string[]; variables: string[]; remote: boolean; works: boolean };
+let gh: GhRunner & { secrets: string[]; variables: string[]; remote: boolean; works: boolean; watch: string | null };
 
 async function sql(...statements: string[]) {
   const { db, dispose } = await f.openDb(config);
@@ -132,6 +132,9 @@ beforeAll(async () => {
     hasRemote: () => gh.remote,
     secretNames: async () => (gh.works ? gh.secrets : null),
     variableNames: async () => (gh.works ? gh.variables : null),
+    // 015: WA_WATCH's value (variables aren't secret); undefined when it can't be read.
+    watch: null,
+    variableValue: async (name: string) => (gh.works ? (name === 'WA_WATCH' ? gh.watch : null) : undefined),
   };
   f.calls.length = 0;
 }, 300_000);
@@ -144,6 +147,7 @@ describe('launch check', () => {
     expect(code).toBe(0);
     for (const s of ['Site', 'Cloudflare', 'Season', 'Safety', 'GitHub']) expect(out).toMatch(new RegExp(`^${s}$`, 'm'));
     expect(out).toMatch(/✓ Members list: 3 entries/);
+    expect(out).toMatch(/✓ Season watch: on \(daily check, weekly summary; WA_WATCH=off switches it off\)/);
     expect(out).toMatch(/✓ Invited list: 2 entries \(ANDOVER, SWINDON\)/);
     expect(out).toMatch(/✓ wae-2027: published \(starts 2027-01-01 00:00 UTC\)/);
     expect(out).toMatch(/✓ Dates: 2027-01-01 → 2027-11-30, uploads close 2027-12-05/);
@@ -294,6 +298,14 @@ describe('launch check', () => {
       0,
     ],
     ['gh unable to read', () => void (gh.works = false), () => void (gh.works = true), /\? Secrets: can't check \(gh couldn't read them/, 'see docs/CI.md', 0],
+    [
+      '015: the season watch switched off',
+      () => void (gh.watch = 'off'),
+      () => void (gh.watch = null),
+      /! Season watch: off \(WA_WATCH is off\)/,
+      'delete the WA_WATCH variable to switch it back on (docs/OPERATIONS.md, "The season watch")',
+      0,
+    ],
     [
       'RADIO_KIT_TOKEN missing',
       () => void (gh.secrets = ['CLOUDFLARE_API_TOKEN']),

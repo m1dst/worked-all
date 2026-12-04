@@ -14,6 +14,7 @@ import { jobsOf, runScript, stepsOf, workflowProblems, type Workflows } from './
 const real: Workflows = {
   ci: readFileSync(join(REPO_ROOT, '.github', 'workflows', 'ci.yml'), 'utf8'),
   deploy: readFileSync(join(REPO_ROOT, '.github', 'workflows', 'deploy.yml'), 'utf8'),
+  watch: readFileSync(join(REPO_ROOT, '.github', 'workflows', 'watch.yml'), 'utf8'),
 };
 const seeded = (file: keyof Workflows, from: string | RegExp, to: string): Workflows => {
   const next = real[file].replace(from, to);
@@ -40,6 +41,7 @@ describe('the workflows in this repository', () => {
   it('CI has validate and e2e; Deploy has preflight and deploy', () => {
     expect([...jobsOf(real.ci).keys()]).toEqual(['validate', 'e2e']);
     expect([...jobsOf(real.deploy).keys()]).toEqual(['preflight', 'deploy']);
+    expect([...jobsOf(real.watch).keys()]).toEqual(['preflight', 'watch']);
   });
 
   it('in every job that runs npm ci, the kit steps come first (FR-015)', () => {
@@ -140,6 +142,62 @@ describe('seeded violations fail (SC-004)', () => {
     ['a kit checkout without the ref variable', 'deploy' as const, "ref: ${{ vars.RADIO_KIT_REF || 'main' }}", 'ref: main', /vars\.RADIO_KIT_REF/],
   ])('%s', (_name, file, from, to, problem) => {
     expect(workflowProblems(seeded(file, from, to)).join('\n')).toMatch(problem);
+  });
+
+  // 015 (contracts/workflow.md): the season watch may write issues and re-enable itself, and nothing else.
+  it.each([
+    [
+      'issues: write at the top level',
+      'permissions:\n  contents: read\n',
+      'permissions:\n  contents: read\n  issues: write\n',
+      /watch\.yml: grants a write permission/,
+    ],
+    [
+      'issues: write in preflight',
+      '    timeout-minutes: 5\n',
+      '    timeout-minutes: 5\n    permissions:\n      issues: write\n',
+      /watch\.yml: grants a write permission/,
+    ],
+    [
+      'contents: write in the watch job',
+      '      issues: write\n',
+      '      issues: write\n      contents: write\n',
+      /watch\.yml.*(grants a write permission|must grant exactly)/,
+    ],
+    [
+      'a pull_request trigger',
+      '  workflow_dispatch:\n',
+      '  workflow_dispatch:\n  pull_request:\n',
+      /watch\.yml: must run only on schedule and workflow_dispatch/,
+    ],
+    ['a push trigger', '  workflow_dispatch:\n', '  workflow_dispatch:\n  push:\n', /watch\.yml: must run only on schedule and workflow_dispatch/],
+    ['no daily schedule', "    - cron: '0 6 * * *'", "    - cron: '0 9 * * *'", /watch\.yml: needs the daily schedule/],
+    ['no WA_WATCH switch', '          WATCH: ${{ vars.WA_WATCH }}\n', '', /watch\.yml preflight: must read vars\.WA_WATCH/],
+    [
+      'no default-branch guard',
+      "    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)\n",
+      '',
+      /watch\.yml preflight: must run on the default branch only/,
+    ],
+    [
+      'a secret in a run: line',
+      'run: npm run watch -- --ci $WATCH_ARGS',
+      'run: npm run watch -- --ci ${{ secrets.CLOUDFLARE_API_TOKEN }}',
+      /watch\.yml watch: a secret is used directly in a run: script/,
+    ],
+    ['not running the watch', 'run: npm run watch -- --ci $WATCH_ARGS', 'run: echo hi', /watch\.yml watch: doesn't run npm run watch -- --ci/],
+    [
+      'a checkout that keeps credentials',
+      /(v7\.0\.1\n\s+with:\n\s+)persist-credentials: false/,
+      '$1persist-credentials: true',
+      /watch\.yml watch: the checkout must not persist credentials/,
+    ],
+  ])('watch.yml: %s', (_name, from, to, problem) => {
+    expect(workflowProblems(seeded('watch', from, to)).join('\n')).toMatch(problem);
+  });
+
+  it('015: a write permission in ci.yml still fails', () => {
+    expect(workflowProblems(seeded('ci', 'contents: read', 'contents: read\n  issues: write')).join('\n')).toMatch(/ci\.yml: grants a write permission/);
   });
 
   it('013: the e2e job runs the season rehearsal after the e2e suite', () => {

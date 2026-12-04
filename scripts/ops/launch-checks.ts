@@ -40,6 +40,8 @@ export interface GhRunner {
   secretNames(): Promise<string[] | null>;
   /** Actions variable names, or null when they can't be read. */
   variableNames(): Promise<string[] | null>;
+  /** 015: an Actions variable's value (variables aren't secret); null when unset, undefined when unreadable. */
+  variableValue?(name: string): Promise<string | null | undefined>;
 }
 
 export interface LaunchDeps {
@@ -296,6 +298,7 @@ async function installationConditions(c: OpsContext, m: Manifest, now: number, s
 async function githubConditions(gh: GhRunner | undefined): Promise<LaunchCondition[]> {
   const cantCheck = (detail: string): LaunchCondition[] => [
     { section: 'GitHub', name: 'Secrets', status: 'unknown', blocking: false, detail, fix: 'see docs/CI.md#secrets-and-variables' },
+    { section: 'GitHub', name: 'Season watch', status: 'unknown', blocking: false, detail, fix: 'see docs/OPERATIONS.md, "The season watch"' },
   ];
   if (!gh) return cantCheck("can't check (gh isn't available)");
   if (!gh.hasRemote()) return cantCheck("can't check (no GitHub remote yet)");
@@ -305,18 +308,41 @@ async function githubConditions(gh: GhRunner | undefined): Promise<LaunchConditi
     ...EXPECTED_SECRETS.filter((n) => !secrets.includes(n)),
     ...EXPECTED_VARIABLES.filter((n) => !variables.includes(n) && !secrets.includes(n)),
   ];
-  return [
-    missing.length
-      ? {
-          section: 'GitHub',
-          name: 'Secrets',
-          status: 'fail',
-          blocking: true,
-          detail: `missing: ${missing.join(', ')}`,
-          fix: 'add them in the repository settings (docs/CI.md#secrets-and-variables; owner approval)',
-        }
-      : { section: 'GitHub', name: 'Secrets', status: 'ok', blocking: false, detail: [...EXPECTED_SECRETS, ...EXPECTED_VARIABLES].join(', ') },
-  ];
+  const secretsLine: LaunchCondition = missing.length
+    ? {
+        section: 'GitHub',
+        name: 'Secrets',
+        status: 'fail',
+        blocking: true,
+        detail: `missing: ${missing.join(', ')}`,
+        fix: 'add them in the repository settings (docs/CI.md#secrets-and-variables; owner approval)',
+      }
+    : { section: 'GitHub', name: 'Secrets', status: 'ok', blocking: false, detail: [...EXPECTED_SECRETS, ...EXPECTED_VARIABLES].join(', ') };
+  return [secretsLine, await watchCondition(gh)];
+}
+
+/** 015 (FR-009): whether the scheduled season watch (.github/workflows/watch.yml) will run. */
+async function watchCondition(gh: GhRunner): Promise<LaunchCondition> {
+  const value = gh.variableValue ? await gh.variableValue('WA_WATCH') : undefined;
+  if (value === undefined)
+    return {
+      section: 'GitHub',
+      name: 'Season watch',
+      status: 'unknown',
+      blocking: false,
+      detail: "can't check (gh couldn't read WA_WATCH)",
+      fix: 'see docs/OPERATIONS.md, "The season watch"',
+    };
+  return value?.trim().toLowerCase() === 'off'
+    ? {
+        section: 'GitHub',
+        name: 'Season watch',
+        status: 'warn',
+        blocking: false,
+        detail: 'off (WA_WATCH is off)',
+        fix: 'delete the WA_WATCH variable to switch it back on (docs/OPERATIONS.md, "The season watch")',
+      }
+    : { section: 'GitHub', name: 'Season watch', status: 'ok', blocking: false, detail: 'on (daily check, weekly summary; WA_WATCH=off switches it off)' };
 }
 
 /** Doctor's `Check` as a launch condition: doctor's advice never blocks. */

@@ -377,6 +377,19 @@ locators:
 The other presets use the same paths as earlier ones. The `suffixLetter` field is one string
 operation per contact.
 
+## 015 season watch
+
+The watch itself runs on GitHub's free scheduled runs, not on Cloudflare. On the site it adds:
+
+| What | Cost | Budget |
+|---|---|---|
+| Scheduler heartbeat | one upsert per scheduled run, writing a row at most every 15 minutes | ≤ 96 rows a day (0.1 % of 100,000); tested |
+| Job failure count | none: set in the job's existing `job_state` update | 0 extra rows |
+| `backup.taken` audit entry | one row per backup | about one a month |
+| The daily status read and weekly summary | one D1 batch each, through Wrangler | reads only (5 million a day) |
+
+The cron's frequency is unchanged, and no request path changes.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

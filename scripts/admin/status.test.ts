@@ -1,6 +1,7 @@
 /** 008 T007 (US1 AS3, AS4; FR-005): `admin status` reports what needs attention and writes nothing. */
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { utcText } from '../../apps/worker/src/lifecycle/transitions.js';
 import { clubSettings, listCounts, statusReport, statusText, type BackupSeen } from './status.js';
 
 const db = () => env.DB;
@@ -110,7 +111,7 @@ describe('admin status', () => {
   it('uses the newest backup of the chosen environment and flags one over 30 days old', async () => {
     const b = (createdAt: string, environment = 'local'): BackupSeen => ({ file: `x-${createdAt}.sql`, createdAt, environment, database: 'd' });
     const fresh = await statusReport(db(), NOW, [b('2027-05-01T00:00:00Z'), b('2027-06-08T12:00:00Z'), b('2027-06-10T00:00:00Z', 'remote')], 'local');
-    expect(fresh.lastBackup).toEqual({ file: 'x-2027-06-08T12:00:00Z.sql', createdAt: '2027-06-08T12:00:00Z', ageDays: 2 });
+    expect(fresh.lastBackup).toEqual({ file: 'x-2027-06-08T12:00:00Z.sql', createdAt: '2027-06-08T12:00:00Z', ageDays: 2, source: 'file' });
     expect(fresh.needsAction.join()).not.toMatch(/backup/);
     const stale = await statusReport(db(), NOW, [b('2027-04-01T00:00:00Z')], 'local');
     expect(stale.needsAction).toContain('the last backup is older than 30 days (backup)');
@@ -145,11 +146,11 @@ describe('admin status', () => {
     expect(await actions()).toEqual([]);
   });
 
-  it('reads with at most 12 statements and writes nothing; --json is the same report', async () => {
+  it('reads with at most 15 statements and writes nothing; --json is the same report', async () => {
     const before = await db().prepare('SELECT COUNT(*) AS n FROM audit_log').first();
     const ro = readOnly(db());
     const r = await statusReport(ro.db, NOW, [], 'local');
-    expect(ro.prepared()).toBeLessThanOrEqual(12);
+    expect(ro.prepared()).toBeLessThanOrEqual(15);
     expect(await db().prepare('SELECT COUNT(*) AS n FROM audit_log').first()).toEqual(before);
     expect(JSON.parse(JSON.stringify(r))).toEqual(r);
   });
@@ -177,5 +178,110 @@ describe('013 launch-check reads', () => {
     expect(await clubSettings(readOnly(db()).db)).toEqual({ clubName: null, registrationMode: null });
     await db().prepare(`INSERT INTO settings (key, value_json, updated_at) VALUES ('club.name', '"Test ARC"', 0), ('registration.mode', '"lists"', 0)`).run();
     expect(await clubSettings(db())).toEqual({ clubName: 'Test ARC', registrationMode: 'lists' });
+  });
+});
+
+describe('015 action codes, stopped and failing jobs, backups seen in the audit log', () => {
+  const codes = async (environment: 'local' | 'remote' = 'local', backups: BackupSeen[] = []) =>
+    (await statusReport(db(), NOW, backups, environment)).actions.map((a) => a.code);
+  const beat = (at: number) =>
+    db().prepare('INSERT INTO scheduler_heartbeat (id, at) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET at = excluded.at').bind(at).run();
+  const fail = (job: string, failures: number, reason = 'fetch failed (<url>)') =>
+    db()
+      .prepare("UPDATE job_state SET failures = ?2, last_status = 'error', last_reason = ?3, last_run_at = ?4 WHERE job = ?1")
+      .bind(job, failures, reason, NOW - 600)
+      .run();
+
+  it('gives every existing action a stable code, text and command; needsAction is the texts', async () => {
+    await seedPending();
+    await beat(NOW - 60);
+    const r = await statusReport(db(), NOW, [], 'remote');
+    expect(r.needsAction).toEqual(r.actions.map((a) => a.text));
+    const byCode = Object.fromEntries(r.actions.map((a) => [a.code, a]));
+    expect(Object.keys(byCode).sort()).toEqual(
+      [
+        'aliases-waiting',
+        'backup-none',
+        'contest-overdue:wae-2027:open',
+        'country-none',
+        'country-staged:VER20270601',
+        'members-held',
+        'uploads-paused',
+      ].sort(),
+    );
+    expect(byCode['contest-overdue:wae-2027:open']!.command).toBe('npm run admin -- results advance wae-2027 --env remote');
+    expect(byCode['country-staged:VER20270601']!.command).toBe('npm run admin -- country versions --env remote');
+    expect(byCode['country-none']!.command).toBe('npm run refdata -- country check --env remote');
+    expect(byCode['members-held']!.command).toBe('npm run admin -- members confirm <run> --env remote');
+    expect(byCode['aliases-waiting']!.command).toBe('npm run admin -- aliases pending --env remote');
+    expect(byCode['backup-none']!.command).toBe('npm run admin -- backup --env remote --encrypt');
+    expect(byCode['uploads-paused']!.command).toBe('');
+    for (const a of r.actions) expect(a.code).toMatch(/^[a-z0-9:-]+$|^country-staged:[A-Z0-9]+$/);
+    // Locally the commands carry no --env.
+    const local = await statusReport(db(), NOW, [], 'local');
+    expect(local.actions.find((a) => a.code === 'aliases-waiting')!.command).toBe('npm run admin -- aliases pending');
+  });
+
+  it('codes carry no counts: two alias requests and three give the same code', async () => {
+    await seedPending();
+    const before = (await codes()).filter((c) => c.startsWith('aliases'));
+    await db().prepare("INSERT INTO alias_requests (player_id, callsign, status, requested_at) VALUES (1, 'G4OED/M', 'requested', 0)").run();
+    await db().prepare("INSERT INTO alias_requests (player_id, callsign, status, requested_at) VALUES (1, 'G4OED/A', 'requested', 0)").run();
+    expect((await codes()).filter((c) => c.startsWith('aliases'))).toEqual(before);
+  });
+
+  it('jobs-stopped: none at 59 minutes, reported at 61 minutes and when never run remotely', async () => {
+    await beat(NOW - 59 * 60);
+    expect(await codes()).not.toContain('jobs-stopped');
+    await beat(NOW - 61 * 60);
+    const r = await statusReport(db(), NOW, [], 'remote');
+    const a = r.actions.find((x) => x.code === 'jobs-stopped')!;
+    expect(a.text).toBe(`scheduled jobs have not run since ${utcText(NOW - 61 * 60)}`);
+    expect(a.command).toBe('npm run doctor');
+    expect(r.scheduler).toEqual({ lastRunAt: '2027-06-10T10:59:00Z', stopped: true });
+    await db().prepare('DELETE FROM scheduler_heartbeat').run();
+    expect((await statusReport(db(), NOW, [], 'remote')).actions.find((x) => x.code === 'jobs-stopped')!.text).toBe('scheduled jobs have never run');
+    // A local development database has no cron: "never" isn't an action there.
+    expect(await codes('local')).not.toContain('jobs-stopped');
+  });
+
+  it('job-failing: none at 2 failures, reported at 3 with the scrubbed reason, gone after a success', async () => {
+    await beat(NOW - 60);
+    await fail('members-sync', 2);
+    expect(await codes()).not.toContain('job-failing:members-sync');
+    await fail('members-sync', 3);
+    const r = await statusReport(db(), NOW, [], 'remote');
+    const a = r.actions.find((x) => x.code === 'job-failing:members-sync')!;
+    expect(a.text).toBe('members-sync has failed 3 runs in a row: fetch failed (<url>)');
+    expect(a.command).toBe('npm run refdata -- status --env remote');
+    expect(r.jobs.find((j) => j.job === 'members-sync')).toMatchObject({ failures: 3, failing: true, lastStatus: 'error' });
+    await fail('country-check', 4);
+    expect((await statusReport(db(), NOW, [], 'local')).actions.find((x) => x.code === 'job-failing:country-check')!.command).toBe(
+      'npm run refdata -- country check',
+    );
+    await fail('prune', 5);
+    expect((await statusReport(db(), NOW, [], 'local')).actions.find((x) => x.code === 'job-failing:prune')!.command).toBe('npm run doctor');
+    await db().prepare("UPDATE job_state SET failures = 0, last_status = 'applied' WHERE job = 'members-sync'").run();
+    expect(await codes()).not.toContain('job-failing:members-sync');
+    expect(statusText(r, 'x')).toMatch(/Scheduled jobs: last ran 2027-06-10T11:59:00Z; failing: members-sync \(3\)/);
+  });
+
+  it('takes the last backup from the audit log when no manifest is on disk, and the newer of the two', async () => {
+    const taken = (at: number) =>
+      db()
+        .prepare(
+          "INSERT INTO audit_log (at, actor, action, target, detail_json) VALUES (?1, 'organiser:t', 'backup.taken', 'worked-all-db', '{\"encrypted\":true}')",
+        )
+        .bind(at)
+        .run();
+    await taken(NOW - 3 * DAY);
+    const r = await statusReport(db(), NOW, [], 'remote');
+    expect(r.lastBackup).toEqual({ file: '(recorded in the audit log)', createdAt: '2027-06-07T12:00:00Z', ageDays: 3, source: 'audit' });
+    expect(r.actions.map((a) => a.code)).not.toContain('backup-none');
+    const manifest: BackupSeen = { file: 'b.sql', createdAt: '2027-06-09T12:00:00Z', environment: 'remote', database: 'd' };
+    expect((await statusReport(db(), NOW, [manifest], 'remote')).lastBackup).toMatchObject({ file: 'b.sql', ageDays: 1, source: 'file' });
+    await taken(NOW - 40 * DAY - 3 * DAY); // older entries don't matter: the newest wins
+    const old: BackupSeen = { ...manifest, createdAt: '2027-04-01T00:00:00Z' };
+    expect((await statusReport(db(), NOW, [old], 'remote')).lastBackup).toMatchObject({ source: 'audit', ageDays: 3 });
   });
 });

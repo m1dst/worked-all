@@ -66,6 +66,8 @@ describe('a fresh install, then a second run', () => {
     expect(c.lines.find((l) => l.startsWith('[5/12]'))).toMatch(/created test-club-db/);
     expect(c.lines.find((l) => l.startsWith('[11/12]'))).toMatch(/secrets set: IP_HASH_SALT, TURNSTILE_SECRET_KEY, MEMBERS_CSV_URL/);
     expect(c.lines).toContain('Your site: https://test-club.example.workers.dev');
+    // 015: the closing steps name the season watch and its switch.
+    expect(c.lines.join('\n')).toMatch(/the season watch .* is on once those GitHub secrets are set; set the WA_WATCH variable to off to switch it off/);
 
     // The account: one database, migrations applied, the salt once, a deploy, smoke reads.
     expect([...f.databases.keys()]).toEqual(['test-club-db']);

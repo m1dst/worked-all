@@ -121,6 +121,8 @@ export interface JobStateRow {
   lastStatus: string | null;
   lastReason: string | null;
   cursor: string | null;
+  /** 015: consecutive failed runs (migration 0008). */
+  failures: number;
 }
 
 export interface AuditRow {
@@ -674,19 +676,41 @@ export function createD1RefStore(db: D1Database) {
             lastStatus: nstr(r.last_status),
             lastReason: nstr(r.last_reason),
             cursor: nstr(r.cursor),
+            failures: num(r.failures),
           },
         ]),
       );
     },
-    jobStateStmt(j: { job: JobName; nextRunAt: number; lastRunAt: number; lastStatus: string; lastReason?: string | null; cursor?: string | null }) {
+    /** 015: `failed` adds one to the job's run of consecutive failures; anything else resets it. */
+    jobStateStmt(j: {
+      job: JobName;
+      nextRunAt: number;
+      lastRunAt: number;
+      lastStatus: string;
+      lastReason?: string | null;
+      cursor?: string | null;
+      failed?: boolean;
+    }) {
       return stmt(
-        'UPDATE job_state SET next_run_at = ?, last_run_at = ?, last_status = ?, last_reason = ?, cursor = ? WHERE job = ?',
+        'UPDATE job_state SET next_run_at = ?, last_run_at = ?, last_status = ?, last_reason = ?, cursor = ?, failures = CASE WHEN ? THEN failures + 1 ELSE 0 END WHERE job = ?',
         j.nextRunAt,
         j.lastRunAt,
         j.lastStatus,
         j.lastReason ?? null,
         j.cursor ?? null,
+        j.failed ? 1 : 0,
         j.job,
+      );
+    },
+
+    /**
+     * 015 (research R2): the scheduler heartbeat, moved on only when at least 15 minutes old, so a
+     * 5-minute schedule writes at most 96 rows a day (a no-op upsert writes nothing).
+     */
+    heartbeatStmt(now: number) {
+      return stmt(
+        'INSERT INTO scheduler_heartbeat (id, at) VALUES (1, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at WHERE scheduler_heartbeat.at <= excluded.at - 900',
+        now,
       );
     },
 

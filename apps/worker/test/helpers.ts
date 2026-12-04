@@ -64,6 +64,7 @@ const TABLES = [
   'country_file_staging',
   'country_file_versions',
   'job_state',
+  'scheduler_heartbeat',
 ];
 
 /** Empties every table and restores the migration's seed rows. */

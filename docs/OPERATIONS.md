@@ -125,7 +125,10 @@ The detailed guides are still the reference for each area:
 
 ### During the season (weekly)
 
-- **Check the status.** Lines that need you start with "Action:".
+- **Read the season watch's notice.** You don't need to check the status by hand: a daily check
+  opens a "Season watch" issue in the club's GitHub repository when something needs you, and
+  closes it once everything is dealt with. See "The season watch" below. To look yourself at any
+  time, lines that need you start with "Action:":
   ```text
   npm run admin -- status --env remote
   ```
@@ -172,7 +175,70 @@ step.
 - **Take a final backup** and keep a copy off your computer, for example on the club's shared
   drive. Encrypt it if it leaves your computer.
 
+## The season watch
+
+Feature 015. The site watches itself, so nothing waits for you to remember to look.
+
+- **Every day at about 06:00 UTC**, a scheduled GitHub run (`.github/workflows/watch.yml`) reads
+  the site's status, read only, and keeps **one notice issue**, "Season watch: N things need you",
+  in the club's repository:
+  - it opens when something needs you, and GitHub tells you (its usual notifications);
+  - a **new** problem adds a comment, which tells you again;
+  - a problem that goes away just disappears from the notice, with no alert;
+  - when nothing is left, it comments "Resolved" and closes the notice.
+
+  The same problem for a week is one notice and one alert, not seven. If you close the notice
+  while a problem remains, the next check opens a new one.
+- **Every Monday at about 07:00 UTC** it adds a comment to the year's "Season summary" issue: for
+  each open contest (and any whose uploads closed in the last four weeks), entrants, uploads and
+  contacts this week and in total, and the days to close; then one health line: the country file,
+  the last backup, and the busiest day's share of the daily write allowance (flagged ⚠ at 80 %).
+  Committee members can watch that issue.
+- **Counts and codes only.** Nothing the watch sends has a callsign, name, email or log in it. If a
+  text ever looks as if it does (for example a contest named after a callsign), the watch sends a
+  fixed "withheld" notice instead and asks you to run it on your computer.
+
+**What each notice line means, and what to do:**
+
+| Code | Means | Do |
+|---|---|---|
+| `jobs-stopped` | The scheduled jobs haven't run for over an hour | "The scheduled jobs stopped" below |
+| `job-failing:<job>` | A job failed 3 runs in a row; the reason is shown | the command shown; for `members-sync`, check the sheet address |
+| `contest-overdue:<id>:<to>` | A contest missed a time-based step | `npm run admin -- results advance <id> --env remote` |
+| `uploads-paused` | Today's write allowance is used up | nothing: uploads reopen at midnight UTC |
+| `country-staged:<marker>` | A country-file update waits for you | "The country file changed" below |
+| `country-none` | No country file yet | `npm run refdata -- country check --env remote` |
+| `members-held` | A members sync is held for confirmation | `npm run admin -- members confirm <run> --env remote` |
+| `aliases-waiting` | Alias requests are waiting | `npm run admin -- aliases pending --env remote` |
+| `backup-none`, `backup-stale` | No backup, or none for 30 days | `npm run admin -- backup --env remote --encrypt` |
+| `bingo-seed:<id>` | A Bingo contest has no seed | register it again, as the line says |
+| `site-unreadable` | The watch couldn't read the site | `npm run doctor`; check the Cloudflare token |
+| `watch-withheld` | The text looked like personal data | `npm run watch -- --print` on your computer |
+
+**By hand:** `npm run watch -- --print` shows today's notice and sends nothing;
+`npm run watch -- --print --summary` shows this week's summary; `npm run admin -- summary --env remote`
+gives the same counts as text. "Run workflow" on the Season watch workflow does the same on GitHub
+(`print`, `check` or `summary`).
+
+**Switching it off:** set the repository variable `WA_WATCH` to `off`; delete it to switch the watch
+back on. Without the Deploy secrets the watch does nothing and says so.
+
+**Keeping it running:** GitHub switches off scheduled runs in a public repository after 60 days
+without activity. Each watch run re-enables itself to prevent that. If "Season watch" ever shows
+as disabled under the repository's Actions, enable it there. `npm run launch-check` reports whether
+the watch is on.
+
 ## What to do when…
+
+### The scheduled jobs stopped
+
+The notice says "scheduled jobs have not run since …". Scoring, closing contests and country-file
+checks all wait for them.
+
+1. `npm run doctor`: it checks the Worker is deployed and the database is reachable.
+2. In the Cloudflare dashboard, the Worker's **Settings → Triggers** should show the cron
+   `*/5 * * * *`. A deploy (`npm run deploy`) puts it back.
+3. If the jobs run but fail, the notice shows `job-failing:<job>` with the reason instead.
 
 ### An entrant says their upload failed
 

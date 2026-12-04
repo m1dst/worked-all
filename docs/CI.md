@@ -37,18 +37,33 @@ When configured, it runs `npm run deploy -- --ci`: the same steps as a deploy fr
 with every value from the environment. The run's summary shows the version, the address and the
 rollback bookmark.
 
+### Season watch (`watch.yml`)
+
+Feature 015 ([OPERATIONS.md](OPERATIONS.md#the-season-watch)). Runs daily at 06:00 UTC (the check)
+and on Mondays at 07:00 UTC (the weekly summary), or by hand with a mode: `print` (the default,
+sends nothing), `check` or `summary`. Only on the default branch. It needs the same Cloudflare token
+and installation as Deploy; without them, or with the variable `WA_WATCH` set to `off`, it ends with
+a notice and succeeds.
+
+It runs `npm run watch -- --ci`, which reads the live database through a read-only guard (any write
+is refused before it is sent) and changes nothing on the site. Its job is the only one in any
+workflow allowed to write, and only `issues: write` (its notice and summary issues) and
+`actions: write` (re-enabling its own schedule, which GitHub otherwise switches off after 60 quiet
+days in a public repository). `npm run check:workflows` holds it to that.
+
 ## Secrets and variables
 
 Set these in the repository's **Settings → Secrets and variables → Actions**.
 
 | Name | Kind | Used by | What |
 |---|---|---|---|
-| `RADIO_KIT_TOKEN` | secret | both workflows | read-only token for `m1dst/radio-kit` (fine-grained, "Contents: read", that repository only) |
-| `RADIO_KIT_REF` | variable, optional | both workflows | the kit branch or commit while Worked All links the kit locally (default `main`) |
-| `CLOUDFLARE_API_TOKEN` | secret | Deploy | the Cloudflare API token below |
-| `CLOUDFLARE_ACCOUNT_ID` | variable (or secret) | Deploy | the account's id |
-| `WA_INSTALLATION_ID` | variable | Deploy | the installation's name, as given to setup (for example `sdarc-wa`) |
+| `RADIO_KIT_TOKEN` | secret | every workflow | read-only token for `m1dst/radio-kit` (fine-grained, "Contents: read", that repository only) |
+| `RADIO_KIT_REF` | variable, optional | every workflow | the kit branch or commit while Worked All links the kit locally (default `main`) |
+| `CLOUDFLARE_API_TOKEN` | secret | Deploy, Season watch | the Cloudflare API token below |
+| `CLOUDFLARE_ACCOUNT_ID` | variable (or secret) | Deploy, Season watch | the account's id |
+| `WA_INSTALLATION_ID` | variable | Deploy, Season watch | the installation's name, as given to setup (for example `sdarc-wa`) |
 | `WA_CUSTOM_DOMAIN` | variable, optional | Deploy | the custom domain, if setup used one |
+| `WA_WATCH` | variable, optional | Season watch | `off` switches the season watch off; unset means on |
 
 ### The Cloudflare API token
 

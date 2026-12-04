@@ -283,6 +283,10 @@ function finish(c: OpsContext, m: Manifest, base: string | null, contestId: stri
   if (contestId) c.out(`  - check the draft (npm run admin -- contest preview ${contestId} --env remote), then publish it (contest publish ${contestId})`);
   c.out('  - take a backup now and then: npm run admin -- backup --env remote');
   c.out('  - after pulling updates: npm run deploy (or set up automatic deploys: docs/CI.md)');
+  // 015 (FR-009): the season watch runs with automatic deploys' secrets; WA_WATCH=off switches it off.
+  c.out(
+    '  - the season watch (a daily GitHub notice when something needs you) is on once those GitHub secrets are set; set the WA_WATCH variable to off to switch it off (docs/OPERATIONS.md)',
+  );
   c.out(`Installation ${m.installationId} is recorded in .wa/installation.json (no secrets).`);
   return 0;
 }

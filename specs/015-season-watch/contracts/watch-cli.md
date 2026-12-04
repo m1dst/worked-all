@@ -1,8 +1,13 @@
 # Contract: `npm run watch`
 
+## `npm run watch -- …`
+
 ```text
-npm run watch -- [--summary] [--print] [--local | --ci] [--json]
+npm run watch -- [--summary] [--print] [--local [--config <file>] [--persist-to <dir>] | --ci] [--json]
 ```
+
+The command is `scripts/watch.ts` (Node wiring); its logic is `scripts/watch/run.ts` (`runWatch`),
+and the remote database is opened by `scripts/watch/remote.ts`.
 
 | Option | Meaning |
 |---|---|
@@ -11,6 +16,7 @@ npm run watch -- [--summary] [--print] [--local | --ci] [--json]
 | `--print` | Build and print the plan and the Markdown. Touch no issue, and need no GitHub token |
 | `--local` | Read the local development database (`wrangler.dev.generated.jsonc`). Implies `--print` unless a tracker is injected in tests |
 | `--ci` | Take the installation from `WA_INSTALLATION_ID` and `CLOUDFLARE_ACCOUNT_ID`, as `deploy --ci` does. The GitHub repository comes from `GITHUB_REPOSITORY`, and the token from `GITHUB_TOKEN` |
+| `--config`, `--persist-to` | With `--local` only: another local database (the season rehearsal's) |
 | `--json` | Print `{ plan, actions | summary }` as JSON |
 
 ## Behaviour

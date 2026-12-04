@@ -7,7 +7,12 @@
 export interface Workflows {
   ci: string;
   deploy: string;
+  /** 015: the season watch (specs/015-season-watch/contracts/workflow.md). */
+  watch: string;
 }
+
+/** 015: the one write grant allowed anywhere: the watch job's issues and its own re-enabling. */
+const WATCH_PERMISSIONS = '    permissions:\n      contents: read\n      issues: write\n      actions: write\n';
 
 /** Each job's text, by name (two-space keys under `jobs:`). */
 export function jobsOf(text: string): Map<string, string> {
@@ -99,8 +104,43 @@ export function kitStepProblems(where: string, job: string): string[] {
   return p;
 }
 
+/** 015: the season watch's own rules, then the common ones with its single allowed grant taken out. */
+function watchProblems(text: string): string[] {
+  const p: string[] = [];
+  const t = text.replace(/\r\n?/g, '\n');
+  const jobs = jobsOf(t);
+  const watch = jobs.get('watch') ?? '';
+  const preflight = jobs.get('preflight') ?? '';
+  // The grant is allowed only as the watch job's exact block; anywhere else it is a write.
+  const granted = `${watch}\n`.includes(WATCH_PERMISSIONS);
+  const rest = granted ? t.replace(WATCH_PERMISSIONS, '    permissions:\n      contents: read\n') : t;
+  p.push(...commonProblems('watch.yml', rest));
+  if (!granted) p.push('watch.yml watch: must grant exactly contents: read, issues: write and actions: write');
+
+  const head = headerOf(t);
+  const on = /^on:\s*\n((?: .*\n|\s*\n)*)/m.exec(head)?.[1] ?? '';
+  const triggers = [...on.matchAll(/^ {2}([\w-]+):/gm)].map((m) => m[1]);
+  if (triggers.some((x) => x !== 'schedule' && x !== 'workflow_dispatch') || !triggers.includes('schedule'))
+    p.push('watch.yml: must run only on schedule and workflow_dispatch');
+  if (!head.includes("- cron: '0 6 * * *'")) p.push("watch.yml: needs the daily schedule (cron '0 6 * * *')");
+  if (!head.includes("- cron: '0 7 * * 1'")) p.push("watch.yml: needs the weekly schedule (cron '0 7 * * 1')");
+
+  if (!preflight.includes("if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"))
+    p.push('watch.yml preflight: must run on the default branch only');
+  if (!/WATCH: \$\{\{ vars\.WA_WATCH \}\}/.test(preflight) || !/"\$WATCH" = "off"/.test(preflight))
+    p.push('watch.yml preflight: must read vars.WA_WATCH and stop when it is off');
+  if (/exit 1/.test(preflight)) p.push('watch.yml preflight: must not fail when the watch is off or not configured');
+  if (!/needs: preflight/.test(watch) || !/if: needs\.preflight\.outputs\.configured == 'true'/.test(watch))
+    p.push('watch.yml watch: must need preflight and run only when configured');
+  if (!/run: npm run watch -- --ci\b/.test(watch)) p.push("watch.yml watch: doesn't run npm run watch -- --ci");
+  const first = stepsOf(watch)[0] ?? '';
+  if (!/persist-credentials: false/.test(first)) p.push('watch.yml watch: the checkout must not persist credentials');
+  if (/deploy\b.*--ci|wrangler deploy/.test(t)) p.push('watch.yml: must never deploy');
+  return p;
+}
+
 export function workflowProblems(w: Workflows): string[] {
-  const p = [...commonProblems('ci.yml', w.ci), ...commonProblems('deploy.yml', w.deploy)];
+  const p = [...commonProblems('ci.yml', w.ci), ...commonProblems('deploy.yml', w.deploy), ...watchProblems(w.watch)];
 
   // CI.
   const ciHead = headerOf(w.ci);

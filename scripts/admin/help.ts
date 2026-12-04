@@ -27,6 +27,8 @@ const R = '--reason "…"';
 
 export const GROUPS: readonly Group[] = [
   { name: 'status', line: 'What needs attention: contests, re-scoring, allowances, country file, members, requests, backups', runner: 'admin', commands: [] },
+  // 015: the weekly season summary (counts only), as the season watch posts it.
+  { name: 'summary', line: "This week: entrants, uploads and contacts per active contest, and the site's health", runner: 'admin', commands: [] },
   {
     name: 'contest',
     line: 'Create, check, preview, publish and amend contests',

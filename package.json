@@ -41,6 +41,7 @@
     "doctor": "tsx scripts/doctor.ts",
     "launch-check": "tsx scripts/launch-check.ts",
     "acceptance": "tsx scripts/acceptance.ts",
+    "watch": "tsx scripts/watch.ts",
     "rehearse": "playwright test -c playwright.rehearsal.config.ts",
     "kit:switch": "tsx scripts/ops/switch-kit.ts",
     "check:migrations": "tsx scripts/ops/check-migrations.ts",

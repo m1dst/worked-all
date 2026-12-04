@@ -138,9 +138,21 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Undo:** the rollback lines it prints (`npx wrangler rollback …` for the code, the bookmark
   restore for the database).
 
+### 12. Switch on the season watch
+- **When:** by 2026-12-15
+- **Who:** owner
+- **Approval:** owner approval (runs a workflow that reads the live database and opens issues in the repository)
+- **Command:** `gh workflow run watch.yml -f mode=print`, then `gh workflow run watch.yml -f mode=check`
+- **Done when:** both runs succeed (`gh run list --workflow watch.yml`). The check run opens a
+  "Season watch" issue if something needs you; on a new site that is "no country file yet" and
+  "no backup yet", which steps 13 and 17 resolve (the next daily check then closes it).
+  After the first scheduled run (06:00 UTC), `gh workflow list` shows "Season watch" as active
+  (docs/OPERATIONS.md, "The season watch").
+- **Undo:** `gh variable set WA_WATCH --body off` switches it off; close any notice it opened.
+
 ## The season's data
 
-### 12. Import the real country file
+### 13. Import the real country file
 - **When:** by 2026-12-18
 - **Who:** organiser
 - **Approval:** owner approval (writes to the live database)
@@ -150,7 +162,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Done when:** `npm run admin -- status --env remote` shows the country file, 0 days old.
 - **Undo:** import the previous file again. Every version is kept (`country versions`).
 
-### 13. Load the members and invited lists
+### 14. Load the members and invited lists
 - **When:** by 2026-12-18
 - **Who:** organiser
 - **Approval:** owner approval (writes to the live database)
@@ -162,7 +174,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Undo:** sync again from a corrected file. A large removal is held for
   `npm run admin -- members confirm` (OPERATIONS.md).
 
-### 14. Set the club's name and registration
+### 15. Set the club's name and registration
 - **When:** by 2026-12-18
 - **Who:** organiser
 - **Approval:** owner approval (writes to the live database)
@@ -172,7 +184,7 @@ that they exist, that the dates run in order, and that every outward step is mar
   no list is refused.
 - **Undo:** run the same commands with the previous values.
 
-### 15. Register and publish WAE 2027
+### 16. Register and publish WAE 2027
 - **When:** by 2026-12-20
 - **Who:** organiser
 - **Approval:** owner approval (publishes the rules on the live site)
@@ -186,7 +198,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 
 ## The last week
 
-### 16. Take a fresh backup
+### 17. Take a fresh backup
 - **When:** by 2026-12-27
 - **Who:** organiser
 - **Approval:** owner approval (reads the live database)
@@ -195,7 +207,7 @@ that they exist, that the dates run in order, and that every outward step is mar
   apart from it.
 - **Undo:** nothing to undo (a backup only reads). Keep it private: it holds personal data.
 
-### 17. Run the launch check
+### 18. Run the launch check
 - **When:** by 2026-12-27
 - **Who:** owner
 - **Approval:** owner approval (reads SDARC's Cloudflare account and the live site)
@@ -205,7 +217,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Undo:** nothing to undo (it only reads). Fix each ✗ with the command it names, then run it
   again.
 
-### 18. Announce
+### 19. Announce
 - **When:** by 2026-12-31
 - **Who:** owner
 - **Approval:** owner approval (a public announcement)
@@ -216,7 +228,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 
 ## After launch (not blocking)
 
-### 19. War Machines and the shared kit
+### 20. War Machines and the shared kit
 - **When:** after launch
 - **Who:** owner
 - **Approval:** none
@@ -226,7 +238,7 @@ that they exist, that the dates run in order, and that every outward step is mar
   copy.
 - **Undo:** War Machines keeps its copy; nothing in Worked All changes.
 
-### 20. Open radio-kit for other clubs
+### 21. Open radio-kit for other clubs
 - **When:** after launch
 - **Who:** owner
 - **Approval:** owner approval (makes the kit public)

@@ -118,5 +118,14 @@ export function nodeGh(cwd = REPO_ROOT): GhRunner {
     },
     secretNames: () => names('secret'),
     variableNames: () => names('variable'),
+    // 015: a variable's value (variables are configuration, not secrets; secret values are never read).
+    variableValue: async (name) => {
+      try {
+        const out = execFileSync('gh', ['variable', 'list', '--json', 'name,value'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        return (JSON.parse(out) as { name: string; value: string }[]).find((x) => x.name === name)?.value ?? null;
+      } catch {
+        return undefined;
+      }
+    },
   };
 }
