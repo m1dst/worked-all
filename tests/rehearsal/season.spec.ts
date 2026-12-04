@@ -9,7 +9,7 @@ import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { wranglerBin } from '../../scripts/lib/local-site.js';
+import { wranglerBin } from '../../scripts/lib/tool-bins.js';
 import { cliAt, CONFIG, registerViaUi, signInViaUi, STATE, useClock } from '../e2e/helpers.js';
 import { expected, step, writeReport } from './report.js';
 

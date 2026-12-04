@@ -5,8 +5,7 @@
  */
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { LOCAL_DB_ID, renderConfig } from '../ops/product.js';
 
 export { LOCAL_DB_ID } from '../ops/product.js';
@@ -34,18 +33,9 @@ export function writeLocalConfig(c: LocalConfig): string {
   return path;
 }
 
-/** The package's own directory (its `bin` files aren't always in `exports`). */
-function packageDir(name: string): string {
-  return dirname(createRequire(import.meta.url).resolve(`${name}/package.json`));
-}
+import { viteBin, wranglerBin } from './tool-bins.js';
 
-export function wranglerBin(): string {
-  return join(packageDir('wrangler'), 'bin', 'wrangler.js');
-}
-
-export function viteBin(): string {
-  return join(packageDir('vite'), 'bin', 'vite.js');
-}
+export { viteBin, wranglerBin };
 
 export function run(cmd: string, args: string[], env: Record<string, string> = {}): Promise<void> {
   return new Promise((ok, fail) => {
