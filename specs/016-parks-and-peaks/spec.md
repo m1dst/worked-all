@@ -120,13 +120,15 @@ As the owner, every existing contest, preset, score and rules page stays exactly
 **Why this priority**: published rules are frozen and results must be reproducible (constitution
 V). WAE 2027 opens on 1 January 2027.
 
-**Independent Test**: every existing preset's golden fixtures and rules texts pass unchanged, and
-the acceptance audit (014) reports the same status as before.
+**Independent Test**: every existing preset's expected results pass unchanged, every rules text
+is unchanged except the two reviewed changes of FR-013, and the acceptance audit (014) reports the
+same status as before.
 
 **Acceptance Scenarios**:
 
 1. **Given** `parks-2028` and `summits-2028`, **When** they are scored and their rules pages
-   generated, **Then** the results and texts are identical to before.
+   generated, **Then** the results are identical to before. The texts differ only by the
+   reference-list sentence and the notes pointing to the new scheme.
 2. **Given** a stored contest's results, **When** the site is updated, **Then** no score changes.
 
 ### Edge Cases
@@ -169,11 +171,19 @@ the acceptance audit (014) reports the same status as before.
 - **FR-005**: Uploads MUST read the entrant's own park, summit and WWFF references from the log
   (ADIF `MY_POTA_REF`, `MY_SOTA_REF`, `MY_WWFF_REF`) and keep them with each contact. Reading ADIF
   fields is the shared foundation's job (constitution VI), so the shared ADIF reader gains them.
+- **FR-019**: The entrant's browser upload MUST send every optional log field the shared reader
+  gives (the worked and own references, locators, satellite and propagation fields), and each upload
+  request MUST stay within the existing size limit. Analysis found that the browser upload has
+  never sent these fields: the organiser preview and the engine's fixtures did, so the 012 schemes'
+  tests passed. Without this fix no activation could ever count, and 012's Parks, Summits,
+  Kilometre Club and Satellites schemes would score nothing from a real upload. A test MUST upload
+  through the same request entrants use.
 - **FR-006**: Contest rules MUST be able to use the entrant's own references wherever they can use
   other log fields: in conditions, and as what a bonus is counted per.
 - **FR-007**: A contest MUST be able to give a **bonus for each distinct own reference** (each
-  place activated), counted once per entrant over the contest, from contacts that count under the
-  contest's contact rules.
+  place activated), counted once per entrant over the contest, from contacts that meet the
+  contest's contact rules. Such a contact need not count towards the collection: a contact with a
+  home station, which has no worked reference, still counts towards the activation.
 - **FR-008**: The entrant's page MUST show how many places they activated and the bonus earned, as
   it does for other bonuses. Public pages show scores and totals only, not which places an entrant
   operated from.
@@ -193,15 +203,23 @@ the acceptance audit (014) reports the same status as before.
     (constitution IV and VIII);
   - generate a rules page matching agreed golden text;
   - be offered by `contest new --from` and the playground, with sample logs.
-- **FR-011**: The scheme-library guide MUST gain an entry for it, and the entries for `parks-2028`
-  and `summits-2028` MUST point to it instead of saying the full idea can't be expressed. Their own
-  rules texts stay unchanged (FR-013).
+- **FR-011**: The scheme-library guide MUST gain an entry for it. The guide entries and the
+  `text.notes` of `parks-2028` and `summits-2028` MUST point to it, instead of saying the full idea
+  can't be expressed. Those two are scheme templates, not opened contests, so their notes may change
+  (constitution V applies to opened contests).
 - **FR-012**: WORKED_ALL_SPEC §6's table MUST record that Parks & Peaks is built in 016.
 
 **Compatibility**
 
-- **FR-013**: Every existing preset's scores and rules text MUST be unchanged, including
-  `parks-2028` and `summits-2028`.
+- **FR-013**: Every existing preset's expected results MUST be unchanged. Every existing preset's
+  rules text MUST be unchanged too, with two exceptions, both reviewed:
+  - `parks-2028` and `summits-2028` gain the sentence saying that the first reference of a list
+    counts;
+  - their notes point to the new scheme (FR-011).
+
+  The one change in scoring behaviour is that a reference list (a "two-fer") now counts its first
+  reference, where before the whole list counted as one odd reference. No sample log contains a
+  list, and no opened contest uses these fields. The ADR records it.
 - **FR-014**: Contacts uploaded before this feature MUST read as having no own references. No stored
   score changes because of this feature.
 - **FR-015**: The change MUST be recorded in an ADR, with the engine's version raised (constitution
@@ -223,8 +241,8 @@ the acceptance audit (014) reports the same status as before.
   contact counts for, with a label for each kind (park, WWFF area, summit).
 - **Own reference**: the park, WWFF area or summit an entrant operated from, as their log records
   it for each contact. Belongs to the contact.
-- **Activation**: a distinct own reference with at least one counting contact; earns the bonus
-  once per entrant.
+- **Activation**: a distinct own reference with at least one contact that meets the contest's
+  contact rules; earns the bonus once per entrant.
 - **Worked All Parks & Peaks preset** (`parks-peaks-2028`): the scheme-library document, its
   sample logs and its golden rules text.
 
@@ -236,7 +254,10 @@ the acceptance audit (014) reports the same status as before.
   sample logs in under 10 minutes, with no code change.
 - **SC-002**: Every hand-worked sample log scores exactly as worked by hand, in every place scoring
   runs: 0 differences.
-- **SC-003**: 100% of existing presets' scores and rules texts are unchanged.
+- **SC-003**: 100% of existing presets' expected results are unchanged, and every rules text is
+  unchanged apart from FR-013's two reviewed changes.
+- **SC-007**: A log uploaded through the entrant's upload page keeps every optional field the
+  shared reader gives, its own references included.
 - **SC-004**: An organiser can build a WWFF-only contest with an activation bonus from the
   building blocks alone, with no code change.
 - **SC-005**: Uploading and scoring a 20,000-contact log stays within the Free plan's limits, as
@@ -250,7 +271,7 @@ the acceptance audit (014) reports the same status as before.
   rules, and an organiser can change it.
 - **The bonus is 5 points per place**, a round number that makes activating worth roughly five
   hunted references. The organiser can change it.
-- **An activation needs one counting contact.** The programmes themselves set higher thresholds
+- **An activation needs one contact that meets the contest's contact rules.** The programmes themselves set higher thresholds
   for their own awards (for example 10 contacts for a POTA activation, 4 for SOTA points). The
   scheme doesn't copy them, so a short outing still counts; the guide says so.
 - **The worked station's location still decides "UK and Crown Dependencies"**, by its callsign's
@@ -259,6 +280,8 @@ the acceptance audit (014) reports the same status as before.
   shown only to that entrant and the organiser, like the rest of the log.
 - **Logs uploaded before 016 aren't re-read.** Uploaded files aren't kept, so an entrant who wants
   their activations counted uploads their log again.
+- **Hand-entered contacts carry no own reference in 016.** The hand-entry form has no field for
+  it; a later feature can add one.
 - **The shared ADIF reader is changed in place**: a local radio-kit commit, used through the
   existing local link, as for earlier kit changes before the kit is public.
 

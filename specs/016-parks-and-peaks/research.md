@@ -81,6 +81,12 @@ What the engine does today, read from the code:
   This needs an engine version bump, 0.8.0 (constitution VIII). No contest using these fields has
   opened, and the 012 fixtures contain no lists, so every golden result stays the same (FR-013).
   The ADR records the correction.
+- **Rules text (analysis H1, M1):**
+  - the rules page must say how lists count (constitution III: the text and the scoring must
+    agree), so `parks-2028`'s and `summits-2028`'s `rules.expected.md` gain the sentence;
+  - their `text.notes` stop saying the full idea can't be expressed, and point to
+    `parks-peaks-2028`;
+  - both are reviewed changes. No other golden text changes.
 
 ## R4. The activation bonus: an `eachValue` bonus and bonus credits
 
@@ -117,6 +123,12 @@ What the engine does today, read from the code:
   Bonus credits merge by "earliest wins" like any other credit, so incremental scoring still equals
   a full rebuild. The worker stores and merges them with no change, because the key is opaque to
   it.
+- **ADR-0003 is refined, not broken** (analysis M5):
+  - a contact still earns at most one **ordinary** credit per leaderboard, so it never counts twice
+    towards the collection;
+  - bonus credits are a second, separate kind.
+
+  ADR-0022 says so, and ADR-0003 gains a "Refined by ADR-0022" line.
 - **Reduce:**
   - bonus credits are set aside before the existing reduction, so a document without `eachValue`
     reduces byte-identically;
@@ -221,6 +233,32 @@ The tasks add a test that no public response contains an own reference (FR-008, 
 
   The schema is regenerated from `spec.ts`, and every existing document still passes. The ADR
   states it, following ADR-0017's precedent for 011.
+
+## R12. The browser upload drops optional fields (found by analysis, C1)
+
+- **Finding:**
+  - `apps/web/src/upload/preview.ts` calls `recordToQsoInput(r)` without `{ extended: true }`, and
+    `toSend` is built from those records, so a real upload has never sent `POTA_REF`,
+    `MY_GRIDSQUARE`, `SAT_NAME` or the other optional fields;
+  - the organiser preview (`scripts/admin/preview.ts`), the playground and the engine fixtures all
+    pass `extended`. That is why 012's tests passed while its Parks, Summits, Kilometre Club and
+    Satellites schemes couldn't work for entrants;
+  - the server accepts the fields: the kit's `isQsoInputShape` allows every `QSO_EXTENDED_FIELDS`
+    key, at most 32 characters each.
+- **Decision:** the upload page reads ADIF with `{ extended: true }`. A test uploads through
+  `POST /imports`, the request entrants use, and finds the fields stored. ADR-0022 records it as a
+  005 defect found in 016.
+- **Request size:**
+  - a record can now carry 22 fields of up to 32 characters;
+  - 125 records at that worst case come to about 137 KB of JSON, over `MAX_BATCH_BODY_BYTES`
+    (128 KB);
+  - a typical record (a few optional fields) is far smaller.
+
+  **Decision:** the upload page splits a batch that would exceed the limit, so each request stays
+  ≤ 128 KB, with a test at the worst case. The server's limits and the Free-plan CPU per batch are
+  unchanged: fewer records per request means less work, not more.
+- **WAE 2027:** it uses no optional field, so its scoring is unaffected. Its uploads carry a few
+  more bytes.
 
 ## R11. The engine version and stored results
 

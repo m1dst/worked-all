@@ -15,8 +15,10 @@ fail first.
 - deploy or touch a real Cloudflare account or GitHub repository (013 FR-010);
 - commit a real log or a reference tied to a real person (FR-018). Fixture calls and references
   are synthetic;
-- change an existing preset's `expected.json` or `rules.expected.md` (FR-013). If one changes,
-  stop: that is a defect, not a golden to update;
+- change an existing preset's `expected.json` (FR-013). If one changes, stop: that is a defect,
+  not a golden to update. The only `rules.expected.md` files that may change are `parks-2028`'s
+  and `summits-2028`'s, and only by the reference-list sentence (T012) and the notes (T030), each
+  reviewed line by line;
 - format files that weren't Prettier-clean at HEAD.
 
 **Story order**: Setup → Foundational (kit fields, schema shapes, engine fields, version) → US1
@@ -76,7 +78,7 @@ every checkpoint: the existing goldens and `npm run acceptance`.
   - the three own fields, with the descriptions of the data model.
 
   Add the rules-text sentences for the own fields to `render.ts`'s identified-fields table (`MY_POTA_REF` and so on), so they read like `potaRef`'s.
-- [ ] T008 Bump `packages/rules-engine/src/version.ts` to `0.8.0`, adding a history line (firstOf dimensions, own-reference fields, reference lists, `eachValue`; ADR-0022). Create `docs/decisions/0022-parks-and-peaks-primitives.md` with its Context and Decision headings. It is completed in T030.
+- [ ] T008 Bump `packages/rules-engine/src/version.ts` to `0.8.0`, adding a history line (firstOf dimensions, own-reference fields, reference lists, `eachValue`; ADR-0022). Create `docs/decisions/0022-parks-and-peaks-primitives.md` with its Context and Decision headings. It is completed in T032.
 
 **Checkpoint (US4 guard)**: `npx vitest run --project rules-engine packages/rules-engine/test/golden` passes with **every** existing golden unchanged. Kit tests pass.
 
@@ -114,6 +116,8 @@ every checkpoint: the existing goldens and `npm run acceptance`.
 
   Kind nouns come from a small table in the registry, beside each field's description, not from contest ids.
 
+  Update `parks-2028`'s and `summits-2028`'s `rules.expected.md` by exactly that sentence, reviewing the diff. No other golden text may change (spec FR-013).
+
 **Checkpoint**: T009 and T011 pass; the US4 guard (existing goldens) passes.
 
 ---
@@ -134,6 +138,7 @@ every checkpoint: the existing goldens and `npm run acceptance`.
     - outside the period;
     - for a contact failing `where`;
     - for a band excluded.
+  - **Operator credit:** with `operatorCredit: true`, a contact credited to its operator (`stationSource: 'operator'`) gives that entrant the activation, as their ordinary credit does (spec edge case).
   - **`reduceBoard`:**
     - two contacts from GB-0010 on two days and one from G/SP-004 give one award `Places activated: 2`, 10 points;
     - `entities` and `credits` exclude bonus credits;
@@ -165,30 +170,40 @@ every checkpoint: the existing goldens and `npm run acceptance`.
   - a value over 32 characters is refused by the CHECK;
   - existing rows read NULL.
 - [ ] T019 [US2] Create `migrations/0009_own_refs.sql` (data-model). Its header comment gives the rollback: restore the backup taken before applying it; the columns are unread by earlier code. Add `0009` to `migration.test.ts`'s expectations if that test lists migrations. Run `npm run check:migrations`. The PR's rollback note is an owner item, as for 0007 and 0008.
-- [ ] T020 [P] [US2] Write `apps/worker/test/own-refs.test.ts` first, using the scoring helpers (`apps/worker/test/scoring-helpers.ts`) and a contest built from the T013 document:
-  - **Storage:**
-    - an ADIF upload with `MY_POTA_REF` stores `my_pota_ref` upper-cased;
+- [ ] T020 [P] [US2] The upload page sends optional fields (spec FR-019, SC-007; research R12). Write the tests first in `apps/web/src/upload/preview.test.ts`:
+  - `previewLog` on an ADIF log with `POTA_REF`, `WWFF_REF`, `SOTA_REF`, `MY_POTA_REF`, `MY_GRIDSQUARE`, `SAT_NAME` and `PROP_MODE` gives `toSend` records carrying each as its `QsoInput` key;
+  - a log without them gives records with none of those keys;
+  - the requests built from 125 worst-case records (every field at 32 characters) each stay ≤ `MAX_BATCH_BODY_BYTES` when serialised as the upload sends them. Find the batcher through `Upload.tsx`'s use of `toSend` and `RECORDS_PER_BATCH`.
+- [ ] T021 [US2] Implement it:
+  - `previewLog` calls `recordToQsoInput(r, { extended: true })`;
+  - the batcher splits a batch whose JSON would pass `MAX_BATCH_BODY_BYTES` (fixing `batchCount` before the first request, as the import protocol requires).
+
+  The server, its limits and the import protocol are unchanged. `apps/web/src/upload/*.test.ts` and the upload e2e tests still pass.
+- [ ] T022 [P] [US2] Write `apps/worker/test/own-refs.test.ts` first, using the scoring helpers (`apps/worker/test/scoring-helpers.ts`) and a contest built from the T013 document:
+  - **Storage, through the real request:**
+    - an upload posted to `POST /imports` (as the upload page sends it, records with `potaRef` and `myPotaRef`) stores `pota_ref` and `my_pota_ref` upper-cased;
     - the entrant's score includes the activation award.
+  - **Replacing a log:** a replace upload that leaves out the only contact from GB-0010 removes that activation from the score. If another contact from GB-0010 remains, the activation stays, taken by the next-earliest contact (spec edge case).
   - **Repeat uploads:**
     - uploading the same contact again with `MY_POTA_REF` added fills the empty column and rescores to include it;
     - uploading again with a different `MY_POTA_REF` doesn't overwrite it.
   - **Old contacts:** a contact stored before (inserted without the columns) scores exactly as before.
   - **Over-long values:** a value over 32 characters is handled as an over-long `POTA_REF` is today. Find that behaviour in `contacts.ts` and pin it.
   - **Rebuild:** a full rebuild (`scoring/rebuild.ts`) equals the incremental result, bonus credits included.
-- [ ] T021 [US2] Implement:
+- [ ] T023 [US2] Implement:
   - `apps/worker/src/scoring/contacts.ts`: `EXTRA_COLUMNS` and `CONTACT_COLUMNS` gain the three columns;
   - `apps/worker/src/scoring/store.ts`: the conflict update sets each `my_*_ref = COALESCE(contacts.my_*_ref, excluded.my_*_ref)`, and a filled contact is included in the contacts the upload rescores;
   - confirm that `contacts.ts`'s row-to-QSO mapping (driven by `EXTRA_COLUMNS`) brings the stored columns back into `extra` when contacts are read for rescoring and rebuilds.
-- [ ] T022 [P] [US2] Write the privacy test first, in `apps/worker/test/privacy-016.test.ts` modelled on `privacy-007.test.ts`. With an entrant whose contacts carry own references, crawl every public endpoint, results and certificate. No response contains the own references (GB-0010, G/SP-004), and public entity lists and counts are unchanged by bonus credits.
-- [ ] T023 [US2] Exclude bonus credits (`key NOT LIKE '#%'`, or `isBonusKey` in code) in:
+- [ ] T024 [P] [US2] Write the privacy test first, in `apps/worker/test/privacy-016.test.ts` modelled on `privacy-007.test.ts`. With an entrant whose contacts carry own references, crawl every public endpoint, results and certificate. No response contains the own references (GB-0010, G/SP-004), and public entity lists and counts are unchanged by bonus credits.
+- [ ] T025 [US2] Exclude bonus credits (`key NOT LIKE '#%'`, or `isBonusKey` in code) in:
   - `apps/worker/src/public/entrant.ts` (both queries);
   - `apps/worker/src/public/activity.ts`;
   - `apps/worker/src/scoring/store.ts` (the two counted-credit queries).
 
   Leave `contacts.ts:158` (counted contacts), `winners.ts`, `rebuild.ts` and `routes/scoring.ts` unchanged, as in research R5's table. `apps/worker/test/scoring/property.test.ts` still passes.
-- [ ] T024 [US2] On the entrant's own page (`apps/web`), the bonus list shows `Places activated: 2 · 10 points`. If bonuses already render generically, add a `apps/web/src/…` test asserting it; otherwise render bonuses generically, with the test first. No colour-only state (constitution IX).
+- [ ] T026 [US2] On the entrant's own page (`apps/web`), the bonus list shows `Places activated: 2 · 10 points`. If bonuses already render generically, add a `apps/web/src/…` test asserting it; otherwise render bonuses generically, with the test first. No colour-only state (constitution IX).
 
-**Checkpoint**: T013–T024 pass; the US4 guard passes; `npx vitest run --project worker apps/worker/test/privacy-006.test.ts apps/worker/test/privacy-007.test.ts` passes.
+**Checkpoint**: T013–T026 pass; the US4 guard passes; `npx vitest run --project worker apps/worker/test/privacy-006.test.ts apps/worker/test/privacy-007.test.ts` passes.
 
 ---
 
@@ -197,7 +212,7 @@ every checkpoint: the existing goldens and `npm run acceptance`.
 **Goal**: `parks-peaks-2028` in the scheme library, the playground, `contest new` and the guide.
 **Independent test**: quickstart §2 and §4.
 
-- [ ] T025 [US3] Write the fixture first: `contests/presets/__fixtures__/parks-peaks-2028/`. It follows `parks-2028`'s layout: `README.md`, `entrants.json` (G0TST, M0KYB, G4AND) and `log-G4AND.adi`, `log-M0KYB.adi`, `log-G0TST.adi`, holding exactly the contacts of [contracts/preset.md](contracts/preset.md).
+- [ ] T027 [US3] Write the fixture first: `contests/presets/__fixtures__/parks-peaks-2028/`. It follows `parks-2028`'s layout: `README.md`, `entrants.json` (G0TST, M0KYB, G4AND) and `log-G4AND.adi`, `log-M0KYB.adi`, `log-G0TST.adi`, holding exactly the contacts of [contracts/preset.md](contracts/preset.md).
   - **`expected.json`, worked by hand:**
     - G0TST 15 (3 places);
     - M0KYB 11 (1 reference, 2 places);
@@ -207,18 +222,17 @@ every checkpoint: the existing goldens and `npm run acceptance`.
 
     Write `credits` and `entities` as ordinary credits only.
   - **`rules.expected.md`:** written from contracts/engine.md §6 before rendering, and reviewed, not just captured.
-- [ ] T026 [US3] Create `contests/presets/parks-peaks-2028.json` (contracts/preset.md), with `text.aim` and `text.notes` (the order, one contact per activation, the UK-stations condition, re-uploading old logs). `presets.test.ts` and `presets.runtime.test.ts` (Node, workerd, jsdom) pass with no golden updated except the new preset's.
-- [ ] T027 [P] [US3] Write the tests first for the playground and `contest new`, then make them pass:
+- [ ] T028 [US3] Create `contests/presets/parks-peaks-2028.json` (contracts/preset.md), with `text.aim` and `text.notes` (the order, one contact per activation, the UK-stations condition, re-uploading old logs). `presets.test.ts` and `presets.runtime.test.ts` (Node, workerd, jsdom) pass. No golden is updated except the new preset's, and `parks-2028`'s and `summits-2028`'s reviewed text changes (T012, T030).
+- [ ] T029 [P] [US3] Write the tests first for the playground and `contest new`, then make them pass:
   - `apps/web/src/playground/sources.test.ts`: add `parks-peaks` to the 2028 ids, and the title `Worked All Parks & Peaks 2028`;
   - an `admin-node` test (beside 012's `contest new --from` tests): `contest new --from parks-peaks-2028 --id parks-peaks-2029` gives a document that validates, with dates moved and the bonus kept;
   - a building-block test in `each-value.test.ts`: `parks-2028` with its entity changed to `wwffRef` and an `eachValue` on `myWwffRef` validates and scores a two-contact log as worked by hand (SC-004).
-- [ ] T028 [US3] Guide and spec, test first:
+- [ ] T030 [US3] Guide and spec, test first:
   - add `'parks-peaks-2028'` to `LIBRARY` in `scripts/ops/scheme-library.node.test.ts`, asserting its section names `POTA_REF`, `WWFF_REF`, `SOTA_REF` and `MY_POTA_REF`;
   - write its entry in `docs/scheme-library.md` (contracts/preset.md, "The guide entry");
   - change the `parks-2028` and `summits-2028` entries' "Differs from the idea" to point to it;
+  - change those two presets' `text.notes` the same way: the note saying the full idea "can't be expressed" now points to `parks-peaks-2028` (spec FR-011). Update their `rules.expected.md` by exactly those lines, reviewing the diff;
   - update WORKED_ALL_SPEC §6's Parks & Peaks row ("Built in 016 as `parks-peaks-2028`").
-
-  The 012 presets' own `text.notes` stay unchanged (FR-013).
 
 **Checkpoint**: quickstart §2 and §4 work, and `npm run playground` lists the preset.
 
@@ -226,24 +240,26 @@ every checkpoint: the existing goldens and `npm run acceptance`.
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T029 [P] Budget (SC-005): extend AC5's synthetic 20,000-contact log (find its generator through `scripts/acceptance/criteria.ts` AC5) so a share of its contacts carry `MY_POTA_REF` from a few parks. Run the measurement under a document with `eachValue`, and confirm every batch is within the CPU budget. Record the numbers in `docs/FREE_TIER_BUDGET.md` (a 016 section: 3 columns; bonus winners at most one per place per entrant per leaderboard).
-- [ ] T030 Complete ADR-0022:
+- [ ] T031 [P] Budget (SC-005): extend AC5's synthetic 20,000-contact log (find its generator through `scripts/acceptance/criteria.ts` AC5) so a share of its contacts carry `MY_POTA_REF` from a few parks. Run the measurement under a document with `eachValue`, and confirm every batch is within the CPU budget. Record the numbers in `docs/FREE_TIER_BUDGET.md` (a 016 section: 3 columns; bonus winners at most one per place per entrant per leaderboard).
+- [ ] T032 Complete ADR-0022:
   - the decision (firstOf, own fields, reference lists, `eachValue` with bonus credits and the `#` key);
   - the alternatives rejected (research R1, R4);
   - the scope limits (no segments or Bingo, no programme thresholds);
   - the additive contest@1 change;
-  - the two-fer correction for `parks-2028` and `summits-2028`;
+  - the two-fer correction for `parks-2028` and `summits-2028`, and their reviewed text changes;
+  - the refinement of ADR-0003: one ordinary credit per contact per leaderboard, with bonus credits separate. Add a "Refined by ADR-0022" line to `docs/decisions/0003-map-reduce-credits.md`;
+  - the upload page's missing optional fields: a 005 defect found in 016 (research R12);
   - engine 0.8.0.
 
   Add a 016 section to `docs/TRACEABILITY.md` (FR → tests).
-- [ ] T031 The full gate:
+- [ ] T033 The full gate:
   - `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`;
   - `npm run check:migrations`, `check:portability` (new files intent-added) and `check:kit-link`;
   - `npm run acceptance -- --no-browser`, which must give the same status as T001's baseline: AC2 and AC8 owner gaps, nothing new;
   - the e2e suite;
   - the kit: `npm test`, with `git status` clean after its one local commit.
 
-  Mark the tasks `[X]`, and add implementation notes and results to `checklists/requirements.md`.
+  Run quickstart §2 by hand and note the time it took (SC-001). Mark the tasks `[X]`, and add implementation notes and results to `checklists/requirements.md`.
 
 ---
 
@@ -251,21 +267,22 @@ every checkpoint: the existing goldens and `npm run acceptance`.
 
 - **Setup (T001)** comes first.
 - **Foundational:**
-  - the kit (T002–T003) blocks every ADIF fixture (T020, T025) and the worker tests;
+  - the kit (T002–T003) blocks every ADIF fixture (T022, T027) and the worker tests;
   - T004–T008 block all engine work.
 - **US1 (T009–T012)** comes before US2, because `eachValue`'s document uses a `firstOf` dimension.
 - **US2:**
-  - engine T013–T017 come before storage T018–T024;
-  - T018 → T019; T020 → T021; T022 → T023.
-- **US3 (T025–T028)** needs US1 and the US2 engine and storage work. The fixture (T025) is written before the preset (T026).
-- **Polish (T029–T031)** comes last.
+  - engine T013–T017 come before storage T018–T026;
+  - T018 → T019; T020 → T021; T022 → T023; T024 → T025;
+  - T021 (the upload page sends the fields) comes before T022, whose upload case goes through the real request.
+- **US3 (T027–T030)** needs US1 and the US2 engine and storage work. The fixture (T027) is written before the preset (T028).
+- **Polish (T031–T033)** comes last.
 
 ## Parallel examples
 
 - T004 with T002 (different repositories).
 - T009 and T011 (different test files), then T010 before T012.
-- T013, T014 and T016 (tests in different files); T018, T020 and T022 (worker test files).
-- T027 with T028 once T026 exists.
+- T013, T014 and T016 (tests in different files); T018, T020, T022 and T024 (separate test files).
+- T029 with T030 once T028 exists.
 
 ## Implementation Strategy
 

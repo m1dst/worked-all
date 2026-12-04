@@ -96,6 +96,8 @@ The exact wording is fixed by the golden `rules.expected.md` (contracts/preset.m
 
 ## 7. Compatibility
 
-- Every existing preset validates, scores to its `expected.json`, and renders its
-  `rules.expected.md` unchanged.
+- Every existing preset validates and scores to its `expected.json` unchanged.
+- Every existing preset renders its `rules.expected.md` unchanged, except `parks-2028` and
+  `summits-2028`. Those two gain the reference-list sentence and the notes pointing to
+  `parks-peaks-2028` (spec FR-013), both reviewed.
 - The cache key changes with `ENGINE_VERSION` only.
