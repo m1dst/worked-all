@@ -60,10 +60,8 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **When:** by 2026-12-08
 - **Who:** owner
 - **Approval:** owner approval (a release tag on GitHub)
-- **Command:** first decide what 0.1.0 holds: the kit's changelog has "Unreleased" entries
-  (Worked All 016–018) above the prepared 0.1.0 section. Either move them into 0.1.0, or tag 0.1.0
-  at its prepared commit and release the rest as 0.2.0. Then
-  `git -C ../radio-kit tag -a v0.1.0 -m "radio-kit 0.1.0"` and
+- **Command:** 0.1.0 holds the work of 016–020 too (owner decision, 2026-12-04; its changelog
+  section is dated 2026-12-04). `git -C ../radio-kit tag -a v0.1.0 -m "radio-kit 0.1.0"` and
   `git -C ../radio-kit push origin v0.1.0`
 - **Done when:** `git ls-remote --tags https://github.com/m1dst/radio-kit.git v0.1.0` shows it.
 - **Undo:** before anyone has adopted it: `git -C ../radio-kit push origin :refs/tags/v0.1.0`, then

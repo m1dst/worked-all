@@ -47,7 +47,8 @@ What these mean for the design (features 003–009):
   within the 50-query limit; each statement still has 100 bound parameters and 100 KB at most.
 - **Cron.** Five triggers per account cover country-file refresh, membership sync and backups with
   room to spare. A cron run has the same 10 ms CPU limit as a request.
-- **Cold start.** Loading the country table (3.3 ms, below) is far inside the 1 s startup limit.
+- **Cold start.** Loading the country table (about 2 ms since 020, below) is far inside the 1 s
+  startup limit.
   Whether loading it at module scope keeps it out of the first request's 10 ms isn't stated in the
   docs; feature 005 must measure it in a deployed Worker before relying on it.
 
@@ -64,7 +65,7 @@ with 17 leaderboards). Run with `npm run bench` (workerd and Node) and `npm run 
 | Map 500 QSOs × 3 contests (enrich, evaluate every board) | **3.3–3.7 ms** | 3.6–4.4 ms | < 4 ms | Per upload batch |
 | Reduce 2,000 winning credits on one board | 0.31 ms | 0.40 ms | < 1 ms | Per entrant and board touched |
 | Compile a contest (uncached) | 0.01–0.03 ms | 0.01–0.03 ms | < 5 ms | Cached per isolate |
-| Load the compiled country table (JSON.parse + index), 266 KB | **3.3 ms** | 2.9 ms | (reported) | Once per isolate, on its first request |
+| Load the compiled country table (JSON.parse + index), 266 KB | **3.3 ms** (020: about 2 ms, read-only view) | 2.9 ms | ≤ 3 ms (020) | Once per isolate, on its first request |
 
 Browser upload preview (SC-004): 20,000 QSOs parsed, normalised and scored against the same three
 contests take **1.7–1.8 s** on the main thread with Chrome DevTools "Mid-tier mobile" throttling
@@ -104,7 +105,7 @@ Other reference-data budgets (003 T066, T075, T076; `npm run bench`, project `be
 | What | Measured | Budget |
 |---|---|---|
 | Plan a members sync of 1,000 rows (read CSV, validate callsigns, plan) | 1.6–1.7 ms workerd; 0.8–1.0 ms Node CPU | ≤ 2 ms |
-| `refDataFor`, cold: load the compiled country table | 3.75–4.75 ms workerd (load-sensitive; 3.3 ms in 002) | ≤ 4 ms (radio-kit 001 T045 aims for 2 ms) |
+| `refDataFor`, cold: load the compiled country table | 2.30 ms workerd (020, 2026-12-04: the kit loads it as a read-only view; was 3.75–4.75 ms) | ≤ 4 ms (radio-kit's own target, settled by the owner in 020: ≤ 3 ms) |
 | `refDataFor`: snapshot of a 5,000-member list | 1.05–1.15 ms | ≤ 2 ms |
 | Rows written on a normal day (country file unchanged, 10 member changes, one invited club) | **179** | ≤ 10,000 (SC-006) |
 | Rows written on a country-update day (new file applied to 20 open contests) | 171 | ≤ 10,000 |

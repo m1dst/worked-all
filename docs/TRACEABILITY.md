@@ -17,8 +17,8 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-011 normalisation identical to War Machines | `radio-kit/src/ham/ham.test.ts`, `radio-kit/src/adif/adif.test.ts` | covered (local) |
 | FR-012 product-specific code stays in War Machines | `radio-kit/src/ham/ham.test.ts` (mode-rule helpers removed) | partial |
 | FR-020–FR-024, FR-028 country file parse, lookup, WPX, version, continent | `radio-kit/src/dxcc/dxcc.test.ts` | covered (local) |
-| FR-025 reference corpus | — | planned |
-| FR-026 lookup performance | — | planned (Node probe: load 4.1 ms, 500 lookups 0.7 ms) |
+| FR-025 reference corpus | `radio-kit/src/dxcc/corpus.test.ts`, `compile-view.test.ts`; `radio-kit/docs/corpus/cty-VER20261130.md` (020) | covered (local; 7,615/7,615) |
+| FR-026 lookup performance | `radio-kit/bench/dxcc.bench-test.ts` (`npm run bench`, workerd; 020) | covered (local): load about 2 ms (target settled at 3 ms), 500 lookups about 0.3 ms |
 | FR-027 updater | `radio-kit/src/dxcc/update.test.ts` (003) | covered (local) |
 | FR-030–FR-034 sign-in, HTTP, imports, schema | `radio-kit/src/{auth,http,imports}/*.test.ts`, `radio-kit/test/schema.sql` (004, 005) | covered (local) |
 | FR-031 War Machines' existing names | `radio-kit/src/auth/auth.test.ts` (golden `__golden__/war-machines.json`); War Machines `apps/worker/test/identity.test.ts` (017) | covered (local) |
@@ -568,3 +568,20 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | FR-018 the audit runs the checks | `scripts/acceptance/criteria.ts`; `register.node.test.ts` ("AC8") | covered |
 | FR-019 nothing else changed | the e2e suite, 014's sweep, `npm test` | covered |
 | SC-001–SC-006 | the sweep's totals and 0 failures; the audit | covered |
+
+## 020 DXCC reference corpus
+
+`KIT` = radio-kit (local commits `c889341`–`0fa695a`).
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-003 corpus from the file, expectations from the file, suffixes no longer alias matches | `KIT/src/dxcc/corpus.test.ts` | covered |
+| FR-004 special cases, synthetic calls | `KIT/src/dxcc/corpus-special-cases.ts`; `corpus.test.ts` | covered |
+| FR-005 100% on the synthetic fixture and the real file | `corpus.test.ts` (real file when present) | covered (7,615/7,615) |
+| FR-006 the command; extra calls reported | `KIT/test/corpus-command.test.ts` | covered |
+| FR-007 real-file run; fixes | `npm run corpus -- --cty .cache/cty.dat` | covered: no fix needed |
+| FR-008 summary, counts only | `KIT/docs/corpus/cty-VER20261130.md` | covered |
+| FR-009–FR-010 benchmark; targets | `KIT/bench/dxcc.bench-test.ts`; owner decisions 2026-12-04 (read-only view adopted; load target 3 ms) | covered |
+| FR-011 the budget document | `docs/FREE_TIER_BUDGET.md` (country-table rows) | covered |
+| FR-012–FR-013 local commits; nothing else changed | `npm test` in both; `compile-view.test.ts` (identical answers through the view) | covered |
+| SC-001–SC-006 | the corpus, the benchmark, both test suites | covered |
