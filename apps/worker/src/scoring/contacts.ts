@@ -35,15 +35,20 @@ export interface ContactRow {
   state: string | null;
   cnty: string | null;
   tx_pwr: string | null;
+  /** 016 (migration 0009): the entrant's own references; absent in copies made before it. */
+  my_pota_ref?: string | null;
+  my_sota_ref?: string | null;
+  my_wwff_ref?: string | null;
   custom_json: string;
   /** When the contact was first stored (never updated by a re-upload): its arrival (007 R3). */
   created_at?: number | null;
 }
 
 export const CONTACT_COLUMNS =
-  'fingerprint, station_call, station_source, operator, worked_call, qso_at, band, band_rx, mode, submode, grid, my_grid, prop_mode, sat_name, pota_ref, sota_ref, wwff_ref, iota, sig, sig_info, state, cnty, tx_pwr, custom_json, created_at';
+  'fingerprint, station_call, station_source, operator, worked_call, qso_at, band, band_rx, mode, submode, grid, my_grid, prop_mode, sat_name, pota_ref, sota_ref, wwff_ref, iota, sig, sig_info, state, cnty, tx_pwr, my_pota_ref, my_sota_ref, my_wwff_ref, custom_json, created_at';
 
-const EXTRA_COLUMNS: [keyof QsoExtras, keyof ContactRow][] = [
+/** The optional fields and their columns. A repeat upload fills an empty one and never overwrites (016 research R2). */
+export const EXTRA_COLUMNS: [Exclude<keyof QsoExtras, 'txPower'>, keyof ContactRow][] = [
   ['propMode', 'prop_mode'],
   ['satName', 'sat_name'],
   ['potaRef', 'pota_ref'],
@@ -56,7 +61,33 @@ const EXTRA_COLUMNS: [keyof QsoExtras, keyof ContactRow][] = [
   ['cnty', 'cnty'],
   ['myGrid', 'my_grid'],
   ['bandRx', 'band_rx'],
+  ['myPotaRef', 'my_pota_ref'],
+  ['mySotaRef', 'my_sota_ref'],
+  ['myWwffRef', 'my_wwff_ref'],
 ];
+
+/**
+ * 016 (research R2, R12): a contact sent again keeps what was stored. Each optional field already
+ * stored wins over the new upload's; an empty one takes the upload's. So scoring the upload gives
+ * what a rebuild from the stored row gives.
+ */
+export function keepStored(eq: EngineQso, stored: Partial<ContactRow>): EngineQso {
+  const extra: QsoExtras = { ...(eq.qso.extra ?? {}) };
+  let changed = false;
+  for (const [k, col] of EXTRA_COLUMNS) {
+    const v = stored[col];
+    if (typeof v === 'string' && v !== '' && extra[k] !== v) {
+      (extra as Record<string, string>)[k] = v;
+      changed = true;
+    }
+  }
+  const pwr = stored.tx_pwr;
+  if (typeof pwr === 'string' && pwr !== '' && Number.isFinite(Number(pwr)) && extra.txPower !== Number(pwr)) {
+    extra.txPower = Number(pwr);
+    changed = true;
+  }
+  return changed ? { ...eq, qso: { ...eq.qso, extra } } : eq;
+}
 
 /** The engine's view of a stored contact, with the custom values for `contestId`. */
 export function engineQsoOf(row: ContactRow, contestId: string): EngineQso {
@@ -115,6 +146,9 @@ export function contactRowOf(eq: EngineQso, submode: string | null, custom: Reco
     state: x.state ?? null,
     cnty: x.cnty ?? null,
     tx_pwr: x.txPower !== undefined ? String(x.txPower) : null,
+    my_pota_ref: x.myPotaRef ?? null,
+    my_sota_ref: x.mySotaRef ?? null,
+    my_wwff_ref: x.myWwffRef ?? null,
     custom_json: JSON.stringify(custom),
   };
 }

@@ -23,7 +23,7 @@ export async function activityStmts(
     await db
       .prepare(
         `SELECT c.dims_json FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
-          WHERE c.contest_id = ?1 AND c.board = ?2 AND c.player_id = ?3 AND k.first_import_id = ?4
+          WHERE c.contest_id = ?1 AND c.board = ?2 AND c.player_id = ?3 AND k.first_import_id = ?4 AND c.key NOT LIKE '#%'
           ORDER BY c.qso_at DESC, c.key LIMIT ?5`,
       )
       .bind(contestId, board, playerId, importId, PER_UPLOAD)

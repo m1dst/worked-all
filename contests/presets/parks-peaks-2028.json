@@ -1,0 +1,91 @@
+{
+  "$schema": "../schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "parks-peaks-2028",
+  "title": "Worked All Parks & Peaks 2028",
+  "tagline": "Every UK park, WWFF area and summit you work counts once, with a bonus for each place you activate.",
+  "period": {
+    "start": "2028-01-01T00:00:00Z",
+    "end": "2029-01-01T00:00:00Z",
+    "uploadsCloseAt": "2029-01-05T00:00:00Z"
+  },
+  "entry": {
+    "entrants": {
+      "callsign": {
+        "inList": "members"
+      }
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true
+    },
+    "where": {
+      "country": {
+        "in": ["G", "GM", "GW", "GI", "GD", "GU", "GJ"]
+      }
+    }
+  },
+  "dimensions": {
+    "ref": {
+      "firstOf": ["potaRef", "wwffRef", "sotaRef"]
+    },
+    "activated": {
+      "firstOf": ["myPotaRef", "myWwffRef", "mySotaRef"]
+    }
+  },
+  "entity": {
+    "of": "ref",
+    "label": "reference"
+  },
+  "countOncePer": ["entity"],
+  "points": {
+    "value": 1
+  },
+  "aggregate": {
+    "kind": "sum"
+  },
+  "bonuses": [
+    {
+      "kind": "eachValue",
+      "of": "activated",
+      "points": 5,
+      "label": "Places activated"
+    }
+  ],
+  "leaderboards": [
+    {
+      "id": "overall",
+      "title": "Overall"
+    }
+  ],
+  "awards": [
+    {
+      "id": "winner",
+      "title": "Worked All Parks & Peaks 2028 Winner",
+      "leaderboard": "overall",
+      "places": 3
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc", "reachedAt:asc"]
+  },
+  "text": {
+    "aim": "Worked All Parks & Peaks (WORKED_ALL_SPEC §6): gets members outdoors to activate parks, WWFF areas and summits, and hunting them from home.",
+    "notes": [
+      "Log the reference you worked in POTA_REF, WWFF_REF or SOTA_REF. A contact with more than one counts once, for the first in the order park, WWFF area, summit.",
+      "Log where you operated from in MY_POTA_REF, MY_WWFF_REF or MY_SOTA_REF. One contact that counts makes an activation: this is simpler than the programmes' own rules, which ask for more contacts.",
+      "Only stations in the UK and Crown Dependencies count, for activations too.",
+      "Logs uploaded before the site could read your own references count your activations once you upload them again."
+    ]
+  }
+}

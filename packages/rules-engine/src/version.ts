@@ -14,5 +14,8 @@
  *        `bingo` aggregate, `EntrantContext.card`, `NOT_ON_CARD` (ADR-0018) (011).
  * 0.7.0  the `suffixLetter` field (ADR-0019) (012). An entity missing for a field the country file
  *        doesn't give is explained by naming the field.
+ * 0.8.0  `firstOf` dimensions, the own-reference fields (`myPotaRef`, `mySotaRef`, `myWwffRef`),
+ *        reference lists (the first of a comma-separated list counts), and the `eachValue` bonus
+ *        with its bonus credits (ADR-0022) (016).
  */
-export const ENGINE_VERSION = '0.7.0';
+export const ENGINE_VERSION = '0.8.0';

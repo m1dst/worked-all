@@ -75,6 +75,11 @@ const BONUS: Spec = {
     completeSet: obj({ kind: { t: 'const', value: 'completeSet' }, points: int(1, 100000), per: DIMENSION, label: NAME }, ['kind', 'points', 'label']),
     firstToComplete: obj({ kind: { t: 'const', value: 'firstToComplete' }, points: int(1, 100000), label: NAME }, ['kind', 'points', 'label']),
     workedList: obj({ kind: { t: 'const', value: 'workedList' }, list: str({ min: 1, max: 48 }), points: int(1, 100000), per: DIMENSION, label: NAME }, ['kind', 'list', 'points', 'label']),
+    eachValue: obj(
+      { kind: { t: 'const', value: 'eachValue' }, of: DIMENSION, points: int(1, 100000), label: NAME },
+      ['kind', 'of', 'points', 'label'],
+      'Points for each different value of a field among the contacts that meet the contact rules (016).',
+    ),
   },
 };
 
@@ -141,7 +146,16 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
       ['entrants'],
     ),
     contacts: obj(CONTACTS_PROPS, ['bands', 'modes']),
-    dimensions: { t: 'map', values: obj({ map: { t: 'map', values: arr({ t: 'scalar' }, { min: 1 }) }, of: DIMENSION, else: str({ min: 1, max: 40 }) }, ['map', 'else']) },
+    dimensions: {
+      t: 'map',
+      values: {
+        t: 'either',
+        options: [
+          obj({ firstOf: arr(DIMENSION, { min: 2, max: 8 }) }, ['firstOf'], 'The first of these fields that has a value (016).'),
+          obj({ map: { t: 'map', values: arr({ t: 'scalar' }, { min: 1 }) }, of: DIMENSION, else: str({ min: 1, max: 40 }) }, ['map', 'else']),
+        ],
+      },
+    },
     entity: ENTITY,
     countOncePer: arr(DIMENSION, { min: 1, max: 8 }),
     points: POINTS,

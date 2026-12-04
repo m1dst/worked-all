@@ -9,6 +9,7 @@ import { ErrorSummary, Notice } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
+import { batchSizeFor } from '../upload/batch-size.js';
 import type { Bootstrap, ContestPreview, CustomNeed, CustomValues, PreviewResult } from '../upload/preview.js';
 import { runPreview } from '../upload/run-preview.js';
 
@@ -235,7 +236,8 @@ export function Upload() {
       const r = await sendImport({
         api,
         records: preview.toSend,
-        batchSize: boot.limits.recordsPerBatch,
+        // 016 (research R12): smaller requests when the contacts carry many optional fields.
+        batchSize: batchSizeFor(preview.toSend, boot.limits.recordsPerBatch),
         mode,
         ...(mode === 'replace' ? { scopes: replaceIds ?? boot.contests.map((c) => c.id) } : {}),
         importToken: s.token,

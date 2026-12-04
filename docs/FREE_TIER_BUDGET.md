@@ -390,6 +390,32 @@ The watch itself runs on GitHub's free scheduled runs, not on Cloudflare. On the
 
 The cron's frequency is unchanged, and no request path changes.
 
+## 016 Parks & Peaks
+
+Parks & Peaks adds the entrant's own references and a bonus credit for each place activated.
+
+| What | Cost | Budget |
+|---|---|---|
+| Own references | 3 nullable columns on `contacts` (migration 0009): no extra row per contact | 0 extra rows |
+| Bonus credits | at most one `credits` row per place activated, per entrant, per leaderboard: tens a season | well inside 100,000 rows a day |
+| A contact sent again | its stored optional fields are read by the query that already counts the batch's stored contacts | 0 extra queries |
+| Upload requests | the page sends smaller batches when contacts carry many optional fields, so each stays ≤ 128 KB | the server's limits are unchanged |
+
+**Measured 2026-12-04** (`apps/worker/bench/parks-peaks.bench-test.ts`, workerd). The contests are
+WAE 2027 and `parks-peaks-2028`, moved to 2027. Batches are 125 contacts. Half are with UK
+stations, two in three carry a worked reference, and four in five carry an own reference from four
+parks:
+
+| Step | CPU (median) | D1 queries | Budget |
+|---|---|---|---|
+| Upload batch, cold | 4 ms | 20 | ≤ 8 ms, ≤ 20 |
+| Upload batch, warm | 3 ms | 17 | ≤ 8 ms, ≤ 20 |
+| Finish, warm | 1–2 ms | 20 | ≤ 8 ms, ≤ 45 |
+
+The Kilometre Club bench gives the same figures as in 012. A first version read the stored optional
+fields in a query of its own, which took a cold batch to 21 queries; the bench caught it, and the
+read moved into the existing count.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -409,6 +435,9 @@ The cron's frequency is unchanged, and no request path changes.
 
 ## History
 
+- 2026-12-04: 016 Parks & Peaks (section above): 3 columns, no extra row per contact; bonus
+  credits at most one per place per entrant per leaderboard; upload batches unchanged (cold 20
+  queries, warm 17); the upload page keeps each request within 128 KB.
 - 2026-12-03: 013 go-live readiness. Nothing new runs in a request. A country-file or list update
   now ends with one UPDATE that re-stamps the reference versions on the score rows its re-score
   didn't touch (research R2 in spec 013). That writes at most one row per entrant per board, once

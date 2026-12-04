@@ -93,3 +93,19 @@ describe('enrichQso is lazy (computes only what the contest needs)', () => {
     expect(e.values.country).toBe('DL');
   });
 });
+
+describe("enrichQso: the entrant's own references and reference lists (016)", () => {
+  it('reads MY_POTA_REF, MY_SOTA_REF and MY_WWFF_REF as myPotaRef, mySotaRef and myWwffRef', () => {
+    const e = v(q('G4AND', '2027-03-07 14:02', '40m', 'SSB', { myPotaRef: 'gb-0010', mySotaRef: 'G/SP-004', myWwffRef: 'GFF-0010' }));
+    expect(e).toMatchObject({ myPotaRef: 'GB-0010', mySotaRef: 'G/SP-004', myWwffRef: 'GFF-0010' });
+    expect(v(q('G4AND', '2027-03-07 14:02', '40m', 'SSB')).myPotaRef).toBeUndefined();
+  });
+  it('the six reference fields give the first item of a comma-separated list, trimmed', () => {
+    const e = v(q('G4AND', '2027-03-07 14:02', '40m', 'SSB', { potaRef: 'GB-0001, GB-0002', sotaRef: 'G/LD-001', wwffRef: ',', myPotaRef: ' GB-0010 ,GB-0011', mySotaRef: 'G/SP-004,', myWwffRef: 'GFF-0010' }));
+    expect(e).toMatchObject({ potaRef: 'GB-0001', sotaRef: 'G/LD-001', myPotaRef: 'GB-0010', mySotaRef: 'G/SP-004', myWwffRef: 'GFF-0010' });
+    expect(e.wwffRef).toBeUndefined();
+  });
+  it('the own references are listed in group "own"', () => {
+    for (const f of ['myPotaRef', 'mySotaRef', 'myWwffRef']) expect(FIELDS[f]?.group, f).toBe('own');
+  });
+});

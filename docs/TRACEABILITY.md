@@ -436,3 +436,34 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 counts match; no personal data | `scripts/admin/summary.test.ts`; `scripts/watch/render.node.test.ts` | covered |
 | SC-006 no cost; under 1 % of writes | `apps/worker/test/watch-health.test.ts` | covered |
 | SC-007 no weekly hand check needed | `tests/rehearsal/season.spec.ts` (steps 4, 8, 12) | covered |
+
+## 016 Parks & Peaks
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 several fields as one collection (`firstOf`) | `packages/rules-engine/test/unit/first-of.test.ts`, `schema-016.test.ts` | covered |
+| FR-002 one ordinary credit per contact per leaderboard | `first-of.test.ts` (park and WWFF counts for the park); `test/property/partition.test.ts` (016 block) | covered |
+| FR-003 explanations name the reference and its kind | `first-of.test.ts`, `each-value.test.ts` (explanations) | covered |
+| FR-004 the rules page: order and lists | `first-of.test.ts`; `contests/presets/__fixtures__/parks-peaks-2028/rules.expected.md` | covered |
+| FR-005 own references read at upload | radio-kit `src/adif/extended-fields.test.ts` (commit 8e5e1aa, local); `apps/worker/test/own-refs.test.ts` | covered |
+| FR-019 the upload page sends optional fields, within 128 KB | `apps/web/src/upload/preview.test.ts` (016 block); `apps/worker/test/own-refs.test.ts` (through `POST /imports`) | covered |
+| FR-006 own references usable as fields | `packages/rules-engine/test/unit/enrich.test.ts` (016 block), `each-value.test.ts` | covered |
+| FR-007 the `eachValue` bonus | `each-value.test.ts`; `test/property/{partition,explain-consistency,totality}.test.ts` | covered |
+| FR-008 places activated shown with other bonuses; not public | `apps/web/src/pages/leaderboard.test.tsx` (016 T026: the leaderboard row's bonus list, where every bonus is shown; the entrant page shows no bonus of any kind); `apps/worker/test/privacy-016.test.ts` | covered |
+| FR-009 the preset `parks-peaks-2028` | `test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts` (Node, workerd, jsdom) | covered |
+| FR-010 playground and `contest new` | `apps/web/src/playground/sources.test.ts`, `score.test.ts`; `scripts/admin/contest-new.test.ts` (016 block) | covered |
+| FR-011 the guide; parks and summits notes | `scripts/ops/scheme-library.node.test.ts`; `docs/scheme-library.md` | covered |
+| FR-012 WORKED_ALL_SPEC §6 | `scripts/ops/scheme-library.node.test.ts` | covered |
+| FR-013 existing presets unchanged | `test/golden/presets.test.ts` (every `expected.json` unchanged; `parks-2028` and `summits-2028` rules texts changed by the reviewed lines only) | covered |
+| FR-014 contacts stored before 016 | `apps/worker/test/migration-0009.test.ts`, `own-refs.test.ts` | covered |
+| FR-015 ADR and engine version | `docs/decisions/0022-parks-and-peaks-primitives.md`; `packages/rules-engine/src/version.ts` (0.8.0) | covered |
+| FR-016 kit change local only | radio-kit commit 8e5e1aa, not pushed or tagged; `npm run check:kit-link` | covered |
+| FR-017 Free plan | `apps/worker/bench/parks-peaks.bench-test.ts`; `docs/FREE_TIER_BUDGET.md` (016) | covered |
+| FR-018 synthetic data only | `contests/presets/__fixtures__/parks-peaks-2028/README.md`; `scripts/admin/no-private-files.node.test.ts` | covered |
+| SC-001 scheme library to a previewed contest | `scripts/admin/contest-new.test.ts` (016 block); quickstart §2, timed in T033 | covered |
+| SC-002 hand-worked logs, every runtime | `test/golden/presets.test.ts`, `test/runtime/presets.runtime.test.ts`, `each-value.test.ts` (fixture awards), `apps/web/src/playground/score.test.ts` | covered |
+| SC-003 existing results unchanged | `test/golden/presets.test.ts`; `npm run acceptance` (AC1, AC6) | covered |
+| SC-004 a WWFF-only scheme from the building blocks | `each-value.test.ts` (building blocks) | covered |
+| SC-005 within the Free plan | `apps/worker/bench/parks-peaks.bench-test.ts` | covered |
+| SC-006 no new acceptance gap | `npm run acceptance -- --no-browser` (T033) | covered |
+| SC-007 an upload keeps every optional field | `apps/web/src/upload/preview.test.ts`; `apps/worker/test/own-refs.test.ts` | covered |

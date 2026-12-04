@@ -57,8 +57,8 @@ describe('AC1: the twelve historical schemes', () => {
 });
 
 describe('AC6: every preset has approved rules text', () => {
-  it('there are 24 presets', () => {
-    expect(presets).toHaveLength(24);
+  it('there are 25 presets', () => {
+    expect(presets).toHaveLength(25); // 016: parks-peaks-2028
   });
 
   it.each(presets)('%s: rules.expected.md', (id) => {

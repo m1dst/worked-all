@@ -10,7 +10,7 @@ import type { DimensionDescriptor, OperatorEnv } from '../registry/registry.js';
 import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { contentKey, quickHash } from '../schema/hash.js';
 import { ENGINE_VERSION } from '../version.js';
-import type { Aggregate, Bonus, ContactFilterOverride, Contest, EntitySpec, Leaderboard, Points, Predicate, Scalar, ValidSet } from '../schema/types.js';
+import { isFirstOf, type Aggregate, type Bonus, type ContactFilterOverride, type Contest, type EntitySpec, type Leaderboard, type Points, type Predicate, type Scalar, type ValidSet } from '../schema/types.js';
 import type { EnrichedQso, EntrantContext, Epoch, RefData } from '../types.js';
 
 export type QsoTest = (eq: EnrichedQso) => boolean;
@@ -56,6 +56,8 @@ export interface CompiledRules {
   countOncePer: string[];
   aggregate: Aggregate;
   bonuses: Bonus[];
+  /** 016 (ADR-0022): the `eachValue` bonuses, by their index in `bonuses`, and the field each counts. */
+  eachValue: ReadonlyArray<{ index: number; of: string }>;
 }
 
 /** How one board counts contacts under one rule set. */
@@ -133,6 +135,8 @@ export interface CompiledContest {
   segmentRules: Record<string, CompiledRules>;
   /** Callsign Bingo (011, ADR-0018), when the contest has a card. */
   bingo: CompiledBingo | null;
+  /** 016: whether any rule set has an `eachValue` bonus (so mapQso emits bonus credits). */
+  hasEachValue: boolean;
   customFields: CompiledCustomField[];
   /** Reference data versions every result states (FR-032). */
   versions: { country: string; lists: Record<string, string> };
@@ -163,7 +167,9 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     const builtIn = Object.hasOwn(DEFAULT_DIMENSIONS, name) ? DEFAULT_DIMENSIONS[name] : undefined;
     // An overridden classification keeps its English label; a new one is labelled from its name ("powerBand" → "power band").
     const label = builtIn?.label ?? name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
-    dimensions[name] = { kind: 'dimension', name, label, of: d.of ?? builtIn?.of ?? 'mode', map: d.map, else: d.else };
+    dimensions[name] = isFirstOf(d)
+      ? { kind: 'dimension', name, label, of: d.firstOf[0]!, map: {}, else: '', firstOf: d.firstOf }
+      : { kind: 'dimension', name, label, of: d.of ?? builtIn?.of ?? 'mode', map: d.map, else: d.else };
   }
   const customIds = new Set((contest.customFields ?? []).map((c) => c.id));
   const membershipAt = contest.entry.membershipAt ?? 'qso';
@@ -175,7 +181,8 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     const dim = Object.hasOwn(dimensions, name) ? dimensions[name] : undefined;
     if (dim) {
       needs.add(name);
-      need(dim.of);
+      if (dim.firstOf) for (const member of dim.firstOf) need(member);
+      else need(dim.of);
       return;
     }
     if (name.startsWith(CUSTOM_PREFIX)) {
@@ -256,7 +263,9 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
       return { points: base * best.times, multiplierLabel: best.label };
     };
     for (const b of bonuses) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
-    return { index: rulesCount++, segmentId, entity, entityOf, entityIsCountry: COUNTRY_FIELDS.has(entityOf), validSet, pointsOf, countOncePer, aggregate, bonuses };
+    const eachValue = bonuses.flatMap((b, index) => (b.kind === 'eachValue' ? [{ index, of: b.of }] : []));
+    for (const e of eachValue) need(e.of);
+    return { index: rulesCount++, segmentId, entity, entityOf, entityIsCountry: COUNTRY_FIELDS.has(entityOf), validSet, pointsOf, countOncePer, aggregate, bonuses, eachValue };
   };
   const rules = compileRules(null, contest.entity, contest.countOncePer, contest.points, contest.aggregate, contest.bonuses ?? []);
   const segmentRules: Record<string, CompiledRules> = {};
@@ -320,6 +329,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     rules,
     segmentRules,
     bingo,
+    hasEachValue: rules.eachValue.length > 0 || Object.values(segmentRules).some((r) => r.eachValue.length > 0),
     customFields,
     versions: { country: ref.countryVersion, lists: Object.fromEntries(Object.values(ref.lists).map((l) => [l.name, l.version]).sort(([a], [b]) => (a! < b! ? -1 : 1))) },
     needs: [...needs].sort(),

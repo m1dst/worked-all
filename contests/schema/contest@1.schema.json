@@ -723,6 +723,38 @@
                             "label"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "eachValue"
+                            },
+                            "of": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "A field, a classification, or \"entity\""
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "of",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Points for each different value of a field among the contacts that meet the contact rules (016)."
                         }
                       ]
                     },
@@ -927,39 +959,64 @@
     "dimensions": {
       "type": "object",
       "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "map": {
+        "anyOf": [
+          {
             "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean"
-                ]
+            "properties": {
+              "firstOf": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "A field, a classification, or \"entity\""
+                },
+                "minItems": 2,
+                "maxItems": 8
+              }
+            },
+            "required": [
+              "firstOf"
+            ],
+            "additionalProperties": false,
+            "description": "The first of these fields that has a value (016)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "map": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "minItems": 1
+                }
               },
-              "minItems": 1
-            }
-          },
-          "of": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 48,
-            "description": "A field, a classification, or \"entity\""
-          },
-          "else": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+              "of": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "A field, a classification, or \"entity\""
+              },
+              "else": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "required": [
+              "map",
+              "else"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "map",
-          "else"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "entity": {
@@ -1528,6 +1585,38 @@
               "label"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "eachValue"
+              },
+              "of": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "A field, a classification, or \"entity\""
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "kind",
+              "of",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false,
+            "description": "Points for each different value of a field among the contacts that meet the contact rules (016)."
           }
         ]
       },
@@ -4548,6 +4637,147 @@
               },
               "additionalProperties": false,
               "description": "how the contact was matched to you"
+            },
+            "myPotaRef": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "your own POTA park reference"
+            },
+            "mySotaRef": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "your own SOTA summit reference"
+            },
+            "myWwffRef": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "eq": {
+                  "description": "the value is EU"
+                },
+                "ne": {
+                  "description": "the value is not 60m"
+                },
+                "in": {
+                  "description": "the value is 20m or 40m"
+                },
+                "notIn": {
+                  "description": "the value is not FT8 or FT4"
+                },
+                "inList": {
+                  "description": "the value is on the members list"
+                },
+                "notInList": {
+                  "description": "the value is not on the members list"
+                },
+                "gte": {
+                  "description": "the value is at least 1000"
+                },
+                "lte": {
+                  "description": "the value is at most 10"
+                },
+                "between": {
+                  "description": "the value is between 9 and 17"
+                },
+                "mod": {
+                  "description": "the value is a multiple of 13"
+                },
+                "present": {
+                  "description": "the value is in the log"
+                },
+                "absent": {
+                  "description": "the value is not in the log"
+                },
+                "matches": {
+                  "description": "the value is a UK special-event callsign (GB followed by a digit)"
+                }
+              },
+              "additionalProperties": false,
+              "description": "your own WWFF reference"
             }
           },
           "patternProperties": {

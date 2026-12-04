@@ -18,7 +18,7 @@ import { preloadLists, type VersionsInForce } from '../refdata/contest-policy.js
 import { ensureEntry, markFirstUploadStmt } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFrom } from './contest-cache.js';
-import { contactRowOf, type ContactRow } from './contacts.js';
+import { contactRowOf, EXTRA_COLUMNS, keepStored, type ContactRow } from './contacts.js';
 import { mapForContest, windowOf, couldCount } from './map-batch.js';
 import { recordWrites } from './usage.js';
 import { upsertWinnersStmt } from './winners.js';
@@ -88,6 +88,13 @@ export function createScoringStore(
   const changedCustom = new Set<string>();
   /** Contest id → entry status after ensureEntry. */
   const status = new Map<string, 'active' | 'incomplete' | 'withdrawn'>();
+  /** 016 (research R2, R12): the stored optional fields of contacts this batch sends again. */
+  const storedOptional = new Map<string, Partial<ContactRow>>();
+  /** A contact sent again is scored with what is stored, so the upload gives what a rebuild gives. */
+  const asStored = (eq: EngineQso): EngineQso => {
+    const old = storedOptional.get(eq.fingerprint);
+    return old ? keepStored(eq, old) : eq;
+  };
 
   return {
     outcomes: () => [...outcome.values()],
@@ -194,11 +201,17 @@ export function createScoringStore(
     },
 
     async countExisting(d, playerId, fingerprints) {
-      const r = await d
-        .prepare('SELECT COUNT(*) AS n FROM contacts WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))')
-        .bind(playerId, JSON.stringify(fingerprints))
-        .first<{ n: number }>();
-      return r?.n ?? 0;
+      // 016 (research R2): the same query also reads what is stored for contacts sent again, so
+      // scoring them costs no extra D1 query (the Free plan's per-batch budget).
+      const rows = (
+        await d
+          .prepare(`SELECT fingerprint, ${FILLED_ON_REPEAT.join(', ')} FROM contacts WHERE player_id = ?1 AND fingerprint IN (SELECT value FROM json_each(?2))`)
+          .bind(playerId, JSON.stringify(fingerprints))
+          .all<Partial<ContactRow> & { fingerprint: string }>()
+      ).results;
+      storedOptional.clear();
+      for (const r of rows) storedOptional.set(r.fingerprint, r);
+      return rows.length;
     },
 
     async applyStatements(accepted, ctx) {
@@ -221,7 +234,7 @@ export function createScoringStore(
           ctx.playerId,
           mapForContest(
             sc.cc,
-            mine.map((m) => withCustom(m.eq, m.row, id)),
+            mine.map((m) => withCustom(asStored(m.eq), m.row, id)),
             entrant,
           ),
         );
@@ -292,8 +305,14 @@ const CONTACT_FIELDS = [
   'state',
   'cnty',
   'tx_pwr',
+  'my_pota_ref',
+  'my_sota_ref',
+  'my_wwff_ref',
   'custom_json',
 ] as const;
+
+/** 016 (research R2): optional columns a repeat upload fills when empty, and never overwrites. */
+const FILLED_ON_REPEAT = [...EXTRA_COLUMNS.map(([, col]) => col), 'tx_pwr'] as const;
 
 function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepared[], handEntered: 0 | 1): D1PreparedStatement {
   const cols = CONTACT_FIELDS.join(', ');
@@ -304,6 +323,7 @@ function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepare
        SELECT ?1, ${vals}, ?5, ?2, ?2, ?3, ?3 FROM json_each(?4) WHERE true
        ON CONFLICT (player_id, fingerprint) DO UPDATE SET
          last_import_id = excluded.last_import_id,
+         ${FILLED_ON_REPEAT.map((c) => `${c} = COALESCE(contacts.${c}, excluded.${c})`).join(',\n         ')},
          custom_json = CASE WHEN excluded.custom_json = '{}' THEN contacts.custom_json ELSE json_patch(contacts.custom_json, excluded.custom_json) END,
          updated_at = excluded.updated_at`,
     )
@@ -353,7 +373,7 @@ export async function newCreditsMany(db: D1Database, pairs: { c: string; b: stri
   const r = await db
     .prepare(
       `SELECT c.contest_id AS id, COUNT(*) AS n FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
-        WHERE c.player_id = ?1 AND k.first_import_id = ?2
+        WHERE c.player_id = ?1 AND k.first_import_id = ?2 AND c.key NOT LIKE '#%'
           AND (c.contest_id || '|' || c.board) IN (SELECT json_extract(value, '$.c') || '|' || json_extract(value, '$.b') FROM json_each(?3))
         GROUP BY c.contest_id`,
     )
@@ -375,7 +395,7 @@ export async function newCreditsOf(db: D1Database, contestId: string, board: str
   const r = await db
     .prepare(
       `SELECT COUNT(*) AS n FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
-        WHERE c.contest_id = ?1 AND c.board = ?4 AND c.player_id = ?2 AND k.first_import_id = ?3`,
+        WHERE c.contest_id = ?1 AND c.board = ?4 AND c.player_id = ?2 AND k.first_import_id = ?3 AND c.key NOT LIKE '#%'`,
     )
     .bind(contestId, playerId, importId, board)
     .first<{ n: number }>();

@@ -28,6 +28,8 @@ You collect summits: any summit counts.
 
 Each contact's summit is the SOTA summit reference in your log (SOTA_REF), such as G/LD-001. Contacts without one don't count.
 
+If a reference field lists more than one reference, the first one counts.
+
 Any band counts.
 
 Any mode counts.
@@ -71,4 +73,4 @@ If scores are equal, the tie is broken by reaching the final score first. Anyone
 Worked All Summits (WORKED_ALL_SPEC §6, "Parks & Peaks"): chase the hill-toppers.
 
 - Log the summit in SOTA_REF; contacts without it don't count. Only stations in the UK and Crown Dependencies count.
-- This is half of the idea "Parks & Peaks": counting parks, summits and WWFF references together, with a bonus for activating, can't be expressed by the rules vocabulary, so parks and summits are separate schemes and activating earns nothing extra.
+- This is half of the idea "Parks & Peaks", with summits only and no bonus for activating. For parks, WWFF areas and summits together, with a bonus for activating, use parks-peaks-2028.

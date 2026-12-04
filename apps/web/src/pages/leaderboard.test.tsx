@@ -50,6 +50,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Leaderboard', () => {
+  it("lists an entrant's bonus awards in words, such as the places activated (016 T026)", async () => {
+    const withBonus = { ...row(1, 'G0TST', 15), bonuses: [{ label: 'Places activated: 2', points: 10 }] };
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view([withBonus]) }) });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
+    expect(within(table).getByText(/includes Places activated: 2 \+10/)).toBeTruthy();
+  });
+
   it('shows ranks, breakdown and movement as text, with callsigns linking to entrant pages', async () => {
     fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(ROWS) }) });
     render(<App />);

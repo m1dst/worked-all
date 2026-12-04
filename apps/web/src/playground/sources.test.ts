@@ -8,18 +8,29 @@ afterEach(() => vi.unstubAllGlobals());
 describe('presets', () => {
   it('lists every shipped preset by title and year, newest first', () => {
     const list = presets();
-    expect(list.length).toBe(24);
-    // The eleven 2028 presets (011, 012) come first, then WAE 2027.
-    const ids2028 = ['alphabet', 'bingo', 'fields', 'kilometre', 'monthly', 'net-ladder', 'parks', 'satellites', 'special-events', 'summits', 'zones'].map(
-      (x) => `${x}-2028`,
-    );
+    expect(list.length).toBe(25);
+    // The twelve 2028 presets (011, 012, 016) come first, then WAE 2027.
+    const ids2028 = [
+      'alphabet',
+      'bingo',
+      'fields',
+      'kilometre',
+      'monthly',
+      'net-ladder',
+      'parks',
+      'parks-peaks',
+      'satellites',
+      'special-events',
+      'summits',
+      'zones',
+    ].map((x) => `${x}-2028`);
     expect(
       list
-        .slice(0, 11)
+        .slice(0, 12)
         .map((p) => p.id)
         .sort(),
     ).toEqual(ids2028);
-    expect(list[11]).toMatchObject({ id: 'wae-2027', title: 'Worked All Europe 2027', year: 2027 });
+    expect(list[12]).toMatchObject({ id: 'wae-2027', title: 'Worked All Europe 2027', year: 2027 });
     // 012: each scheme-library preset is listed by its own title and year.
     for (const [id, title] of [
       ['zones-2028', 'Worked All Zones 2028'],
@@ -28,6 +39,7 @@ describe('presets', () => {
       ['special-events-2028', 'GB Special-Event Hunter 2028'],
       ['parks-2028', 'Worked All Parks 2028'],
       ['summits-2028', 'Worked All Summits 2028'],
+      ['parks-peaks-2028', 'Worked All Parks & Peaks 2028'],
       ['net-ladder-2028', 'Club Net Ladder 2028'],
       ['kilometre-2028', 'Kilometre Club 2028'],
       ['alphabet-2028', 'Alphabet Soup 2028'],

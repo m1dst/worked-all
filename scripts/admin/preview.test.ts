@@ -12,6 +12,13 @@ import { scriptedSeason, SEASON_END } from '../../apps/worker/test/season-005.js
 import { contestPreview, PAGE, preview, previewText } from './preview.js';
 import { bingo2027, monthly2027, seedRow } from '../../apps/worker/test/bingo-helpers.js';
 import { readOnlyDb } from './read-only.js';
+import parksPeaks2028 from '../../contests/presets/parks-peaks-2028.json';
+
+const parksPeaksLogs = import.meta.glob('../../contests/presets/__fixtures__/parks-peaks-2028/log-*.adi', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>;
 import { adminContext, memFiles } from './test-helpers.js';
 
 const NOW = SEASON_END + 60;
@@ -148,5 +155,22 @@ describe('011: previews of Bingo and per-period contests', () => {
     expect(p.boards.find((b) => b.id === 'jan')!.rows[0]).toMatchObject({ callsign: 'G4OED', total: 3 });
     expect(p.boards.find((b) => b.id === 'year')!.rows[0]).toMatchObject({ callsign: 'G4OED', total: 3 });
     expect(p.cards).toBeUndefined();
+  });
+});
+
+/** 016 T033 (SC-001; quickstart §2): the Parks & Peaks preset previews from its fixture logs as worked by hand. */
+describe('contest preview: Parks & Peaks', () => {
+  beforeEach(seasonWithAdjustment);
+
+  it('ranks G0TST 15, M0KYB 11 (with 2 places activated) and G4AND 6', async () => {
+    const doc = { ...(parksPeaks2028 as unknown as Contest), entry: { entrants: 'anyone' as const } };
+    const logs = Object.entries(parksPeaksLogs).map(([path, text]) => ({ name: path.split('/').at(-1)!, bytes: enc(text) }));
+    expect(logs).toHaveLength(3);
+    const p = await preview(env.DB, doc, NOW, { logs });
+    expect(p.boards[0]!.rows.map((r) => [r.callsign, r.total])).toEqual([
+      ['G0TST', 15],
+      ['M0KYB', 11],
+      ['G4AND', 6],
+    ]);
   });
 });

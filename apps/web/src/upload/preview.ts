@@ -15,7 +15,9 @@ import {
   compileContest,
   creditLabel,
   enrichQso,
+  bonusCredits,
   evaluateQso,
+  isBonusKey,
   isOnBoard,
   reduceBoard,
   winnerKey,
@@ -132,7 +134,9 @@ function heldOf(e: BootstrapContest['entry']): ContestPreview['held'] {
 export function previewLog(adif: string | Uint8Array, input: PreviewInput): PreviewResult {
   const parsed = parseAdif(adif);
   return previewRecords(
-    parsed.records.map((r) => recordToQsoInput(r)),
+    // 016 (FR-019, research R12): the optional fields (references, locators, satellite, own
+    // references) travel with each contact; without `extended` no upload ever carried them.
+    parsed.records.map((r) => recordToQsoInput(r, { extended: true })),
     input,
   );
 }
@@ -197,6 +201,11 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       }
       if (held && held !== 'withdrawn') continue;
       const enriched = enrichQso(cc, custom ? { ...v.eq, custom } : v.eq);
+      // 016 (ADR-0022): bonus credits count towards the score after, not the new credits.
+      for (const bc of bonusCredits(cc, enriched, b.context)) {
+        const cur = merged.get(winnerKey(bc));
+        if (!cur || compareCredits(bc, cur) < 0) merged.set(winnerKey(bc), bc);
+      }
       for (const r of evaluateQso(cc, enriched, b.context)) {
         if (!r.ok) {
           if (r.board === main) bump(notCounted, r.code);
@@ -211,7 +220,9 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
     // Main-board contacts that didn't end up holding their key: already credited.
     for (const [fp, k] of mainCandidates) if (merged.get(k)!.fingerprint !== fp) bump(notCounted, 'ALREADY_CREDITED');
 
-    const fresh = [...merged.values()].filter((w) => w.board === main && existing.get(winnerKey(w))?.fingerprint !== w.fingerprint).sort(compareCredits);
+    const fresh = [...merged.values()]
+      .filter((w) => w.board === main && !isBonusKey(w.key) && existing.get(winnerKey(w))?.fingerprint !== w.fingerprint)
+      .sort(compareCredits);
     const scoreAfter: Record<string, number> = {};
     const computes = !held || held === 'withdrawn';
     if (computes)

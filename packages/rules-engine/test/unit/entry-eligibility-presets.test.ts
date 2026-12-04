@@ -48,6 +48,6 @@ describe.each(presets.map((c) => [c.id, c] as const))('%s', (_id, contest) => {
   });
 });
 
-it('covers all 24 presets', () => {
-  expect(presets).toHaveLength(24);
+it('covers all 25 presets', () => {
+  expect(presets).toHaveLength(25); // 016: parks-peaks-2028
 });

@@ -7,6 +7,9 @@ import { describe, expect, it } from 'vitest';
 import wae2027 from '../../../../contests/presets/wae-2027.json';
 import ctyNewer from '../../../../packages/refdata/test/fixtures/cty-newer.dat?raw';
 import g4oed1200 from '../../../worker/test/fixtures/logs/g4oed-1200.adi?raw';
+import { QSO_EXTENDED_FIELDS } from '@sdarc/radio-kit/ham';
+import { MAX_BATCH_BODY_BYTES } from '../../../worker/src/scoring/limits.js';
+import { batchSizeFor, MAX_BATCH_BODY_BYTES as PAGE_LIMIT } from './batch-size.js';
 import { previewLog, type Bootstrap, type BootstrapContest } from './preview.js';
 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
@@ -96,3 +99,93 @@ function previewLogWinners(b: Bootstrap) {
   });
   return [...winnersOf(cands).values()];
 }
+
+/** 016 T020 (FR-019, SC-007; research R12): the upload sends every optional field, within the request size limit. */
+describe('optional fields reach the upload', () => {
+  const f = (name: string, v: string) => `<${name}:${v.length}>${v}`;
+  const adif = (extra: Record<string, string>) =>
+    'header<EOH>\n' +
+    [
+      f('CALL', 'DL1ABC'),
+      f('QSO_DATE', '20270301'),
+      f('TIME_ON', '1200'),
+      f('BAND', '20m'),
+      f('MODE', 'CW'),
+      f('STATION_CALLSIGN', 'G4OED'),
+      ...Object.entries(extra).map(([k, v]) => f(k, v)),
+    ].join(' ') +
+    ' <EOR>\n';
+  const preview = (text: string) =>
+    previewLog(text, {
+      callsign: 'G4OED',
+      aliases: [],
+      bootstrap: bootstrap(),
+      countryTable: table,
+      lists: { 'members@1': members, 'invited@0': invited },
+      now: NOW,
+    });
+
+  it('toSend carries references, locators, satellite and propagation fields as their QsoInput keys', () => {
+    const r = preview(
+      adif({
+        POTA_REF: 'GB-0001',
+        WWFF_REF: 'GFF-0001',
+        SOTA_REF: 'G/LD-001',
+        MY_POTA_REF: 'GB-0010',
+        MY_GRIDSQUARE: 'IO91',
+        SAT_NAME: 'QO-100',
+        PROP_MODE: 'SAT',
+      }),
+    );
+    expect(r.toSend).toHaveLength(1);
+    expect(r.toSend[0]).toMatchObject({
+      potaRef: 'GB-0001',
+      wwffRef: 'GFF-0001',
+      sotaRef: 'G/LD-001',
+      myPotaRef: 'GB-0010',
+      myGrid: 'IO91',
+      satName: 'QO-100',
+      propMode: 'SAT',
+    });
+  });
+
+  it('a log without them sends none of those keys', () => {
+    const r = preview(adif({}));
+    expect(r.toSend).toHaveLength(1);
+    for (const k of ['potaRef', 'wwffRef', 'sotaRef', 'myPotaRef', 'myGrid', 'satName', 'propMode']) expect(r.toSend[0], k).not.toHaveProperty(k);
+  });
+
+  it('125 worst-case records are sent in requests of at most MAX_BATCH_BODY_BYTES each', () => {
+    const full = 'X'.repeat(32);
+    const keys = ['call', 'date', 'time', 'band', 'mode', 'submode', 'freq', 'grid', 'station', 'operator', ...QSO_EXTENDED_FIELDS];
+    const records = Array.from({ length: 125 }, () => ({ ...Object.fromEntries(keys.map((k) => [k, full])), custom: { 'wae-2027': { [full]: full } } }));
+    const size = batchSizeFor(records, 125);
+    expect(size).toBeGreaterThan(0);
+    expect(size).toBeLessThan(125);
+    const batchCount = Math.ceil(records.length / size);
+    for (let i = 0; i < batchCount; i++) {
+      const body = {
+        importToken: 'imp-' + '0'.repeat(32),
+        batchIndex: i,
+        batchCount,
+        mode: 'replace',
+        scopes: Array.from({ length: 20 }, (_, k) => `contest-${k}-${'x'.repeat(38)}`),
+        source: 'L'.repeat(120),
+        records: records.slice(i * size, (i + 1) * size),
+      };
+      expect(new TextEncoder().encode(JSON.stringify(body)).length).toBeLessThanOrEqual(MAX_BATCH_BODY_BYTES);
+    }
+  });
+
+  it("the page's byte limit is the server's", () => expect(PAGE_LIMIT).toBe(MAX_BATCH_BODY_BYTES));
+
+  it('ordinary records keep the server batch size', () => {
+    const r = preview(adif({ POTA_REF: 'GB-0001' }));
+    expect(
+      batchSizeFor(
+        Array.from({ length: 300 }, () => r.toSend[0]),
+        125,
+      ),
+    ).toBe(125);
+  });
+});

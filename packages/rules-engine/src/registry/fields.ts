@@ -58,6 +58,44 @@ function distance(ctx: FieldContext): { km: number; approx: boolean } | undefine
 
 const extra = <K extends keyof NonNullable<FieldContext['eq']['qso']['extra']>>(k: K): Derive => (ctx) => ctx.eq.qso.extra?.[k];
 
+type RefKey = 'potaRef' | 'sotaRef' | 'wwffRef' | 'myPotaRef' | 'mySotaRef' | 'myWwffRef';
+
+/**
+ * 016 (ADR-0022): a reference field gives the first item of a comma-separated list, trimmed (a
+ * two-fer logged as "GB-0001,GB-0002" counts its first reference); a list with no item gives none.
+ */
+const firstRef = (k: RefKey): Derive => (ctx) => {
+  const raw = ctx.eq.qso.extra?.[k];
+  if (raw === undefined) return undefined;
+  const i = raw.indexOf(',');
+  if (i < 0) return raw;
+  const first = raw.slice(0, i).trim();
+  return first.length ? first : undefined;
+};
+
+/** 016: what kind of place each reference field names, for explanations ("new reference GB-0001 (park)"). */
+export const REFERENCE_KINDS: Readonly<Record<string, string>> = {
+  potaRef: 'park',
+  wwffRef: 'WWFF area',
+  sotaRef: 'summit',
+  myPotaRef: 'park',
+  myWwffRef: 'WWFF area',
+  mySotaRef: 'summit',
+};
+
+/** 016: how rules text and explanations name a reference field, with its ADIF field. */
+export const REFERENCE_NAMES: Readonly<Record<string, string>> = {
+  potaRef: 'park reference (POTA_REF)',
+  wwffRef: 'WWFF reference (WWFF_REF)',
+  sotaRef: 'summit reference (SOTA_REF)',
+  myPotaRef: 'own park reference (MY_POTA_REF)',
+  myWwffRef: 'own WWFF reference (MY_WWFF_REF)',
+  mySotaRef: 'own summit reference (MY_SOTA_REF)',
+};
+
+/** 016: the fields whose values may be a list, of which the first counts (rules text says so). */
+export const REFERENCE_LIST_FIELDS: ReadonlySet<string> = new Set(Object.keys(REFERENCE_KINDS));
+
 const LIST: FieldDescriptor[] = [
   // Worked station
   field('call', 'string', 'worked', 'the worked callsign', (c) => c.eq.qso.workedCallsign),
@@ -114,9 +152,9 @@ const LIST: FieldDescriptor[] = [
     return d === undefined ? undefined : d.approx;
   }),
   // References
-  field('potaRef', 'string', 'references', 'the POTA park reference', extra('potaRef')),
-  field('sotaRef', 'string', 'references', 'the SOTA summit reference', extra('sotaRef')),
-  field('wwffRef', 'string', 'references', 'the WWFF reference', extra('wwffRef')),
+  field('potaRef', 'string', 'references', 'the POTA park reference', firstRef('potaRef')),
+  field('sotaRef', 'string', 'references', 'the SOTA summit reference', firstRef('sotaRef')),
+  field('wwffRef', 'string', 'references', 'the WWFF reference', firstRef('wwffRef')),
   field('iota', 'string', 'references', 'the IOTA reference', extra('iota')),
   field('sig', 'string', 'references', 'the special-interest group', extra('sig')),
   field('sigInfo', 'string', 'references', 'the special-interest reference', extra('sigInfo')),
@@ -144,6 +182,10 @@ const LIST: FieldDescriptor[] = [
   field('operator', 'string', 'own', 'the operator', (c) => c.eq.qso.operator ?? undefined),
   field('myGrid', 'string', 'own', 'your own locator', extra('myGrid')),
   field('stationSource', 'string', 'own', 'how the contact was matched to you', (c) => c.eq.stationSource),
+  // 016 (ADR-0022): the entrant's own outdoor references, from their own log.
+  field('myPotaRef', 'string', 'own', 'your own POTA park reference', firstRef('myPotaRef')),
+  field('mySotaRef', 'string', 'own', 'your own SOTA summit reference', firstRef('mySotaRef')),
+  field('myWwffRef', 'string', 'own', 'your own WWFF reference', firstRef('myWwffRef')),
 ];
 
 export const FIELDS: Record<string, FieldDescriptor> = Object.fromEntries(LIST.map((f) => [f.name, f]));

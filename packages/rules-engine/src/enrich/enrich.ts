@@ -75,7 +75,10 @@ class Enricher implements FieldContext {
     let v: Scalar | undefined;
     const cc = this.cc;
     const dim = Object.hasOwn(cc.dimensions, name) ? cc.dimensions[name] : undefined;
-    if (dim) v = classify(dim, this.get(dim.of));
+    if (dim?.firstOf) {
+      // 016: the first member that has a value.
+      for (const member of dim.firstOf) if ((v = this.get(member)) !== undefined) break;
+    } else if (dim) v = classify(dim, this.get(dim.of));
     else if (name.startsWith(CUSTOM_PREFIX)) {
       const id = name.slice(CUSTOM_PREFIX.length);
       const raw = this.eq.custom?.[id]?.trim().toUpperCase();

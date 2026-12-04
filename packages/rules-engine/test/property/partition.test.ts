@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { compileContest, enrichQso, mapQso, reduceBoard, winnersOf } from '../../src/index.js';
 import type { CandidateCredit, EngineQso } from '../../src/index.js';
 import { entrant, loadFixture, loadRef, q } from '../helpers/fixtures.js';
+import { ACTIVATION, compiled } from '../helpers/parks-peaks.js';
 
 const cc = compileContest(loadFixture('wae-core').contest, loadRef());
 const me = entrant('G0TST');
@@ -134,4 +135,43 @@ describe('incremental scoring equals a full rebuild: per-segment rules and Bingo
         { numRuns: 500 },
       );
     });
+});
+
+/** 016 T014: the same invariant with bonus credits (eachValue), which merge like any other. */
+describe('incremental scoring equals a full rebuild: eachValue bonus credits', () => {
+  const c = compiled(ACTIVATION);
+  const refs = [undefined, 'GB-0001', 'GB-0002', 'GB-0001,GB-0003'];
+  const own = [undefined, 'GB-0010', 'GB-0011', 'G/SP-004'];
+  const arb = fc
+    .record({
+      call: fc.constantFrom('G4AND', 'M0KYB', 'GM3ZET', 'DL1ABC', 'G4XYZ'),
+      day: fc.integer({ min: 0, max: 30 }),
+      minute: fc.integer({ min: 0, max: 3 }),
+      band: fc.constantFrom('40m', '20m', '2m'),
+      potaRef: fc.constantFrom(...refs),
+      sotaRef: fc.constantFrom(undefined, 'G/LD-001'),
+      myPotaRef: fc.constantFrom(...own),
+      mySotaRef: fc.constantFrom(undefined, 'G/SP-004', 'G/SP-005'),
+    })
+    .map(({ call, day, minute, band, potaRef, sotaRef, myPotaRef, mySotaRef }) => {
+      const t = new Date(Date.UTC(2028, 4, 1) + day * 86_400_000 + minute * 60_000);
+      const extra = Object.fromEntries(Object.entries({ potaRef, sotaRef, myPotaRef, mySotaRef }).filter(([, v]) => v !== undefined));
+      return q(call, `${t.toISOString().slice(0, 10)} ${t.toISOString().slice(11, 16)}`, band, 'SSB', extra);
+    });
+  const unique = fc.array(arb, { maxLength: 60 }).map((xs) => [...new Map(xs.map((x) => [x.fingerprint, x])).values()]);
+  const map = (qs: EngineQso[]) => qs.flatMap((eq) => mapQso(c, enrichQso(c, eq), me));
+
+  it('for any partition and ordering (1,000 runs)', () => {
+    fc.assert(
+      fc.property(unique, fc.array(fc.nat(), { maxLength: 60 }), fc.integer({ min: 1, max: 6 }), (qsos, seeds, parts) => {
+        const full = reduceBoard(c, 'overall', winnersOf(map(qsos)).values(), me);
+        const uploads: EngineQso[][] = Array.from({ length: parts }, () => []);
+        qsos.forEach((eq, i) => uploads[(seeds[i] ?? i) % parts]!.push(eq));
+        let stored: CandidateCredit[] = [];
+        for (const upload of uploads.reverse()) stored = [...map(upload), ...stored];
+        expect(reduceBoard(c, 'overall', winnersOf(stored).values(), me)).toEqual(full);
+      }),
+      { numRuns: 1000 },
+    );
+  });
 });

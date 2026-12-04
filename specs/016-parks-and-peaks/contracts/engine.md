@@ -16,9 +16,9 @@
 
 | Document | Issue |
 |---|---|
-| `firstOf` with 1 name, or more than 8 | `INVALID_VALUE` at `/dimensions/<name>/firstOf` |
-| an unknown name | `UNKNOWN_FIELD`, with a "did you mean" suggestion |
-| `firstOf` together with `of`, `map` or `else` | `INVALID_VALUE` ("a dimension is either a classification or firstOf") |
+| `firstOf` with 1 name, or more than 8 | `OUT_OF_RANGE` at `/dimensions/<name>/firstOf` (the structural check, as for any list) |
+| an unknown name | `UNKNOWN_FIELD` at `/dimensions/<name>/firstOf/<i>`, with a "did you mean" suggestion |
+| `firstOf` together with `of`, `map` or `else` | `UNKNOWN_PROPERTY` at `/dimensions/<name>/map` (and so on): a dimension is either a classification or `firstOf` |
 | a name repeated, or a cycle through other dimensions | `INVALID_VALUE` |
 | names of different types (string and number) | `TYPE_MISMATCH` |
 
@@ -75,10 +75,10 @@ incremental scoring with bonus credits equals a full rebuild (014 AC4's harness,
 
 | Contact | Text (en-GB) |
 |---|---|
-| counted for a `firstOf` entity | "Counted: new reference GB-0001 (park)." The kind comes from the supplying field: park, WWFF area, summit. |
-| no value for any `firstOf` field | "Not counted: this contact has no park reference (POTA_REF), WWFF reference (WWFF_REF) or summit reference (SOTA_REF)." |
-| it also earns a bonus credit | an extra line: "Also counts towards Places activated (GB-0002)." |
-| the bonus value was already credited earlier | "Places activated: GB-0002 already counted from <date time>." |
+| counted for a `firstOf` entity | "Counts: GB-0001 (park), 1 point." (the existing "Counts: …" form). The kind comes from the supplying field: park, WWFF area, summit. |
+| no value for any `firstOf` field | "This contact has no park reference (POTA_REF), WWFF reference (WWFF_REF) or summit reference (SOTA_REF), so it can't count." |
+| it also earns a bonus credit | appended: "Also counts towards Places activated (GB-0002)." |
+| the bonus value was already credited earlier | appended: "Places activated: GB-0002 already counted from 1 May 2028 at 12:00 UTC." |
 
 ## 6. Rules text (en-GB)
 

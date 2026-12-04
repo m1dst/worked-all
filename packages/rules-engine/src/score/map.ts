@@ -44,8 +44,38 @@ export function mapQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
   for (const b of cc.boards) {
     const r = evaluateBoard(cc, b, eq, entrant, shared);
     if (r.ok) out.push(r.credit);
+    if (cc.hasEachValue) pushBonusCredits(cc, b, eq, entrant, shared, out);
   }
   return out;
+}
+
+/** 016 (ADR-0022): the bonus credits one QSO earns, on every board (explanations use them). */
+export function bonusCredits(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext): CandidateCredit[] {
+  const out: CandidateCredit[] = [];
+  if (!cc.hasEachValue) return out;
+  const shared = sharedChecks(cc, eq);
+  shared.quiet = true;
+  for (const b of cc.boards) pushBonusCredits(cc, b, eq, entrant, shared, out);
+  return out;
+}
+
+/**
+ * 016 (ADR-0022): one bonus credit per `eachValue` bonus with a value, for a contact that meets the
+ * contact rules (eligibility, period, bands, modes, propagation, station, required custom fields
+ * and conditions). The entity, `countOncePer` and the valid set aren't required: an activating
+ * contact needn't collect anything. Keyed "#<index>|<value>", which no ordinary key can be.
+ */
+function pushBonusCredits(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext, shared: Shared, out: CandidateCredit[]): void {
+  if (contactChecks(cc, board, eq, entrant, shared)) return;
+  const r = shared.rules!;
+  if (r.rules.eachValue.length === 0) return;
+  if (firstFailure(shared, shared.filters!, 'where', eq)) return;
+  const v = eq.values;
+  for (const e of r.rules.eachValue) {
+    const value = v[e.of];
+    if (value === undefined) continue;
+    out.push({ board: board.id, key: `#${e.index}|${encodeURIComponent(String(value))}`, qsoAt: eq.qsoAt, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points: 0, dims: { [e.of]: value } });
+  }
 }
 
 type Fail = Extract<BoardEvaluation, { ok: false }>;
@@ -79,6 +109,9 @@ interface Shared {
   points: Array<{ points: number; multiplierLabel?: string } | undefined>;
   /** mapQso only needs to know a board failed, not why: skip building failure details. */
   quiet?: boolean;
+  /** Set by contactChecks for the board just checked: its rules and filters (no allocation per board). */
+  rules?: BoardRules;
+  filters?: readonly CompiledFilter[];
 }
 
 function sharedChecks(cc: CompiledContest, eq: EnrichedQso): Shared {
@@ -158,7 +191,12 @@ function countryBased(r: BoardRules, d: string): boolean {
   return d === 'entity' ? r.rules.entityIsCountry : COUNTRY_FIELDS.has(d);
 }
 
-function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext, shared: Shared): BoardEvaluation {
+/**
+ * Checks 1–7 (eligibility, period, segment, bands, modes, propagation, station, required custom
+ * fields): the contest's contact rules, before anything about what the contact collects. Leaves the
+ * board's rules and filters in `shared` for the caller.
+ */
+function contactChecks(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext, shared: Shared): Fail | null {
   const id = board.id;
   const quiet = shared.quiet;
   const v = eq.values;
@@ -182,12 +220,14 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   }
 
   const filters: readonly CompiledFilter[] = shared.segFilter ? board.filters.concat(shared.segFilter) : board.filters;
+  shared.rules = r;
+  shared.filters = filters;
 
   // 3–6. Bands, modes, propagation, station.
   const early = firstFailure(shared, filters, 'band', eq) ?? firstFailure(shared, filters, 'mode', eq) ?? firstFailure(shared, filters, 'prop', eq) ?? firstFailure(shared, filters, 'station', eq);
   if (early) return failure(id, early, quiet);
 
-  // 7–8. Required custom fields and key dimensions present; the entity known.
+  // 7. Required custom fields.
   if (shared.customFail === undefined) {
     shared.customFail = null;
     for (const cf of cc.customFields)
@@ -197,6 +237,22 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
       }
   }
   if (shared.customFail) return failure(id, shared.customFail, quiet);
+  return null;
+}
+
+function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQso, entrant: EntrantContext, shared: Shared): BoardEvaluation {
+  const id = board.id;
+  const quiet = shared.quiet;
+  const v = eq.values;
+  const t = eq.qsoAt;
+
+  // 1–7. The contact rules.
+  const pre = contactChecks(cc, board, eq, entrant, shared);
+  if (pre) return pre;
+  const r = shared.rules!;
+  const filters = shared.filters!;
+
+  // 8. Key dimensions present; the entity known.
   for (const d of r.keyDims) if (dimValue(r, v, d) === undefined && !countryBased(r, d)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'FIELD_MISSING', field: d === 'entity' ? r.rules.entityOf : d });
   for (const d of r.keyDims) if (dimValue(r, v, d) === undefined) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_UNKNOWN', field: d === 'entity' ? r.rules.entityOf : d });
 

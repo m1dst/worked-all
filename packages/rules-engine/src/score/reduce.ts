@@ -14,7 +14,7 @@ import { baseCallsign } from '@sdarc/radio-kit/ham';
 import { CARD_FREE, linePositions } from '../bingo/card.js';
 import type { BoardRules, CompiledContest } from '../compile/compile.js';
 import type { BonusAward, CandidateCredit, EntrantContext, Epoch, Score } from '../types.js';
-import { compareCredits } from './merge.js';
+import { compareCredits, isBonusKey } from './merge.js';
 
 const dimOf = (c: CandidateCredit, d: string) => (d === 'entity' ? c.dims.entity : c.dims[d === 'day' ? 'date' : d]);
 
@@ -72,12 +72,15 @@ interface Reduced {
 export function reduceBoard(cc: CompiledContest, boardId: string, winners: Iterable<CandidateCredit>, entrant: EntrantContext): Score {
   const board = cc.boards.find((b) => b.id === boardId);
   if (!board) throw new Error(`Unknown leaderboard "${boardId}"`);
-  const all = [...winners].filter((c) => c.board === boardId).sort(compareCredits);
+  const onBoard = [...winners].filter((c) => c.board === boardId).sort(compareCredits);
+  // 016 (ADR-0022): bonus credits are set aside; only `eachValue` awards read them.
+  const all = cc.hasEachValue ? onBoard.filter((c) => !isBonusKey(c.key)) : onBoard;
+  const bonusCredits = cc.hasEachValue ? onBoard.filter((c) => isBonusKey(c.key)) : [];
   const agg = board.aggregate;
   let r: Reduced;
   if (agg.kind === 'segments' && board.bySegment) r = reduceSegments(cc, board.bySegment, agg.combine ?? 'sum', all);
   else if (agg.kind === 'bingo') r = reduceBingo(cc, all, entrant);
-  else r = reduceWith(cc, board.base, board.breakdown, all);
+  else r = reduceWith(cc, board.base, board.breakdown, all, bonusCredits);
 
   const sorted: Record<string, number> = {};
   for (const k of Object.keys(r.breakdown).sort()) sorted[k] = r.breakdown[k]!;
@@ -148,7 +151,7 @@ function reduceBingo(cc: CompiledContest, all: CandidateCredit[], entrant: Entra
 }
 
 /** One rule set's reduction: totals, breakdown and per-entrant bonuses (the engine before 011). */
-function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[], all: CandidateCredit[]): Reduced {
+function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[], all: CandidateCredit[], bonusCredits: CandidateCredit[] = []): Reduced {
   const agg = br.aggregate;
   if (agg.kind === 'segments' || agg.kind === 'bingo') throw new Error(`The ${agg.kind} aggregate can't be used here.`);
 
@@ -195,7 +198,7 @@ function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[]
     if (at !== null) completedAt = at;
   }
   for (const b of br.rules.bonuses) {
-    if (b.kind === 'firstToComplete') continue;
+    if (b.kind === 'firstToComplete' || b.kind === 'eachValue') continue;
     const target: Iterable<unknown> | null =
       b.kind === 'completeSet' ? members : (cc.ref.lists[b.list]?.entries.filter((e) => e.validTo === undefined).map((e) => e.value) ?? null);
     if (!target) continue;
@@ -205,6 +208,14 @@ function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[]
       const at = completion(target, firstSeen(group, key));
       if (at !== null) bonuses.push({ kind: b.kind, label: b.per ? `${b.label} (${perValue})` : b.label, points: b.points, at });
     }
+  }
+  // 016 (ADR-0022): each different value of `of` among the bonus credits, `points` each.
+  for (const e of br.rules.eachValue) {
+    const b = br.rules.bonuses[e.index]!;
+    const prefix = `#${e.index}|`;
+    const seen = firstSeen(bonusCredits.filter((c) => c.key.startsWith(prefix)), (c) => c.key);
+    const at = maxOf(seen.values());
+    if (at !== null && b.kind === 'eachValue') bonuses.push({ kind: 'eachValue', label: `${b.label}: ${seen.size}`, points: seen.size * b.points, at });
   }
   bonuses.sort((x, y) => x.at - y.at || (x.label < y.label ? -1 : x.label > y.label ? 1 : 0));
   for (const b of bonuses) {

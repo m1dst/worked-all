@@ -13,6 +13,7 @@ import { baseCallsign, isoUtc, normalizeQso, qsoFingerprint, resolveStation } fr
 import {
   compileContest,
   enrichQso,
+  bonusCredits,
   evaluateQso,
   explainQso,
   mapQso,
@@ -106,14 +107,19 @@ function score(argv: string[]): void {
 
   const candidates: CandidateCredit[] = [];
   const reasons = new Map<string, number>();
+  const bonus: CandidateCredit[] = [];
   for (const eq of qsos) {
-    for (const r of evaluateQso(cc, enrichQso(cc, eq), entrant)) {
+    const enriched = enrichQso(cc, eq);
+    for (const r of evaluateQso(cc, enriched, entrant)) {
       if (r.ok) candidates.push(r.credit);
       else reasons.set(r.code, (reasons.get(r.code) ?? 0) + 1);
     }
+    // 016 (ADR-0022): places activated, merged like any credit.
+    bonus.push(...bonusCredits(cc, enriched, entrant));
   }
-  const winners = winnersOf(candidates);
-  const duplicates = candidates.length - winners.size;
+  const ordinary = winnersOf(candidates);
+  const duplicates = candidates.length - ordinary.size;
+  const winners = winnersOf([...candidates, ...bonus]);
 
   console.log(`${contest.title}  ·  ${call}  ·  country file ${ref.countryVersion}`);
   console.log(`${parsed.records.length} log records, ${qsos.length} usable, ${rejected} rejected by normalisation\n`);
@@ -127,7 +133,7 @@ function score(argv: string[]): void {
   }
   console.log(`\nNot counted: ${duplicates} already credited${[...reasons].map(([k, v]) => `, ${v} ${k}`).join('')}`);
   console.log('\nCredits:');
-  for (const c of [...winners.values()].sort((a, b) => a.qsoAt - b.qsoAt || winnerKey(a).localeCompare(winnerKey(b)))) {
+  for (const c of [...ordinary.values()].sort((a, b) => a.qsoAt - b.qsoAt || winnerKey(a).localeCompare(winnerKey(b)))) {
     console.log(`  ${isoUtc(c.qsoAt)}  ${c.board.padEnd(10)} ${decodeURIComponent(c.key).padEnd(24)} +${c.points}`);
   }
 }

@@ -117,7 +117,8 @@ export async function progressView(
   const others = board.keyDims.filter((d) => d !== 'entity');
   const credits = (
     await db
-      .prepare('SELECT dims_json FROM credits WHERE contest_id = ?1 AND board = ?2 AND player_id = ?3')
+      // 016 (research R5): bonus credits (keys starting "#") hold own references; never public.
+      .prepare("SELECT dims_json FROM credits WHERE contest_id = ?1 AND board = ?2 AND player_id = ?3 AND key NOT LIKE '#%'")
       .bind(contestId, main, playerId)
       .all<{ dims_json: string }>()
   ).results.map((r) => JSON.parse(r.dims_json) as Record<string, Scalar>);
@@ -246,7 +247,7 @@ export async function nextFor(
       .prepare(
         `SELECT json_extract(c.dims_json, '$.entity') AS e, COUNT(DISTINCT c.player_id) AS n, MAX(c.player_id = ?3) AS mine
            FROM credits c JOIN entries en ON en.contest_id = c.contest_id AND en.player_id = c.player_id AND en.status = 'active'
-          WHERE c.contest_id = ?1 AND c.board = ?2 GROUP BY e`,
+          WHERE c.contest_id = ?1 AND c.board = ?2 AND c.key NOT LIKE '#%' GROUP BY e`,
       )
       .bind(contestId, board, playerId)
       .all<{ e: string; n: number; mine: number }>()

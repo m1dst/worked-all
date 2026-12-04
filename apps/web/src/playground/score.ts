@@ -19,7 +19,9 @@ import {
   compileContest,
   creditLabel,
   enrichQso,
+  bonusCredits,
   evaluateQso,
+  isBonusKey,
   explainQso,
   isOnBoard,
   moveContest,
@@ -323,7 +325,13 @@ export function scorePlayground(input: ScoreInput): PlaygroundResult {
       const eq = withCustom(input, p.callsign, raw);
       const ref: ContactRef = { fingerprint: eq.fingerprint, call: eq.qso.workedCallsign, qsoAt: eq.qso.qsoAt, band: eq.qso.band, mode: eq.qso.mode };
       contactList.push(ref);
-      const evals = evaluateQso(cc, enrichQso(cc, eq), ctx);
+      const enriched = enrichQso(cc, eq);
+      const evals = evaluateQso(cc, enriched, ctx);
+      // 016 (ADR-0022): bonus credits (places activated) merge like any other.
+      for (const bc of bonusCredits(cc, enriched, ctx)) {
+        const cur = winners.get(winnerKey(bc));
+        if (!cur || compareCredits(bc, cur) < 0) winners.set(winnerKey(bc), bc);
+      }
       // In the contest's dates, whatever else decides whether it counts.
       if (eq.qso.qsoAt >= periodStart && eq.qso.qsoAt < periodEnd) inPeriod++;
       for (const r of evals) {
@@ -364,6 +372,7 @@ export function scorePlayground(input: ScoreInput): PlaygroundResult {
       inPeriod,
       scores,
       credits: [...winners.values()]
+        .filter((w) => !isBonusKey(w.key))
         .sort(compareCredits)
         .map((w) => ({ board: w.board, key: w.key, label: creditLabel(cc, w.board, w.dims), call: w.call, qsoAt: w.qsoAt })),
       needsValue,
@@ -453,7 +462,12 @@ export function explain(input: ScoreInput, callsign: string, fingerprint: string
   for (const raw of p.eqs) {
     const eq = withCustom(input, p.callsign, raw);
     if (eq.fingerprint === fingerprint) target ??= eq;
-    for (const r of evaluateQso(prep.cc, enrichQso(prep.cc, eq), ctx)) {
+    const enriched = enrichQso(prep.cc, eq);
+    for (const bc of bonusCredits(prep.cc, enriched, ctx)) {
+      const cur = winners.get(winnerKey(bc));
+      if (!cur || compareCredits(bc, cur) < 0) winners.set(winnerKey(bc), bc);
+    }
+    for (const r of evaluateQso(prep.cc, enriched, ctx)) {
       if (!r.ok) continue;
       const k = winnerKey(r.credit);
       const cur = winners.get(k);

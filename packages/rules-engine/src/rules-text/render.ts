@@ -8,7 +8,8 @@ import type { CompiledContest, CompiledValidSet } from '../compile/compile.js';
 import type { Aggregate, Bonus, EntitySpec, Points } from '../schema/types.js';
 import { groupLabel } from '../registry/dimensions.js';
 import type { ChangeEntry } from '../types.js';
-import { describeEntrantPredicate, describePredicate, subjectOf } from './describe.js';
+import { describeEntrantPredicate, describePredicate, firstOfMembers, memberPhrase, subjectOf } from './describe.js';
+import { REFERENCE_LIST_FIELDS, REFERENCE_NAMES } from '../registry/fields.js';
 import { workedExample } from './example.js';
 import {
   byDeadline,
@@ -92,6 +93,13 @@ function collectPhrases(cc: CompiledContest, entity: EntitySpec, validSet: Compi
   return { short: collectShort, long: collectLong };
 }
 
+/** 016: a field an `eachValue` bonus counts: "your own park reference (MY_POTA_REF)", "the band". */
+function valuePhrase(field: string, cc: CompiledContest): string {
+  const name = REFERENCE_NAMES[field];
+  if (name) return `${field.startsWith('my') ? 'your' : 'the'} ${name}`;
+  return subjectOf(field, cc);
+}
+
 const pointsPhraseOf = (points: Points) => {
   const value = points.value;
   return typeof value === 'number' ? plural(value, 'point') : value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
@@ -126,6 +134,12 @@ function bonusSentences(cc: CompiledContest, bonuses: Bonus[], label: string): s
     const each = 'per' in b && b.per ? ` on each ${dimWord(b.per, cc)}` : '';
     if (b.kind === 'completeSet') return `${b.label}: ${plural(b.points, 'bonus point')} for working every ${label} in the set${each}.`;
     if (b.kind === 'workedList') return `${b.label}: ${plural(b.points, 'bonus point')} for working every station on the ${b.list} list${each}.`;
+    if (b.kind === 'eachValue') {
+      // 016 (ADR-0022): "your own park reference (MY_POTA_REF), or if none your own WWFF reference …".
+      const members = firstOfMembers(b.of, cc) ?? [b.of];
+      const what = members.map((m, i) => `${i ? 'or if none ' : ''}${valuePhrase(m, cc)}`).join(', ');
+      return `${b.label}: you earn ${plural(b.points, 'point')} for each different value of ${what}, from contacts that meet the contact rules above. Each counts once.`;
+    }
     return cc.bingo
       ? `${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to make a full house.`
       : `${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to complete the set.`;
@@ -231,6 +245,9 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     potaRef: `Each contact's ${label} is the POTA park reference in your log (POTA_REF), such as GB-0001. Contacts without one don't count.`,
     sotaRef: `Each contact's ${label} is the SOTA summit reference in your log (SOTA_REF), such as G/LD-001. Contacts without one don't count.`,
     wwffRef: `Each contact's ${label} is the WWFF reference in your log (WWFF_REF), such as GFF-0001. Contacts without one don't count.`,
+    myPotaRef: `Each contact's ${label} is your own POTA park reference in your log (MY_POTA_REF), such as GB-0010. Contacts without one don't count.`,
+    mySotaRef: `Each contact's ${label} is your own SOTA summit reference in your log (MY_SOTA_REF), such as G/SP-004. Contacts without one don't count.`,
+    myWwffRef: `Each contact's ${label} is your own WWFF reference in your log (MY_WWFF_REF), such as GFF-0010. Contacts without one don't count.`,
     satName: `Each contact's ${label} is the satellite named in your log (SAT_NAME), such as SO-50. Contacts without one don't count.`,
     baseCall: `Each contact counts for the worked station's own callsign, ignoring portable and foreign additions: M1DST/P and F/M1DST both count as M1DST.`,
     call: `Each contact counts for the worked callsign exactly as logged.`,
@@ -248,8 +265,16 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
       ),
     );
   }
+  const entityMembers = firstOfMembers(c.entity.of, cc);
   if (!cc.entityIsCountry && identified[c.entity.of]) what.push(p(identified[c.entity.of]!));
-  else if (c.entity.of.startsWith('custom.')) what.push(p(`You give each contact's ${label} yourself when you upload.`));
+  else if (entityMembers) {
+    // 016 (ADR-0022): the first of several fields, in order.
+    const [first, ...rest] = entityMembers.map((m) => memberPhrase(m, cc));
+    const then = rest.map((x, i) => `${i === 0 ? 'if it has none' : 'if none'}, its ${x}`).join('; ');
+    what.push(p(`Each contact counts for its ${first}${then ? `; ${then}` : ''}. Contacts with none of these don't count.`));
+  } else if (c.entity.of.startsWith('custom.')) what.push(p(`You give each contact's ${label} yourself when you upload.`));
+  // 016: a reference field may list several references (a "two-fer"); the first counts.
+  if (cc.needs.some((n) => REFERENCE_LIST_FIELDS.has(n))) what.push(p('If a reference field lists more than one reference, the first one counts.'));
   const f = c.contacts;
   what.push(p(f.bands === 'all' ? 'Any band counts.' : `Only these bands count: ${joinAnd(f.bands)}.`));
   what.push(p(f.modes === 'all' ? 'Any mode counts.' : `Only these modes count: ${joinAnd(f.modes)}.`));
@@ -285,7 +310,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     ...docDims.map((n) => [n, `${capitalise(cc.dimensions[n]!.label)} groups`, 'everything else'] as const),
   ] as const) {
     const d = cc.dimensions[dimName];
-    if (!used.has(dimName) || !d) continue;
+    if (!used.has(dimName) || !d || d.firstOf) continue;
     what.push({
       kind: 'table',
       caption,

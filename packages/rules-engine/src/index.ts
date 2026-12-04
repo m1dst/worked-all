@@ -20,8 +20,8 @@ export {
 } from './compile/compile.js';
 export { bingoCard, bingoDrawSet, bingoMembers, CARD_FREE, PREVIEW_SEED, cardLines, lineName, linePositions, type CardLine } from './bingo/card.js';
 export { enrichQso } from './enrich/enrich.js';
-export { mapQso, evaluateQso, isOnBoard, type BoardEvaluation } from './score/map.js';
-export { compareCredits, winnersOf, winnerKey } from './score/merge.js';
+export { mapQso, evaluateQso, bonusCredits, isOnBoard, type BoardEvaluation } from './score/map.js';
+export { compareCredits, isBonusKey, winnersOf, winnerKey } from './score/merge.js';
 export { reduceBoard } from './score/reduce.js';
 export { rankBoard, type RankContext } from './score/rank.js';
 export { allocateAwards, explainAwards, type AwardDecision, type AwardSkip } from './score/awards.js';

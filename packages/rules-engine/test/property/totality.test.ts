@@ -6,12 +6,14 @@ import { compileContest, enrichQso, evaluateQso, mapQso } from '../../src/index.
 import type { EngineQso } from '../../src/index.js';
 import { FIELDS } from '../../src/registry/fields.js';
 import { entrant, loadFixture, loadRef } from '../helpers/fixtures.js';
+import { ACTIVATION, compiled } from '../helpers/parks-peaks.js';
 
 const wae = loadFixture('wae-core').contest;
 const ref = loadRef([{ name: 'members', version: '1', entries: [] }]);
 const everything = compileContest({ ...wae, contacts: { ...wae.contacts, where: { any: Object.keys(FIELDS).map((f) => ({ [f]: { present: true } })) } } }, ref);
 const plain = compileContest(wae, ref);
 const me = entrant('G0TST');
+const activation = compiled(ACTIVATION);
 
 const arb = fc
   .record({
@@ -26,6 +28,9 @@ const arb = fc
     myGrid: fc.option(fc.constantFrom('IO91', 'bad'), { nil: undefined }),
     propMode: fc.option(fc.constantFrom('SAT', 'RPT', 'x'), { nil: undefined }),
     txPwr: fc.option(fc.constantFrom('100', 'QRP', '0.5W'), { nil: undefined }),
+    potaRef: fc.option(fc.constantFrom('GB-0001', 'gb-0001, GB-0002', ',', ' , x'), { nil: undefined }),
+    myPotaRef: fc.option(fc.constantFrom('GB-0010', ',GB-0011', 'x'.repeat(32)), { nil: undefined }),
+    mySotaRef: fc.option(fc.constantFrom('G/SP-004', ''), { nil: undefined }),
   })
   .chain((input) => {
     const n = normalizeQso(input);
@@ -37,7 +42,7 @@ describe('totality', () => {
     fc.assert(
       fc.property(arb, (eq) => {
         if (eq === null) return;
-        for (const cc of [plain, everything]) {
+        for (const cc of [plain, everything, activation]) {
           const e = enrichQso(cc, eq);
           expect(() => mapQso(cc, e, me)).not.toThrow();
           expect(evaluateQso(cc, e, me)).toHaveLength(cc.boards.length);

@@ -6,10 +6,10 @@
 import { CARD_FREE, linePositions, lineName } from '../bingo/card.js';
 import type { BoardRules, CompiledContest, CompiledRules } from '../compile/compile.js';
 import { groupLabel } from '../registry/dimensions.js';
-import { COUNTRY_FIELDS } from '../registry/fields.js';
-import { evaluateQso, type BoardEvaluation } from '../score/map.js';
+import { COUNTRY_FIELDS, REFERENCE_KINDS } from '../registry/fields.js';
+import { bonusCredits, evaluateQso, type BoardEvaluation } from '../score/map.js';
 import { winnerKey } from '../score/merge.js';
-import { describeEntrantPredicate, describePredicate, subjectOf } from '../rules-text/describe.js';
+import { describeEntrantPredicate, describePredicate, firstOfMembers, memberPhrase, subjectOf } from '../rules-text/describe.js';
 import { formatDate, formatEndInclusive, formatStart, joinAnd, plural, PROPAGATION } from '../rules-text/phrases.js';
 import type { Scalar } from '../schema/types.js';
 import type { CandidateCredit, EnrichedQso, EntrantContext, Explanation } from '../types.js';
@@ -34,13 +34,13 @@ function rulesFor(cc: CompiledContest, boardId: string, segment: Scalar | undefi
   return (board.bySegment && segment !== undefined ? board.bySegment[String(segment)] : undefined) ?? board.base;
 }
 
-/** "Germany · 20m · Voice": the credit key with readable labels. */
-export function creditLabel(cc: CompiledContest, boardId: string, dims: Record<string, Scalar>): string {
+/** "Germany · 20m · Voice": the credit key with readable labels. `entityNote` follows the entity ("GB-0001 (park)", 016). */
+export function creditLabel(cc: CompiledContest, boardId: string, dims: Record<string, Scalar>, entityNote?: string): string {
   const r = rulesFor(cc, boardId, dims.segment);
   return r.keyDims
     .map((d) => {
       const v = dims[d];
-      if (d === 'entity') return entityName(cc, v, r.rules);
+      if (d === 'entity') return entityName(cc, v, r.rules) + (entityNote ? ` (${entityNote})` : '');
       if (d === 'segment') return cc.segments.find((s) => s.id === String(v))?.title ?? String(v);
       if (d === 'modeGroup' || d === 'bandGroup') return groupLabel(String(v));
       return String(v);
@@ -101,8 +101,12 @@ function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: f
       const call = r.values?.[0] ?? eq.source.stationCall;
       return r.reason === 'operator' ? `Contacts made as ${call} don't count (only contacts made with your own callsign count here).` : `Contacts made as ${call} don't count.`;
     }
-    case 'FIELD_MISSING':
+    case 'FIELD_MISSING': {
+      // 016: a firstOf dimension names every field that could have supplied it.
+      const members = r.field ? firstOfMembers(r.field, cc) : null;
+      if (members) return `This contact has no ${joinOr(members.map((m) => memberPhrase(m, cc)))}, so it can't count.`;
       return `This needs ${subjectOf(r.field ?? '', cc)}, which isn't in your log for this contact.`;
+    }
     case 'ENTITY_UNKNOWN':
       // 012: only a country-file field is "matched"; any other missing value is named (no locator, no satellite …).
       return r.field && !COUNTRY_FIELDS.has(r.field)
@@ -122,9 +126,41 @@ function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: f
   }
 }
 
+/** 016: what kind of place a `firstOf` entity is, from the reference field that supplied it ("park"). */
+function supplyingKind(cc: CompiledContest, boardId: string, eq: EnrichedQso): string | undefined {
+  const members = firstOfMembers(rulesFor(cc, boardId, cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined).rules.entityOf, cc);
+  const from = members?.find((m) => eq.values[m] !== undefined);
+  return from === undefined ? undefined : REFERENCE_KINDS[from];
+}
+
 export type WinnerLookup = ReadonlyMap<string, CandidateCredit>;
 
+/**
+ * 016 (ADR-0022): what a contact does for `eachValue` bonuses on one board: "Also counts towards
+ * Places activated (GB-0002)." or "Places activated: GB-0002 already counted from …".
+ */
+function bonusLines(cc: CompiledContest, boardId: string, extras: CandidateCredit[], eq: EnrichedQso, winners: WinnerLookup | undefined): string {
+  let text = '';
+  for (const bc of extras) {
+    if (bc.board !== boardId) continue;
+    const index = Number(bc.key.slice(1, bc.key.indexOf('|')));
+    const bonus = rulesFor(cc, boardId, cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined).rules.bonuses[index];
+    if (!bonus) continue;
+    const value = String(Object.values(bc.dims)[0]);
+    const w = winners?.get(winnerKey(bc));
+    text += w && w.fingerprint !== bc.fingerprint ? ` ${bonus.label}: ${value} already counted from ${at(w.qsoAt)}.` : ` Also counts towards ${bonus.label} (${value}).`;
+  }
+  return text;
+}
+
 export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners?: WinnerLookup): Explanation[] {
+  const explained = explainBoards(cc, eq, entrant, winners);
+  const extras = bonusCredits(cc, eq, entrant);
+  if (extras.length) for (const e of explained) e.message += bonusLines(cc, e.board, extras, eq, winners);
+  return explained;
+}
+
+function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners: WinnerLookup | undefined): Explanation[] {
   const out: Explanation[] = [];
   for (const r of evaluateQso(cc, eq, entrant)) {
     const board = cc.boards.find((b) => b.id === r.board)!;
@@ -133,7 +169,7 @@ export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: Entran
       out.push({ board: r.board, outcome: 'not-counted', code: r.code, message: failureMessage(cc, r, eq) });
       continue;
     }
-    const label = creditLabel(cc, r.board, r.credit.dims);
+    const label = creditLabel(cc, r.board, r.credit.dims, supplyingKind(cc, r.board, eq));
     const winner = winners?.get(winnerKey(r.credit));
     if (winner && winner.fingerprint !== r.credit.fingerprint) {
       out.push({

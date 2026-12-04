@@ -18,6 +18,26 @@ The two formats from 011 are here too: `monthly-2028` (a different challenge eac
 
 ---
 
+## Worked All Parks & Peaks (`parks-peaks-2028`)
+
+- **Rewards:** every UK park (Parks on the Air), WWFF area and summit (Summits on the Air) worked,
+  each once; and 5 points for each place you activate (operate from yourself).
+- **Log fields:**
+  - hunting needs `POTA_REF`, `WWFF_REF` or `SOTA_REF`;
+  - activating needs `MY_POTA_REF`, `MY_WWFF_REF` or `MY_SOTA_REF`.
+- **Caveats:**
+  - One contact makes an activation. That is simpler than the programmes' own rules, which ask
+    for more contacts.
+  - Only stations in the UK and Crown Dependencies count, for activations too. This is decided by
+    the callsign's country, because the rules can't read a reference's prefix.
+  - A two-fer (a field listing two references) counts its first reference.
+  - Logs uploaded before the site could read your own references (feature 016) count their
+    activations once uploaded again.
+- **Differs from the idea:** a contact carrying two references counts once, for the first in the
+  order park, WWFF area, summit.
+- **Build your own:** the pieces are generic. For a WWFF-only scheme, copy `parks-2028`, collect
+  `wwffRef` and add an `eachValue` bonus on `myWwffRef`.
+
 ## Worked All Parks (`parks-2028`)
 
 - **Rewards:** working stations in parks (Parks on the Air), each park once.
@@ -25,18 +45,18 @@ The two formats from 011 are here too: `monthly-2028` (a different challenge eac
 - **Caveats:**
   - Only stations in the UK and Crown Dependencies count. This is decided by the callsign's
     country, because the rules can't read a park reference's prefix.
-- **Differs from the idea ("Parks & Peaks"):**
-  - Parks, summits and WWFF can't be counted together, so parks and summits are separate schemes.
-  - Activating (operating from a park yourself) earns no bonus, because the rules can't read your
-    own reference.
-  - For WWFF, copy this scheme and change the field to `wwffRef` (`WWFF_REF` in logs).
+  - A two-fer (a field listing two parks) counts its first park.
+- **Differs from the idea ("Parks & Peaks"):** parks only, with no activation bonus. For parks,
+  WWFF areas and summits together, with a bonus for activating, use `parks-peaks-2028`.
 
 ## Worked All Summits (`summits-2028`)
 
 - **Rewards:** working stations on summits (Summits on the Air), each summit once.
 - **Log fields:** `SOTA_REF`. A contact without one doesn't count.
-- **Caveats:** UK and Crown Dependencies stations only, as for parks.
-- **Differs from the idea:** as for parks: a separate scheme, with no activation bonus.
+- **Caveats:** UK and Crown Dependencies stations only, as for parks; a two-fer counts its first
+  summit.
+- **Differs from the idea:** summits only, with no activation bonus. For the whole idea, use
+  `parks-peaks-2028`.
 
 ## Kilometre Club (`kilometre-2028`)
 

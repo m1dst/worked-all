@@ -4,7 +4,7 @@
  */
 import type { CompiledContest } from '../compile/compile.js';
 import { DEFAULT_DIMENSIONS, groupLabel } from '../registry/dimensions.js';
-import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
+import { CUSTOM_PREFIX, FIELDS, REFERENCE_NAMES } from '../registry/fields.js';
 import { OPERATORS } from '../registry/operators.js';
 import { isRecord, own } from '../validate/issues.js';
 import { lowerFirst, MONTHS, ordinal, PROPAGATION, WEEKDAY_NAMES } from './phrases.js';
@@ -23,6 +23,16 @@ export function subjectOf(field: string, cc?: CompiledContest): string {
     return `the ${custom ? lowerFirst(custom.label) : id}`;
   }
   return field;
+}
+
+/** 016: a member of a `firstOf` dimension, without its article: "park reference (POTA_REF)", "state or province". */
+export function memberPhrase(field: string, cc?: CompiledContest): string {
+  return own(REFERENCE_NAMES, field) ?? subjectOf(field, cc).replace(/^the /, '');
+}
+
+/** 016: the members of a `firstOf` dimension, in order, or null when `name` isn't one. */
+export function firstOfMembers(name: string, cc: CompiledContest): string[] | null {
+  return own(cc.dimensions, name)?.firstOf ?? null;
 }
 
 function timePhrase(conds: Record<string, Record<string, unknown>>): { phrase: string; used: Set<string> } {

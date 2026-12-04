@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 const guide = readFileSync('docs/scheme-library.md', 'utf8');
 const spec = readFileSync('WORKED_ALL_SPEC.md', 'utf8');
 const LIBRARY = [
+  'parks-peaks-2028',
   'parks-2028',
   'summits-2028',
   'kilometre-2028',
@@ -40,6 +41,10 @@ describe('the scheme-library guide', () => {
   it('names the ADIF fields the data-hungry schemes need', () => {
     expect(section('parks-2028')).toContain('`POTA_REF`');
     expect(section('summits-2028')).toContain('`SOTA_REF`');
+    // 016: hunting and activating fields.
+    for (const f of ['`POTA_REF`', '`WWFF_REF`', '`SOTA_REF`', '`MY_POTA_REF`']) expect(section('parks-peaks-2028'), f).toContain(f);
+    // 016: the halves point to the whole scheme.
+    for (const id of ['parks-2028', 'summits-2028']) expect(section(id), id).toContain('`parks-peaks-2028`');
     expect(section('kilometre-2028')).toMatch(/`GRIDSQUARE`[\s\S]*`MY_GRIDSQUARE`/);
     expect(section('fields-2028')).toContain('`GRIDSQUARE`');
     expect(section('satellites-2028')).toMatch(/`PROP_MODE`[\s\S]*`SAT_NAME`/);

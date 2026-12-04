@@ -27,6 +27,8 @@ export class SemanticContext {
   readonly dimensions: Set<string>;
   readonly customIds: Set<string>;
   readonly declarationIds: Set<string>;
+  /** 016: `firstOf` dimensions, by name, with their member names. */
+  readonly firstOf = new Map<string, unknown[]>();
   private deepReported = false;
 
   constructor(
@@ -36,15 +38,24 @@ export class SemanticContext {
   ) {
     const dims = isRecord(doc.dimensions) ? Object.keys(doc.dimensions) : [];
     this.dimensions = new Set([...Object.keys(DEFAULT_DIMENSIONS), ...dims]);
+    if (isRecord(doc.dimensions))
+      for (const [name, d] of Object.entries(doc.dimensions)) if (isRecord(d) && Array.isArray(d.firstOf)) this.firstOf.set(name, d.firstOf);
     this.customIds = new Set(Array.isArray(doc.customFields) ? doc.customFields.flatMap((c) => (isRecord(c) && typeof c.id === 'string' ? [c.id] : [])) : []);
     const entry = isRecord(doc.entry) ? doc.entry : {};
     this.declarationIds = new Set(Array.isArray(entry.declarations) ? entry.declarations.flatMap((d) => (isRecord(d) && typeof d.id === 'string' ? [d.id] : [])) : []);
   }
 
   /** Type of a QSO field, classification or custom field; undefined when unknown. */
-  qsoFieldType(name: string): ValueType | undefined {
+  qsoFieldType(name: string, seen: ReadonlySet<string> = new Set()): ValueType | undefined {
     const f = own(FIELDS, name);
     if (f) return f.type;
+    // 016: a firstOf dimension has its members' common type (a cycle or a mix is reported elsewhere).
+    const members = this.firstOf.get(name);
+    if (members) {
+      if (seen.has(name)) return 'string';
+      const types = new Set(members.map((m) => (typeof m === 'string' ? this.qsoFieldType(m, new Set([...seen, name])) : undefined)));
+      return types.size === 1 ? ([...types][0] ?? 'string') : 'string';
+    }
     if (this.dimensions.has(name)) return 'string';
     if (name.startsWith(CUSTOM_PREFIX) && this.customIds.has(name.slice(CUSTOM_PREFIX.length))) return 'string';
     return undefined;
@@ -193,6 +204,49 @@ export function checkSemantics(ctx: SemanticContext): void {
     }
   }
 
+  // 016 (ADR-0022): firstOf dimensions name known fields or dimensions, once each, without a cycle, of one type.
+  for (const [name, members] of ctx.firstOf) {
+    const path = `/dimensions/${name}/firstOf`;
+    const seen = new Set<string>();
+    members.forEach((m, i) => {
+      if (typeof m !== 'string') return;
+      if (seen.has(m)) issues.error('INVALID_VALUE', ptr(path, i), `"${m}" is listed twice`);
+      seen.add(m);
+      if (m === name || ctx.qsoFieldType(m) === undefined) {
+        const s = m === name ? undefined : suggest(m, ctx.qsoFieldNames());
+        issues.error('UNKNOWN_FIELD', ptr(path, i), m === name ? `"${name}" can't be one of its own fields` : `"${m}" isn't a field rules can use${didYouMean(s)}`, s);
+      }
+    });
+    const reaches = (from: string, visiting: Set<string>): boolean => {
+      for (const m of ctx.firstOf.get(from) ?? []) {
+        if (typeof m !== 'string') continue;
+        if (m === name) return true;
+        if (!visiting.has(m) && ctx.firstOf.has(m) && reaches(m, new Set([...visiting, m]))) return true;
+      }
+      return false;
+    };
+    if (members.some((m) => typeof m === 'string' && m !== name && ctx.firstOf.has(m) && reaches(m, new Set([m]))))
+      issues.error('INVALID_VALUE', path, `"${name}" refers back to itself through another dimension`);
+    const types = new Set(members.flatMap((m) => (typeof m === 'string' && m !== name ? [ctx.qsoFieldType(m, new Set([name]))] : [])).filter((t) => t !== undefined));
+    if (types.size > 1) issues.error('TYPE_MISMATCH', path, `the fields of "${name}" must all be of one type (text, numbers or true/false), not a mix`);
+  }
+
+  // 016 (ADR-0022): an eachValue bonus counts values of a field or dimension, and only on totals it can join.
+  const usesWholeTotals = (agg: unknown) => isRecord(agg) && (agg.kind === 'segments' || agg.kind === 'bingo');
+  const wholeTotal =
+    (isRecord(doc.aggregate) && usesWholeTotals(doc.aggregate) ? String(doc.aggregate.kind) : undefined) ??
+    (Array.isArray(doc.leaderboards) ? doc.leaderboards.map((lb) => (isRecord(lb) && usesWholeTotals(lb.aggregate) && isRecord(lb.aggregate) ? String(lb.aggregate.kind) : undefined)).find(Boolean) : undefined) ??
+    (isRecord(doc.bingo) ? 'bingo' : undefined);
+  const checkEachValue = (b: Record<string, unknown>, path: string) => {
+    if (b.kind !== 'eachValue') return;
+    if (b.of === 'entity') issues.error('INVALID_VALUE', `${path}/of`, 'an "eachValue" bonus counts a field or dimension, not "entity"');
+    else if (typeof b.of === 'string' && ctx.qsoFieldType(b.of) === undefined) {
+      const s = suggest(b.of, ctx.qsoFieldNames());
+      issues.error('UNKNOWN_DIMENSION', `${path}/of`, `"${b.of}" isn't a field or classification${didYouMean(s)}`, s);
+    }
+    if (wholeTotal) issues.error('INVALID_VALUE', path, `eachValue isn't available with the ${wholeTotal} aggregate`);
+  };
+
   // Entity, credit dimensions, aggregate, points, bonuses, custom fields.
   const entity = isRecord(doc.entity) ? doc.entity : {};
   if (typeof entity.of === 'string' && ctx.qsoFieldType(entity.of) === undefined) {
@@ -210,6 +264,7 @@ export function checkSemantics(ctx: SemanticContext): void {
       if (b.kind === 'completeSet' && !entity.validSet) issues.error('MISSING_VALID_SET', `/bonuses/${i}`, 'a "completeSet" bonus needs "entity.validSet" to know what the complete set is');
       if (b.kind === 'workedList' && typeof b.list === 'string') ctx.checkList(b.list, `/bonuses/${i}/list`);
       checkDim(b.per, `/bonuses/${i}/per`);
+      checkEachValue(b, `/bonuses/${i}`);
     });
   if (Array.isArray(doc.customFields)) {
     const seen = new Set<string>();
@@ -259,6 +314,7 @@ export function checkSemantics(ctx: SemanticContext): void {
             issues.error('MISSING_VALID_SET', `${path}/bonuses/${j}`, 'a "completeSet" bonus needs a valid set to know what the complete set is');
           if (b.kind === 'workedList' && typeof b.list === 'string') ctx.checkList(b.list, `${path}/bonuses/${j}/list`);
           checkDim(b.per, `${path}/bonuses/${j}/per`);
+          if (b.kind === 'eachValue') issues.error('INVALID_VALUE', `${path}/bonuses/${j}`, "eachValue isn't available in a period's own rules");
         });
     });
 

@@ -84,6 +84,9 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
     }));
   const known = by[e.of];
   if (known) return known;
+  // 016: a firstOf entity takes its first member's first sample, then the next member's second.
+  const members016 = (cc.dimensions[e.of]?.firstOf ?? []).map((m) => by[m]).filter((x) => x !== undefined);
+  if (members016.length) return [members016[0]![0]!, (members016[1] ?? members016[0]!)[1]!];
   // 012: callsigns restricted by a named pattern (special-event stations) use that pattern's examples.
   if (e.of === 'call' || e.of === 'baseCall') {
     const examples = patternExamples(cc.contest.contacts.where);

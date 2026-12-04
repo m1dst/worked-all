@@ -366,7 +366,7 @@ All of these are expressible in the §5 vocabulary. Ones marked ★ need one new
 
 | Idea | Rules sketch | Why it's fun |
 |---|---|---|
-| **Worked All Parks & Peaks** | `entity: any of potaRef / wwffRef / sotaRef`, UK-only valid sets; bonus for activating (own `MY_POTA_REF`) | Gets members outdoors; ADIF 3.1.4 carries the refs. Built in 012 as `parks-2028` and `summits-2028` (no activation bonus; see docs/scheme-library.md) |
+| **Worked All Parks & Peaks** | `entity: any of potaRef / wwffRef / sotaRef`, UK-only valid sets; bonus for activating (own `MY_POTA_REF`) | Gets members outdoors; ADIF 3.1.4 carries the refs. Built in 016 as `parks-peaks-2028` (with the activation bonus); 012's `parks-2028` and `summits-2028` remain as single-programme schemes (see docs/scheme-library.md) |
 | **Callsign Bingo** ★ | Each entrant gets a deterministic 5×5 card of targets (prefix initials, countries, squares), seeded and committed like War Machines' fleet; lines and full house earn bonuses | Reuses War Machines' PRNG and commitment; very visual. Built in 011 (ADR-0018; preset `bingo-2028`) |
 | **Around the World (Kilometre Club)** | `points: distanceKm`, `countOncePer: [baseCall]`; goal 40,075 km, progress bar circling the globe | Rewards QRP and DX alike; nice progress visual. Built in 012 as `kilometre-2028` |
 | **Worked All Fields** | `entity: grid2` (324 fields) with world map progress; bonus per continent's fields completed | Easy to grasp, satisfying map. Built in 012 as `fields-2028` (one bonus for all 324 fields) |

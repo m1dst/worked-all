@@ -132,3 +132,18 @@ describe('012: next year from the scheme library (SC-004)', () => {
       if (x === 'net-ladder') expect(doc.period.segments.map((s) => s.start)[11]).toBe('2029-12-01T00:00:00Z');
     });
 });
+
+describe('016: next year of Parks & Peaks (SC-001)', () => {
+  it('contest new --from parks-peaks-2028 gives a 2029 document that validates, with the bonus kept', async () => {
+    const files = memFiles();
+    const r = await contestNew(adminContext(T0, { files }), ['--from', 'parks-peaks-2028', '--id', 'parks-peaks-2029', '--out', 'tmp/parks-peaks-2029.json']);
+    expect(r.code, r.text).toBe(0);
+    const doc = read(files, 'tmp/parks-peaks-2029.json') as Doc & { bonuses: unknown[]; dimensions: unknown };
+    expect(doc.title).toBe('Worked All Parks & Peaks 2029');
+    expect(doc.period).toEqual({ start: '2029-01-01T00:00:00Z', end: '2030-01-01T00:00:00Z', uploadsCloseAt: '2030-01-05T00:00:00Z' });
+    expect(doc.bonuses).toEqual([{ kind: 'eachValue', of: 'activated', points: 5, label: 'Places activated' }]);
+    expect(doc.dimensions).toMatchObject({ ref: { firstOf: ['potaRef', 'wwffRef', 'sotaRef'] } });
+    const v = validateContest(doc);
+    expect(v.ok ? v.warnings : v.errors).toEqual([]);
+  });
+});

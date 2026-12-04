@@ -11,6 +11,12 @@ export function compareCredits(a: CandidateCredit, b: CandidateCredit): number {
   return a.fingerprint < b.fingerprint ? -1 : a.fingerprint > b.fingerprint ? 1 : 0;
 }
 
+/**
+ * 016 (ADR-0022): a bonus credit's key starts with "#", which an ordinary key never does (its
+ * values are URI-encoded, so a "#" in a value is "%23"). Bonus credits merge like any other.
+ */
+export const isBonusKey = (key: string): boolean => key.charCodeAt(0) === 35;
+
 export const winnerKey = (c: Pick<CandidateCredit, 'board' | 'key'>) => `${c.board}|${c.key}`;
 
 export function winnersOf(candidates: Iterable<CandidateCredit>): Map<string, CandidateCredit> {

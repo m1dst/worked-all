@@ -78,6 +78,16 @@ export interface Classification {
   else: string;
 }
 
+/** 016 (ADR-0022): a value taken from the first of several fields (or dimensions) that has one. */
+export interface FirstOf {
+  firstOf: string[];
+}
+
+/** A named dimension: a classification of one field, or the first of several (016). */
+export type Dimension = Classification | FirstOf;
+
+export const isFirstOf = (d: Dimension): d is FirstOf => Object.hasOwn(d, 'firstOf');
+
 export type ValidSet =
   | { list: string }
   | { countryFile: { continent?: string | string[]; includeWaeOnly?: boolean } }
@@ -125,7 +135,9 @@ export type Aggregate =
 export type Bonus =
   | { kind: 'completeSet'; points: number; per?: string; label: string }
   | { kind: 'firstToComplete'; points: number; label: string }
-  | { kind: 'workedList'; list: string; points: number; per?: string; label: string };
+  | { kind: 'workedList'; list: string; points: number; per?: string; label: string }
+  /** 016 (ADR-0022): points for each different value of `of` among contacts meeting the contact rules. */
+  | { kind: 'eachValue'; of: string; points: number; label: string };
 
 export interface CustomField {
   id: string;
@@ -171,7 +183,7 @@ export interface Contest {
   period: Period;
   entry: Entry;
   contacts: ContactFilter;
-  dimensions?: Record<string, Classification>;
+  dimensions?: Record<string, Dimension>;
   entity: EntitySpec;
   countOncePer: string[];
   points: Points;

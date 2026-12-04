@@ -73,10 +73,12 @@ export interface DimensionDescriptor {
   kind: 'dimension';
   name: string;
   label: string;
-  /** Field the classification reads. */
+  /** Field the classification reads (for a `firstOf` dimension, its first member). */
   of: string;
   map: Record<string, Scalar[]>;
   else: string;
+  /** 016 (ADR-0022): the value is the first of these fields or dimensions that has one; `map` and `else` are unused. */
+  firstOf?: string[];
 }
 
 export type Descriptor = FieldDescriptor | OperatorDescriptor | PatternDescriptor | DimensionDescriptor;
