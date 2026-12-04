@@ -467,3 +467,36 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 within the Free plan | `apps/worker/bench/parks-peaks.bench-test.ts` | covered |
 | SC-006 no new acceptance gap | `npm run acceptance -- --no-browser` (T033) | covered |
 | SC-007 an upload keeps every optional field | `apps/web/src/upload/preview.test.ts`; `apps/worker/test/own-refs.test.ts` | covered |
+
+## 017 War Machines on radio-kit
+
+Paths starting `WM/` are in the War Machines repository (branch `011-adopt-radio-kit`, local commits
+`af494eb`–`cad174b`); `KIT/` is radio-kit (local commits `00434d4`, `c576a3f`, `0c4201a`).
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 logs read and tidied with the kit; own copies removed | `WM/scripts/test/characterisation.test.ts`; `KIT/src/ham/war-machines-characterisation.test.ts`; `packages/adif-parser` deleted (stage 1, `ad3a9c6`) | covered |
+| FR-002 access keys, sessions, recovery, rate limits under War Machines' identity | `WM/apps/worker/test/identity.test.ts`; `WM/apps/worker/test/auth.test.ts` (byte-identical to `048f1ea`) | covered |
+| FR-003 the kit's HTTP plumbing and import protocol; game error codes kept | `WM/apps/worker/test/api.test.ts` (byte-identical), `imports.test.ts`, `lifecycle.test.ts` | covered |
+| FR-003a the API unchanged except the upload protocol and two hints | `WM/apps/worker/test/imports.test.ts`; `WM/specs/003-adif-parsing-and-chronological-imports/contracts/import-api.md` (note); `WM/docs/decisions/0020-adopt-radio-kit.md` | covered |
+| FR-004 the organiser's tools on the kit, same commands | `WM/scripts/test/{unit,integration,ci-checks}.test.ts`; `npm run deploy:dry-run` (stage 3) | covered |
+| FR-005 web plumbing and seeded random from the kit; fleets unchanged | `WM/apps/web/src/web.test.tsx`; `WM/scripts/test/__characterisation__/{fleet,prng}.json`; `WM/packages/game-engine/test/fleet.test.ts` | covered |
+| FR-006 every difference put to the owner | [contracts/differences.md](../specs/017-war-machines-on-kit/contracts/differences.md) D1–D19, all decided; `WM/specs/011-adopt-radio-kit/spec.md` | covered |
+| FR-007 identical output for the edge-case log and 200 callsigns | `WM/scripts/test/characterisation.test.ts`; `KIT/src/ham/war-machines-characterisation.test.ts` (D1, D2 listed) | covered |
+| FR-008 existing keys and sessions verify; Worked All's don't | `WM/apps/worker/test/identity.test.ts`, `auth.test.ts` | covered |
+| FR-009 tool outputs unchanged; kit backups restore; other products' refused | `WM/scripts/test/characterise-ops.test.ts` (account line recaptured for D15); `WM/scripts/test/{unit,integration}.test.ts` (`.wmbak`, restore) | covered |
+| FR-010 full checks after each stage | `npm run ci:local -- --skip-docker` after stages 1, 2 and 3 | covered |
+| FR-011 three stages, revertible latest first | rollback proof in `WM/specs/011-adopt-radio-kit/spec.md` (T025) | covered |
+| FR-012 War Machines' own spec with Rollback and owner steps | `WM/specs/011-adopt-radio-kit/` | covered |
+| FR-013 local kit link; release and kit-pin are owner steps | `WM/package.json` (`file:../radio-kit`); owner steps in `WM/specs/011-adopt-radio-kit/spec.md` | covered |
+| FR-014 nothing pushed, tagged, merged or deployed | T026 check (`git log origin/main..HEAD`, `git tag --contains HEAD`) | covered |
+| FR-015 kit changes local, kit tests pass, Worked All passes | `KIT` `npm test` (375) and typecheck; Worked All gate (T029) | covered |
+| FR-016 001 tasks and traceability updated | `specs/001-radio-kit-foundations/tasks.md`; this section | covered |
+| FR-017 synthetic data only | `WM/scripts/test/fixtures/callsigns.txt`; `KIT/test/fixtures/characterisation/war-machines-048f1ea/`; `npm run check:portability` in both | covered |
+| SC-001 no second copy of a moved foundation | `git grep` in War Machines (T030); `scripts/lib/d1.ts` remains as an adapter over the kit's `openD1` | covered |
+| SC-002 every remaining test passes after each stage | `ci:local` results (stages 1–3) | covered |
+| SC-003 every characterisation snapshot matches | `WM/scripts/test/characterisation.test.ts`, `characterise-ops.test.ts` | covered |
+| SC-004 no player re-registers or signs in again | `WM/apps/worker/test/identity.test.ts`, `auth.test.ts` | covered |
+| SC-005 stages revert, checks pass after each | rollback proof (T025) | covered |
+| SC-006 Worked All's checks and acceptance unchanged | T029 gate; `npm run acceptance -- --no-browser` | covered |
+| SC-007 nothing left this computer | T026 | covered |
