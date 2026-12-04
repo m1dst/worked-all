@@ -22,35 +22,23 @@ creating anything.
 
 ## radio-kit access
 
-Worked All needs radio-kit beside it, in a folder called `radio-kit` next to the Worked All
-folder:
+Worked All uses the tagged release of radio-kit, the shared kit (`github:m1dst/radio-kit#v0.1.0`
+in `package.json`). `npm ci` fetches it.
 
-```text
-Projects/
-  radio-kit/      ← the shared kit
-  WorkedAll/      ← this repository
-```
-
-While radio-kit is private, the owner reaches it with a read-only access token (a fine-grained
-GitHub token with "Contents: read" on `m1dst/radio-kit` only). Clone it beside Worked All, then
-install its dependencies:
-
-```text
-git clone https://github.com/m1dst/radio-kit.git
-cd radio-kit
-npm ci
-```
-
-When Worked All moves to a tagged kit release (`github:m1dst/radio-kit#vX.Y.Z` in
-`package.json`), `npm ci` fetches the kit itself. While the kit is private, that needs the token
-in your git settings, never in a file in the repository:
+While radio-kit is private, that needs a read-only access token: a fine-grained GitHub token with
+"Contents: read" on `m1dst/radio-kit` only. Give it to git in your own git settings, never in a file
+in the repository:
 
 ```text
 git config --global url."https://x-access-token:<token>@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
 ```
 
-The switch to a tagged kit is `npm run kit:switch -- --tag vX.Y.Z` ([CI.md](CI.md#adopting-a-kit-release)).
-It reads the token from `RADIO_KIT_TOKEN` for that one command.
+If you're signed in to GitHub with an account that can read radio-kit (for example through the
+GitHub CLI's credential helper), git uses that instead and no token is needed.
+
+A later release is adopted with `npm run kit:switch -- --tag vX.Y.Z`
+([CI.md](CI.md#adopting-a-kit-release)). It reads the token from `RADIO_KIT_TOKEN` for that one
+command.
 
 If radio-kit is missing, `npm run setup`, `npm run deploy` and `npm run doctor` stop straight
 away with "radio-kit isn't installed: see docs/INSTALL.md#radio-kit-access".

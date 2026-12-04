@@ -120,8 +120,8 @@ describe('seeded violations fail (SC-004)', () => {
     [
       'a secret in a run: line',
       'ci' as const,
-      '          mv radio-kit-src ../radio-kit\n          npm ci --prefix ../radio-kit\n      - run: npm ci\n      - run: npm run lint',
-      '          mv radio-kit-src ../radio-kit\n          echo ${{ secrets.RADIO_KIT_TOKEN }}\n          npm ci --prefix ../radio-kit\n      - run: npm ci\n      - run: npm run lint',
+      '      - run: npm ci\n      - run: npm run lint',
+      '      - run: npm ci\n      - run: echo ${{ secrets.RADIO_KIT_TOKEN }}\n      - run: npm run lint',
       /used directly in a run: script/,
     ],
     [
@@ -132,14 +132,22 @@ describe('seeded violations fail (SC-004)', () => {
       /preflight: a secret is used directly in a run: script/,
     ],
     ['no kit guard', 'ci' as const, "HAS_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN != '' }}", 'HAS_KIT_TOKEN: "true"', /no radio-kit token guard before npm ci/],
+    // Since the switch to the tagged kit (LAUNCH step 7).
+    ['no kit access step', 'deploy' as const, 'name: radio-kit access', 'name: kit', /no radio-kit access step between the guard and npm ci/],
     [
-      'a kit checkout without the token',
+      'a kit access step without the secret in env',
       'deploy' as const,
-      'token: ${{ secrets.RADIO_KIT_TOKEN }}',
-      'token: ${{ github.token }}',
-      /must use secrets\.RADIO_KIT_TOKEN/,
+      'RADIO_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN }}',
+      'RADIO_KIT_TOKEN: ${{ github.token }}',
+      /must take secrets\.RADIO_KIT_TOKEN through env/,
     ],
-    ['a kit checkout without the ref variable', 'deploy' as const, "ref: ${{ vars.RADIO_KIT_REF || 'main' }}", 'ref: main', /vars\.RADIO_KIT_REF/],
+    [
+      'a kit checkout left beside the tagged kit',
+      'ci' as const,
+      '      - run: npm ci\n      - run: npm run lint',
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          repository: m1dst/radio-kit\n          persist-credentials: false\n      - run: npm ci\n      - run: npm run lint',
+      /there must be no radio-kit checkout/,
+    ],
   ])('%s', (_name, file, from, to, problem) => {
     expect(workflowProblems(seeded(file, from, to)).join('\n')).toMatch(problem);
   });
@@ -217,7 +225,7 @@ describe('seeded violations fail (SC-004)', () => {
   });
 
   it('018: check:kit-pin runs in validate', () => {
-    expect(workflowProblems(seeded('ci', /\s+- name: radio-kit pin[^\n]*\n\s+run: npm run check:kit-pin\n/, '\n')).join('\n')).toMatch(
+    expect(workflowProblems(seeded('ci', /\s+- name: radio-kit pin[^\n]*\n\s+run: npm run check:kit-pin -- --strict\n/, '\n')).join('\n')).toMatch(
       /doesn't run npm run check:kit-pin/,
     );
   });

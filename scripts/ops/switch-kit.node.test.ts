@@ -1,7 +1,8 @@
 /**
  * 013 T024 (US3; FR-008, SC-005): `npm run kit:switch` against a stand-in for the tagged kit: a
- * temporary bare copy of ../radio-kit, tagged there only (never in ../radio-kit). `npm install` is
- * injected; a real install runs once in a throwaway worktree (quickstart §3).
+ * temporary repository holding the installed kit's package.json, tagged there only. It needs no
+ * ../radio-kit folder (CI has none once Worked All uses the tagged kit). `npm install` is injected;
+ * a real install runs once in a throwaway worktree (quickstart §3).
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,6 +13,10 @@ import { kitLinkProblem } from './rules.js';
 import { switchKit, type GitResult, type SwitchDeps } from './switch-kit.js';
 
 const KIT = resolve('..', 'radio-kit');
+/** The kit as installed (a folder link or the tagged release): its package.json seeds the stand-in. */
+const INSTALLED = resolve('node_modules', '@sdarc', 'radio-kit', 'package.json');
+const tagsOf = (repo: string) => (existsSync(repo) ? execFileSync('git', ['-C', repo, 'tag', '--list'], { encoding: 'utf8' }) : null);
+let kitTagsBefore: string | null;
 const dirs: string[] = [];
 let bare: string;
 const temp = (p: string) => {
@@ -21,9 +26,17 @@ const temp = (p: string) => {
 };
 
 beforeAll(() => {
+  kitTagsBefore = tagsOf(KIT);
+  const work = temp('kit-standin-src-');
+  cpSync(INSTALLED, join(work, 'package.json'));
+  const git = (...args: string[]) => execFileSync('git', ['-C', work, ...args], { stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  git('-c', 'user.email=standin@example.invalid', '-c', 'user.name=Stand-in', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'stand-in');
+  git('add', 'package.json');
+  git('-c', 'user.email=standin@example.invalid', '-c', 'user.name=Stand-in', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'kit package.json');
   bare = join(temp('kit-standin-'), 'radio-kit.git');
-  execFileSync('git', ['clone', '-q', '--bare', KIT, bare]);
-  execFileSync('git', ['-C', bare, 'tag', 'v0.1.0', 'HEAD']);
+  execFileSync('git', ['clone', '-q', '--bare', work, bare]);
+  execFileSync('git', ['-C', bare, '-c', 'tag.gpgsign=false', 'tag', 'v0.1.0', 'HEAD']);
 }, 120_000);
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
@@ -185,9 +198,9 @@ describe('kit:switch', () => {
     expect(r.lines[0]).toMatch(/^✗ usage: npm run kit:switch -- --tag vX\.Y\.Z/);
   });
 
-  it('the stand-in was tagged in the temporary copy only, never in ../radio-kit', () => {
-    expect(existsSync(KIT)).toBe(true);
-    expect(execFileSync('git', ['-C', KIT, 'tag', '--list', 'v0.1.0'], { encoding: 'utf8' }).trim()).toBe('');
+  it('the stand-in is a temporary repository; the real kit (if beside us) is untouched', () => {
+    expect(bare.startsWith(tmpdir())).toBe(true);
+    expect(tagsOf(KIT)).toBe(kitTagsBefore);
     writeFileSync(join(temp('noop-'), 'x'), '');
   });
 });

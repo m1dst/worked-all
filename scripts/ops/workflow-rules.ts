@@ -85,22 +85,29 @@ export function kitStepProblems(where: string, job: string): string[] {
   const steps = stepsOf(job);
   const ci = steps.findIndex((s) => /^ {6}- run: npm ci\s*$/m.test(s));
   const guard = steps.findIndex((s) => /HAS_KIT_TOKEN: \$\{\{ secrets\.RADIO_KIT_TOKEN != '' \}\}/.test(s));
+  // Since the switch to the tagged kit (LAUNCH step 7): npm ci installs it; git gets the token from
+  // the runner's global settings, set by one step before npm ci. No kit checkout beside the repository.
+  const access = steps.findIndex((s) => /name: radio-kit access/.test(s));
   const checkout = steps.findIndex((s) => /repository: m1dst\/radio-kit/.test(s));
-  const install = steps.findIndex((s) => /mv radio-kit-src \.\.\/radio-kit/.test(s));
   if (guard < 0 || guard > ci) p.push(`${where}: no radio-kit token guard before npm ci`);
   else if (
     !/RADIO_KIT_TOKEN is not set: see docs\/INSTALL\.md#radio-kit-access/.test(steps[guard]!) ||
     !/fork's pull request gets no secrets/.test(steps[guard]!)
   )
     p.push(`${where}: the token guard must name RADIO_KIT_TOKEN, the guide, and why forks fail`);
-  if (checkout < 0 || checkout > ci || checkout < guard) p.push(`${where}: no radio-kit checkout between the guard and npm ci`);
+  if (access < 0 || access > ci || access < guard) p.push(`${where}: no radio-kit access step between the guard and npm ci`);
   else {
-    const s = steps[checkout]!;
-    if (!/token: \$\{\{ secrets\.RADIO_KIT_TOKEN \}\}/.test(s)) p.push(`${where}: the radio-kit checkout must use secrets.RADIO_KIT_TOKEN`);
-    if (!/ref: \$\{\{ vars\.RADIO_KIT_REF \|\| 'main' \}\}/.test(s)) p.push(`${where}: the radio-kit checkout must use vars.RADIO_KIT_REF || 'main'`);
-    if (!/persist-credentials: false/.test(s)) p.push(`${where}: the radio-kit checkout must not persist credentials`);
+    const s = steps[access]!;
+    if (!/RADIO_KIT_TOKEN: \$\{\{ secrets\.RADIO_KIT_TOKEN \}\}/.test(s))
+      p.push(`${where}: the radio-kit access step must take secrets.RADIO_KIT_TOKEN through env`);
+    if (
+      !/git config --global url\."https:\/\/x-access-token:\$\{RADIO_KIT_TOKEN\}@github\.com\/m1dst\/radio-kit"\.insteadOf "https:\/\/github\.com\/m1dst\/radio-kit"/.test(
+        s,
+      )
+    )
+      p.push(`${where}: the radio-kit access step must give git the token through the runner's global settings only`);
   }
-  if (install < 0 || install > ci) p.push(`${where}: radio-kit isn't moved to ../radio-kit before npm ci`);
+  if (checkout >= 0) p.push(`${where}: the tagged kit is installed by npm ci; there must be no radio-kit checkout`);
   return p;
 }
 

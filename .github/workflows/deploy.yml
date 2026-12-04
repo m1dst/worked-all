@@ -70,18 +70,10 @@ jobs:
             echo "::error::RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access. A fork's pull request gets no secrets, so it can be checked only once radio-kit is public, or from a branch in the main repository."
             exit 1
           fi
-      - name: radio-kit checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: m1dst/radio-kit
-          ref: ${{ vars.RADIO_KIT_REF || 'main' }}
-          token: ${{ secrets.RADIO_KIT_TOKEN }}
-          path: radio-kit-src
-          persist-credentials: false
-      - name: radio-kit install
-        run: |
-          mv radio-kit-src ../radio-kit
-          npm ci --prefix ../radio-kit
+      - name: radio-kit access
+        env:
+          RADIO_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN }}
+        run: git config --global url."https://x-access-token:${RADIO_KIT_TOKEN}@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
       - run: npm ci
       # Writes the version, address and rollback bookmark to the run summary.
       - name: Deploy
