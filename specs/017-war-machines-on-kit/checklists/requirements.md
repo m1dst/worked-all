@@ -42,6 +42,15 @@
   (`8e5e1aa`) found five differences: callsigns, "RR73", the backup layout, the upload wire names
   and two error hints. They are listed in Edge Cases. FR-003a (War Machines' API unchanged) was
   added, and FR-006 now cites where the two accepted differences are recorded.
+- **Analysis (2026-12-04)**: 6 findings, all applied.
+  - **I1:** stages revert latest first, in FR-011, SC-005 and US4.
+  - **I2:** the stage contents match the plan: random is in stage 1, the web plumbing in stage 2.
+  - **I3:** T019 allows the D5 hint assertions.
+  - **I4:** SC-002 covers tests that move with their code.
+  - **C1:** T024 names the `setup` and `doctor` checks.
+  - **A1:** T002 states how War Machines' Spec Kit steps are covered.
+
+  The spec also no longer calls War Machines live (it isn't in production yet).
 - **Defaults** (in Assumptions):
   - every kit difference is put to the owner. Accepted (2026-12-04):
     - the two recorded club decisions (special-event callsigns, "RR73");

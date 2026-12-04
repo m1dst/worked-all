@@ -134,21 +134,22 @@ inputs give the same outputs, and a backup taken after the switch restores.
 
 ### User Story 4 - Every stage can be undone, and the owner makes the outward steps (Priority: P2)
 
-The maintainer makes the change in stages: log reading first, then sign-in, the web service and
-uploads, then the organiser's tools and web plumbing. Each stage can be undone on its own by
-reverting it, with no data to migrate back. Everything stays on this computer until the owner
+The maintainer makes the change in stages: log reading and seeded random first, then sign-in, the
+web service, uploads and web plumbing, then the organiser's tools. Each stage can be undone by
+reverting it, latest first (each builds on the one before), with no data to migrate back. Everything stays on this computer until the owner
 decides to publish the kit, merge War Machines' branch and deploy.
 
-**Why this priority**: War Machines is live, and the kit is private and unreleased. Without a clean
+**Why this priority**: War Machines is about to go live, and the kit is private and unreleased. Without a clean
 way back, and without the owner in charge of each outward step, the change is too risky to take.
 
-**Independent Test**: After each stage, revert it alone and War Machines' full checks still pass.
+**Independent Test**: Revert the stages latest first; after each revert, War Machines' full checks
+still pass.
 A list of the owner's steps names everything left to do outside this computer.
 
 **Acceptance Scenarios**:
 
-1. **Given** the three stages committed, **When** any one is reverted, **Then** War Machines' full
-   checks pass, and no stored data needs changing.
+1. **Given** the three stages committed, **When** they are reverted one at a time, latest first,
+   **Then** War Machines' full checks pass after each revert, and no stored data needs changing.
 2. **Given** the finished feature, **When** the owner reads War Machines' own spec for it, **Then**
    it has a Rollback section and lists each owner step: release the kit, point War Machines at the
    release, push and merge, deploy, and compare live results before and after.
@@ -251,12 +252,12 @@ A list of the owner's steps names everything left to do outside this computer.
 
 - **FR-011**: The change MUST come in three stages, each its own commit or commits on a War Machines
   feature branch:
-  1. log reading;
-  2. sign-in, the web service and uploads;
-  3. the organiser's tools, web plumbing and seeded random.
+  1. log reading and seeded random;
+  2. sign-in, the web service, uploads and the web plumbing;
+  3. the organiser's tools.
 
-  Each stage MUST be revertible alone, with War Machines' checks passing after the revert and no
-  data to migrate.
+  Each stage builds on the one before. The stages MUST be revertible latest first, each in one
+  step, with War Machines' checks passing after each revert and no data to migrate.
 - **FR-012**: War Machines MUST get its own spec for the change, through its own Spec Kit process
   and constitution. It MUST have a Rollback section (revert the dependency change; no data
   migration) and the list of owner steps.
@@ -286,8 +287,8 @@ A list of the owner's steps names everything left to do outside this computer.
 - **Characterisation snapshot**: the output of War Machines' current code for fixed inputs (logs,
   callsigns, keys, tool runs), captured before anything moves. After the switch the kit must
   reproduce it exactly.
-- **Stage**: one revertible step of the move (log reading; sign-in, web service and uploads;
-  organiser tools, web plumbing and random), with its own checks.
+- **Stage**: one revertible step of the move (log reading and random; sign-in, web service,
+  uploads and web plumbing; organiser tools), with its own checks. Stages revert latest first.
 - **Listed difference**: a place where the kit already behaves differently from War Machines, with
   the kit decision record that explains it and its effect on War Machines.
 - **Owner step**: an action outside this computer that only the owner takes: release the kit, point
@@ -299,14 +300,15 @@ A list of the owner's steps names everything left to do outside this computer.
 
 - **SC-001**: War Machines carries no second copy of any foundation the kit holds. A search of its
   code finds none of the moved files.
-- **SC-002**: 100% of War Machines' existing tests pass after each stage, with test changes limited
-  to import locations and the accepted differences.
+- **SC-002**: 100% of War Machines' remaining tests pass after each stage. Test changes are
+  limited to import locations and the accepted differences. Tests of code that moved to the kit
+  are removed only once a kit test or a characterisation snapshot covers the same input.
 - **SC-003**: Every characterisation snapshot matches exactly: every record, refusal, fingerprint,
   verifier and recorded tool output, with no differences outside the listed ones.
 - **SC-004**: A player registered before the change signs in after it with no action of their own:
   0 players need to re-register or sign in again.
-- **SC-005**: Each of the three stages can be reverted alone in one step, and War Machines' checks
-  pass afterwards.
+- **SC-005**: The three stages can be reverted latest first, each in one step, and War Machines'
+  checks pass after each revert.
 - **SC-006**: Worked All's full checks and the kit's tests pass on the final kit, and Worked All's
   acceptance audit reports no new gap.
 - **SC-007**: Nothing has left this computer: no push, tag, merge or deploy, for either repository.

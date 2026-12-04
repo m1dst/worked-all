@@ -42,7 +42,7 @@ not shell heredocs (apostrophes break them).
   - in `WA`: `npm test` (the counts).
 
   If War Machines' baseline isn't green, stop and report: a red baseline can't be a regression suite.
-- [ ] T002 In `WM`, `git switch -c 011-adopt-radio-kit`. Create `WM/specs/011-adopt-radio-kit/spec.md` through War Machines' Spec Kit process (its `.specify/` templates):
+- [ ] T002 In `WM`, `git switch -c 011-adopt-radio-kit`. Create `WM/specs/011-adopt-radio-kit/spec.md` from War Machines' Spec Kit template (`.specify/templates/spec-template.md`), plus a requirements checklist (`checklists/requirements.md`). War Machines' constitution steps are covered as follows: specify, plan and tasks are its own files, summarising and pointing to this feature; clarify is this feature's Clarifications; analyze is this feature's analysis; converge is T030. The spec contains:
   - the requirements of `WA/specs/017-war-machines-on-kit/spec.md`, restated for War Machines;
   - the accepted differences D1–D7 from [contracts/differences.md](contracts/differences.md), with their effects;
   - a **Rollback** section: revert the stages latest first; there is no data migration; take a fresh backup after the switch (D3);
@@ -160,7 +160,7 @@ import wire format on the kit's protocol (D4).
   - resume with `knownImportId`.
 
   After completion, fetch `GET /me/games/:id` for each `affectedScopes` id, and show the same results panel (score, unique shots, hits, Machines destroyed, consumed, remaining). Show refusals from `rejections[].code`, with today's messages. Update the web upload tests and `tests/e2e` upload spec for the new wire format only; the e2e test must still see the results panel.
-- [ ] T019 [US2] In `WM`, run `npm run ci:local -- --skip-docker`, and confirm `auth.test.ts` and `api.test.ts` are byte-identical to `048f1ea` apart from import lines. Record any new difference as **open** (rule above). Write `WM/docs/decisions/0020-adopt-radio-kit.md`:
+- [ ] T019 [US2] In `WM`, run `npm run ci:local -- --skip-docker`, and confirm `auth.test.ts` and `api.test.ts` are byte-identical to `048f1ea` apart from import lines and, in `api.test.ts`, assertions of the two D5 hint texts, each listed in the stage commit message. Record any new difference as **open** (rule above). Write `WM/docs/decisions/0020-adopt-radio-kit.md`:
   - War Machines uses the kit, and how it is linked;
   - the import wire format moves to the kit's protocol within `/api/v1` (owner decision; War Machines isn't in production; one client in the same deploy), superseding ADR-0011's wire format while keeping its semantics;
   - the accepted differences D1–D7.
@@ -198,6 +198,7 @@ refused; quickstart §3.
 - [ ] T023 [US3] `WM/scripts/check-migrations.ts`, `check-portability.ts` and `check-rollback-note.ts` become thin wrappers over `migrationProblems`, `scanFiles` (`KIT_RULES` plus War Machines' own rules) and `rollbackNoteProblems`. Each keeps its command line, output and exit codes. `scripts/test/ci-checks.test.ts` stays green.
 - [ ] T024 [US3] In `WM`:
   - run `npx vitest run --project scripts scripts/test/characterise-ops.test.ts` (unchanged snapshots), `npm run deploy:dry-run`, and `npm run ci:local -- --skip-docker`;
+  - `setup` and `doctor` aren't snapshotted. Their check is War Machines' existing script tests, which must pass with changes only to imports: `scripts/test/integration.test.ts` (setup and doctor against the fake account) and `scripts/test/unit.test.ts`;
   - record any new difference as **open**;
   - update `WM/docs/BACKUP_RESTORE.md` (the new layout; take a fresh backup straight after the switch; old backups don't restore) and `docs/OPERATIONS.md` if commands' output changed.
 
