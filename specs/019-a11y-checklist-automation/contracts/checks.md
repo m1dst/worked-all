@@ -16,7 +16,7 @@ element (a short selector or the first 80 characters of its HTML) and rule.
 | `tables` (caption or name; headers) | 5 · 1.3.1 | one | desktop | a caption and `th` removed |
 | `liveRegions` (upload progress, preview ready) | 6 · 4.1.3 | one | desktop, phone | the status region removed before upload |
 | `certificateName` | 7 · 1.1.1, 4.1.2 | one | desktop | the certificate's name removed |
-| (one-page A4 print) | 7 | — | — | AC7's `certificates.spec.ts` |
+| (one-page A4 print) | 7 | — | desktop | AC7's `certificates.spec.ts`, also run as AC8 evidence |
 | `reflow` | 1.4.10 | one | 320 px | a 500 px `div` outside a table |
 | `textSpacing` | 1.4.12 | one | desktop, phone | text in a fixed-height `overflow: hidden` box |
 | `resize200` | 1.4.4 | one | desktop at 200% (640 CSS px) | as `textSpacing`, at 200% |
@@ -25,4 +25,5 @@ element (a short selector or the first 80 characters of its HTML) and rule.
 check, failures (expected 0).
 
 **Audit:** `scripts/acceptance/criteria.ts` AC8 `checks` gains
-`{ kind: 'playwright', specs: ['tests/acceptance/a11y-checklist.spec.ts'] }` (both projects).
+`{ kind: 'playwright', specs: ['tests/acceptance/a11y-checklist.spec.ts'] }` (both projects) and
+`{ kind: 'playwright', specs: ['tests/acceptance/certificates.spec.ts'], project: 'desktop-chromium' }`.

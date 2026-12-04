@@ -83,8 +83,8 @@ each fails.
 3. **Given** a form submitted with a mistake, **When** the error appears, **Then** it is in an
    announced region, or the field is marked invalid and described by the message.
 4. **Given** the access-key dialog is open, **When** Tab and Shift+Tab are pressed repeatedly,
-   **Then** focus stays inside it; **When** it is confirmed, **Then** focus returns to a sensible
-   place on the page.
+   **Then** focus stays inside it; **When** it is confirmed, **Then** focus returns to an element
+   in the page's main content, not to the page itself.
 
 ---
 
@@ -261,8 +261,9 @@ in a test copy of the records and see AC8 reported as met.
 
 - The views, setup and both widths come from 014's sweep (`tests/acceptance/views.ts`, desktop and
   a 360 px phone). Reflow is checked at 320 px, WCAG's own width.
-- Themes matter only for focus visibility (an indicator must show in both); structure, names and
-  tables are theme-independent and checked once per width.
+- Themes matter only for the keyboard walk (focus visibility and focus not hidden, since colours
+  and sticky backgrounds differ by theme); structure, names and tables are theme-independent and
+  checked once per width.
 - "Visible focus indicator" means a change in outline, border, box shadow or background between
   the focused and unfocused element, with the indicator's contrast against its surroundings at
   least 3:1 where it can be measured.

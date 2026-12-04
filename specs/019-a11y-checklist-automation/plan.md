@@ -84,9 +84,9 @@ radio-kit/src/web/**             a KeyDialog fix, only if needed (local kit comm
 
 ## Risks
 
-- **Run time**: Tab walks on long pages (leaderboards, the entrant grid). Bounded by N + 5 presses;
-  if a project exceeds 10 minutes, the walk samples each landmark's first and last 20 elements and
-  says so.
+- **Run time**: Tab walks on long pages (leaderboards, the entrant grid). Bounded by N + 5 presses
+  and never sampled (FR-002 visits every focusable element); if a project needs more than 10
+  minutes, its timeout is raised and the run time is recorded (T021).
 - **False failures** in the order check on multi-column layouts: rows use an 8 px tolerance and
   landmark changes start a new region; any remaining false hit is fixed in the check with a test,
   not by an allow-list of views.

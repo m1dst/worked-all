@@ -45,3 +45,9 @@
   have no manual entry.
 - **Defaults** (in Assumptions): 014's views and widths; themes only for focus visibility; a
   measurable focus indicator; reading order from positions.
+- **Analysis (2026-12-04)**: 5 findings, all applied.
+  - **I1:** no sampling in the Tab walk (FR-002); a slow project gets a longer timeout instead.
+  - **C1:** AC8's audit entry also runs `certificates.spec.ts` (one-page A4 print).
+  - **A1:** the dialog returns focus to an element in the main content.
+  - **A2:** themes matter for the whole keyboard walk.
+  - **U1:** T001 installs Playwright's Chromium locally if it's missing.

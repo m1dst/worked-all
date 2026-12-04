@@ -22,7 +22,7 @@ to the owner first.
 
 ## Phase 1: Setup
 
-- [ ] T001 Baseline, recorded in `specs/019-a11y-checklist-automation/checklists/requirements.md` (Notes): `git status --short` clean; `npx playwright test --config playwright.acceptance.config.ts tests/acceptance/a11y-all.spec.ts` (expect 112 view checks passing, both projects); `npm run acceptance -- --no-browser` (AC2, AC8 gaps only).
+- [ ] T001 If Playwright's Chromium isn't installed, run `npx playwright install chromium` (local only; no project change). Baseline, recorded in `specs/019-a11y-checklist-automation/checklists/requirements.md` (Notes): `git status --short` clean; `npx playwright test --config playwright.acceptance.config.ts tests/acceptance/a11y-all.spec.ts` (expect 112 view checks passing, both projects); `npm run acceptance -- --no-browser` (AC2, AC8 gaps only).
 
 ---
 
@@ -85,8 +85,8 @@ to the owner first.
 
 **Goal**: FR-017, FR-018; SC-003, SC-005.
 
-- [ ] T017 [US5] In `scripts/acceptance/criteria.ts`, add `tests/acceptance/a11y-checklist.spec.ts` to AC8's `checks` and cite it; extend `scripts/acceptance/register.node.test.ts` (or the criteria test) to expect it. AC8 still reports a gap without a manual record (`status.node.test.ts` already shows it met with one).
-- [ ] T018 [US5] Rewrite docs/ACCEPTANCE.md's AC8 section: the evidence lists 014's sweep and each new check against the manual step or WCAG criterion it covers (contracts/checks.md), with the last result; the manual pass becomes the listening pass (research R11) and fits on one screen; the record format is unchanged.
+- [ ] T017 [US5] In `scripts/acceptance/criteria.ts`, add `tests/acceptance/a11y-checklist.spec.ts` to AC8's `checks`, and `tests/acceptance/certificates.spec.ts` (desktop) too so AC8 carries its own evidence for one-page A4 printing (analysis C1); cite both; extend `scripts/acceptance/register.node.test.ts` (or the criteria test) to expect it. AC8 still reports a gap without a manual record (`status.node.test.ts` already shows it met with one).
+- [ ] T018 [US5] Rewrite docs/ACCEPTANCE.md's AC8 section: the evidence lists 014's sweep and each new check against the manual step or WCAG criterion it covers (contracts/checks.md), including `certificates.spec.ts` for printing, with the last result; the manual pass becomes the listening pass (research R11) and fits on one screen; the record format is unchanged.
 - [ ] T019 [US5] Add a 019 section to docs/TRACEABILITY.md (FR-001–FR-019, SC-001–SC-006 → tests).
 
 ---
