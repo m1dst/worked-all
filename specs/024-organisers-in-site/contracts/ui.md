@@ -4,7 +4,7 @@
 
 When `/me/roles` says organiser:
 - **The link:** an "Organiser" link appears after "Account". When `waiting > 0`, the link includes
-  a badge, and its accessible name is "Organiser, 3 waiting".
+  a badge, and its accessible name is "Organiser 3 waiting".
 - **Refreshing:** the count is refreshed every 5 minutes while the page is visible.
 - **Others** see no link.
 

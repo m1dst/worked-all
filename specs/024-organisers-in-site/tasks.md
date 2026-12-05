@@ -75,7 +75,7 @@
   - `GET /organiser/members/held`; `POST /organiser/members/:runId/confirm|reject`.
 
   Parity test `apps/worker/test/organisers/approvals.test.ts`: the audit rows equal those produced by the CLI service call with the same actor.
-- [X] T012 [US1] Web: `apps/web/src/lib/app-state.tsx` gains `roles` (fetched after sign-in, refreshed every 5 minutes while visible). `apps/web/src/frame/Layout.tsx` gets the Organiser link and badge (accessible name "Organiser, N waiting").
+- [X] T012 [US1] Web: `apps/web/src/lib/app-state.tsx` gains `roles` (fetched after sign-in, refreshed every 5 minutes while visible). `apps/web/src/frame/Layout.tsx` gets the Organiser link and badge (accessible name "Organiser N waiting").
 - [X] T013 [US1] Web: `apps/web/src/pages/Organiser.tsx` (route `/organiser` in `App.tsx`; title "Organisers") with the panels in `apps/web/src/organiser/`:
   - `Waiting`, `AliasRequests`, `HeldSyncs`, `Recovery`, `Notices`;
   - `ConfirmDialog` (a `<dialog>` with reason and an optional typed confirmation; focus is managed).

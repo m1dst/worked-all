@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'rea
 import { ApiClientError, Link, useRouter } from '@sdarc/radio-kit/web';
 import { validateContest, type Issue } from '@worked-all/rules-engine';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
-import { InfoTip } from '../frame/InfoTip.js';
+import { Explained } from '../frame/InfoTip.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
@@ -153,11 +153,17 @@ function Adjust({ c, onChange }: { c: Stored; onChange: () => void }) {
   return (
     <section className="card organiser-section" aria-labelledby="org-adjust">
       <h2 id="org-adjust">
-        Adjustments{' '}
-        <InfoTip label="About adjustments">
-          Judges' changes during judging: points added or taken off a table, a disqualification, or one contact disallowed. The public reason is shown to
-          everyone, so don't name the other station there.
-        </InfoTip>
+        <Explained
+          label="About adjustments"
+          info={
+            <>
+              Judges' changes during judging: points added or taken off a table, a disqualification, or one contact disallowed. The public reason is shown to
+              everyone, so don't name the other station there.
+            </>
+          }
+        >
+          Adjustments
+        </Explained>
       </h2>
       {c.adjustments.length === 0 ? (
         <p>No adjustments yet.</p>
@@ -233,11 +239,17 @@ function Finalising({ f }: { f: NonNullable<Stored['finalise']> }) {
   return (
     <section className="card organiser-section" aria-labelledby="org-final">
       <h2 id="org-final">
-        Finalising{' '}
-        <InfoTip label="Why on the command line?">
-          Finalising rebuilds the whole contest's results, awards and certificates. That's too much work for one request on Cloudflare's free plan, so it runs
-          on a computer with the club's Cloudflare access.
-        </InfoTip>
+        <Explained
+          label="Why on the command line?"
+          info={
+            <>
+              Finalising rebuilds the whole contest's results, awards and certificates. That's too much work for one request on Cloudflare's free plan, so it
+              runs on a computer with the club's Cloudflare access.
+            </>
+          }
+        >
+          Finalising
+        </Explained>
       </h2>
       {f.blockers.length ? (
         <ul>

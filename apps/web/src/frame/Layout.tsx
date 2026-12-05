@@ -94,12 +94,14 @@ function Header() {
                 </li>
                 {roles?.organiser && (
                   <li>
-                    {/* 024: the accessible name carries the count ("Organiser, 2 waiting"). */}
-                    <Link to="/organiser" aria-label={roles.waiting ? `Organiser, ${roles.waiting} waiting` : 'Organiser'}>
+                    {/* 024: the visible count is part of the name ("Organiser 2 waiting"; label in name). */}
+                    <Link to="/organiser">
                       Organiser
+                      {roles.waiting ? ' ' : null}
                       {roles.waiting ? (
-                        <span className="nav-badge" aria-hidden="true">
+                        <span className="nav-badge">
                           {roles.waiting}
+                          <span className="visually-hidden"> waiting</span>
                         </span>
                       ) : null}
                     </Link>

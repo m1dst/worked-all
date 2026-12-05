@@ -29,9 +29,11 @@ test('the sweep catches a contrast failure (self-check)', async ({ page }, info)
     .first()
     .evaluate((p) => p.style.setProperty('color', '#ccc', 'important'));
   await expect(checkPage(page, 'self-check')).rejects.toThrow(/color-contrast/);
-  // The fallback measure, for what axe can't decide: #ccc on white is 1.6:1.
+  // The fallback measure, for what axe can't decide: #ccc is 1.6:1 on white, about 1.5:1 on the
+  // page's tint (021); either way far below 4.5:1.
   const [m] = await measureContrast(page, ['main p']);
-  expect(m?.ratio).toBeCloseTo(1.6, 1);
+  expect(m?.ratio).toBeGreaterThan(1.3);
+  expect(m?.ratio).toBeLessThan(1.7);
   expect(await measureContrast(page, ['main h1'])).toEqual([]);
 });
 

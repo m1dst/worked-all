@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ApiClientError, Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
-import { InfoTip } from '../frame/InfoTip.js';
+import { Explained } from '../frame/InfoTip.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
@@ -56,24 +56,28 @@ function Waiting({ items }: { items: WaitingItem[] }) {
       {items.length === 0 ? (
         <p>Nothing needs an organiser.</p>
       ) : (
-        <ul className="organiser-waiting">
-          {items.map((i) => (
-            <li key={i.code}>
-              {i.site ? (
-                <a href={anchor(i.site) ?? undefined}>{i.text}</a>
-              ) : (
-                <>
-                  <span>{i.text}</span>{' '}
-                  <InfoTip label="Why on the command line?">
-                    The site can't do this one: it needs the club's Cloudflare account or a computer (backups, the country file, scheduled jobs). Run the
-                    command shown.
-                  </InfoTip>
-                  {i.command && <code className="organiser-command">{i.command}</code>}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          {items.some((i) => !i.site) && (
+            <p className="muted">
+              Items with a command need the club's Cloudflare account or a computer (backups, the country file, scheduled jobs), so they're done on the command
+              line.
+            </p>
+          )}
+          <ul className="organiser-waiting">
+            {items.map((i) => (
+              <li key={i.code}>
+                {i.site ? (
+                  <a href={anchor(i.site) ?? undefined}>{i.text}</a>
+                ) : (
+                  <>
+                    <span>{i.text}</span>
+                    {i.command && <code className="organiser-command">{i.command}</code>}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
@@ -100,8 +104,12 @@ function AliasRequests({ onChange }: { onChange: () => void }) {
   return (
     <section className="card organiser-section" aria-labelledby="org-aliases" id="aliases">
       <h2 id="org-aliases">
-        Alias requests{' '}
-        <InfoTip label="About aliases">An alias is another callsign an entrant also operates. Once approved, contacts logged under it count for them.</InfoTip>
+        <Explained
+          label="About aliases"
+          info={<>An alias is another callsign an entrant also operates. Once approved, contacts logged under it count for them.</>}
+        >
+          Alias requests
+        </Explained>
       </h2>
       {done && <Notice tone="ok">{done}</Notice>}
       {!rows ? (
@@ -178,11 +186,17 @@ function HeldSyncs({ onChange }: { onChange: () => void }) {
   return (
     <section className="card organiser-section" aria-labelledby="org-members" id="members">
       <h2 id="org-members">
-        Members syncs on hold{' '}
-        <InfoTip label="Why a sync is held">
-          The daily sync from the membership sheet stops when it would remove more than a fifth of the list, in case the sheet was half-edited. Check the
-          removals before confirming.
-        </InfoTip>
+        <Explained
+          label="Why a sync is held"
+          info={
+            <>
+              The daily sync from the membership sheet stops when it would remove more than a fifth of the list, in case the sheet was half-edited. Check the
+              removals before confirming.
+            </>
+          }
+        >
+          Members syncs on hold
+        </Explained>
       </h2>
       {done && <Notice tone="ok">{done}</Notice>}
       {!runs ? (
@@ -230,11 +244,17 @@ function Recovery() {
   return (
     <section className="card organiser-section" aria-labelledby="org-recovery" id="recovery">
       <h2 id="org-recovery">
-        Recovery code{' '}
-        <InfoTip label="About recovery codes">
-          For an entrant who has lost their access key. Check it's really them by the club's usual means first. The code works once, for 72 hours, and ends
-          their sessions.
-        </InfoTip>
+        <Explained
+          label="About recovery codes"
+          info={
+            <>
+              For an entrant who has lost their access key. Check it's really them by the club's usual means first. The code works once, for 72 hours, and ends
+              their sessions.
+            </>
+          }
+        >
+          Recovery code
+        </Explained>
       </h2>
       {issued ? (
         <div className="organiser-code" role="status">
@@ -417,13 +437,11 @@ function YourEmail({ o, onChange }: { o: Overview; onChange: () => void }) {
   };
   return (
     <section className="card organiser-section" aria-labelledby="org-email" id="email">
-      <h2 id="org-email">
-        Your email{' '}
-        <InfoTip label="About organiser email">
-          At most one email a day when something new needs an organiser, plus a note when the organiser list changes. Only organisers' addresses are stored;
-          remove yours at any time.
-        </InfoTip>
-      </h2>
+      <h2 id="org-email">Your email</h2>
+      <p>
+        At most one email a day when something new needs an organiser, plus a note when the organiser list changes. Only organisers' addresses are stored;
+        remove yours at any time.
+      </p>
       {!o.email.available && (
         <Notice tone="warn">Email isn't set up for this site yet, so nothing is sent. The organiser guide explains how to set it up.</Notice>
       )}

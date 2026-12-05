@@ -48,7 +48,7 @@ describe('Organiser', () => {
   it('shows the header link with the count in its name', async () => {
     fakeApi(routes());
     render(<App />);
-    const link = await screen.findByRole('link', { name: 'Organiser, 2 waiting' });
+    const link = await screen.findByRole('link', { name: /^Organiser\s*2\s*waiting$/ });
     expect(link.getAttribute('href')).toBe('/organiser');
   });
 

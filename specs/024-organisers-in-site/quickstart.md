@@ -21,7 +21,7 @@ npm run admin -- organisers list
 2. As M0AAA, open `/organiser`.
 
 **Expected:**
-- "Organiser, 1 waiting" appears.
+- "Organiser 1 waiting" appears.
 - Approve it with a reason. The audit row is `alias.approve` with actor `organiser:M0AAA`.
 - Issue a recovery code for M0BBB. The code is shown once and redeems at `/recover`.
 
