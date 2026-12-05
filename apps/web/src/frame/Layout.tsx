@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { useApp } from '../lib/app-state.js';
+import { BrandMark } from './BrandMark.js';
 import { api, formatUtc, type SiteConfig } from '../lib/site.js';
 
 /** 021 (US2, FR-020): the club's logo on a light plate, linked to its website; the name when there's no logo or it fails. */
@@ -54,6 +55,7 @@ function Header() {
         <div className="brand">
           <BrandLogo config={config} />
           <Link to="/" className="brand__name">
+            <BrandMark />
             {hasLogo ? <span className="visually-hidden">{config?.clubName} </span> : null}
             Worked All
           </Link>

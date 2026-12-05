@@ -12,6 +12,7 @@ import { api, formatUtc } from '../lib/site.js';
 import { batchSizeFor } from '../upload/batch-size.js';
 import type { Bootstrap, ContestPreview, CustomNeed, CustomValues, PreviewResult } from '../upload/preview.js';
 import { runPreview } from '../upload/run-preview.js';
+import { LOGGERS } from '../lib/loggers.js';
 
 const REASONS: Record<string, string> = {
   OUTSIDE_OPEN_CONTESTS: "outside every open contest's dates, bands and modes",
@@ -332,27 +333,16 @@ export function Upload() {
       <details className="howto">
         <summary>How to get an ADIF file from your logger</summary>
         <p>Export from the program you log in where you can: it keeps every detail, such as locators and references, that some contests score.</p>
-        <h2 className="h3">DXLog.net</h2>
-        <ol>
-          <li>Open the contest log.</li>
-          <li>
-            Choose <strong>File › Export › ADIF</strong> and save the file. It ends in <code>.adi</code>.
-          </li>
-          <li>Leave the option that puts dupe and multiplier notes in the comments switched off: it replaces your own comments.</li>
-        </ol>
-        <h2 className="h3">Club Log</h2>
-        <ol>
-          <li>
-            Sign in at clublog.org and open your <strong>Settings</strong>.
-          </li>
-          <li>Download your log as ADIF (one file per callsign).</li>
-        </ol>
-        <p className="field__hint">
-          Club Log's download is a cut-down copy: date, time, band, callsign and QSL status, without comments, names or locators. Use it only if your own
-          logger's file isn't available, and check the preview shows what you expect.
-        </p>
-        <h2 className="h3">Other loggers</h2>
-        <p>Most loggers have an export to ADIF (often under File › Export). Any standard ADIF file works.</p>
+        {LOGGERS.map((l) => (
+          <section key={l.id} aria-labelledby={`howto-${l.id}`}>
+            <h2 id={`howto-${l.id}`} className="h3">
+              {l.name}
+            </h2>
+            <p>{l.steps}</p>
+            {l.note && <p className="field__hint">{l.note}</p>}
+          </section>
+        ))}
+        <p>Other loggers: look for an export to ADIF, often under File › Export. Any standard ADIF file works.</p>
       </details>
       <ErrorSummary message={error} />
       {boot && !boot.uploadsOpen && (

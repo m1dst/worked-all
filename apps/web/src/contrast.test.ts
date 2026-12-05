@@ -88,6 +88,7 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-league-ink', '--wa-league-label', 7, 'league table callsign column'],
   ['--wa-league-link', '--wa-league-label', 4.5, 'callsign links in a league table'],
   ['--wa-league-link', '--wa-league-cell', 4.5, 'links in league table cells'],
+  ['--wa-league-link', '--wa-league-head', 3, 'focus ring in league table headings'],
   ['--wa-league-ink', '--wa-league-top', 7, 'a top score in its column'],
   ['--wa-on-league-overall', '--wa-league-overall', 4.5, 'the overall winner’s total'],
   ['--wa-ink', '--wa-zebra', 7, 'text in shaded table rows'],

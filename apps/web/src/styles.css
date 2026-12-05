@@ -161,6 +161,34 @@ a:hover {
 .brand__name:hover {
   color: var(--wa-blue);
 }
+/* 021: Worked All's own mark, beside its name (the club's logo stays on its plate to the left). */
+.brand__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.brand__mark {
+  flex: none;
+}
+.brand__mark-ground {
+  fill: var(--wa-mark-ground);
+}
+.brand__mark-cell {
+  fill: var(--wa-mark-cell);
+}
+.brand__mark-worked {
+  fill: var(--wa-mark-worked);
+}
+.brand__mark-last {
+  fill: var(--wa-mark-last);
+}
+.brand__mark-tick {
+  fill: none;
+  stroke: var(--wa-mark-tick);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .site-nav ul {
   list-style: none;
   display: flex;
@@ -212,6 +240,8 @@ a:hover {
 }
 .menu-button {
   display: none;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
@@ -259,6 +289,26 @@ a:hover {
   .brand__club {
     max-width: 9rem;
     font-size: 0.9rem;
+  }
+  .brand__mark {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-width: 380px) {
+  .site-header__inner {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .brand {
+    gap: 0.5rem;
+  }
+  .brand__name {
+    font-size: 1rem;
+    gap: 0.35rem;
+  }
+  .menu-button {
+    padding-inline: 0.6rem;
   }
   .menu-button {
     display: inline-flex;
@@ -810,6 +860,7 @@ input[type='radio'] {
 /* 005: the upload page. */
 .dropzone {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 0.6rem;
   margin: 1.25rem 0;
@@ -845,7 +896,9 @@ input[type='radio'] {
 /* 021: the file input itself stays (keyboard and screen readers use it as is); its button takes the site's style. */
 .dropzone input[type='file'] {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  max-width: 24rem;
+  overflow: hidden;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -1018,8 +1071,10 @@ section > .card {
   text-transform: none;
   vertical-align: bottom;
 }
+/* The table stays light in both themes, so its focus ring is the table's dark blue (≥ 3:1 on its cells). */
+.table--league :focus-visible,
 .table--league thead th :focus-visible {
-  outline-color: var(--wa-focus);
+  outline-color: var(--wa-league-link);
 }
 .table--league tbody tr:nth-child(even) > * {
   background: var(--wa-league-cell);

@@ -40,6 +40,11 @@
   --wa-footer-link: #93c5fd;
   --wa-footer-line: #262626;
   --wa-plate: #ffffff;
+  --wa-mark-ground: #0b2a4a;
+  --wa-mark-cell: #20446b;
+  --wa-mark-worked: #1474c4;
+  --wa-mark-tick: #ffffff;
+  --wa-mark-last: #d7372a;
   --wa-league-line: #c8cfcf;
   --wa-league-head: #e6eeee;
   --wa-league-label: #eef3f3;
@@ -102,6 +107,11 @@
     --wa-footer-link: #93c5fd;
     --wa-footer-line: #1c2536;
     --wa-plate: #ffffff;
+    --wa-mark-ground: #0b2a4a;
+    --wa-mark-cell: #20446b;
+    --wa-mark-worked: #1474c4;
+    --wa-mark-tick: #ffffff;
+    --wa-mark-last: #d7372a;
     --wa-league-line: #c8cfcf;
     --wa-league-head: #e6eeee;
     --wa-league-label: #eef3f3;
@@ -159,6 +169,11 @@
   --wa-footer-link: #93c5fd;
   --wa-footer-line: #1c2536;
   --wa-plate: #ffffff;
+  --wa-mark-ground: #0b2a4a;
+  --wa-mark-cell: #20446b;
+  --wa-mark-worked: #1474c4;
+  --wa-mark-tick: #ffffff;
+  --wa-mark-last: #d7372a;
   --wa-league-line: #c8cfcf;
   --wa-league-head: #e6eeee;
   --wa-league-label: #eef3f3;

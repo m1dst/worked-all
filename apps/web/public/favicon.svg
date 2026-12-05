@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Worked All's mark (021, owner's choice A): a grid of squares, the worked ones under a tick, one still to get. -->
+  <rect x="2" y="2" width="60" height="60" rx="10" fill="#0b2a4a"/>
+  <g fill="#20446b">
+    <rect x="9" y="9" width="10" height="10" rx="2"/><rect x="21" y="9" width="10" height="10" rx="2"/><rect x="33" y="9" width="10" height="10" rx="2"/>
+    <rect x="9" y="21" width="10" height="10" rx="2"/><rect x="21" y="21" width="10" height="10" rx="2"/><rect x="33" y="21" width="10" height="10" rx="2"/>
+    <rect x="21" y="33" width="10" height="10" rx="2"/><rect x="45" y="33" width="10" height="10" rx="2"/>
+    <rect x="9" y="45" width="10" height="10" rx="2"/><rect x="33" y="45" width="10" height="10" rx="2"/><rect x="45" y="45" width="10" height="10" rx="2"/>
+  </g>
+  <g fill="#1474c4">
+    <rect x="9" y="33" width="10" height="10" rx="2"/><rect x="21" y="45" width="10" height="10" rx="2"/>
+    <rect x="33" y="33" width="10" height="10" rx="2"/><rect x="45" y="21" width="10" height="10" rx="2"/>
+  </g>
+  <rect x="45" y="9" width="10" height="10" rx="2" fill="#d7372a"/>
+  <path d="M14 38l12 12 24-24" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

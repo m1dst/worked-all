@@ -1,19 +1,6 @@
 /** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, and FAQs. */
 import { Link } from '@sdarc/radio-kit/web';
-
-const LOGGERS: { id: string; name: string; steps: string }[] = [
-  { id: 'log4om', name: 'Log4OM', steps: 'File → Export → ADIF export. Choose all QSOs (or a date range) and save the .adi file.' },
-  { id: 'n1mm', name: 'N1MM Logger+', steps: 'File → Export → Export ADIF to file. Export each contest database you used.' },
-  { id: 'logger32', name: 'Logger32', steps: 'File → Export logbook → ADIF file. Tick "All QSOs" and save.' },
-  { id: 'macloggerdx', name: 'MacLoggerDX', steps: 'File → Export → ADIF, choose the whole log, and save.' },
-  {
-    id: 'wsjtx',
-    name: 'WSJT-X and JTDX',
-    steps: 'The program keeps wsjtx_log.adi in its log folder (File → Open log directory). Upload that file, or export from the logger it forwards to.',
-  },
-  { id: 'hrd', name: 'HRD Logbook', steps: 'Tools → Export → ADIF, choose all records, and save.' },
-  { id: 'qrz', name: 'QRZ.com logbook', steps: 'Logbook → Settings and actions → Export → ADIF, then download the file.' },
-];
+import { LOGGERS } from '../lib/loggers.js';
 
 export function Help() {
   return (
@@ -48,6 +35,7 @@ export function Help() {
           <section key={l.id} aria-labelledby={`logger-${l.id}`}>
             <h3 id={`logger-${l.id}`}>{l.name}</h3>
             <p>{l.steps}</p>
+            {l.note && <p className="field__hint">{l.note}</p>}
           </section>
         ))}
         <p>

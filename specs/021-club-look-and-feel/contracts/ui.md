@@ -60,8 +60,9 @@ Certificates keep their print layout. The header and footer are hidden in `@medi
 Leaderboards and past-results tables use the club website's league style (`table--league`):
 
 - **The grid:** a boxed grid, a grey heading row, and the place and callsign columns bold on a tint.
-- **Top in column:** the top score in each numeric column is yellow, outlined in red, with hidden
-  words "(top in column)".
+- **Top in category:** the top score in each numeric column (a category, such as a mode or power
+  class) is yellow, outlined in red, with hidden words "(top in category)". The owner renamed it
+  from "top in column".
 - **The winner:** the overall winner's total is solid red. A cup and the hidden words "overall
   winner" go beside the callsign; for category tables, the words are "winner".
 - **The key:** a legend above the table names both marks.

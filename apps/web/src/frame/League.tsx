@@ -28,7 +28,7 @@ export function LeagueLegend({ top = true, winner = 'Overall winner' }: { top?: 
     <ul className="league-legend" aria-label="Key">
       {top && (
         <li>
-          <span className="chip chip--top">Top in column</span>
+          <span className="chip chip--top">Top in category</span>
         </li>
       )}
       <li>
@@ -40,7 +40,7 @@ export function LeagueLegend({ top = true, winner = 'Overall winner' }: { top?: 
 
 /** A cell's marks: hidden words for the top score; the cup and words go by the winner's callsign. */
 export function TopMark() {
-  return <span className="visually-hidden"> (top in column)</span>;
+  return <span className="visually-hidden"> (top in category)</span>;
 }
 
 export function OverallMark({ label = 'overall winner' }: { label?: string }) {

@@ -219,11 +219,21 @@ test.describe('self-checks', () => {
   });
 
   test('resize: a link behind a closed menu button still counts; a link simply hidden is lost (021)', async ({ page }) => {
-    await page.setViewportSize({ width: 640, height: 360 });
     await open(page, '/');
-    expect(await visibleControls(page)).toContain('a:Contests'); // only in the menu, behind its button at this width
-    await page.evaluate(() => document.querySelector('.menu-button')!.removeAttribute('aria-controls'));
-    expect(await visibleControls(page)).not.toContain('a:Contests');
+    // A collapsed disclosure: a visible button whose aria-controls names a hidden panel holding a link.
+    await page.evaluate(() => {
+      const panel = document.createElement('div');
+      panel.id = 'planted-menu';
+      panel.hidden = true;
+      panel.append(Object.assign(document.createElement('a'), { href: '/planted', textContent: 'Planted link' }));
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Planted menu' });
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-controls', 'planted-menu');
+      document.querySelector('main')!.append(button, panel);
+    });
+    expect(await visibleControls(page)).toContain('a:Planted link');
+    await page.evaluate(() => document.querySelector('[aria-controls="planted-menu"]')!.removeAttribute('aria-controls'));
+    expect(await visibleControls(page)).not.toContain('a:Planted link');
   });
 });
 
