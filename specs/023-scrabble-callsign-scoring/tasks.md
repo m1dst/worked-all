@@ -386,7 +386,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - **PRNG**: uses radio-kit `random` with the seed string `worked-all-bonus-draw|<id>|<poolVersion>|<seed>`.
 - [X] T047 [US3] Implement `packages/rules-engine/src/bonuses/draw.ts` (`drawBonuses`, `coverage`, minute enumeration over the scope's UTC range) and export it. Done when T046 is green.
 - [X] T048 [US3] Write `packages/rules-engine/test/property/bonus-draw.property.test.ts` (SC-005): 100 seeds over a synthetic 12-month contest with spec `3x1,2x1`. Every drawn rule matches ≥1 minute of its scope, there are 0 identical rules, and redrawing with each seed gives an identical result. It must run in under 10 s.
-- [ ] T049 [US3] Write `scripts/admin/bonuses.test.ts`, then implement `scripts/admin/bonuses.ts`, registered in `commands.ts`, `help.ts` and `dispatch.ts`:
+- [X] T049 [US3] Write `scripts/admin/bonuses.test.ts`, then implement `scripts/admin/bonuses.ts`, registered in `commands.ts`, `help.ts` and `dispatch.ts`:
   - **`pool [--json]`**: lists every template with id, kind, parameters, example description and typical coverage.
   - **`draw <contest file> --spec 3x1,2x1 [--seed] [--exclude] [--secrets <out>] [--dry-run]`**:
     - the default seed comes from `crypto.getRandomValues` and is printed;

@@ -65,6 +65,12 @@ export const GROUPS: readonly Group[] = [
         line: "A contest's secret bonus fingerprints and reveal times; the rules (--show) and the contacts they applied to (--contacts) for organisers",
       },
       {
+        name: 'bonuses',
+        args: 'pool | draw <file> --spec 3x1,2x1 [--seed <text>] [--exclude …] [--dry-run] | redraw <file> --secrets <file> --scope <id> | seal <file> --secrets <file> | show <file> --secrets <file>',
+        line: "Secret bonuses: list the rule pool, draw a contest's rules at random (to a private file, fingerprints into the contest), redraw one period, seal hand edits, show them",
+        writes: true,
+      },
+      {
         name: 'register',
         args: `<file> --status <s> [--secrets <file>] ${R}`,
         line: 'Register or replace a contest, with its secret bonuses (refdata)',
