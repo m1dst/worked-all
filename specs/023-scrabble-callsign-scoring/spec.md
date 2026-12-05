@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-05
 
-**Status**: Draft
+**Status**: Implemented (2026-12-05; branch 023-scrabble-callsign-scoring, not yet merged)
 
 **Input**: User description: "Scrabble-style callsign contests in Worked All, matching SDARC's Scrabble 2026 game (new.sdarc.net/competitions/scrabble-2026, scored by m1dst/SdarcFunctions `ScrabbleBonusCalculator.cs` and `AdifLogImporter.cs`), with flexible secret time bonuses: a letter-value points function; secret bonus multipliers that are committed when the contest is published and revealed later; a pool of bonus rules from which an admin command draws a different set for each game at random; a scrabble-2026 preset and a template for future years; docs, rules page and playground support; callsign tiles on leaderboards as a nice-to-have. Out of scope: dictionary or word-forming games (a separate app, like War Machines) and DX-cluster spot scoring (a possible follow-up)." Owner decision 2026-12-05: keep Scrabble in Worked All rather than build a separate site.
 

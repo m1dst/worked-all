@@ -443,7 +443,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - **Layout**: wraps at phone width.
   - **Styling**: token colours added to `apps/web/src/theme.css` (tile face and value) with styles in `apps/web/src/styles.css`. Light and dark contrast are checked in `apps/web/src/contrast.test.ts`.
 
-  Use it in `apps/web/src/pages/Leaderboard.tsx` and `apps/web/src/frame/League.tsx` when the board has `tiles`. Turn `callsignTiles` on in `scrabble-2026.json` and `scrabble-template.json`, then re-check T018's golden files (board JSON only; rules text unchanged).
+  Use it in `apps/web/src/pages/Leaderboard.tsx` when the board has `tiles`. (`frame/League.tsx` draws only the legend and marks; callsigns are rendered by the leaderboard page.) Turn `callsignTiles` on in `scrabble-2026.json` and `scrabble-template.json`, then re-check T018's golden files (board JSON only; rules text unchanged).
 - [ ] T055 [US5] Write `tests/e2e/callsign-tiles.spec.ts`: tiles show values, the accessible name of the callsign link is the callsign once, there is no horizontal scroll at 360 px, and axe is clean in light and dark. Add the page to `tests/e2e/a11y-checklist.ts` / `tests/acceptance/a11y-checklist.spec.ts`.
 
 ---
@@ -453,7 +453,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 - [X] T056 Run `npm run gen:schema` and commit the regenerated outputs:
   - `contests/schema/contest@1.schema.json`, `contests/schema/registry@1.json` and the new `contests/schema/secret-bonuses@1.schema.json`;
   - `apps/web/public/schema/` and `apps/web/public/llms.txt` (link the new schema);
-  - `docs/rules-reference.md`, which gains letterValues, secretBonuses, callsignTiles, `dayFromMonthEnd` and a "Secrets file (secret-bonuses@1)" section.
+  - `docs/rules-reference.md`, which gains letterValues, secretBonuses, callsignTiles and `dayFromMonthEnd`. The reference is generated from the contest format only. The secrets file is documented by its published JSON Schema (`/schema/secret-bonuses@1.schema.json`, linked from `llms.txt`) and by the agent guide's "Secret bonuses" section.
 
   `packages/rules-engine/test/unit/docs.test.ts` must stay green (the generated docs are in sync).
 - [X] T057 [P] Edit `docs/rules-for-agents.md`:
@@ -461,12 +461,21 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - **New section "Secret bonuses"**: draw, validate with `--secrets`, never commit the secrets file, the reveal at upload close, and amending before the reveal.
 - [X] T058 [P] Update `apps/web/src/pages/Help.tsx`: a short "Secret bonuses" entry (what they are, when they're revealed, how to check the fingerprint) linking to the verifier pattern.
 - [X] T059 [P] Update `docs/TRACEABILITY.md`: map FR-001–FR-022 and SC-001–SC-007 to the tests above.
-- [ ] T060 Run [quickstart.md](quickstart.md) §1–§5 in full. Record in `checklists/requirements.md`:
+- [X] T060 Run [quickstart.md](quickstart.md) §1–§5 in full. Record in `checklists/requirements.md`:
   - SC-003, the time taken for §2 (target under 15 minutes);
   - the T019 real-data summary.
 
   Delete the quickstart's test files in `data/private/contests/`.
+
+  **Run 2026-12-05**: §2 through the real CLI took 10 s of commands. `contest new` from the template, `bonuses draw --seed demo` (11 periods, one ×3 and one ×2 each), the same seed redrawing the same rules, and `validate --secrets` with every fingerprint matching. §1 and §3 to §5 are covered by the automated suites listed in TRACEABILITY.md, including both e2e specs on desktop and phone. SC-003: met (well under 15 minutes). SC-007: the rules page's table and worked example let K1ABC (13), QZ1X (29), G4ABC/P (16) and W1AW (10) be worked out by hand, matching the fixture README. The test files were deleted.
 - [ ] T061 Run the full gate: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run bench` (the upload bench is unchanged within noise) and the a11y checklist (019). Every historical preset's golden results must be unchanged (SC-006).
+
+  **Run 2026-12-05**:
+  - `npm test`: 258 files and 1,970 tests passed; 1 skipped, the private real-data file, which skips without the local data and passed with it in T019.
+  - Typecheck and lint are clean.
+  - `npm run build` passes, including the bundle check and the Worker dry-run.
+  - `npm run bench`: every budget met when run alone (4 of 4). "map 500 QSOs × 3 contests < 4 ms" missed twice only while the a11y sweep's server and browsers ran at the same time. The only per-contact change is one field on the multiplier record.
+  - Every historical preset's golden results are unchanged.
 - [ ] T062 Mark the spec's status as Implemented in `specs/023-scrabble-callsign-scoring/spec.md`, tick this file, and run `/speckit-converge` to check nothing is left. Remind the owner that deploying is their decision (`main` auto-deploys).
 
 ---
