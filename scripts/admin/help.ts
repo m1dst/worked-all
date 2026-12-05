@@ -140,7 +140,14 @@ export const GROUPS: readonly Group[] = [
     name: 'settings',
     line: 'Site settings',
     runner: 'entrants',
-    commands: [{ name: 'club-name', args: `"<name>" ${R}`, line: 'The club’s name', writes: true }],
+    commands: [
+      { name: 'club-name', args: `"<name>" ${R}`, line: 'The club’s name', writes: true },
+      { name: 'club-url', args: `<url>|--clear ${R}`, line: 'The club’s website (the logo and footer link to it)', writes: true },
+      { name: 'logo', args: `set <file>|clear ${R}`, line: 'The club’s logo (PNG, JPEG or WebP, up to 60,000 bytes)', writes: true },
+      { name: 'logo show', args: '', line: 'Whether a logo is set, its type and size' },
+      { name: 'invite', args: `<email|url>|--clear ${R}`, line: 'The footer’s “Would your club like to run Worked All?” contact', writes: true },
+      { name: 'source-url', args: `<url>|--clear ${R}`, line: 'Where the source code is (the footer links to it)', writes: true },
+    ],
   },
   {
     name: 'country',

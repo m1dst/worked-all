@@ -7,6 +7,7 @@ import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { Results } from './Results.js';
 import { useApp } from '../lib/app-state.js';
+import { PageBanner } from '../frame/PageBanner.js';
 import { api, formatUtc } from '../lib/site.js';
 import { RulesView, type RulesViewData } from '../public/rules-view.js';
 
@@ -36,6 +37,9 @@ const TABS: { tab: ContestTab; label: string; path: string }[] = [
   { tab: 'changelog', label: 'Changelog', path: '/changelog' },
 ];
 const STATUS: Record<string, string> = { published: 'Opens soon', open: 'Open', closed: 'Uploads closing', judging: 'Results pending', final: 'Final' };
+
+/** "1 Jan 2027" (021: the banner's subtitle). */
+const dateOnly = (iso: string) => formatUtc(iso).split(',')[0]!;
 
 function useJson<T>(path: string): { data: T | null; error: string | null } {
   const [data, setData] = useState<T | null>(null);
@@ -109,13 +113,13 @@ function Rules({ id }: { id: string }) {
 }
 
 export function Contest({ contestId, tab, revision }: { contestId: string; tab: ContestTab; revision?: number }) {
-  const { principal } = useApp();
+  const { principal, config } = useApp();
   const { path } = useRouter();
   const { data: o, error } = useJson<Overview>(`/contests/${encodeURIComponent(contestId)}`);
   if (!o)
     return (
       <>
-        <h1 tabIndex={-1}>Contest</h1>
+        <PageBanner pill={config?.clubName ?? 'Contest'} title="Contest" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
@@ -123,7 +127,11 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
   const base = `/contests/${encodeURIComponent(o.id)}`;
   return (
     <>
-      <h1 tabIndex={-1}>{o.title}</h1>
+      <PageBanner
+        pill={config?.clubName ?? 'Contest'}
+        title={o.title}
+        subtitle={`${dateOnly(o.startsAt)} to ${dateOnly(o.endsAt)} · ${STATUS[o.status] ?? o.status}`}
+      />
       <nav aria-label="Contest" className="tabs">
         <ul>
           {TABS.map((t) => (

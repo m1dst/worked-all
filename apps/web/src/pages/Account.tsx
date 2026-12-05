@@ -388,7 +388,7 @@ function Uploads() {
         </p>
       )}
       {rows && rows.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label="Your uploads" tabIndex={0}>
           <table className="table">
             <caption className="visually-hidden">Your last {rows.length} uploads</caption>
             <thead>

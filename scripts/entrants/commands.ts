@@ -10,13 +10,16 @@ import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registra
 import { enter, setDeclarations, setGroup, withdraw, type EntryActor } from '../../apps/worker/src/entries/service.js';
 import { HttpError } from '../../apps/worker/src/entrants/registration.js';
 import { auth } from '../../apps/worker/src/identity.js';
-import { loadSettings, REGISTRATION_MODES, setSettingStmt, type RegistrationMode } from '../../apps/worker/src/settings.js';
+import { checkLogoBytes, isValidClubUrl, logoDataUri, parseLogoDataUri } from '@sdarc/radio-kit/branding';
+import { clearSettingStmt, LOGO_KEY, loadSettings, parseInvite, REGISTRATION_MODES, setRawSettingStmt, setSettingStmt, type RegistrationMode } from '../../apps/worker/src/settings.js';
 
 export interface CommandContext {
   db: D1Database;
   now: number;
   /** Organiser name; audit rows record `organiser:<name>` (data-model.md). */
   actor: string;
+  /** Reads a local file for `settings logo set` (the CLI passes Node's; tests pass their own). */
+  readFile?: (path: string) => Uint8Array;
 }
 
 export interface CommandResult {
@@ -28,7 +31,7 @@ export interface CommandResult {
 
 export class UsageError extends Error {}
 
-const BOOLEAN_FLAGS = new Set(['json', 'yes', 'private']);
+const BOOLEAN_FLAGS = new Set(['json', 'yes', 'private', 'clear']);
 
 interface Args {
   positional: string[];
@@ -376,13 +379,82 @@ async function allowlist(c: CommandContext, cmd: string | undefined, a: Args): P
   return ok(`${cmd === 'add' ? 'Added to' : 'Removed from'} the allowlist: ${calls.join(', ')}`, { callsigns: calls });
 }
 
-async function settings(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
-  if (cmd !== 'club-name') throw new UsageError('settings commands: club-name "<name>"');
-  const name = (a.positional[0] ?? '').trim();
-  if (!name || name.length > 80) throw new UsageError('usage: settings club-name "<name, up to 80 characters>" --reason "<why>"');
+const SETTINGS_USAGE =
+  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear';
+
+/** An address setting (021): set after its check, or cleared with --clear; both audited. */
+async function addressSetting(c: CommandContext, a: Args, o: { command: string; key: 'clubUrl' | 'clubInvite' | 'sourceUrl'; stored: string; what: string; check: (v: string) => string | null }): Promise<CommandResult> {
   const reason = reasonOf(a);
-  await c.db.batch([setSettingStmt(c.db, 'clubName', name, c.now), audit(c, 'settings.club-name', 'club.name', reason, { name })]);
-  return ok(`The site's header now shows "${name}".`, { clubName: name });
+  if (flag(a, 'clear')) {
+    await c.db.batch([clearSettingStmt(c.db, o.key), audit(c, `settings.${o.command}-clear`, o.stored, reason)]);
+    return ok(`The ${o.what} is cleared.`, { [o.key]: null });
+  }
+  const value = (a.positional[0] ?? '').trim();
+  if (!value) throw new UsageError(`usage: settings ${o.command} <value>|--clear --reason "<why>"`);
+  const problem = o.check(value);
+  if (problem) return refused(problem);
+  await c.db.batch([setSettingStmt(c.db, o.key, value, c.now), audit(c, `settings.${o.command}`, o.stored, reason, { value })]);
+  return ok(`The ${o.what} is now ${value}.`, { [o.key]: value });
+}
+
+const urlProblem = (v: string) => (isValidClubUrl(v) ? null : `${v} isn't a usable address: it must start with http:// or https://, have a full host name, be at most 200 characters and hold no user name or password.`);
+
+async function logoCommand(c: CommandContext, sub: string | undefined, a: Args): Promise<CommandResult> {
+  if (sub === 'show') {
+    const row = await c.db.prepare('SELECT value_json, updated_at FROM settings WHERE key = ?1').bind(LOGO_KEY).first<{ value_json: string; updated_at: number }>();
+    if (!row) return ok('No logo set.', { logo: null });
+    const check = parseLogoDataUri(JSON.parse(row.value_json));
+    if (!check.ok) return ok(`A logo is stored but isn't usable (it ${check.reason}); the site shows the club name.`, { logo: { usable: false } });
+    const kind = check.type.slice(6).toUpperCase();
+    return ok(`${kind}, ${check.bytes.length.toLocaleString('en-GB')} bytes, set ${fmt(row.updated_at)}`, { logo: { type: check.type, bytes: check.bytes.length, setAt: row.updated_at } });
+  }
+  if (sub === 'clear') {
+    const reason = reasonOf(a);
+    await c.db.batch([clearSettingStmt(c.db, LOGO_KEY), audit(c, 'settings.logo-clear', LOGO_KEY, reason)]);
+    return ok('The logo is cleared; the header shows the club name.', { logo: null });
+  }
+  if (sub === 'set') {
+    const file = a.positional[0];
+    if (!file) throw new UsageError('usage: settings logo set <file> --reason "<why>"');
+    const reason = reasonOf(a);
+    if (!c.readFile) throw new UsageError('settings logo set needs a file reader (run it from the command line).');
+    let bytes: Uint8Array;
+    try {
+      bytes = c.readFile(file);
+    } catch {
+      return refused(`Can't read ${file}.`);
+    }
+    const check = checkLogoBytes(bytes);
+    if (!check.ok) return refused(`${file} ${check.reason}.`);
+    await c.db.batch([setRawSettingStmt(c.db, LOGO_KEY, logoDataUri(check.type, check.bytes), c.now), audit(c, 'settings.logo', LOGO_KEY, reason, { type: check.type, bytes: check.bytes.length })]);
+    return ok(`The logo is set (${check.type.slice(6).toUpperCase()}, ${check.bytes.length.toLocaleString('en-GB')} bytes); the site shows it within a minute.`, { logo: { type: check.type, bytes: check.bytes.length } });
+  }
+  throw new UsageError('settings logo commands: set <file>, clear, show');
+}
+
+async function settings(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
+  if (cmd === 'club-name') {
+    const name = (a.positional[0] ?? '').trim();
+    if (!name || name.length > 80) throw new UsageError('usage: settings club-name "<name, up to 80 characters>" --reason "<why>"');
+    const reason = reasonOf(a);
+    await c.db.batch([setSettingStmt(c.db, 'clubName', name, c.now), audit(c, 'settings.club-name', 'club.name', reason, { name })]);
+    return ok(`The site's header now shows "${name}".`, { clubName: name });
+  }
+  if (cmd === 'club-url') return addressSetting(c, a, { command: 'club-url', key: 'clubUrl', stored: 'club.url', what: "club's website", check: urlProblem });
+  if (cmd === 'source-url') return addressSetting(c, a, { command: 'source-url', key: 'sourceUrl', stored: 'site.sourceUrl', what: 'source address', check: urlProblem });
+  if (cmd === 'invite')
+    return addressSetting(c, a, {
+      command: 'invite',
+      key: 'clubInvite',
+      stored: 'club.invite',
+      what: 'invitation contact',
+      check: (v) => (parseInvite(v) ? null : `${v} isn't an email address or an http(s) address.`),
+    });
+  if (cmd === 'logo') {
+    const [sub, ...rest] = a.positional;
+    return logoCommand(c, sub, { ...a, positional: rest });
+  }
+  throw new UsageError(SETTINGS_USAGE);
 }
 
 /** Runs one command. Usage errors give code 2; refusals give code 1. */

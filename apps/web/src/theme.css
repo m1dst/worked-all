@@ -3,24 +3,43 @@
  * nowhere else. Light by default; dark by the device's preference or the visitor's choice
  * (data-theme). `contrast.test.ts` checks every pair the site uses, in both themes.
  *
+ * 021 (owner, 2026-12-05): the club website's look: brand blue #1474c4, navy #0b2a4a
+ * banners, a red call to action (#d7372a, Register only), neutral greys, a dark footer; Roboto
+ * headings over Inter text. The club website has no dark theme, so the dark one keeps its navy and blue.
+ *
  * --wa-line is a decorative divider (tables, cards); control borders use --wa-control (≥ 3:1).
  * Gold, silver and bronze are for podium medals only (006/007; master spec §9), always beside the place in words.
  */
 :root {
   color-scheme: light;
-  --wa-navy: #0b2545;
-  --wa-blue: #1d5fd1;
-  --wa-blue-hover: #174da9;
-  --wa-sky: #e8f1fc;
-  --wa-line: #c9daf2;
+  --wa-navy: #0b2a4a;
+  --wa-navy-deep: #123c66;
+  --wa-blue: #1474c4;
+  --wa-blue-hover: #0f5c9c;
+  --wa-sky: #f3f8fd;
+  --wa-line: #e2e8f0;
   --wa-white: #ffffff;
-  --wa-ink: #1b2433;
-  --wa-muted: #475569;
-  --wa-control: #5b6b85;
-  --wa-focus: #1d5fd1;
+  --wa-page: #f7f8fa;
+  --wa-header: #ffffff;
+  --wa-ink: #1f2937;
+  --wa-muted: #4b5563;
+  --wa-control: #6b7280;
+  --wa-focus: #1474c4;
   --wa-on-blue: #ffffff;
   --wa-on-navy: #ffffff;
-  --wa-on-navy-muted: #c9daf2;
+  --wa-on-navy-muted: #c7dcf3;
+  --wa-th: #1474c4;
+  --wa-on-th: #ffffff;
+  --wa-zebra: #f8fafc;
+  --wa-cta: #d7372a;
+  --wa-cta-hover: #b52c21;
+  --wa-on-cta: #ffffff;
+  --wa-footer: #171717;
+  --wa-on-footer: #f5f5f5;
+  --wa-on-footer-muted: #a3a3a3;
+  --wa-footer-link: #93c5fd;
+  --wa-footer-line: #262626;
+  --wa-plate: #ffffff;
   --wa-danger: #a4161a;
   --wa-danger-surface: #fdecec;
   --wa-ok: #1c6b37;
@@ -30,30 +49,49 @@
   --wa-gold: #8f6a00;
   --wa-silver: #5f6b78;
   --wa-bronze: #8f531f;
-  --wa-shadow: rgb(11 37 69 / 12%);
-  --wa-backdrop: rgb(11 37 69 / 55%);
+  --wa-shadow: rgb(15 23 42 / 8%);
+  --wa-lift: rgb(20 116 196 / 14%);
+  --wa-backdrop: rgb(11 42 74 / 55%);
+  --wa-pill: #2a4a6b;
+  --wa-pill-line: #5a7898;
 
-  --wa-radius: 10px;
-  --wa-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --wa-radius: 12px;
+  --wa-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --wa-font-heading: 'Roboto Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --wa-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --wa-navy: #0b2545;
-    --wa-blue: #7fb0ff;
-    --wa-blue-hover: #a8c9ff;
-    --wa-sky: #13325c;
-    --wa-line: #2e4e7a;
-    --wa-white: #0e1b30;
-    --wa-ink: #f2f6fc;
-    --wa-muted: #b8c4d6;
-    --wa-control: #8fa6c7;
-    --wa-focus: #9ec5ff;
-    --wa-on-blue: #0b1a30;
+    --wa-navy: #0b2a4a;
+    --wa-navy-deep: #0f3357;
+    --wa-blue: #6aaef0;
+    --wa-blue-hover: #9cc9f5;
+    --wa-sky: #16233a;
+    --wa-line: #24324a;
+    --wa-white: #111a2b;
+    --wa-page: #0b1220;
+    --wa-header: #111a2b;
+    --wa-ink: #e8edf5;
+    --wa-muted: #a9b6c9;
+    --wa-control: #8193ad;
+    --wa-focus: #9cc9f5;
+    --wa-on-blue: #0b1220;
     --wa-on-navy: #ffffff;
-    --wa-on-navy-muted: #c9daf2;
+    --wa-on-navy-muted: #c7dcf3;
+    --wa-th: #1a5a96;
+    --wa-on-th: #ffffff;
+    --wa-zebra: #0e1726;
+    --wa-cta: #d7372a;
+    --wa-cta-hover: #b52c21;
+    --wa-on-cta: #ffffff;
+    --wa-footer: #070b14;
+    --wa-on-footer: #f5f5f5;
+    --wa-on-footer-muted: #a3a3a3;
+    --wa-footer-link: #93c5fd;
+    --wa-footer-line: #1c2536;
+    --wa-plate: #ffffff;
     --wa-danger: #ff9a92;
     --wa-danger-surface: #3a1518;
     --wa-ok: #86dfa0;
@@ -64,25 +102,43 @@
     --wa-silver: #c3ccd8;
     --wa-bronze: #dea06a;
     --wa-shadow: rgb(0 0 0 / 40%);
+    --wa-lift: rgb(0 0 0 / 50%);
     --wa-backdrop: rgb(0 0 0 / 65%);
+    --wa-pill: #2a4a6b;
+    --wa-pill-line: #5a7898;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --wa-navy: #0b2545;
-  --wa-blue: #7fb0ff;
-  --wa-blue-hover: #a8c9ff;
-  --wa-sky: #13325c;
-  --wa-line: #2e4e7a;
-  --wa-white: #0e1b30;
-  --wa-ink: #f2f6fc;
-  --wa-muted: #b8c4d6;
-  --wa-control: #8fa6c7;
-  --wa-focus: #9ec5ff;
-  --wa-on-blue: #0b1a30;
+  --wa-navy: #0b2a4a;
+  --wa-navy-deep: #0f3357;
+  --wa-blue: #6aaef0;
+  --wa-blue-hover: #9cc9f5;
+  --wa-sky: #16233a;
+  --wa-line: #24324a;
+  --wa-white: #111a2b;
+  --wa-page: #0b1220;
+  --wa-header: #111a2b;
+  --wa-ink: #e8edf5;
+  --wa-muted: #a9b6c9;
+  --wa-control: #8193ad;
+  --wa-focus: #9cc9f5;
+  --wa-on-blue: #0b1220;
   --wa-on-navy: #ffffff;
-  --wa-on-navy-muted: #c9daf2;
+  --wa-on-navy-muted: #c7dcf3;
+  --wa-th: #1a5a96;
+  --wa-on-th: #ffffff;
+  --wa-zebra: #0e1726;
+  --wa-cta: #d7372a;
+  --wa-cta-hover: #b52c21;
+  --wa-on-cta: #ffffff;
+  --wa-footer: #070b14;
+  --wa-on-footer: #f5f5f5;
+  --wa-on-footer-muted: #a3a3a3;
+  --wa-footer-link: #93c5fd;
+  --wa-footer-line: #1c2536;
+  --wa-plate: #ffffff;
   --wa-danger: #ff9a92;
   --wa-danger-surface: #3a1518;
   --wa-ok: #86dfa0;
@@ -93,5 +149,8 @@
   --wa-silver: #c3ccd8;
   --wa-bronze: #dea06a;
   --wa-shadow: rgb(0 0 0 / 40%);
+  --wa-lift: rgb(0 0 0 / 50%);
   --wa-backdrop: rgb(0 0 0 / 65%);
+  --wa-pill: #2a4a6b;
+  --wa-pill-line: #5a7898;
 }

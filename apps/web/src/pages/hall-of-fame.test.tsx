@@ -41,7 +41,9 @@ describe('Hall of Fame', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: '2015', level: 2 })).toBeTruthy();
     expect(screen.getByText('In progress')).toBeTruthy();
-    expect(screen.getByText('100W category: G0ZAA')).toBeTruthy();
+    const winner = screen.getByRole('link', { name: 'G0ZAA on QRZ.com (opens in a new tab)' });
+    expect(winner.closest('li')!.textContent).toBe(' 100W category: G0ZAA');
+    expect(winner.getAttribute('href')).toBe('https://www.qrz.com/db/G0ZAA'); // 021: winners link to QRZ.com
     expect(screen.getByRole('link', { name: 'Worked All Countries 2015' }).getAttribute('href')).toBe('/hall-of-fame/wac-2015');
   });
 
@@ -54,6 +56,10 @@ describe('Hall of Fame', () => {
     const t = screen.getByRole('table', { name: '100W category' });
     expect(within(t).getByRole('columnheader', { name: 'Club' })).toBeTruthy();
     expect(within(t).getByText('Swindon')).toBeTruthy();
+    // 021: the banner gives the year; each callsign links to QRZ.com; first place carries the cup and "Winner".
+    expect(screen.getByText('2015 · shown as published at the time')).toBeTruthy();
+    expect(within(t).getAllByRole('link', { name: /on QRZ\.com/ }).length).toBeGreaterThan(0);
+    expect(within(t).getAllByText('Winner').length).toBeGreaterThan(0);
   });
 });
 

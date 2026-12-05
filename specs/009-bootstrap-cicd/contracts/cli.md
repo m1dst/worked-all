@@ -21,6 +21,8 @@ When publishing hits the account's Worker limit, setup prints a plain message na
 | `--installation-id <id>` | names the Worker (`<id>`) and database (`<id>-db`) | from the club name |
 | `--club-name "…"` | `settings.club.name` | asked |
 | `--registration open\|lists\|allowlist\|closed` | `settings.registration.mode` | `lists` |
+| `--club-logo <file>` | `settings.club.logo` (PNG, JPEG or WebP ≤ 60,000 bytes; 021) | none |
+| `--club-url <url>` | `settings.club.url` (021) | none |
 | `--custom-domain <host>\|none` | Workers Custom Domain | none |
 | `--turnstile-site-key <key>` + secret on prompt or `TURNSTILE_SECRET_KEY` env | registration challenge | none |
 | `--members-csv-url` on prompt or `MEMBERS_CSV_URL` env, `--members-column <name>` | members sync | none |

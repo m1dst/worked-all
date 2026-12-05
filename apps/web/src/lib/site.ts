@@ -26,6 +26,11 @@ export interface SiteConfig {
   clubName: string;
   registrationMode: 'open' | 'lists' | 'allowlist' | 'closed';
   turnstileSiteKey?: string;
+  /** 021: the club's branding, each optional (older Workers may leave them out). */
+  clubUrl?: string | null;
+  clubLogoUrl?: string | null;
+  clubInvite?: { kind: 'email' | 'url'; value: string } | null;
+  sourceUrl?: string | null;
 }
 
 /** Times as the site shows them: "2 Jan 2027, 14:05 UTC". */

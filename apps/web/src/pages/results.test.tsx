@@ -127,7 +127,8 @@ describe('winners elsewhere', () => {
       }),
     });
     render(<App />);
-    expect(await screen.findByText('Overall Winner: G4OED')).toBeTruthy();
+    const winner = await screen.findByRole('link', { name: 'G4OED on QRZ.com (opens in a new tab)' });
+    expect(winner.closest('li')!.textContent).toBe(' Overall Winner: G4OED');
     expect(screen.getByRole('link', { name: 'Full results' }).getAttribute('href')).toBe('/contests/wae-2027/results');
   });
 

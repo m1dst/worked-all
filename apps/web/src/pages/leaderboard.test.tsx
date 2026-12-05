@@ -104,7 +104,10 @@ describe('Leaderboard', () => {
         .getByRole('columnheader', { name: /Callsign/ })
         .getAttribute('aria-sort'),
     ).toBe('ascending');
-    expect(within(within(table).getAllByRole('row')[1]!).getByRole('link').textContent).toBe('G4AND');
+    const first = within(within(table).getAllByRole('row')[1]!);
+    expect(first.getAllByRole('link')[0]!.textContent).toBe('G4AND');
+    // 021: the entrant link stays, with a small QRZ.com link beside it.
+    expect(first.getByRole('link', { name: 'QRZ.com page for G4AND (opens in a new tab)' }).textContent).toBe('QRZ');
     await user.selectOptions(screen.getByLabelText('Leaderboard'), 'swindon');
     await waitFor(() => expect(window.location.pathname).toBe('/contests/wae-2027/leaderboards/swindon'));
     expect(await screen.findByRole('table', { name: /Swindon/ })).toBeTruthy();

@@ -7,6 +7,8 @@ import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { api, formatUtc } from '../lib/site.js';
+import { PageBanner } from '../frame/PageBanner.js';
+import { QrzLink } from '../frame/QrzLink.js';
 
 interface HomeContest {
   id: string;
@@ -47,24 +49,28 @@ export function Home() {
 
   return (
     <>
-      <h1 tabIndex={-1}>{config?.clubName ?? 'Club'} Worked All</h1>
-      <p className="lead">Collect countries, squares, members and more over the year, scored automatically from your log.</p>
-      <p className="row">
-        {principal ? (
-          <Link to="/upload" className="btn btn--primary">
-            Upload your log
-          </Link>
-        ) : (
-          <>
-            <Link to="/register" className="btn btn--primary">
-              Register
+      <PageBanner
+        pill={config?.clubName ?? 'Club'}
+        title={`${config?.clubName ?? 'Club'} Worked All`}
+        subtitle="Collect countries, squares, members and more over the year, scored automatically from your log."
+      >
+        <p className="row hero__actions">
+          {principal ? (
+            <Link to="/upload" className="btn btn--primary">
+              Upload your log
             </Link>
-            <Link to="/signin" className="btn">
-              Sign in
-            </Link>
-          </>
-        )}
-      </p>
+          ) : (
+            <>
+              <Link to="/register" className="btn btn--cta">
+                Register
+              </Link>
+              <Link to="/signin" className="btn">
+                Sign in
+              </Link>
+            </>
+          )}
+        </p>
+      </PageBanner>
       <h2>Contests</h2>
       <ErrorSummary message={error} />
       {view === null && !error && <p>Loading contests…</p>}
@@ -88,7 +94,8 @@ export function Home() {
                   {c.top.map((t) => (
                     <li key={t.callsign}>
                       <span className="top5__place">{PLACES[t.rank - 1] ?? `${t.rank}th`}</span>{' '}
-                      <Link to={`/contests/${encodeURIComponent(c.id)}/entrants/${encodeURIComponent(t.callsign)}`}>{t.callsign}</Link> {t.total}
+                      <Link to={`/contests/${encodeURIComponent(c.id)}/entrants/${encodeURIComponent(t.callsign)}`}>{t.callsign}</Link>
+                      <QrzLink callsign={t.callsign} compact /> {t.total}
                     </li>
                   ))}
                 </ol>

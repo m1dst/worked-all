@@ -502,13 +502,25 @@ p { margin-bottom: 2em !important; }`;
 
 /** Visible controls, by role and name, to compare 100% with 200% (resize: nothing lost). */
 export async function visibleControls(page: Page): Promise<string[]> {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')]
+  return page.evaluate(() => {
+    // 021: a control behind a closed disclosure (a visible button with aria-expanded="false" whose
+    // aria-controls names its container, like a narrow-width menu) is still available: reflowing
+    // into a menu doesn't lose it (WCAG 1.4.4, 1.4.10).
+    const collapsed = [...document.querySelectorAll<HTMLElement>('button[aria-expanded="false"][aria-controls]')]
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden';
+      })
+      .map((b) => document.getElementById(b.getAttribute('aria-controls')!))
+      .filter((x): x is HTMLElement => x !== null);
+    return [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')]
       .filter((e) => {
+        if (e.closest('.skip-link')) return false;
+        if (collapsed.some((c) => c.contains(e))) return true;
         const r = e.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.skip-link');
+        return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
       })
       .map((e) => `${e.tagName.toLowerCase()}:${(e.getAttribute('aria-label') ?? e.textContent ?? (e as HTMLInputElement).name ?? '').trim().slice(0, 40)}`)
-      .sort(),
-  );
+      .sort();
+  });
 }

@@ -98,6 +98,8 @@ npm run setup -- --yes --club-name "My Amateur Radio Club" --installation-id my-
 | `--account-id <id>` | the Cloudflare account, when you can reach several |
 | `--installation-id <id>` | names the Worker (`<id>`) and the database (`<id>-db`) |
 | `--club-name "…"` | the club's name |
+| `--club-logo <file>` | the club's logo for the header (PNG, JPEG or WebP, at most 60,000 bytes; no SVG) |
+| `--club-url <url>` | the club's website; the logo and the footer link to it |
 | `--registration open\|lists\|allowlist\|closed` | how entrants may register (default `lists`) |
 | `--custom-domain <host>\|none` | a custom domain (default none) |
 | `--turnstile-site-key <key>` | turns on the registration challenge; the secret key comes from `TURNSTILE_SECRET_KEY` or a hidden prompt |

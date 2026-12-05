@@ -254,6 +254,7 @@ export function fakeContext(fake: FakeAccount, over: Partial<OpsContext> = {}): 
     out: (l) => void lines.push(l),
     files: rootFiles(root),
     readFile: (p) => readFile(isAbsolute(p) ? p : join(root, p), 'utf8'),
+    readBytes: async (p) => new Uint8Array(await readFile(isAbsolute(p) ? p : join(root, p))),
     kitPresent: () => true,
     nodeVersion: 'v22.12.0',
     gitPresent: () => true,

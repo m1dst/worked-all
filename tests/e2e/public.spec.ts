@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
-import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
+import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock, mainNav } from './helpers.js';
 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
 const dir = mkdtempSync(join(tmpdir(), 'wa-pub-'));
@@ -56,15 +56,15 @@ test('home → leaderboard → search → entrant page → Hall of Fame, all on 
     .click();
   const table = visitor.getByRole('table', { name: /Worked All Europe 2027: Overall/ });
   await expect(table).toBeVisible();
-  await expect(table.getByRole('link', { name: call })).toBeVisible();
+  await expect(table.getByRole('link', { name: call, exact: true })).toBeVisible();
   await visitor.getByLabel('Find a callsign').fill(call);
   await expect(visitor.getByText(/1 of \d+ entrants/)).toBeVisible();
-  await table.getByRole('link', { name: call }).click();
+  await table.getByRole('link', { name: call, exact: true }).click();
   await expect(visitor.getByRole('heading', { name: call, level: 1 })).toBeVisible();
   await expect(visitor.getByRole('table', { name: new RegExp(`${call}'s progress`) })).toBeVisible();
   await expect(visitor.getByRole('img', { name: /map/ })).toBeVisible();
   await expect(visitor.getByRole('heading', { name: 'What you need next' })).toHaveCount(0);
-  await visitor.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Hall of Fame' }).click();
+  await (await mainNav(visitor)).getByRole('link', { name: 'Hall of Fame' }).click();
   await expect(visitor.getByRole('heading', { name: 'Hall of Fame', level: 1 })).toBeVisible();
   const own = new URL(visitor.url()).origin;
   expect([...origins].filter((o) => o !== own)).toEqual([]);
@@ -76,7 +76,7 @@ test('home → leaderboard → search → entrant page → Hall of Fame, all on 
   await useClock(fresh, NOW);
   await fresh.goto('/contests/wae-2027/leaderboards/overall');
   await expect(fresh.getByRole('table')).toBeVisible();
-  await expect(fresh.getByRole('link', { name: call })).toBeVisible();
+  await expect(fresh.getByRole('link', { name: call, exact: true })).toBeVisible();
   await expect(fresh.getByRole('link', { name: second })).toHaveCount(0);
 });
 

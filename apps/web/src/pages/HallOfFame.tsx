@@ -5,6 +5,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
+import { PageBanner } from '../frame/PageBanner.js';
+import { QrzLink } from '../frame/QrzLink.js';
+import { Cup, Winner } from '../frame/Winner.js';
 import { api } from '../lib/site.js';
 
 type Scheme =
@@ -22,6 +25,25 @@ interface Archived {
   tables: { title: string; columns: string[]; rows: { place: number; callsign: string; score: string; extra: string[] }[] }[];
 }
 
+/** A table's winners: each callsign links to QRZ.com (021 US3), with the cup beside the table's name. */
+function Winners({ winners }: { winners: { table: string; callsigns: string[] }[] }) {
+  return (
+    <ul className="winners">
+      {winners.map((w) => (
+        <li key={w.table}>
+          <Cup /> {w.table}:{' '}
+          {w.callsigns.map((c, i) => (
+            <span key={c}>
+              {i > 0 && ', '}
+              <QrzLink callsign={c} />
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function useJson<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +59,15 @@ export function HallOfFame() {
   const { data, error } = useJson<{ years: { year: number; schemes: Scheme[] }[] }>('/hall-of-fame');
   return (
     <>
-      <h1 tabIndex={-1}>Hall of Fame</h1>
-      <p className="lead">Every Worked All scheme by year, with its winners.</p>
+      <PageBanner
+        pill="Club competitions"
+        title="Hall of Fame"
+        subtitle={
+          data && data.years.length > 0
+            ? `${data.years.length} years of Worked All schemes, with their winners`
+            : 'Every Worked All scheme by year, with its winners'
+        }
+      />
       <ErrorSummary message={error} />
       {!data && !error && <p>Loading…</p>}
       {data?.years.length === 0 && <p>No schemes yet.</p>}
@@ -56,13 +85,7 @@ export function HallOfFame() {
                     <p className="tag">{s.status}</p>
                     {s.winners && s.winners.length > 0 && (
                       <>
-                        <ul>
-                          {s.winners.map((w) => (
-                            <li key={w.table}>
-                              {w.table}: {w.callsigns.join(', ')}
-                            </li>
-                          ))}
-                        </ul>
+                        <Winners winners={s.winners} />
                         <p>
                           <Link to={`/contests/${encodeURIComponent(s.id)}/results`}>Full results</Link>
                         </p>
@@ -74,13 +97,7 @@ export function HallOfFame() {
                     <h3>
                       <Link to={`/hall-of-fame/${encodeURIComponent(s.id)}`}>{s.title}</Link>
                     </h3>
-                    <ul>
-                      {s.winners.map((w) => (
-                        <li key={w.table}>
-                          {w.table}: {w.callsigns.join(', ')}
-                        </li>
-                      ))}
-                    </ul>
+                    <Winners winners={s.winners} />
                   </>
                 )}
               </li>
@@ -97,17 +114,18 @@ export function ArchivedScheme({ id }: { id: string }) {
   if (!s)
     return (
       <>
-        <h1 tabIndex={-1}>Hall of Fame</h1>
+        <PageBanner pill="Hall of Fame" title="Hall of Fame" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
     );
   return (
     <>
-      <p className="crumbs">
-        <Link to="/hall-of-fame">Hall of Fame</Link>
-      </p>
-      <h1 tabIndex={-1}>{s.title}</h1>
+      <PageBanner pill="Hall of Fame" title={s.title} subtitle={`${s.year} · shown as published at the time`}>
+        <p className="crumbs hero__crumbs">
+          <Link to="/hall-of-fame">← All years</Link>
+        </p>
+      </PageBanner>
       {s.note && <p className="lead">{s.note}</p>}
       <p className="notice notice--info">
         Shown as published at the time; not re-scored.
@@ -141,7 +159,10 @@ export function ArchivedScheme({ id }: { id: string }) {
               {t.rows.map((r) => (
                 <tr key={r.callsign}>
                   <td>{r.place}</td>
-                  <td>{r.callsign}</td>
+                  <td>
+                    <QrzLink callsign={r.callsign} />
+                    {r.place === 1 && <Winner label="Winner" />}
+                  </td>
                   <td>{r.score}</td>
                   {r.extra.map((x, j) => (
                     <td key={j}>{x}</td>

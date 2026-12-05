@@ -5,7 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 const port = Number(process.env.WA_E2E_PORT ?? 8788);
 export const CONFIG = resolve('wrangler.e2e.generated.jsonc');
@@ -110,4 +110,14 @@ export async function signInViaUi(page: Page, callsign: string, key: string): Pr
   await page.getByLabel('Access key', { exact: true }).fill(key);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/account$/);
+}
+
+/**
+ * The main navigation, opening the menu first at narrow widths (021: below 900 px the sections sit
+ * behind a "Menu" button).
+ */
+export async function mainNav(page: Page): Promise<Locator> {
+  const menu = page.getByRole('button', { name: 'Menu' });
+  if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
+  return page.getByRole('navigation', { name: 'Main' });
 }

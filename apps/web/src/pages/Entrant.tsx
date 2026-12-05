@@ -12,6 +12,8 @@ import { ProgressGrid, type GridData } from '../public/grid.js';
 import { ProgressMap, type MapData } from '../public/map.js';
 import { BingoCard, type CardData } from '../public/BingoCard.js';
 import { signed } from './Leaderboard.js';
+import { PageBanner } from '../frame/PageBanner.js';
+import { QrzLink } from '../frame/QrzLink.js';
 
 interface EntrantView {
   callsign: string;
@@ -65,7 +67,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   if (!view)
     return (
       <>
-        <h1 tabIndex={-1}>{callsign.toUpperCase()}</h1>
+        <PageBanner pill="Entrant" title={callsign.toUpperCase()} />
         {error ? <p>{error.includes('Not entered') ? 'Not entered in this contest.' : error}</p> : <p>Loading…</p>}
         <ErrorSummary message={error && !error.includes('Not entered') ? error : null} />
       </>
@@ -74,10 +76,13 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   const base = `/contests/${encodeURIComponent(view.contest.id)}`;
   return (
     <>
-      <p className="crumbs">
-        <Link to={base}>{view.contest.title}</Link>
-      </p>
-      <h1 tabIndex={-1}>{view.callsign}</h1>
+      <PageBanner pill={view.contest.title} title={view.callsign}>
+        <p className="crumbs hero__crumbs">
+          <Link to={base}>← {view.contest.title}</Link>
+          {' · '}
+          <QrzLink callsign={view.callsign}>{`View ${view.callsign} on QRZ.com`}</QrzLink>
+        </p>
+      </PageBanner>
       {view.group && <p>Club: {view.group}</p>}
       {view.boards.length === 0 ? (
         <p>No score yet.</p>

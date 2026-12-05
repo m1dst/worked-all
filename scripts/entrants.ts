@@ -9,7 +9,7 @@
  * wrangler's). It opens D1 with radio-kit's `openD1` and runs the Worker's own code: every value
  * is a bound parameter.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
@@ -61,7 +61,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
       return 1;
     }
     const result = await runCommand(
-      { db, now: cliNow(process.env, envName === 'remote'), actor },
+      { db, now: cliNow(process.env, envName === 'remote'), actor, readFile: (p) => new Uint8Array(readFileSync(p)) },
       argv.filter((a) => a !== '--json' && a !== '--yes'),
     );
     console.log(json ? JSON.stringify(result.json, null, 2) : result.text);

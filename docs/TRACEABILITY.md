@@ -585,3 +585,26 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | FR-011 the budget document | `docs/FREE_TIER_BUDGET.md` (country-table rows) | covered |
 | FR-012–FR-013 local commits; nothing else changed | `npm test` in both; `compile-view.test.ts` (identical answers through the view) | covered |
 | SC-001–SC-006 | the corpus, the benchmark, both test suites | covered |
+
+## 021 club look and feel
+
+`F21` = `apps/web/src/frame/frame-021.test.tsx`; `KIT` = radio-kit v0.2.0 (`src/branding/branding.test.ts`).
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001, FR-008–FR-010, FR-012 palette, red call to action, dark footer, dark theme, contrast | `apps/web/src/contrast.test.ts` (every pair, both themes; no colour outside theme.css); `F21` (Register is `btn--cta`) | covered |
+| FR-002 bundled fonts, no font service | `apps/web/src/fonts.css` (built into hashed `/assets`); `tests/e2e/a11y.spec.ts` same-origin requests | covered |
+| FR-003–FR-004 sticky header, navigation, menu button | `F21` (aria-expanded, Escape returns focus, a link closes); `apps/web/src/frame/frame.test.tsx` | covered |
+| FR-005–FR-007 banner, cards, tables, winners in words | `F21` (banner, Winner); `apps/web/src/pages/hall-of-fame.test.tsx` | covered |
+| FR-011 reduced motion | `apps/web/src/styles.css` (`prefers-reduced-motion` stops all motion); 019 checklist | covered |
+| FR-012–FR-013 accessibility checks, nothing else changes | 019 checklist (`tests/acceptance/a11y-checklist.spec.ts`); all page tests | covered |
+| FR-014–FR-016, FR-018 logo and address commands, audited | `scripts/entrants/settings-branding.test.ts`; `KIT` | covered |
+| FR-017 setup options | `scripts/ops/setup.node.test.ts` (021 cases) | covered |
+| FR-019–FR-021 logo served from the site, cached by version; invalid stored values ignored | `apps/worker/test/branding/branding.test.ts` | covered |
+| FR-020 header logo, link, fallback | `F21` | covered |
+| FR-022–FR-026 QRZ.com links | `F21`; `leaderboard.test.tsx`, `results.test.tsx`, `hall-of-fame.test.tsx` | covered |
+| FR-027–FR-030 footer | `F21` (with and without each setting; version failure); `apps/worker/test/health.test.ts` (`builtAt`) | covered |
+| FR-031 no outside requests | e2e same-origin check | covered |
+| FR-032 no scoring or data change | no engine, migration or scoring file changed | covered |
+| FR-033 baselines by the tools only | no screenshot baselines exist | covered |
+

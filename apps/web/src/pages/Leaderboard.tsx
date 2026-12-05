@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { api } from '../lib/site.js';
+import { PageBanner } from '../frame/PageBanner.js';
+import { QrzLink } from '../frame/QrzLink.js';
 
 interface Row {
   rank: number;
@@ -74,7 +76,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
   if (!view)
     return (
       <>
-        <h1 tabIndex={-1}>Leaderboard</h1>
+        <PageBanner pill="Leaderboard" title="Leaderboard" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
@@ -92,10 +94,11 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
 
   return (
     <>
-      <p className="crumbs">
-        <Link to={`/contests/${encodeURIComponent(view.contest.id)}`}>{view.contest.title}</Link>
-      </p>
-      <h1 tabIndex={-1}>{view.board.title} leaderboard</h1>
+      <PageBanner pill={view.contest.title} title={`${view.board.title} leaderboard`}>
+        <p className="crumbs hero__crumbs">
+          <Link to={`/contests/${encodeURIComponent(view.contest.id)}`}>← {view.contest.title}</Link>
+        </p>
+      </PageBanner>
       <div className="toolbar">
         {view.boards.length > 1 && (
           <label className="field">
@@ -125,7 +128,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
       ) : shown.length === 0 ? (
         <p>No callsign matches "{query.trim()}".</p>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label="Leaderboard table" tabIndex={0}>
           <table className="table">
             <caption>
               {view.contest.title}: {view.board.title}
@@ -172,6 +175,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                   )}
                   <td>
                     <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>{r.callsign}</Link>
+                    <QrzLink callsign={r.callsign} compact />
                   </td>
                   {view.contest.groupLabel && <td>{r.group ?? ''}</td>}
                   <td>

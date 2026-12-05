@@ -217,6 +217,14 @@ test.describe('self-checks', () => {
     );
     expect(clipped.join('\n')).toMatch(/text is clipped/);
   });
+
+  test('resize: a link behind a closed menu button still counts; a link simply hidden is lost (021)', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 });
+    await open(page, '/');
+    expect(await visibleControls(page)).toContain('a:Contests'); // only in the menu, behind its button at this width
+    await page.evaluate(() => document.querySelector('.menu-button')!.removeAttribute('aria-controls'));
+    expect(await visibleControls(page)).not.toContain('a:Contests');
+  });
 });
 
 // ── The sweep ─────────────────────────────────────────────────────────────────────────────────────

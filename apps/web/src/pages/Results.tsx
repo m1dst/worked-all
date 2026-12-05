@@ -9,6 +9,7 @@ import { ErrorSummary } from '../frame/forms.js';
 import { api } from '../lib/site.js';
 import { ordinal } from './Entrant.js';
 import { signed } from './Leaderboard.js';
+import { QrzLink } from '../frame/QrzLink.js';
 
 interface Revision {
   number: number;
@@ -104,7 +105,9 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
               {table.rows.map((r) => (
                 <tr key={r.callsign}>
                   <td>{r.rank <= 3 ? <Place place={r.rank} shared={false} /> : r.rank}</td>
-                  <td>{r.callsign}</td>
+                  <td>
+                    <QrzLink callsign={r.callsign} />
+                  </td>
                   {groups && <td>{r.group ?? ''}</td>}
                   <td>{r.total}</td>
                   {adjusted && <td>{signed(r.adjustment)}</td>}
@@ -187,7 +190,8 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
                       : p.winners.map((w, i) => (
                           <span key={w.callsign}>
                             {i > 0 && ', '}
-                            {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : w.callsign} ({w.score})
+                            {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : <QrzLink callsign={w.callsign} />}
+                            {w.certificate && <QrzLink callsign={w.callsign} compact />} ({w.score})
                           </span>
                         ))}
                   </li>
@@ -233,7 +237,9 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
               <tbody>
                 {data.adjustments.map((a, i) => (
                   <tr key={i}>
-                    <td>{a.callsign}</td>
+                    <td>
+                      <QrzLink callsign={a.callsign} />
+                    </td>
                     <td>{a.board ? (data.boards.find((b) => b.id === a.board)?.title ?? a.board) : 'All'}</td>
                     <td>{a.effect}</td>
                     <td>{a.reason}</td>

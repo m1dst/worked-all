@@ -1,6 +1,7 @@
 /*
- * Worked All site styles (004 US3, FR-036–FR-038). Colours come only from theme.css tokens.
- * Clean, airy, confident: white surfaces, navy header, royal-blue actions, pale-sky panels.
+ * Worked All site styles (004 US3, FR-036–FR-038; 021 the club look). Colours come only from theme.css
+ * tokens. Like the club website: a white sticky header with uppercase navigation, navy page banners,
+ * rounded cards, brand-blue table headings, a dark footer; Roboto headings over Inter text.
  * Works from 320 px; every control is at least 24 × 24 CSS px; focus is always visible.
  */
 *,
@@ -15,32 +16,55 @@ html {
 
 body {
   margin: 0;
-  background: var(--wa-white);
+  background: var(--wa-page);
   color: var(--wa-ink);
   font-family: var(--wa-font);
-  font-size: 1.0625rem;
-  line-height: 1.55;
+  font-size: 1rem;
+  line-height: 1.65;
   overflow-wrap: anywhere;
+  /* Full-width banners reach the window's edges without a sideways scroll. */
+  overflow-x: clip;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 h1,
 h2,
 h3,
 .h3 {
+  font-family: var(--wa-font-heading);
   line-height: 1.2;
   color: var(--wa-ink);
+  letter-spacing: 0.01em;
 }
 h1 {
-  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  font-size: clamp(1.75rem, 4.5vw, 2.6rem);
+  font-weight: 800;
   margin: 0.5rem 0 1rem;
 }
 h2 {
-  font-size: 1.35rem;
-  margin: 2rem 0 0.75rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 2.25rem 0 0.9rem;
+}
+.page > h2::after,
+.page section > h2::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 0.45rem;
+  border-radius: 2px;
+  background: var(--wa-blue);
 }
 h3,
 .h3 {
   font-size: 1.15rem;
+  font-weight: 700;
   margin: 0 0 0.5rem;
 }
 h1:focus {
@@ -49,10 +73,12 @@ h1:focus {
 
 a {
   color: var(--wa-blue);
-  text-underline-offset: 0.15em;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
 a:hover {
   color: var(--wa-blue-hover);
+  text-decoration-thickness: 2px;
 }
 
 :focus-visible {
@@ -64,7 +90,7 @@ a:hover {
   position: absolute;
   left: 0.5rem;
   top: -4rem;
-  z-index: 10;
+  z-index: 30;
   padding: 0.6rem 1rem;
   background: var(--wa-white);
   color: var(--wa-blue);
@@ -76,76 +102,230 @@ a:hover {
 
 /* Header ---------------------------------------------------------------------------------------- */
 .site-header {
-  background: var(--wa-navy);
-  color: var(--wa-on-navy);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--wa-header);
+  color: var(--wa-ink);
+  border-bottom: 1px solid var(--wa-line);
+  box-shadow: 0 1px 3px var(--wa-shadow);
 }
 .site-header__inner {
-  max-width: 64rem;
+  max-width: 80rem;
   margin: 0 auto;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.5rem;
-}
-.site-header a {
-  color: var(--wa-on-navy);
-}
-.site-header :focus-visible {
-  outline-color: var(--wa-on-navy);
+  position: relative;
 }
 .brand {
   display: flex;
-  flex-direction: column;
-  text-decoration: none;
+  align-items: center;
+  gap: 0.75rem;
   margin-right: auto;
-  min-height: 24px;
+  min-width: 0;
+}
+.brand__plate {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--wa-plate);
+  line-height: 0;
+}
+.brand__logo {
+  display: block;
+  height: 40px;
+  width: auto;
+  max-width: 200px;
+  object-fit: contain;
 }
 .brand__club {
-  font-size: 0.85rem;
-  color: var(--wa-on-navy-muted);
+  font-family: var(--wa-font-heading);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--wa-ink);
+  /* A long name wraps rather than being cut off (WCAG 1.4.12). */
+  max-width: 14rem;
 }
 .brand__name {
+  font-family: var(--wa-font-heading);
   font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  color: var(--wa-ink);
+  text-decoration: none;
+  white-space: nowrap;
+  min-height: 24px;
+}
+.brand__name:hover {
+  color: var(--wa-blue);
 }
 .site-nav ul {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
   margin: 0;
   padding: 0;
 }
-.site-nav a {
+.site-nav a:not(.btn) {
+  position: relative;
   display: inline-block;
-  padding: 0.35rem 0.1rem;
+  padding: 0.6rem 0.75rem;
   min-height: 24px;
+  color: var(--wa-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   text-decoration: none;
-  border-bottom: 2px solid transparent;
 }
-.site-nav a[aria-current='page'] {
-  border-bottom-color: var(--wa-on-navy);
+.site-nav a:not(.btn)::after {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.3rem;
+  height: 2px;
+  background: var(--wa-blue);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+.site-nav a:not(.btn):hover,
+.site-nav a[aria-current='page']:not(.btn) {
+  color: var(--wa-blue);
+}
+.site-nav a:not(.btn):hover::after,
+.site-nav a[aria-current='page']:not(.btn)::after {
+  transform: scaleX(1);
+}
+.site-nav__cta {
+  margin-left: 0.4rem;
 }
 .nav-call {
-  color: var(--wa-on-navy-muted);
+  color: var(--wa-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.menu-button {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--wa-control);
+  border-radius: 8px;
+  background: var(--wa-white);
+  color: var(--wa-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.menu-button__bars,
+.menu-button__bars::before,
+.menu-button__bars::after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: currentcolor;
+  border-radius: 1px;
+}
+.menu-button__bars {
+  position: relative;
+}
+.menu-button__bars::before,
+.menu-button__bars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+.menu-button__bars::before {
+  top: -6px;
+}
+.menu-button__bars::after {
+  top: 6px;
+}
+@media (max-width: 900px) {
+  .brand__logo {
+    height: 32px;
+    max-width: 120px;
+  }
+  .brand__name {
+    font-size: 1.1rem;
+  }
+  .brand__club {
+    max-width: 9rem;
+    font-size: 0.9rem;
+  }
+  .menu-button {
+    display: inline-flex;
+  }
+  .site-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--wa-header);
+    border-bottom: 1px solid var(--wa-line);
+    box-shadow: 0 8px 16px var(--wa-shadow);
+    padding: 0.5rem 1rem 1rem;
+  }
+  .site-nav--open {
+    display: block;
+    animation: menu-in 0.2s ease;
+  }
+  .site-nav ul {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .site-nav a:not(.btn) {
+    display: block;
+    padding: 0.75rem 0.25rem;
+    border-bottom: 1px solid var(--wa-line);
+  }
+  .site-nav a:not(.btn)::after {
+    display: none;
+  }
+  .site-nav__cta {
+    margin: 0.75rem 0 0;
+  }
+  .site-nav__cta .btn {
+    width: 100%;
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .theme-switch {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   font-size: 0.9rem;
+  margin-top: 0.75rem;
 }
 .theme-switch select {
-  min-height: 32px;
+  min-height: 36px;
 }
 
 /* Page ------------------------------------------------------------------------------------------ */
 .page {
+  flex: 1 0 auto;
+  width: 100%;
   max-width: 64rem;
   margin: 0 auto;
-  padding: 1rem 1rem 3rem;
+  padding: 1.5rem 1rem 3.5rem;
 }
 .page:focus {
   outline: none;
@@ -154,12 +334,141 @@ a:hover {
   font-size: 1.15rem;
   color: var(--wa-muted);
 }
-.site-footer {
-  border-top: 1px solid var(--wa-line);
-  color: var(--wa-muted);
-  font-size: 0.9rem;
-  padding: 1.5rem 1rem 2rem;
+
+/* 021: the navy page banner (the club website's competition pages), full width. */
+.hero {
+  position: relative;
+  width: 100vw;
+  margin: -1.5rem calc(50% - 50vw) 1.75rem;
+  padding: clamp(2.5rem, 7vw, 4.5rem) 1rem;
+  background-color: var(--wa-navy);
+  background-image: linear-gradient(135deg, var(--wa-navy), var(--wa-navy-deep));
+  color: var(--wa-on-navy);
   text-align: center;
+}
+.hero__inner {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+.hero h1 {
+  color: var(--wa-on-navy);
+  margin: 0 0 0.5rem;
+}
+.hero__pill {
+  display: inline-block;
+  margin: 0 0 1.1rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--wa-pill-line);
+  border-radius: 999px;
+  background: var(--wa-pill);
+  color: var(--wa-on-navy);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero__sub {
+  margin: 0;
+  color: var(--wa-on-navy-muted);
+  font-size: 1.05rem;
+}
+.hero a {
+  color: var(--wa-on-navy);
+}
+.hero :focus-visible {
+  outline-color: var(--wa-on-navy);
+}
+.hero .crumbs {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+}
+.hero__actions {
+  justify-content: center;
+  margin: 1.5rem 0 0;
+}
+.hero .btn:not(.btn--cta) {
+  border-color: var(--wa-on-navy);
+  background: transparent;
+  color: var(--wa-on-navy);
+}
+.hero .btn:not(.btn--cta):hover {
+  background: var(--wa-pill);
+}
+.winners {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0.75rem;
+}
+.winners li {
+  padding: 0.15rem 0;
+}
+.winners .cup {
+  vertical-align: -4px;
+}
+.table caption:not(.visually-hidden) {
+  caption-side: top;
+  text-align: left;
+  padding: 0.75rem 0.85rem;
+  font-family: var(--wa-font-heading);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+/* Footer (021: dark, three columns, adopted from War Machines) ---------------------------------- */
+.site-footer {
+  background: var(--wa-footer);
+  color: var(--wa-on-footer);
+  font-size: 0.92rem;
+}
+.site-footer__inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 2.75rem;
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.site-footer__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--wa-on-footer);
+  margin: 0 0 0.9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 3px solid var(--wa-footer-line);
+}
+.site-footer p {
+  margin: 0 0 0.6rem;
+}
+.site-footer a {
+  color: var(--wa-footer-link);
+}
+.site-footer a:hover {
+  color: var(--wa-on-footer);
+}
+.site-footer :focus-visible {
+  outline-color: var(--wa-on-footer);
+}
+.site-footer__title a {
+  color: var(--wa-on-footer);
+}
+.site-footer__links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.site-footer__links a {
+  display: inline-block;
+  padding: 0.2rem 0;
+  min-height: 24px;
+}
+.site-footer__version {
+  color: var(--wa-on-footer-muted);
+  font-size: 0.85rem;
+}
+.site-footer select {
+  background: var(--wa-footer);
+  color: var(--wa-on-footer);
+  border-color: var(--wa-on-footer-muted);
 }
 
 .row {
@@ -174,21 +483,27 @@ a:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.4rem;
   min-height: 44px;
   min-width: 44px;
-  padding: 0.55rem 1.1rem;
+  padding: 0.55rem 1.15rem;
   border: 2px solid var(--wa-blue);
-  border-radius: var(--wa-radius);
+  border-radius: 8px;
   background: var(--wa-white);
   color: var(--wa-blue);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 .btn:hover {
   border-color: var(--wa-blue-hover);
   color: var(--wa-blue-hover);
+  text-decoration: none;
 }
 .btn--primary {
   background: var(--wa-blue);
@@ -198,13 +513,27 @@ a:hover {
   background: var(--wa-blue-hover);
   color: var(--wa-on-blue);
 }
+/* 021: the club's red call to action, for Register only (research R2). */
+.btn--cta,
+.site-nav a.btn--cta {
+  border-color: var(--wa-cta);
+  background: var(--wa-cta);
+  color: var(--wa-on-cta);
+  font-weight: 700;
+}
+.btn--cta:hover,
+.site-nav a.btn--cta:hover {
+  border-color: var(--wa-cta-hover);
+  background: var(--wa-cta-hover);
+  color: var(--wa-on-cta);
+}
 .btn--danger {
   border-color: var(--wa-danger);
   color: var(--wa-danger);
 }
 .btn--small {
-  min-height: 32px;
-  padding: 0.2rem 0.7rem;
+  min-height: 36px;
+  padding: 0.25rem 0.8rem;
   font-size: 0.95rem;
 }
 .btn:disabled {
@@ -352,14 +681,25 @@ input[type='radio'] {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 1rem;
+  gap: 1.25rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 .card {
-  background: var(--wa-sky);
+  background: var(--wa-white);
   border: 1px solid var(--wa-line);
   border-radius: var(--wa-radius);
-  padding: 1rem 1.1rem;
+  padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px var(--wa-shadow);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.cards > .card:hover,
+.cards > li > .card:hover {
+  transform: translateY(-3px);
+  border-color: var(--wa-blue);
+  box-shadow: 0 8px 24px var(--wa-lift);
 }
 .card p {
   margin: 0.25rem 0 0.75rem;
@@ -374,6 +714,38 @@ input[type='radio'] {
 }
 .facts dd {
   margin: 0;
+}
+
+/* 021: QRZ.com links and winners' marks. */
+.qrz--compact {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0 0.4rem;
+  min-height: 24px;
+  line-height: 24px;
+  border: 1px solid var(--wa-control);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.qrz--compact:hover {
+  border-color: var(--wa-blue);
+}
+.winner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cup {
+  fill: var(--wa-gold);
+  flex: none;
 }
 
 /* Key dialog (radio-kit KeyDialog class names) ---------------------------------------------------- */
@@ -454,6 +826,10 @@ section > .card {
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
+  margin: 0.75rem 0 1.25rem;
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+  background: var(--wa-white);
   /* Keep visually hidden text in cells inside the scroller, not widening the page. */
   position: relative;
 }
@@ -464,9 +840,28 @@ section > .card {
 .table th,
 .table td {
   text-align: left;
-  padding: 0.35rem 0.5rem;
+  padding: 0.6rem 0.85rem;
   border-bottom: 1px solid var(--wa-line);
   vertical-align: top;
+}
+/* 021: the club website's table: brand-blue heading row, small uppercase headings, shaded rows. */
+.table thead th {
+  background: var(--wa-th);
+  color: var(--wa-on-th);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 0;
+}
+.table thead th :focus-visible {
+  outline-color: var(--wa-on-th);
+}
+.table tbody tr:nth-child(even) > * {
+  background: var(--wa-zebra);
+}
+.table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 .table input {
   min-width: 9rem;
@@ -785,6 +1180,7 @@ th[aria-sort='descending'] button.sort::after {
 @media print {
   .site-header,
   .site-footer,
+  .hero__pill,
   .skip-link,
   .no-print,
   .tabs,
@@ -815,5 +1211,17 @@ th[aria-sort='descending'] button.sort::after {
   }
   .certificate__callsign {
     font-size: 56pt;
+  }
+  .hero {
+    width: auto;
+    margin: 0 0 1rem;
+    padding: 0;
+    background: none;
+    color: black;
+    text-align: left;
+  }
+  .hero h1,
+  .hero__sub {
+    color: black;
   }
 }

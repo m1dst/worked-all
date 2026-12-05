@@ -361,6 +361,29 @@ If the club has set up automatic deploys, every change merged to `main` is deplo
 GitHub ([CI.md](CI.md)). To check the live site at any time, run `npm run doctor`. The installation
 guide covers setup, custom domains and troubleshooting: [INSTALL.md](INSTALL.md).
 
+## The club's look: logo, website and footer
+
+Feature 021. Each command takes the usual `--env remote`, `--as <your name>` and a `--reason`, and is
+recorded in the audit trail. The site picks up a change within a minute.
+
+```sh
+npm run entrants -- settings logo set path/to/logo.png --reason "Club logo" --env remote
+npm run entrants -- settings logo show --env remote
+npm run entrants -- settings logo clear --reason "New logo coming" --env remote
+npm run entrants -- settings club-url https://www.example.org --reason "Club website" --env remote
+npm run entrants -- settings invite organiser@example.org --reason "Invite other clubs" --env remote
+npm run entrants -- settings source-url https://github.com/example/worked-all --reason "Source" --env remote
+```
+
+| Setting | What it does |
+|---|---|
+| **Logo** | Shown in the header on a light plate. It must be PNG, JPEG or WebP and at most 60,000 bytes; the type is judged from the file's content, and SVG is refused (it can carry scripts). Without a logo, or if it fails to load, the header shows the club's name. The same file works for War Machines. |
+| **Club website** (`club-url`) | The logo and the footer's club name link to it. http or https only, at most 200 characters, no user name or password. |
+| **Invitation** (`invite`) | Adds "Would your club like to run Worked All?" to the footer, with an email address or a web page. |
+| **Source address** (`source-url`) | The footer's open-source credit and the build number link to it. Leave it unset if visitors can't open it. |
+
+Clear any of them with `--clear` instead of a value (for the logo, `logo clear`).
+
 ## Test clock (tests only)
 
 The organiser tools take "now" from `WA_TEST_NOW` (an ISO time) when it's set, so tests and the

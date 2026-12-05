@@ -22,7 +22,9 @@ import {
   whoami,
   type D1Info,
 } from '@sdarc/radio-kit/ops';
+import { checkLogoBytes, isValidClubUrl, logoDataUri, type ClubLogoType } from '@sdarc/radio-kit/branding';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
+import { LOGO_KEY, setRawSettingStmt } from '../../apps/worker/src/settings.js';
 import { parseArgs, type Args } from '../admin/args.js';
 import type { AdminContext } from '../admin/context.js';
 import { contestDraft } from '../admin/contest.js';
@@ -55,6 +57,9 @@ interface Answers {
   registrationMode: RegistrationMode;
   customDomain: string | undefined;
   turnstileSiteKey: string | undefined;
+  /** 021: the club's logo (checked bytes) and website, set whenever given. */
+  clubLogo: { type: ClubLogoType; bytes: Uint8Array; file: string } | undefined;
+  clubUrl: string | undefined;
   /** Secret values to upload, by name (only the ones newly given). */
   secrets: Record<string, string>;
   membersColumn: string | undefined;
@@ -367,6 +372,24 @@ async function answers(c: OpsContext, a: Args, manifest: Manifest | null, accoun
     }
     secrets.INVITED_CSV_URLS = v;
   }
+  const logoFile = a.get('club-logo');
+  let clubLogo: Answers['clubLogo'];
+  if (logoFile !== undefined) {
+    let bytes: Uint8Array;
+    try {
+      bytes = await c.readBytes(logoFile);
+    } catch {
+      throw new UsageError(`--club-logo: can't read ${logoFile}.`);
+    }
+    const check = checkLogoBytes(bytes);
+    if (!check.ok) throw new UsageError(`--club-logo: ${logoFile} ${check.reason}.`);
+    clubLogo = { type: check.type, bytes: check.bytes, file: logoFile };
+  }
+  const clubUrl = a.get('club-url');
+  if (clubUrl !== undefined && !isValidClubUrl(clubUrl))
+    throw new UsageError(
+      `--club-url must start with http:// or https://, have a full host name, be at most 200 characters and hold no user name or password, not "${clubUrl}".`,
+    );
   const fc = a.get('first-contest');
   if (fc !== undefined && fc !== 'yes' && fc !== 'no') throw new UsageError('--first-contest must be yes or no.');
   return {
@@ -376,6 +399,8 @@ async function answers(c: OpsContext, a: Args, manifest: Manifest | null, accoun
     registrationMode: mode as RegistrationMode,
     customDomain,
     turnstileSiteKey,
+    clubLogo,
+    clubUrl,
     secrets,
     membersColumn: a.get('members-column'),
     firstContest: fc === undefined ? undefined : fc === 'yes',
@@ -417,6 +442,27 @@ async function storeSettings(db: D1Database, ans: Answers, now: number): Promise
     } else if (current.value_json !== json) {
       kept.push(`${key} (kept "${JSON.parse(current.value_json) as string}"; --update-settings changes it)`);
     } else kept.push(key);
+  }
+  // 021: the logo and website are set whenever given (no --update-settings needed), and audited.
+  const branding: [string, unknown, string, unknown][] = [
+    ...(ans.clubLogo
+      ? ([[LOGO_KEY, logoDataUri(ans.clubLogo.type, ans.clubLogo.bytes), 'settings.logo', { type: ans.clubLogo.type, bytes: ans.clubLogo.bytes.length }]] as [
+          string,
+          unknown,
+          string,
+          unknown,
+        ][])
+      : []),
+    ...(ans.clubUrl ? ([['club.url', ans.clubUrl, 'settings.club-url', { value: ans.clubUrl }]] as [string, unknown, string, unknown][]) : []),
+  ];
+  for (const [key, value, action, detail] of branding) {
+    await db.batch([
+      setRawSettingStmt(db, key, value, now),
+      db
+        .prepare('INSERT INTO audit_log (at, actor, action, target, reason, detail_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+        .bind(now, 'organiser:setup', action, key, 'set by setup', JSON.stringify(detail)),
+    ]);
+    changed.push(key === LOGO_KEY ? `club.logo (${ans.clubLogo!.type.slice(6).toUpperCase()}, ${ans.clubLogo!.bytes.length} bytes)` : key);
   }
   return [changed.length ? `stored ${changed.join(', ')}` : '', kept.length ? `kept ${kept.join(', ')}` : ''].filter(Boolean).join('; ');
 }

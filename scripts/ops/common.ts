@@ -37,6 +37,8 @@ export interface OpsContext {
   login?(): Promise<void>;
   files: AdminFiles;
   readFile(path: string): Promise<string>;
+  /** A local file's bytes (021: the club logo for --club-logo). */
+  readBytes(path: string): Promise<Uint8Array>;
   /** True when @sdarc/radio-kit resolves (FR-015). */
   kitPresent(): boolean;
   nodeVersion: string;

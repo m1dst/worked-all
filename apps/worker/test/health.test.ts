@@ -50,12 +50,17 @@ describe('GET /version', () => {
   it('reports APP_VERSION and BUILD_ID without touching the database', async () => {
     const r = await client({ env: { APP_VERSION: '0.1.42', BUILD_ID: 'abc1234-202612030812', DB: failingDb } }).get('/version');
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ version: '0.1.42', build: 'abc1234-202612030812' });
+    expect(r.json).toEqual({ version: '0.1.42', build: 'abc1234-202612030812', builtAt: '2026-12-03T08:12:00Z' });
     expect(r.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('reports dev when unset', async () => {
     const r = await client({ env: { APP_VERSION: '', BUILD_ID: '' } }).get('/version');
-    expect(r.json).toEqual({ version: 'dev', build: null });
+    expect(r.json).toEqual({ version: 'dev', build: null, builtAt: null });
+  });
+
+  it('gives no build time for a build id of another shape (021)', async () => {
+    expect((await client({ env: { BUILD_ID: 'local-dev' } }).get('/version')).json.builtAt).toBeNull();
+    expect((await client({ env: { BUILD_ID: 'abc1234-202613990000' } }).get('/version')).json.builtAt).toBeNull();
   });
 });

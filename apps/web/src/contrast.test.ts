@@ -69,6 +69,26 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-control', '--wa-white', 3, 'input borders'],
   ['--wa-control', '--wa-sky', 3, 'input borders on panels'],
   ['--wa-gold', '--wa-white', 3, 'gold medal dot'],
+  // 021: the club look (page background, header, banner, tables, call to action, footer).
+  ['--wa-ink', '--wa-page', 7, 'body text on the page background'],
+  ['--wa-muted', '--wa-page', 4.5, 'hints on the page background'],
+  ['--wa-blue', '--wa-page', 4.5, 'links on the page background'],
+  ['--wa-focus', '--wa-page', 3, 'focus ring on the page background'],
+  ['--wa-control', '--wa-page', 3, 'input borders on the page background'],
+  ['--wa-ink', '--wa-header', 7, 'navigation in the header'],
+  ['--wa-blue', '--wa-header', 4.5, 'current and hovered navigation, underline'],
+  ['--wa-focus', '--wa-header', 3, 'focus ring in the header'],
+  ['--wa-on-navy', '--wa-navy-deep', 4.5, 'banner text at the gradient’s end'],
+  ['--wa-on-navy-muted', '--wa-navy-deep', 4.5, 'banner subtitle at the gradient’s end'],
+  ['--wa-on-th', '--wa-th', 4.5, 'table headings'],
+  ['--wa-on-navy', '--wa-pill', 4.5, 'the banner’s label'],
+  ['--wa-ink', '--wa-zebra', 7, 'text in shaded table rows'],
+  ['--wa-blue', '--wa-zebra', 4.5, 'links in shaded table rows'],
+  ['--wa-on-cta', '--wa-cta', 4.5, 'the Register button'],
+  ['--wa-on-cta', '--wa-cta-hover', 4.5, 'the hovered Register button'],
+  ['--wa-on-footer', '--wa-footer', 7, 'footer text'],
+  ['--wa-on-footer-muted', '--wa-footer', 4.5, 'footer small print'],
+  ['--wa-footer-link', '--wa-footer', 4.5, 'footer links'],
   ['--wa-silver', '--wa-white', 3, 'silver medal dot'],
   ['--wa-bronze', '--wa-white', 3, 'bronze medal dot'],
 ];
@@ -90,11 +110,12 @@ describe('theme structure', () => {
   });
 
   it('both themes define the same tokens, including the six from master spec §9', () => {
-    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).filter((k) => !['--wa-radius', '--wa-font', '--wa-mono'].includes(k)).sort());
+    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).filter((k) => !['--wa-radius', '--wa-font', '--wa-font-heading', '--wa-mono'].includes(k)).sort());
     for (const k of ['--wa-navy', '--wa-blue', '--wa-sky', '--wa-line', '--wa-white', '--wa-ink']) expect(light[k], k).toBeDefined();
-    expect(light['--wa-navy']).toBe('#0b2545');
-    expect(light['--wa-blue']).toBe('#1d5fd1');
-    expect(light['--wa-ink']).toBe('#1b2433');
+    // 021: the club website's colours (owner, 2026-12-05).
+    expect(light['--wa-navy']).toBe('#0b2a4a');
+    expect(light['--wa-blue']).toBe('#1474c4');
+    expect(light['--wa-cta']).toBe('#d7372a');
   });
 
   it('no other stylesheet holds a colour literal: components use tokens', () => {

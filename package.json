@@ -54,7 +54,7 @@
     "playground": "tsx scripts/playground.ts"
   },
   "dependencies": {
-    "@sdarc/radio-kit": "github:m1dst/radio-kit#v0.1.0"
+    "@sdarc/radio-kit": "github:m1dst/radio-kit#v0.2.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

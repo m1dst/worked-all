@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
+import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock, mainNav } from './helpers.js';
 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
 const dir = mkdtempSync(join(tmpdir(), 'wa-e2e-'));
@@ -71,7 +71,7 @@ test('fill in counties on the preview, and add a contact by hand', async ({ page
   await page.getByRole('button', { name: /^Upload 3 contacts$/ }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Worked All Counties' })).toContainText('1 new credit, score 1', { timeout: 30_000 });
 
-  await page.getByRole('link', { name: 'Upload a log' }).first().click();
+  await (await mainNav(page)).getByRole('link', { name: 'Upload a log' }).click();
   await page.getByRole('link', { name: 'Add a contact by hand' }).click();
   await page.getByRole('button', { name: 'Add contact' }).click();
   await expect(page.getByText('Enter the callsign you worked.')).toBeVisible();

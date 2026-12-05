@@ -122,7 +122,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
       </fieldset>
       {rows && rows.length === 0 && <p>No contacts to show.</p>}
       {rows && rows.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap" role="region" aria-label="Your contacts" tabIndex={0}>
           <table className="table">
             <caption className="visually-hidden">Your contacts and whether each counts</caption>
             <thead>

@@ -2,7 +2,7 @@
  * 009 T017: `npm run setup` over a scripted fake account and local databases (US1; research R4;
  * SC-002, SC-005, SC-007). Nothing reaches Cloudflare.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { fakeAccount, fakeContext, SYNTHETIC_CTY, type FakeAccount, type TestContext } from './fake-account.js';
@@ -160,6 +160,40 @@ describe('a fresh install, then a second run', () => {
     expect(await setup(c, ['--yes', '--club-name', 'Renamed ARC', '--update-settings', '--country-file', SYNTHETIC_CTY, '--skip-deploy'])).toBe(0);
     expect((await snapshot(f, c)).settings[0]).toEqual({ key: 'club.name', value_json: '"Renamed ARC"' });
   }, 300_000);
+
+  it('--club-logo and --club-url brand the installation, audited (021)', async () => {
+    const png = Uint8Array.from({ length: 90 }, (_, i) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a][i] ?? i);
+    writeFileSync(join(c.root, 'logo.png'), png);
+    c.lines.length = 0;
+    expect(
+      await setup(c, [
+        '--yes',
+        '--club-name',
+        'Renamed ARC',
+        '--club-logo',
+        'logo.png',
+        '--club-url',
+        'https://club.example.org',
+        '--country-file',
+        SYNTHETIC_CTY,
+        '--skip-deploy',
+      ]),
+    ).toBe(0);
+    expect(c.lines.find((l) => l.startsWith('[8/12]'))).toMatch(/club\.logo \(PNG, 90 bytes\), club\.url/);
+    const { db, dispose } = await f.openDb(join(c.root, 'wrangler.jsonc'));
+    try {
+      const rows = (await db.prepare("SELECT key FROM settings WHERE key IN ('club.logo', 'club.url') ORDER BY key").all<{ key: string }>()).results.map(
+        (r) => r.key,
+      );
+      expect(rows).toEqual(['club.logo', 'club.url']);
+      const audits = (
+        await db.prepare("SELECT action FROM audit_log WHERE action IN ('settings.logo', 'settings.club-url') ORDER BY id").all<{ action: string }>()
+      ).results;
+      expect(audits.map((r) => r.action)).toEqual(['settings.logo', 'settings.club-url']);
+    } finally {
+      await dispose();
+    }
+  }, 300_000);
 });
 
 describe('refusals and recovery', () => {
@@ -168,6 +202,17 @@ describe('refusals and recovery', () => {
     const c = fakeContext(f);
     expect(await setup(c, ['--yes'])).toBe(2);
     expect(c.lines.join('\n')).toMatch(/--club-name/);
+    expect(writes(f)).toEqual([]);
+  });
+
+  it('a bad --club-url or an SVG --club-logo exits 2 before any Cloudflare write (021)', async () => {
+    const f = account();
+    const c = fakeContext(f);
+    expect(await setup(c, [...ALL, '--club-url', 'javascript:alert(1)'])).toBe(2);
+    expect(c.lines.join('\n')).toMatch(/--club-url must start with http/);
+    writeFileSync(join(c.root, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    expect(await setup(c, [...ALL, '--club-logo', 'logo.svg'])).toBe(2);
+    expect(c.lines.join('\n')).toMatch(/--club-logo: logo\.svg is an SVG/);
     expect(writes(f)).toEqual([]);
   });
 

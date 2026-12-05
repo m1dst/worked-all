@@ -69,6 +69,7 @@ export function nodeContext(opts: { interactive: boolean }): OpsContext {
     ...(opts.interactive ? { prompts: terminalPrompts, login: () => inherit([bin, 'login']) } : {}),
     files: nodeFiles,
     readFile: (p) => readFile(isAbsolute(p) ? p : join(REPO_ROOT, p), 'utf8'),
+    readBytes: async (p) => new Uint8Array(await readFile(isAbsolute(p) ? p : join(REPO_ROOT, p))),
     kitPresent: () => true,
     nodeVersion: process.version,
     gitPresent: () => {

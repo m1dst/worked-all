@@ -417,6 +417,14 @@ The Kilometre Club bench gives the same figures as in 012. A first version read 
 fields in a query of its own, which took a cold batch to 21 queries; the bench caught it, and the
 read moved into the existing count.
 
+## 021 club look and feel
+
+- **Logo:** one request on a first visit (`/api/v1/club/logo?v=…`, up to 60,000 bytes, one D1 read).
+  After that it is cached for a year until it changes.
+- **Config:** `/config` stays at one D1 read; the logo's value is left out of it.
+- **Fonts:** two static woff2 files (Inter and Roboto, latin, 48 KB and 43 KB), cached for a year
+  under `/assets`. Static assets cost no Worker CPU.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

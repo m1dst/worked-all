@@ -1,6 +1,6 @@
 /** 004 T075 (US7): download my data, then delete the account; the callsign stays reserved. */
 import { expect, test } from '@playwright/test';
-import { ownAddress, registerViaUi, setRegistrationMode, uniqueCallsign } from './helpers.js';
+import { ownAddress, registerViaUi, setRegistrationMode, uniqueCallsign, mainNav } from './helpers.js';
 
 test('download my data, delete the account, and find the callsign reserved', async ({ page, browser }) => {
   setRegistrationMode('open');
@@ -22,7 +22,7 @@ test('download my data, delete the account, and find the callsign reserved', asy
   await dialog.getByLabel(`Type ${call} to confirm`).fill(call);
   await dialog.getByRole('button', { name: 'Delete my account' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect((await mainNav(page)).getByRole('link', { name: 'Sign in' })).toBeVisible();
 
   const other = await (await browser.newContext()).newPage();
   await ownAddress(other);

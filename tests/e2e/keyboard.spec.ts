@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
-import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
+import { cli, ownAddress, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock, mainNav } from './helpers.js';
 
 test.beforeAll(() => {
   cli('refdata', ['contest', 'register', 'contests/presets/wae-2027.json', '--status', 'open', '--reason', 'e2e']);
@@ -41,8 +41,15 @@ test('keyboard only: register, replace the key, enter and withdraw', async ({ pa
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main$/);
 
-  // Header → Register; the heading takes focus.
-  await tabTo(page, page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Register' }), 'Shift+Tab');
+  // Header → Register; the heading takes focus. At phone width the sections are behind the Menu button (021).
+  const menu = page.getByRole('button', { name: 'Menu' });
+  const register = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Register' });
+  if (await menu.isVisible()) {
+    await tabTo(page, menu, 'Shift+Tab');
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await tabTo(page, register);
+  } else await tabTo(page, register, 'Shift+Tab');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Register' })).toBeFocused();
 
@@ -157,11 +164,11 @@ test('keyboard only: the public journey', async ({ page, browser }) => {
   await tabTo(v, search);
   await v.keyboard.type(call);
   await expect(v.getByText(/1 of \d+ entrants/)).toBeVisible();
-  const link = v.getByRole('table').getByRole('link', { name: call });
+  const link = v.getByRole('table').getByRole('link', { name: call, exact: true });
   await tabTo(v, link);
   await v.keyboard.press('Enter');
   await expect(v.getByRole('heading', { name: call, level: 1 })).toBeVisible();
-  const hof = v.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Hall of Fame' });
+  const hof = (await mainNav(v)).getByRole('link', { name: 'Hall of Fame' });
   if (await hof.isVisible()) {
     await tabTo(v, hof);
     await v.keyboard.press('Enter');
@@ -211,7 +218,7 @@ test('keyboard only: results, a certificate and verification', async ({ page, br
   const tab = v.getByRole('navigation', { name: 'Contest' }).getByRole('link', { name: 'Results' });
   await tabTo(v, tab);
   await v.keyboard.press('Enter');
-  const winner = v.getByRole('region', { name: 'Awards' }).getByRole('link', { name: call });
+  const winner = v.getByRole('region', { name: 'Awards' }).getByRole('link', { name: call, exact: true });
   await expect(winner.first()).toBeVisible();
   await tabTo(v, winner.first());
   await v.keyboard.press('Enter');
