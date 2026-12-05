@@ -10,6 +10,7 @@ import { api } from '../lib/site.js';
 import { ordinal } from './Entrant.js';
 import { signed } from './Leaderboard.js';
 import { QrzLink } from '../frame/QrzLink.js';
+import { ColumnHeader } from '../frame/InfoTip.js';
 
 interface Revision {
   number: number;
@@ -89,11 +90,11 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
             <caption>{`${data.contest.title}: ${table.board.title} final table`}</caption>
             <thead>
               <tr>
-                <th scope="col">Rank</th>
-                <th scope="col">Callsign</th>
-                {groups && <th scope="col">Club</th>}
-                <th scope="col">Total</th>
-                {adjusted && <th scope="col">Adjustment</th>}
+                <ColumnHeader label="Rank" info="The final place on this table, after any judges' adjustments." />
+                <ColumnHeader label="Callsign" info="The entrant. The callsign opens their QRZ.com page in a new tab." />
+                {groups && <ColumnHeader label="Club" info="The club or group the entrant belongs to." />}
+                <ColumnHeader label="Total" info="The final score: points from counting contacts, plus bonuses and judges' adjustments." />
+                {adjusted && <ColumnHeader label="Adjustment" info="Points the judges added or removed; already in the total. The reasons are listed under Adjustments." />}
                 {table.board.breakdown.map((b) => (
                   <th key={b.key} scope="col">
                     {b.label}
@@ -229,9 +230,9 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
                 <tr>
                   <th scope="col">Entrant</th>
                   <th scope="col">Table</th>
-                  <th scope="col">Effect</th>
+                  <ColumnHeader label="Effect" info="What the adjustment changed in the entrant's score." />
                   <th scope="col">Reason</th>
-                  <th scope="col">Revision</th>
+                  <ColumnHeader label="Revision" info="The results revision that made this adjustment. Every revision is kept and can be viewed." />
                 </tr>
               </thead>
               <tbody>

@@ -10,6 +10,7 @@ import { api } from '../lib/site.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
 import { columnTops, LeagueLegend, OverallMark, TopMark } from '../frame/League.js';
+import { ColumnHeader } from '../frame/InfoTip.js';
 
 interface Row {
   rank: number;
@@ -96,12 +97,8 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
 
   const sortBy = (key: SortKey) =>
     setSort((s) => ({ key, dir: s.key === key && s.dir === 'ascending' ? 'descending' : key === 'rank' || key === 'callsign' ? 'ascending' : 'descending' }));
-  const header = (key: SortKey, label: string) => (
-    <th scope="col" aria-sort={sort.key === key ? sort.dir : undefined}>
-      <button type="button" className="sort" onClick={() => sortBy(key)}>
-        {label}
-      </button>
-    </th>
+  const header = (key: SortKey, label: string, info: string) => (
+    <ColumnHeader label={label} info={info} sort={sort.key === key ? sort.dir : undefined} onSort={() => sortBy(key)} />
   );
 
   return (
@@ -149,18 +146,20 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
               </caption>
               <thead>
                 <tr>
-                  {header('rank', 'Rank')}
-                  {view.snapshotWeek && <th scope="col">Since last week</th>}
-                  {header('callsign', 'Callsign')}
-                  {view.contest.groupLabel && <th scope="col">{view.contest.groupLabel}</th>}
-                  <th scope="col">Total</th>
-                  {adjusted && <th scope="col">Adjustment</th>}
+                  {header('rank', 'Rank', "The place on this table. Ties are broken as the contest's rules say. Select the heading to sort.")}
+                  {view.snapshotWeek && <ColumnHeader label="Since last week" info="How each place has changed since the weekly snapshot." />}
+                  {header('callsign', 'Callsign', 'The entrant. Their callsign opens their page here; QRZ opens their QRZ.com page in a new tab.')}
+                  {view.contest.groupLabel && <ColumnHeader label={view.contest.groupLabel} info="The club or group the entrant belongs to." />}
+                  <ColumnHeader label="Total" info="The score: points from counting contacts, plus any bonuses and judges' adjustments." />
+                  {adjusted && <ColumnHeader label="Adjustment" info="Points the judges added or removed. They're already in the total." />}
                   {view.board.breakdown.map((b) => (
-                    <th key={b.key} scope="col" aria-sort={sort.key === `b:${b.key}` ? sort.dir : undefined}>
-                      <button type="button" className="sort" onClick={() => sortBy(`b:${b.key}`)}>
-                        {b.label}
-                      </button>
-                    </th>
+                    <ColumnHeader
+                      key={b.key}
+                      label={b.label}
+                      info={`Points from contacts in ${b.label}. The top score in this category is marked.`}
+                      sort={sort.key === `b:${b.key}` ? sort.dir : undefined}
+                      onSort={() => sortBy(`b:${b.key}`)}
+                    />
                   ))}
                 </tr>
               </thead>

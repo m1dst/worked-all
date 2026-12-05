@@ -98,7 +98,7 @@ describe('Leaderboard', () => {
     render(<App />);
     const table = await screen.findByRole('table');
     expect(within(table).getByRole('columnheader', { name: /Rank/ }).getAttribute('aria-sort')).toBe('ascending');
-    await user.click(within(table).getByRole('button', { name: /Callsign/ }));
+    await user.click(within(table).getByRole('button', { name: 'Callsign' }));
     expect(
       within(table)
         .getByRole('columnheader', { name: /Callsign/ })

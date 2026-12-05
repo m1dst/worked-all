@@ -793,20 +793,14 @@ Your own words for the rules page; everything else on it is generated from the s
 | `text.notes` | list of text |  | at most 30 items | Extra notes, each a paragraph (up to 30). |
 | `text.interpretations` | list of text |  | at most 30 items | Rulings on questions entrants asked, each a paragraph, shown under "Interpretations". |
 
-Example, from the `wap-2019` preset:
+Example, from the `alphabet-2028` preset:
 
 ```json
 {
   "text": {
-    "aim": "Work stations whose prefixes start with as many different letters and digits as possible.",
+    "aim": "Alphabet Soup (WORKED_ALL_SPEC §6): beginner-friendly, and every contact can help.",
     "notes": [
-      "Direct contacts only: no repeaters, EchoLink or active satellites. EME, rain scatter and meteor scatter are fine; clusters may be used to find stations.",
-      "Operate from home or within 25 miles of it.",
-      "Source: https://sdarc.net/worked-all-prefixes-2019/"
-    ],
-    "interpretations": [
-      "The CW/Phone power category is chosen once; MGM entries may use any power.",
-      "One member may win both a CW/Phone and the MGM award."
+      "Each letter counts once on each band. Completing A to Z on a band earns 26 bonus points for that band."
     ]
   }
 }

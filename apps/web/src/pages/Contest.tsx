@@ -10,6 +10,7 @@ import { useApp } from '../lib/app-state.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { api, formatUtc } from '../lib/site.js';
 import { RulesView, type RulesViewData } from '../public/rules-view.js';
+import { Explained } from '../frame/InfoTip.js';
 
 export type ContestTab = 'overview' | 'rules' | 'leaderboards' | 'results' | 'activity' | 'changelog';
 
@@ -147,17 +148,27 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
         <>
           {o.tagline && <p className="lead">{o.tagline}</p>}
           <dl className="facts">
-            <dt>Status</dt>
+            <dt>
+              <Explained label="status" info="Opens soon, Open (taking logs), Uploads closing, Results pending or Final.">Status</Explained>
+            </dt>
             <dd>{STATUS[o.status] ?? o.status}</dd>
-            <dt>Dates</dt>
+            <dt>
+              <Explained label="dates" info="Contacts made between these times (UTC) count. The end is not included.">Dates</Explained>
+            </dt>
             <dd>
               {formatUtc(o.startsAt)} to {formatUtc(o.endsAt)}
             </dd>
-            <dt>Logs by</dt>
+            <dt>
+              <Explained label="logs by" info="The last moment you can upload a log for this contest (UTC).">Logs by</Explained>
+            </dt>
             <dd>{formatUtc(o.uploadsCloseAt)}</dd>
-            <dt>Who can enter</dt>
+            <dt>
+              <Explained label="who can enter" info="Register with your callsign, then enter the contest from its page. The rules page has the details.">Who can enter</Explained>
+            </dt>
             <dd>{o.rule}</dd>
-            <dt>Entrants</dt>
+            <dt>
+              <Explained label="entrants" info="Stations that have entered this contest so far.">Entrants</Explained>
+            </dt>
             <dd>{o.entrants}</dd>
           </dl>
           {o.currentSegment && (

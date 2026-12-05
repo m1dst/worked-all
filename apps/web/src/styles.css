@@ -12,6 +12,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Keep whatever the browser scrolls into view (focus, anchors) clear of the sticky header. */
+  scroll-padding-top: 5rem;
 }
 
 body {
@@ -1522,4 +1524,126 @@ input[type='file']::file-selector-button {
 input[type='file']:hover::file-selector-button {
   border-color: var(--wa-blue-hover);
   color: var(--wa-blue-hover);
+}
+
+/*
+ * 021: tooltips (adapted from War Machines' InfoTips). No visible badge: a transparent button covers
+ * the element it explains; the panel shows on hover, keyboard focus (the host is outlined) or tap.
+ */
+[data-tip-host],
+.explained {
+  position: relative;
+}
+/* A term with a tooltip is at least a 24 × 24 px target (WCAG 2.5.8). */
+.explained {
+  display: inline-block;
+  min-height: 24px;
+  min-width: 24px;
+}
+.infotip {
+  position: static;
+}
+.infotip__btn {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  cursor: help;
+}
+/* Drawn just inside the host, so scrolling tables cannot clip it. */
+.infotip__btn:focus-visible {
+  outline: 3px solid var(--wa-focus);
+  outline-offset: -3px;
+}
+/* A sort button in the same heading stays on top, so a click still sorts. */
+[data-tip-host] button.sort {
+  position: relative;
+  z-index: 2;
+}
+.infotip__pop {
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(280px, 80vw);
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--wa-line);
+  border-radius: 8px;
+  background: var(--wa-white);
+  box-shadow: 0 8px 24px var(--wa-shadow);
+  color: var(--wa-ink);
+  font: 400 0.85rem/1.5 var(--wa-font);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.12s,
+    transform 0.12s,
+    visibility 0.12s;
+  pointer-events: none;
+}
+.infotip--open:not(.infotip--floating) .infotip__pop {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.infotip--floating .infotip__pop {
+  position: fixed;
+}
+.infotip--floating.infotip--placed .infotip__pop {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+@media (hover: hover) {
+  [data-tip-host]:has(.infotip),
+  .explained {
+    cursor: help;
+  }
+  .explained:hover {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .infotip__pop {
+    transition: none;
+  }
+}
+@media print {
+  .infotip {
+    display: none;
+  }
+}
+
+/* League tables fit a phone: tighter cells. */
+@media (max-width: 600px) {
+  .table--league {
+    font-size: 0.85rem;
+  }
+  .table--league th,
+  .table--league td {
+    padding: 0.45rem 0.45rem;
+    white-space: normal;
+  }
+  .table--league .qrz--compact {
+    margin-left: 0.25rem;
+  }
 }

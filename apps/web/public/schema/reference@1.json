@@ -1908,8 +1908,8 @@
         }
       ],
       "example": {
-        "preset": "wap-2019",
-        "json": "{\n  \"text\": {\n    \"aim\": \"Work stations whose prefixes start with as many different letters and digits as possible.\",\n    \"notes\": [\n      \"Direct contacts only: no repeaters, EchoLink or active satellites. EME, rain scatter and meteor scatter are fine; clusters may be used to find stations.\",\n      \"Operate from home or within 25 miles of it.\",\n      \"Source: https://sdarc.net/worked-all-prefixes-2019/\"\n    ],\n    \"interpretations\": [\n      \"The CW/Phone power category is chosen once; MGM entries may use any power.\",\n      \"One member may win both a CW/Phone and the MGM award.\"\n    ]\n  }\n}"
+        "preset": "alphabet-2028",
+        "json": "{\n  \"text\": {\n    \"aim\": \"Alphabet Soup (WORKED_ALL_SPEC §6): beginner-friendly, and every contact can help.\",\n    \"notes\": [\n      \"Each letter counts once on each band. Completing A to Z on a band earns 26 bonus points for that band.\"\n    ]\n  }\n}"
       }
     }
   ]

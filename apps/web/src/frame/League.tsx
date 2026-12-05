@@ -3,6 +3,7 @@
  * outlined in red, the overall winner's total solid red with a cup by the callsign; the legend says
  * so in words, and each marked cell carries hidden text for screen readers (never colour alone).
  */
+import { Explained } from './InfoTip.js';
 import { Cup } from './Winner.js';
 
 /** The highest positive value in each column, or null when a column has none. */
@@ -28,11 +29,15 @@ export function LeagueLegend({ top = true, winner = 'Overall winner' }: { top?: 
     <ul className="league-legend" aria-label="Key">
       {top && (
         <li>
-          <span className="chip chip--top">Top in category</span>
+          <Explained label="top in category" info="The highest score in this column: a category such as a mode or power class.">
+            <span className="chip chip--top">Top in category</span>
+          </Explained>
         </li>
       )}
       <li>
-        <span className="chip chip--overall">{winner}</span>
+        <Explained label={winner.toLowerCase()} info="First place on the table. The cup marks the winner's callsign.">
+          <span className="chip chip--overall">{winner}</span>
+        </Explained>
       </li>
     </ul>
   );

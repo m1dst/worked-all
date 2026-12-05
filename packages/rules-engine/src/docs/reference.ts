@@ -66,7 +66,7 @@ const SECTIONS: { id: string; title: string; keys: string[]; preset: string; pic
   },
   { id: 'ranking', title: 'Tie-breaks (ranking)', keys: ['ranking'], preset: 'alphabet-2028' },
   { id: 'referenceData', title: 'Country file and lists (referenceData)', keys: ['referenceData'], preset: 'wae-2027' },
-  { id: 'text', title: 'Your own words (text)', keys: ['text'], preset: 'wap-2019' },
+  { id: 'text', title: 'Your own words (text)', keys: ['text'], preset: 'alphabet-2028' },
 ];
 
 function typeOf(s: Spec): string {

@@ -10,6 +10,7 @@ import { QrzLink } from '../frame/QrzLink.js';
 import { Cup } from '../frame/Winner.js';
 import { columnTops, LeagueLegend, numberOf, OverallMark, TopMark } from '../frame/League.js';
 import { api } from '../lib/site.js';
+import { ColumnHeader } from '../frame/InfoTip.js';
 
 type Scheme =
   | { kind: 'site'; id: string; title: string; status: string; winners?: { table: string; callsigns: string[] }[] }
@@ -164,9 +165,9 @@ export function ArchivedScheme({ id }: { id: string }) {
               <caption>{t.title}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Place</th>
-                  <th scope="col">Callsign</th>
-                  <th scope="col">Score</th>
+                  <ColumnHeader label="Place" info="The place in this table, worked out from the published scores (ties share a place)." />
+                  <ColumnHeader label="Callsign" info="The entrant, as published. The callsign opens their QRZ.com page in a new tab." />
+                  <ColumnHeader label="Score" info="The score exactly as published at the time; it is not re-scored." />
                   {t.columns.map((c) => (
                     <th key={c} scope="col">
                       {c}

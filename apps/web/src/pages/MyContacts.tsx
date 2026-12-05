@@ -8,6 +8,7 @@ import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary, Notice } from '../frame/forms.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
+import { ColumnHeader } from '../frame/InfoTip.js';
 
 interface Explanation {
   board: string;
@@ -131,7 +132,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
                 <th scope="col">Time (UTC)</th>
                 <th scope="col">Band</th>
                 <th scope="col">Mode</th>
-                <th scope="col">Result</th>
+                <ColumnHeader label="Result" info="Whether the contact counts in this contest and, if not, why (for example outside the dates, a band that does not count, or worked already)." />
               </tr>
             </thead>
             <tbody>
