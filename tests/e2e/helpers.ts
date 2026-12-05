@@ -12,8 +12,10 @@ export const CONFIG = resolve('wrangler.e2e.generated.jsonc');
 export const STATE = resolve('.wrangler', `e2e-state-${port}`);
 const wranglerJs = resolve(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin', 'wrangler.js');
 
-let n = Math.floor(Math.random() * 600);
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+// Each test process starts somewhere random in the whole space (9 × 23³ ≈ 109,000 calls), not just
+// the first 600, so two processes sharing a database rarely meet (021: list_periods collisions in CI).
+let n = Math.floor(Math.random() * 9 * LETTERS.length ** 3);
 /** A fresh, valid UK callsign per call (M<digit><3 letters>). */
 export function uniqueCallsign(prefix = 'M'): string {
   n++;
