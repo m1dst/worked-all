@@ -5,6 +5,7 @@
 import { parseArgs, UsageError, type CommandResult } from './args.js';
 import { contestCheck, contestDraft, contestPublish, contestRules } from './contest.js';
 import { contestNew } from './contest-new.js';
+import { organisersCommand } from './organisers.js';
 import type { AdminContext } from './context.js';
 import { statusReport, statusText, type BackupSeen } from './status.js';
 import { summaryReport, summaryText } from './summary.js';
@@ -33,6 +34,8 @@ export async function runAdminCommand(
       const r = await summaryReport(c.db, c.now, s.lastBackup);
       return { code: 0, text: summaryText(r), json: r };
     }
+    // 024
+    if (group === 'organisers') return await organisersCommand(c, command, argv);
     if (group === 'contest') {
       switch (command) {
         case 'new':

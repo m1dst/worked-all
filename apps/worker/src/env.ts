@@ -25,4 +25,17 @@ export interface WorkerEnv {
   BUILD_ID?: string;
   /** Default https://www.country-files.com/cty/cty.dat. */
   COUNTRY_FILE_URL?: string;
+  /**
+   * 024, optional: Cloudflare's `send_email` binding for organiser email (research R7). On the free
+   * plan it delivers only to addresses verified in the Cloudflare account. Without it the site works
+   * and says email isn't set up.
+   */
+  EMAIL?: OrganiserMailer;
+  /** 024: the sender address for organiser email, on a domain onboarded for Cloudflare Email Service. */
+  ORGANISER_EMAIL_FROM?: string;
+}
+
+/** 024: the part of the `send_email` binding organiser email uses (the structured message form). */
+export interface OrganiserMailer {
+  send(message: { to: string; from: string; subject: string; text: string }): Promise<unknown>;
 }

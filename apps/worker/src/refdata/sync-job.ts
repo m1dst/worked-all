@@ -175,6 +175,44 @@ export async function confirmSync(store: RefStore, input: { runId: number; actor
   });
 }
 
+/**
+ * 024 (research R5): rejects a held run: it becomes `superseded` (never applied), with an audit row.
+ * Nothing on the list changes. The next sync plans afresh.
+ */
+export async function rejectSync(store: RefStore, input: { runId: number; actor: string; reason: string; now: number }): Promise<void> {
+  const run = await store.getSyncRun(input.runId);
+  if (!run) throw new RefdataError('REFDATA_NOT_FOUND', `No sync run ${input.runId}.`);
+  if (run.status !== 'held' || !run.planJson) throw new RefdataError('REFDATA_INVALID', `Sync run ${input.runId} is ${run.status}, not held.`);
+  if (!input.reason.trim()) throw new RefdataError('REFDATA_INVALID', 'A reason is required to reject a held sync.');
+  const { plan } = JSON.parse(run.planJson) as HeldPlan;
+  await store.batch([
+    store.setSyncStatusStmt(input.runId, 'superseded', 'held'),
+    auditStmt(store, {
+      at: input.now,
+      actor: input.actor,
+      action: 'members.reject',
+      target: `${run.list}:${input.runId}`,
+      reason: input.reason.trim(),
+      detail: { runId: input.runId, held: run.reason, removed: plan.counts.removed },
+    }),
+  ]);
+}
+
+/** 024: the held runs with what each would add and remove, for the organiser page. */
+export async function heldSyncs(
+  db: D1Database,
+): Promise<{ runId: number; list: string; startedAt: number; reason: string | null; adds: string[]; removes: string[] }[]> {
+  const rows = await db
+    .prepare("SELECT id, list, started_at, reason, plan_json FROM sync_runs WHERE status = 'held' AND plan_json IS NOT NULL ORDER BY started_at, id")
+    .all<{ id: number; list: string; started_at: number; reason: string | null; plan_json: string }>();
+  return rows.results.map((r) => {
+    const { plan } = JSON.parse(r.plan_json) as HeldPlan;
+    const adds = plan.open.filter((o) => !plan.close.some((c) => c.value === o.value && c.grp === o.grp)).map((o) => o.value);
+    const removes = plan.close.filter((c) => !plan.open.some((o) => o.value === c.value && o.grp === c.grp)).map((c) => c.value);
+    return { runId: r.id, list: r.list, startedAt: r.started_at, reason: r.reason, adds: [...new Set(adds)].sort(), removes: [...new Set(removes)].sort() };
+  });
+}
+
 /** The scheduled `members-sync` job. */
 export async function membersSyncJob(c: {
   store: RefStore;

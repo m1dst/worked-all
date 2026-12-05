@@ -59,8 +59,8 @@ This needs a session; without one, 401 as `/me`.
   - Publishes the stored draft (the same as register with status published).
 - `POST /organiser/contests/:id/amend` `{rules, reason, confirm, fromHash}` ✱ → `{ id, toHash, summary:[string] }`
   - Returns 409 `stale` when `fromHash` isn't the current hash.
-- `POST /organiser/contests/:id/advance` `{reason, confirm}` ✱ → `{ id, from, to }`
-  - Makes the next timed step only.
+- `POST /organiser/contests/:id/advance` `{reason, confirm}` ✱ → `{ id, steps:[{from,to}] }`
+  - Makes the overdue timed steps (`results advance`); refused when nothing is due.
 - `POST /organiser/contests/:id/adjustments` `{ …AdjustInput minus actor/now, reason }` → `{ id }`
 - `DELETE /organiser/contests/:id/adjustments/:adjId` `{reason}` → `{ id }`
 

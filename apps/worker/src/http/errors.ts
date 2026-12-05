@@ -16,4 +16,6 @@ export const codes = defineErrorCodes({
   // 005
   IMPORT_NOT_COMPLETE: 409,
   JOB_RUNNING: 409,
+  // 024: an organiser action the service refuses (details.reason names why, e.g. last_organiser)
+  ORGANISER_REFUSED: 409,
 });

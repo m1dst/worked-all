@@ -84,7 +84,7 @@
 
 ## Phase 3: User Story 2 - An organiser runs a contest (P1)
 
-**Independent test**: preset → draft → publish → amend → early step → adjustment, all in the site. What is stored equals the CLI's for the same steps.
+**Independent test**: preset → draft → publish → amend → (overdue step) → adjustment, all in the site. What is stored equals the CLI's for the same steps.
 
 - [ ] T014 [US2] Move registration into `apps/worker/src/contests/register.ts`:
   - signature: `registerContestDocument(store, {doc, status, actor, reason, now})` → `{id, status, rulesHash, warnings}`;

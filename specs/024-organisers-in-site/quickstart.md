@@ -30,7 +30,7 @@ npm run admin -- organisers list
 1. In `/organiser/contests/new`, paste `contests/presets/monthly-2028.json` with a changed id.
 2. Check it, preview it, save it as a draft, then publish it (typing the id).
 3. Amend one rule: the diff is shown, and a reason and the typed id are required.
-4. Make the next step early (published → open).
+4. (Optional) with the scheduled jobs stopped, make an overdue step now.
 
 **Expected:**
 - The `contests` row and audit rows match `npm run admin -- contest draft|publish|amend` on a copy

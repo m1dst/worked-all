@@ -14,6 +14,7 @@ const handlers = (over: Partial<JobHandlers> = {}): JobHandlers => ({
   'country-stage': ok,
   'country-check': ok,
   'members-sync': ok,
+  'organiser-digest': ok,
   'invited-sync': ok,
   prune: ok,
   scoring: ok,

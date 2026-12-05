@@ -44,7 +44,7 @@ The page has these sections, each an `h2` with an anchor:
   - **Published, open or closed:** "Amend…" shows the rules-page diff (added and removed lines,
     marked by text and not only colour). It needs a reason and the id typed. A note says the
     projected standings are available with `npm run admin -- contest amend`.
-  - **Next timed step:** "Make the next step now: closed → judging…" (typed confirmation).
+  - **Overdue step:** when the scheduled job hasn't made a due step, "Make the overdue step now: closed → judging…" (typed confirmation).
   - **Judging:**
     - an adjustments list and form (reason), with Undo;
     - a "Finalising" box listing the blockers, or "Ready to finalise", with the command `npm run

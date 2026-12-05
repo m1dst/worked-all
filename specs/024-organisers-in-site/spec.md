@@ -115,9 +115,9 @@ the command line, and that finalising on the command line then works as before.
    - the organiser must give a reason and confirm;
    - the amendment is recorded as a new rules revision with an audit row;
    - entrants see it in the contest's changelog.
-6. **Given** a contest, **When** an organiser makes its next timed step early (for example closed
-   to judging), **Then** it is the command line's step, refusing one that isn't yet allowed and
-   saying why.
+6. **Given** a contest whose timed step is overdue (the scheduled job hasn't made it, for example
+   closed to judging), **When** an organiser makes it now, **Then** it is the command line's
+   `results advance`, refusing when nothing is due and saying when the next step is.
 7. **Given** a contest in judging, **When** an organiser adds or undoes an adjustment with a
    reason, **Then** it has the command line's effect and audit row.
 8. **Given** a contest in judging, **When** an organiser opens it, **Then** they see what blocks
@@ -233,7 +233,7 @@ site and by email where they have an address.
 - **FR-008**: Every organiser action that changes something MUST pass the site's existing
   protections for changes (origin checks, rate limits, the daily write allowance), and MUST ask
   for confirmation and a reason where the command line asks for a reason.
-- **FR-009**: Publishing, amending, making a timed step early and granting MUST ask the organiser to confirm,
+- **FR-009**: Publishing, amending, making an overdue step and granting MUST ask the organiser to confirm,
   naming what will happen.
 
 **Approvals**
@@ -255,7 +255,7 @@ site and by email where they have an address.
 - **FR-015**: Organisers MUST be able to amend a published, open or closed contest. They see the
   change to the rules page and give a reason; the amendment becomes a new rules revision, shown in
   the changelog.
-- **FR-016**: Organisers MUST be able to make a contest's next timed step early, and add or undo
+- **FR-016**: Organisers MUST be able to make a contest's overdue timed steps, and add or undo
   adjustments during judging, under the conditions the command line enforces. Finalising and
   correcting results MUST stay on the command line (constitution I); the site shows what blocks
   finalising and the command to run.

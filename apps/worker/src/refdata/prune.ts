@@ -38,6 +38,8 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   // 006: cached public responses not refreshed for 30 days (they're rebuilt on demand), and
   // weekly rank snapshots beyond the last 8 per contest.
   writes.push(store.db.prepare('DELETE FROM public_cache WHERE created_at < ?').bind(now - 30 * DAY));
+  // 024: organiser notices older than 180 days.
+  writes.push(store.db.prepare('DELETE FROM organiser_notices WHERE at < ?').bind(now - 180 * DAY));
   writes.push(
     store.db.prepare(
       `DELETE FROM rank_snapshots WHERE week NOT IN (
@@ -47,9 +49,7 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   );
   const ended = now - KEEP_ENDED_SESSIONS_DAYS * DAY;
   const signIn = [
-    store.db
-      .prepare(`DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at < ?1 OR revoked_at < ?1 LIMIT ${PRUNE_BATCH})`)
-      .bind(ended),
+    store.db.prepare(`DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at < ?1 OR revoked_at < ?1 LIMIT ${PRUNE_BATCH})`).bind(ended),
     store.db.prepare(`DELETE FROM rate_limits WHERE bucket IN (SELECT bucket FROM rate_limits WHERE window_start < ?1 LIMIT ${PRUNE_BATCH})`).bind(now - DAY),
     store.db
       .prepare(

@@ -30,6 +30,8 @@ export const LIMITS = {
   recoverFailPerCallsign: { name: 'recover-fail-call', max: 20, windowSeconds: 3600 },
   entrantWrite: { name: 'entrant-write', max: 120, windowSeconds: 3600 },
   importBatch: { name: 'import-player', max: 1000, windowSeconds: 3600 },
+  // 024 (research R11): an organiser's writes in the site
+  organiserWrite: { name: 'organiser-write', max: 300, windowSeconds: 3600 },
 } as const;
 
 const AUDIT_ACTION: Record<AuditFact['action'], string | null> = {

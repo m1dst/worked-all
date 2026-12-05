@@ -9,6 +9,9 @@ import { clearContestCache } from '../src/scoring/contest-cache.js';
 import { clearPublicMemo } from '../src/public/cache.js';
 
 const TABLES = [
+  // 024
+  'organiser_notices',
+  'organisers',
   // 011
   'bingo_cards',
   'contest_seeds',
@@ -91,6 +94,8 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     ),
     // 006's weekly snapshot isn't due in tests unless a test makes it so (it would otherwise run first).
     db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('snapshot', 4102444800)"),
+    // 024: nor is the daily organiser digest.
+    db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('organiser-digest', 4102444800)"),
   ]);
 }
 

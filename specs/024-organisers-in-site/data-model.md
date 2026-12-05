@@ -70,6 +70,6 @@ From the shared status report (`organisers/attention.ts`):
 - **contests:**
   - `draft → published` (publish);
   - `published|open|closed`: rules revision through amendment;
-  - the next timed step early (`published → open → closed → judging`), through `advance`;
+  - overdue timed steps (`published → open → closed → judging`), through `advance`;
   - `judging → final` remains CLI-only.
 - **alias_requests:** `requested → approved | rejected` (existing services).

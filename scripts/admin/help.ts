@@ -161,6 +161,17 @@ export const GROUPS: readonly Group[] = [
       { name: 'why', args: '<call> [--version <v>]', line: 'Which entity a callsign resolves to' },
     ],
   },
+  // 024: organisers in the site (the first one is made here; the command line can always add or remove).
+  {
+    name: 'organisers',
+    line: 'Who can manage the site as an organiser',
+    runner: 'admin',
+    commands: [
+      { name: 'list', args: '', line: 'The organisers (whether each gave an email; never the address)' },
+      { name: 'add', args: `<CALL> ${R}`, line: 'Make a registered entrant an organiser', writes: true },
+      { name: 'remove', args: `<CALL> ${R} [--force]`, line: 'Remove an organiser (--force for the last one)', writes: true },
+    ],
+  },
   {
     name: 'members',
     line: 'The members list sync',
@@ -168,6 +179,7 @@ export const GROUPS: readonly Group[] = [
     commands: [
       { name: 'sync', args: '', line: 'Sync from the membership sheet', writes: true },
       { name: 'confirm', args: `<run> ${R}`, line: 'Apply a held sync', writes: true },
+      { name: 'reject', args: `<run> ${R}`, line: 'Set a held sync aside; the list is unchanged', writes: true },
       { name: 'why', args: '<call> [--at <date>]', line: 'Whether a callsign was a member' },
     ],
   },

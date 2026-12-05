@@ -6,6 +6,7 @@ import { pruneJob } from './prune.js';
 import { membersSyncJob } from './sync-job.js';
 import { scoringStep } from '../scoring/scheduled.js';
 import { snapshotStep } from '../public/snapshot.js';
+import { organiserDigestJob } from '../organisers/digest-job.js';
 
 export const JOBS: JobHandlers = {
   'country-stage': (c) => advanceStage(c.store, c.now),
@@ -16,4 +17,6 @@ export const JOBS: JobHandlers = {
   prune: (c) => pruneJob(c),
   scoring: (c) => scoringStep(c.env.DB, c.store, c.now),
   snapshot: (c) => snapshotStep(c.env.DB, c.now, c.cursor),
+  // 024: the daily organiser digest (light: one status batch and a few sends).
+  'organiser-digest': (c) => organiserDigestJob(c),
 };

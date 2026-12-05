@@ -6,12 +6,22 @@
  */
 import { addAlias, approveAliasRequest, rejectAliasRequest, revokeAlias } from '../../apps/worker/src/entrants/aliases.js';
 import { deleteAccount } from '../../apps/worker/src/entrants/deletion.js';
+import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
 import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registration.js';
 import { enter, setDeclarations, setGroup, withdraw, type EntryActor } from '../../apps/worker/src/entries/service.js';
 import { HttpError } from '../../apps/worker/src/entrants/registration.js';
 import { auth } from '../../apps/worker/src/identity.js';
 import { checkLogoBytes, isValidClubUrl, logoDataUri, parseLogoDataUri } from '@sdarc/radio-kit/branding';
-import { clearSettingStmt, LOGO_KEY, loadSettings, parseInvite, REGISTRATION_MODES, setRawSettingStmt, setSettingStmt, type RegistrationMode } from '../../apps/worker/src/settings.js';
+import {
+  clearSettingStmt,
+  LOGO_KEY,
+  loadSettings,
+  parseInvite,
+  REGISTRATION_MODES,
+  setRawSettingStmt,
+  setSettingStmt,
+  type RegistrationMode,
+} from '../../apps/worker/src/settings.js';
 
 export interface CommandContext {
   db: D1Database;
@@ -77,7 +87,14 @@ function callsignOf(input: string | undefined, usage: string): string {
 export function table(head: string[], rows: (string | number | null)[][]): string {
   const cells = [head, ...rows.map((r) => r.map((x) => (x === null ? '' : String(x))))];
   const widths = head.map((_, i) => Math.max(...cells.map((r) => r[i]!.length)));
-  return cells.map((r) => r.map((c, i) => c.padEnd(widths[i]!)).join('  ').trimEnd()).join('\n');
+  return cells
+    .map((r) =>
+      r
+        .map((c, i) => c.padEnd(widths[i]!))
+        .join('  ')
+        .trimEnd(),
+    )
+    .join('\n');
 }
 
 function audit(c: CommandContext, action: string, target: string, reason: string | null, detail?: unknown): D1PreparedStatement {
@@ -116,7 +133,15 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
                FROM entries e JOIN players p ON p.id = e.player_id WHERE e.contest_id = ?1 ORDER BY p.callsign`,
           )
           .bind(contest)
-          .all<{ callsign: string; account: string; status: string; grp: string | null; declarations_json: string; entered_at: number; first_upload_at: number | null }>();
+          .all<{
+            callsign: string;
+            account: string;
+            status: string;
+            grp: string | null;
+            declarations_json: string;
+            entered_at: number;
+            first_upload_at: number | null;
+          }>();
         const list = rows.results
           .filter((r) => (!group || r.grp === group) && (!status || r.status === status || r.account === status))
           .map((r) => ({
@@ -154,17 +179,38 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
              FROM players p ORDER BY p.callsign`,
         )
         .all<{ callsign: string; status: string; created_at: number; aliases: string | null }>();
-      const list = rows.results.filter((r) => !status || r.status === status).map((r) => ({ callsign: r.callsign, status: r.status, registeredAt: r.created_at, aliases: r.aliases ? r.aliases.split(' ') : [] }));
-      return ok(list.length ? table(['CALLSIGN', 'STATUS', 'ALIASES', 'REGISTERED'], list.map((e) => [e.callsign, e.status, e.aliases.join(' '), fmt(e.registeredAt)])) : 'No entrants match.', list);
+      const list = rows.results
+        .filter((r) => !status || r.status === status)
+        .map((r) => ({ callsign: r.callsign, status: r.status, registeredAt: r.created_at, aliases: r.aliases ? r.aliases.split(' ') : [] }));
+      return ok(
+        list.length
+          ? table(
+              ['CALLSIGN', 'STATUS', 'ALIASES', 'REGISTERED'],
+              list.map((e) => [e.callsign, e.status, e.aliases.join(' '), fmt(e.registeredAt)]),
+            )
+          : 'No entrants match.',
+        list,
+      );
     }
     case 'show': {
       const call = callsignOf(a.positional[0], 'usage: entrants show <CALL>');
       const p = await mustPlayer(c, call);
       const [aliases, requests, entries, history, sessions] = await Promise.all([
-        c.db.prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign').bind(p.id).all<{ callsign: string; status: string }>(),
+        c.db
+          .prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign')
+          .bind(p.id)
+          .all<{ callsign: string; status: string }>(),
         c.db.prepare('SELECT id, callsign, status, requested_at, reason FROM alias_requests WHERE player_id = ?1 ORDER BY id').bind(p.id).all(),
-        c.db.prepare('SELECT contest_id, status, grp, declarations_json, entered_at, entered_by, first_upload_at, withdrawn_by FROM entries WHERE player_id = ?1 ORDER BY contest_id').bind(p.id).all(),
-        c.db.prepare('SELECT contest_id, declaration, old_value, new_value, at, actor, reason FROM declaration_changes WHERE player_id = ?1 ORDER BY at, id').bind(p.id).all(),
+        c.db
+          .prepare(
+            'SELECT contest_id, status, grp, declarations_json, entered_at, entered_by, first_upload_at, withdrawn_by FROM entries WHERE player_id = ?1 ORDER BY contest_id',
+          )
+          .bind(p.id)
+          .all(),
+        c.db
+          .prepare('SELECT contest_id, declaration, old_value, new_value, at, actor, reason FROM declaration_changes WHERE player_id = ?1 ORDER BY at, id')
+          .bind(p.id)
+          .all(),
         c.db
           .prepare('SELECT COUNT(*) AS live, MAX(last_seen_at) AS last_seen FROM sessions WHERE player_id = ?1 AND revoked_at IS NULL AND expires_at > ?2')
           .bind(p.id, c.now)
@@ -185,7 +231,9 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
         `Aliases: ${aliases.results.map((x) => `${x.callsign} (${x.status})`).join(', ') || 'none'}`,
         `Signed in on ${json.sessions.live} device(s); last seen ${fmt(json.sessions.lastSeenAt) || 'never'}`,
         'Entries:',
-        ...(entries.results as { contest_id: string; status: string; grp: string | null; declarations_json: string }[]).map((e) => `  ${e.contest_id}: ${e.status}${e.grp ? `, ${e.grp}` : ''} ${e.declarations_json}`),
+        ...(entries.results as { contest_id: string; status: string; grp: string | null; declarations_json: string }[]).map(
+          (e) => `  ${e.contest_id}: ${e.status}${e.grp ? `, ${e.grp}` : ''} ${e.declarations_json}`,
+        ),
       ];
       return ok(lines.join('\n'), json);
     }
@@ -201,11 +249,17 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
           auth.revokeAllSessionsStatement(c.db, p.id, c.now),
           audit(c, 'entrant.suspend', call, reason),
         ]);
-        return ok(`${call} is suspended: signed out everywhere, and can't sign in, recover or upload until restored. Standings are unchanged.`, { callsign: call, status: 'suspended' });
+        return ok(`${call} is suspended: signed out everywhere, and can't sign in, recover or upload until restored. Standings are unchanged.`, {
+          callsign: call,
+          status: 'suspended',
+        });
       }
       if (p.status === 'deleted') return refused(`${call} was deleted; restore it with: recovery issue ${call} --reason "<why>"`);
       if (p.status !== 'suspended') return refused(`${call} isn't suspended.`);
-      await c.db.batch([c.db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now), audit(c, 'entrant.restore', call, reason)]);
+      await c.db.batch([
+        c.db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now),
+        audit(c, 'entrant.restore', call, reason),
+      ]);
       return ok(`${call} is active again.`, { callsign: call, status: 'active' });
     }
     case 'delete': {
@@ -230,26 +284,22 @@ async function recovery(c: CommandContext, cmd: string | undefined, a: Args): Pr
   const reason = reasonOf(a);
   const p = await mustPlayer(c, call);
   if (p.status === 'suspended') return refused(`${call} is suspended. Restore the account first: entrants restore ${call} --reason "<why>"`);
-  const issued = await auth.recoveryCodeStatements(c.db, p.id, c.now);
-  const restoring = p.status === 'deleted';
-  await c.db.batch([
-    ...(restoring ? [c.db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now), audit(c, 'entrant.restore', call, reason)] : []),
-    ...issued.statements,
-    audit(c, 'recovery.issue', call, reason, { expiresAt: issued.expiresAt }),
-  ]);
+  // 024: the same service as the site's organiser page.
+  const issued = await issueRecovery(c.db, { callsign: call, actor: c.actor, reason, now: c.now });
+  const restoring = issued.restored;
   return ok(
     [
       restoring ? `${call} was deleted and is restored.` : null,
       `Recovery code for ${call} (shown once; valid until ${fmt(issued.expiresAt)}):`,
       '',
-      `  ${issued.display}`,
+      `  ${issued.code}`,
       '',
       `Give it to ${call} by the club's usual means. They redeem it at /recover with their callsign; it works once.`,
       'Any earlier unused code is cancelled, and every session of this account has ended.',
     ]
       .filter((x) => x !== null)
       .join('\n'),
-    { callsign: call, code: issued.display, expiresAt: issued.expiresAt, restored: restoring },
+    { callsign: call, code: issued.code, expiresAt: issued.expiresAt, restored: restoring },
   );
 }
 
@@ -260,9 +310,19 @@ async function aliases(c: CommandContext, cmd: string | undefined, a: Args): Pro
   switch (cmd) {
     case 'pending': {
       const rows = await c.db
-        .prepare("SELECT r.id, p.callsign AS entrant, r.callsign, r.requested_at FROM alias_requests r JOIN players p ON p.id = r.player_id WHERE r.status = 'requested' ORDER BY r.requested_at, r.id")
+        .prepare(
+          "SELECT r.id, p.callsign AS entrant, r.callsign, r.requested_at FROM alias_requests r JOIN players p ON p.id = r.player_id WHERE r.status = 'requested' ORDER BY r.requested_at, r.id",
+        )
         .all<{ id: number; entrant: string; callsign: string; requested_at: number }>();
-      return ok(rows.results.length ? table(['ID', 'ENTRANT', 'ALIAS', 'REQUESTED'], rows.results.map((r) => [r.id, r.entrant, r.callsign, fmt(r.requested_at)])) : 'No alias requests are waiting.', rows.results);
+      return ok(
+        rows.results.length
+          ? table(
+              ['ID', 'ENTRANT', 'ALIAS', 'REQUESTED'],
+              rows.results.map((r) => [r.id, r.entrant, r.callsign, fmt(r.requested_at)]),
+            )
+          : 'No alias requests are waiting.',
+        rows.results,
+      );
     }
     case 'approve':
     case 'reject': {
@@ -347,12 +407,15 @@ async function registration(c: CommandContext, cmd: string | undefined, a: Args)
   if (cmd === 'show') {
     const s = await loadSettings(c.db);
     const n = (await c.db.prepare('SELECT COUNT(*) AS n FROM registration_allowlist').first<{ n: number }>())!.n;
-    return ok(`Registration mode: ${s.registrationMode}\nAllowlist: ${n} callsign(s)\nClub name: ${s.clubName}\nHuman check site key: ${s.turnstileSiteKey ? 'set' : 'not set'}`, {
-      mode: s.registrationMode,
-      allowlist: n,
-      clubName: s.clubName,
-      turnstileSiteKey: !!s.turnstileSiteKey,
-    });
+    return ok(
+      `Registration mode: ${s.registrationMode}\nAllowlist: ${n} callsign(s)\nClub name: ${s.clubName}\nHuman check site key: ${s.turnstileSiteKey ? 'set' : 'not set'}`,
+      {
+        mode: s.registrationMode,
+        allowlist: n,
+        clubName: s.clubName,
+        turnstileSiteKey: !!s.turnstileSiteKey,
+      },
+    );
   }
   if (cmd === 'mode') {
     const mode = a.positional[0] as RegistrationMode | undefined;
@@ -373,7 +436,11 @@ async function allowlist(c: CommandContext, cmd: string | undefined, a: Args): P
   const note = flag(a, 'note')?.slice(0, 200) ?? null;
   const stmts =
     cmd === 'add'
-      ? calls.map((x) => c.db.prepare('INSERT INTO registration_allowlist (callsign, note, created_at) VALUES (?1, ?2, ?3) ON CONFLICT (callsign) DO UPDATE SET note = ?2').bind(x, note, c.now))
+      ? calls.map((x) =>
+          c.db
+            .prepare('INSERT INTO registration_allowlist (callsign, note, created_at) VALUES (?1, ?2, ?3) ON CONFLICT (callsign) DO UPDATE SET note = ?2')
+            .bind(x, note, c.now),
+        )
       : calls.map((x) => c.db.prepare('DELETE FROM registration_allowlist WHERE callsign = ?1').bind(x));
   await c.db.batch([...stmts, ...calls.map((x) => audit(c, `allowlist.${cmd}`, x, reason))]);
   return ok(`${cmd === 'add' ? 'Added to' : 'Removed from'} the allowlist: ${calls.join(', ')}`, { callsigns: calls });
@@ -383,7 +450,11 @@ const SETTINGS_USAGE =
   'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear';
 
 /** An address setting (021): set after its check, or cleared with --clear; both audited. */
-async function addressSetting(c: CommandContext, a: Args, o: { command: string; key: 'clubUrl' | 'clubInvite' | 'sourceUrl'; stored: string; what: string; check: (v: string) => string | null }): Promise<CommandResult> {
+async function addressSetting(
+  c: CommandContext,
+  a: Args,
+  o: { command: string; key: 'clubUrl' | 'clubInvite' | 'sourceUrl'; stored: string; what: string; check: (v: string) => string | null },
+): Promise<CommandResult> {
   const reason = reasonOf(a);
   if (flag(a, 'clear')) {
     await c.db.batch([clearSettingStmt(c.db, o.key), audit(c, `settings.${o.command}-clear`, o.stored, reason)]);
@@ -397,16 +468,24 @@ async function addressSetting(c: CommandContext, a: Args, o: { command: string; 
   return ok(`The ${o.what} is now ${value}.`, { [o.key]: value });
 }
 
-const urlProblem = (v: string) => (isValidClubUrl(v) ? null : `${v} isn't a usable address: it must start with http:// or https://, have a full host name, be at most 200 characters and hold no user name or password.`);
+const urlProblem = (v: string) =>
+  isValidClubUrl(v)
+    ? null
+    : `${v} isn't a usable address: it must start with http:// or https://, have a full host name, be at most 200 characters and hold no user name or password.`;
 
 async function logoCommand(c: CommandContext, sub: string | undefined, a: Args): Promise<CommandResult> {
   if (sub === 'show') {
-    const row = await c.db.prepare('SELECT value_json, updated_at FROM settings WHERE key = ?1').bind(LOGO_KEY).first<{ value_json: string; updated_at: number }>();
+    const row = await c.db
+      .prepare('SELECT value_json, updated_at FROM settings WHERE key = ?1')
+      .bind(LOGO_KEY)
+      .first<{ value_json: string; updated_at: number }>();
     if (!row) return ok('No logo set.', { logo: null });
     const check = parseLogoDataUri(JSON.parse(row.value_json));
     if (!check.ok) return ok(`A logo is stored but isn't usable (it ${check.reason}); the site shows the club name.`, { logo: { usable: false } });
     const kind = check.type.slice(6).toUpperCase();
-    return ok(`${kind}, ${check.bytes.length.toLocaleString('en-GB')} bytes, set ${fmt(row.updated_at)}`, { logo: { type: check.type, bytes: check.bytes.length, setAt: row.updated_at } });
+    return ok(`${kind}, ${check.bytes.length.toLocaleString('en-GB')} bytes, set ${fmt(row.updated_at)}`, {
+      logo: { type: check.type, bytes: check.bytes.length, setAt: row.updated_at },
+    });
   }
   if (sub === 'clear') {
     const reason = reasonOf(a);
@@ -426,8 +505,14 @@ async function logoCommand(c: CommandContext, sub: string | undefined, a: Args):
     }
     const check = checkLogoBytes(bytes);
     if (!check.ok) return refused(`${file} ${check.reason}.`);
-    await c.db.batch([setRawSettingStmt(c.db, LOGO_KEY, logoDataUri(check.type, check.bytes), c.now), audit(c, 'settings.logo', LOGO_KEY, reason, { type: check.type, bytes: check.bytes.length })]);
-    return ok(`The logo is set (${check.type.slice(6).toUpperCase()}, ${check.bytes.length.toLocaleString('en-GB')} bytes); the site shows it within a minute.`, { logo: { type: check.type, bytes: check.bytes.length } });
+    await c.db.batch([
+      setRawSettingStmt(c.db, LOGO_KEY, logoDataUri(check.type, check.bytes), c.now),
+      audit(c, 'settings.logo', LOGO_KEY, reason, { type: check.type, bytes: check.bytes.length }),
+    ]);
+    return ok(
+      `The logo is set (${check.type.slice(6).toUpperCase()}, ${check.bytes.length.toLocaleString('en-GB')} bytes); the site shows it within a minute.`,
+      { logo: { type: check.type, bytes: check.bytes.length } },
+    );
   }
   throw new UsageError('settings logo commands: set <file>, clear, show');
 }
@@ -441,7 +526,8 @@ async function settings(c: CommandContext, cmd: string | undefined, a: Args): Pr
     return ok(`The site's header now shows "${name}".`, { clubName: name });
   }
   if (cmd === 'club-url') return addressSetting(c, a, { command: 'club-url', key: 'clubUrl', stored: 'club.url', what: "club's website", check: urlProblem });
-  if (cmd === 'source-url') return addressSetting(c, a, { command: 'source-url', key: 'sourceUrl', stored: 'site.sourceUrl', what: 'source address', check: urlProblem });
+  if (cmd === 'source-url')
+    return addressSetting(c, a, { command: 'source-url', key: 'sourceUrl', stored: 'site.sourceUrl', what: 'source address', check: urlProblem });
   if (cmd === 'invite')
     return addressSetting(c, a, {
       command: 'invite',

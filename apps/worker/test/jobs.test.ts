@@ -22,6 +22,7 @@ const stubs = (over: Partial<JobHandlers> = {}): JobHandlers => ({
   'country-check': stub('country-check'),
   'members-sync': stub('members-sync'),
   'invited-sync': stub('invited-sync'),
+  'organiser-digest': stub('organiser-digest'),
   prune: stub('prune'),
   scoring: stub('scoring'),
   snapshot: stub('snapshot'),

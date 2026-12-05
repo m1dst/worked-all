@@ -41,6 +41,11 @@ export const AUDIT_ACTIONS = [
   'backup.restore',
   // 015: the last backup, for status and the season watch (no path or file name)
   'backup.taken',
+  // 024 (data-model.md): organisers in the site; never an email address in detail
+  'organiser.grant',
+  'organiser.remove',
+  'organiser.email',
+  'members.reject',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

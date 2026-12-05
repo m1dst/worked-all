@@ -5,18 +5,17 @@
  * later, in feature 008's admin tool. Every write records an audit entry.
  */
 import { diffCountryFiles, type CompiledCountryTable, type CountryFileDiff } from '@sdarc/radio-kit/dxcc';
-import { RefdataError, SHIPPED_LISTS, shippedSnapshot, snapshotAt, uploadsCloseAt } from '@worked-all/refdata';
-import { rulesHash, validateContest } from '@worked-all/rules-engine';
-import { getContest, putContestStmt, refdataStatus, type ContestStatus } from '../../apps/worker/src/contests/store.js';
-import { seedStatement } from '../../apps/worker/src/contests/seed.js';
-import { registerContest } from '../../apps/worker/src/refdata/contest-policy.js';
+import { RefdataError, SHIPPED_LISTS, shippedSnapshot, snapshotAt } from '@worked-all/refdata';
+import type { ContestStatus } from '../../apps/worker/src/contests/store.js';
+import { registerContestDocument, REGISTER_STATUSES } from '../../apps/worker/src/contests/register.js';
+import { HttpError } from '@sdarc/radio-kit/http';
 import { auditStmt } from '../../apps/worker/src/refdata/audit.js';
 import { listMembersAt, listSizes } from '../../apps/worker/src/refdata/contest-policy.js';
 import { runAllStages, DEFAULT_COUNTRY_FILE_URL } from '../../apps/worker/src/refdata/country-stages.js';
 import type { RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { importList } from '../../apps/worker/src/refdata/invited.js';
 import { addOverride, removeOverride, withdrawOverride } from '../../apps/worker/src/refdata/lists.js';
-import { confirmSync, syncFromText, syncFromUrl } from '../../apps/worker/src/refdata/sync-job.js';
+import { confirmSync, rejectSync, syncFromText, syncFromUrl } from '../../apps/worker/src/refdata/sync-job.js';
 import { countryWhy, membersWhy } from './why.js';
 
 export interface CommandContext {
@@ -326,6 +325,13 @@ async function members(c: CommandContext, cmd: string | undefined, a: Args): Pro
       const rev = await confirmSync(c.store, { runId: id, actor: c.actor, reason: reasonOf(a), now: c.now });
       return ok(`Applied held sync run ${id}${rev !== null ? `: members@${rev}` : ' (no changes)'}.`, { runId: id, revision: rev });
     }
+    case 'reject': {
+      // 024 (research R5): a held run is set aside; nothing on the list changes.
+      const id = Number(a.positional[0]);
+      if (!Number.isInteger(id)) throw new UsageError('usage: members reject <run> --reason "<why>"');
+      await rejectSync(c.store, { runId: id, actor: c.actor, reason: reasonOf(a), now: c.now });
+      return ok(`Rejected held sync run ${id}; the list is unchanged.`, { runId: id });
+    }
     case 'why': {
       const call = a.positional[0];
       if (!call) throw new UsageError('usage: members why <call> [--at <date>]');
@@ -333,7 +339,7 @@ async function members(c: CommandContext, cmd: string | undefined, a: Args): Pro
       return r.ok ? ok(r.text, r.json) : refused(r.text, r.json);
     }
     default:
-      throw new UsageError('members commands: sync, confirm <run>, why <call>');
+      throw new UsageError('members commands: sync, confirm <run>, reject <run>, why <call>');
   }
 }
 
@@ -435,8 +441,6 @@ async function list(c: CommandContext, cmd: string | undefined, a: Args): Promis
 
 // ── contest ──────────────────────────────────────────────────────────────────────────────────
 
-const REGISTER_STATUSES: readonly ContestStatus[] = ['draft', 'published', 'open', 'closed'];
-
 /**
  * `contest register <rules.json> --status <s> --reason …` (004 research R7): validates the rules
  * document with the engine and writes the registry (`contests`) and 003's reference-data policy.
@@ -446,7 +450,8 @@ async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResu
   const [file] = a.positional;
   const status = flag(a, 'status') as ContestStatus | undefined;
   if (!file || !status) throw new UsageError('usage: contest register <rules.json> --status <draft|published|open|closed> --reason "<why>"');
-  if (!REGISTER_STATUSES.includes(status)) throw new UsageError(`--status must be one of ${REGISTER_STATUSES.join(', ')} (later stages belong to feature 007).`);
+  if (!REGISTER_STATUSES.includes(status))
+    throw new UsageError(`--status must be one of ${REGISTER_STATUSES.join(', ')} (later stages belong to feature 007).`);
   const reason = reasonOf(a);
   let doc: unknown;
   try {
@@ -454,48 +459,18 @@ async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResu
   } catch (e) {
     return refused(`Couldn't read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`);
   }
-  const v = validateContest(doc);
-  if (!v.ok) return refused(['The rules document has errors:', ...v.errors.map((i) => `  ${i.code} ${i.path}: ${i.message}`)].join('\n'), { errors: v.errors });
-  const contest = v.contest;
-  const hash = await rulesHash(contest);
-  const db = c.store.db;
-  const existing = await getContest(db, contest.id);
-  // 007 (FR-003, FR-018): a contest in judging or final keeps its status and rules; judges use
-  // `npm run results -- adjust` (or a correction once final).
-  if (existing && (existing.row.status === 'judging' || existing.row.status === 'final'))
-    return refused(`Contest ${contest.id} is ${existing.row.status}; it can't be registered again. Use npm run results -- adjust (or correct, once final).`);
-  if (existing && existing.row.rules_hash !== hash && !['draft', 'published'].includes(existing.row.status))
-    return refused(`Contest ${contest.id} is ${existing.row.status}; its rules can't be replaced here. Changing them is an audited rules amendment (feature 007).`);
-  // 011 (ADR-0018): publishing a Bingo contest creates its seed and freezes the draw set, once.
-  // A country-file draw set needs a country file: refuse before anything is written.
-  const vs = contest.entity.validSet;
-  if (status !== 'draft' && contest.bingo && vs && 'countryFile' in vs && !(await c.store.latestVersion()))
-    return refused(`Contest ${contest.id}'s Bingo cards draw from the country file, and none is imported yet. Import one first: country import <file>`);
-  let seed: D1PreparedStatement | null = null;
-  await registerContest(c.store, { contest, status: refdataStatus(status), now: c.now });
-  if (status !== 'draft' && contest.bingo)
-    try {
-      seed = await seedStatement(db, c.store, contest, c.now);
-    } catch (e) {
-      return refused(`Contest ${contest.id}'s Bingo cards can't be drawn yet: ${e instanceof Error ? e.message : String(e)}`);
+  // 024: the same service as the site's organiser page.
+  try {
+    const r = await registerContestDocument(c.store, { doc, status, actor: c.actor, reason, now: c.now });
+    const warnings = r.warnings.map((w) => `  warning ${w.code} ${w.path}: ${w.message}`);
+    return ok([`Registered ${r.id} (${r.title}) as ${status}.`, ...warnings].join('\n'), { id: r.id, status, rulesHash: r.rulesHash, warnings: r.warnings });
+  } catch (e) {
+    if (e instanceof HttpError && e.code === 'ORGANISER_REFUSED') {
+      const errors = (e.details as { errors?: unknown } | undefined)?.errors;
+      return refused(e.message, errors ? { errors } : undefined);
     }
-  await c.store.batch([
-    putContestStmt(db, {
-      id: contest.id,
-      title: contest.title,
-      status,
-      rulesJson: JSON.stringify(contest),
-      rulesHash: hash,
-      startsAt: Date.parse(contest.period.start) / 1000,
-      endsAt: Date.parse(contest.period.end) / 1000,
-      uploadsCloseAt: uploadsCloseAt(contest),
-      now: c.now,
-    }),
-    ...(seed ? [seed] : []),
-    auditStmt(c.store, { at: c.now, actor: c.actor, action: 'contest.register', target: contest.id, reason, detail: { status, rulesHash: hash } }),
-  ]);
-  const warnings = v.warnings.map((w) => `  warning ${w.code} ${w.path}: ${w.message}`);
-  return ok([`Registered ${contest.id} (${contest.title}) as ${status}.`, ...warnings].join('\n'), { id: contest.id, status, rulesHash: hash, warnings: v.warnings });
+    throw e;
+  }
 }
 
 async function contest(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {

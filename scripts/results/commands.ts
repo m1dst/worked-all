@@ -4,7 +4,6 @@
  * the CLI or the tests). Heavy work (finalising, corrections) runs here, in local Node, never in a
  * Worker request (constitution I).
  */
-import { baseCallsign, normalizeCallsign } from '@sdarc/radio-kit/ham';
 import type { Contest } from '@worked-all/rules-engine';
 import { advance, dueTransitions, nextTransition, utcText } from '../../apps/worker/src/lifecycle/transitions.js';
 import { effectText, listAdjustments, makeAdjustment, runEntrantJobs, undoAdjustment, type AdjustKind } from '../../apps/worker/src/results/adjust.js';
@@ -152,14 +151,19 @@ export async function statusOf(c: CommandContext, row: ContestRow): Promise<Stat
 async function status(c: CommandContext, a: Args): Promise<CommandResult> {
   const row = await contestOf(c, a.positional[1]);
   const s = await statusOf(c, row);
-  const nextText = s.next ? `${s.next.to} on ${utcText(Date.parse(s.next.dueAt) / 1000)}${s.next.overdue ? ' (overdue: npm run results -- advance)' : ''}` : 'none (finalising is the organiser’s step)';
+  const nextText = s.next
+    ? `${s.next.to} on ${utcText(Date.parse(s.next.dueAt) / 1000)}${s.next.overdue ? ' (overdue: npm run results -- advance)' : ''}`
+    : 'none (finalising is the organiser’s step)';
   const text = [
     `${row.title} (${row.id})`,
     table(
       ['', ''],
       [
         ['Status', s.status],
-        ['Next', s.status === 'judging' || s.status === 'final' || s.status === 'draft' ? (s.status === 'judging' ? 'final, when you finalise' : '—') : nextText],
+        [
+          'Next',
+          s.status === 'judging' || s.status === 'final' || s.status === 'draft' ? (s.status === 'judging' ? 'final, when you finalise' : '—') : nextText,
+        ],
         ['Adjustments', `${s.adjustments.active} in force, ${s.adjustments.undone} undone, ${s.adjustments.pendingCorrection} pending correction`],
         ['Re-scoring jobs', String(s.pendingJobs)],
         ['Results', s.revision === null ? 'not published' : `revision ${s.revision}`],
@@ -182,29 +186,16 @@ async function advanceCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   return ok(`${row.id}: ${steps.map((s) => `${s.from} → ${s.to}`).join(', ')}.`, { id: row.id, steps });
 }
 
-/**
- * Callsigns other than the entrant's that a public reason seems to name (research R14): a public
- * reason must not reveal who the entrant worked.
- */
-export function otherCallsigns(text: string, own: string): string[] {
-  const ownBase = baseCallsign(own.toUpperCase());
-  const out = new Set<string>();
-  for (const token of text.toUpperCase().split(/[^A-Z0-9/]+/)) {
-    if (!/[0-9]/.test(token) || !/[A-Z]/.test(token)) continue;
-    // Band names (20M, 70CM) look like callsigns to the validator; they aren't stations.
-    if (/^[0-9.]+(M|CM|MM)$/.test(token)) continue;
-    const n = normalizeCallsign(token);
-    const base = n ? baseCallsign(n) : null;
-    if (base && base !== ownBase) out.add(n!);
-  }
-  return [...out];
-}
+/** 024: shared with the site's organiser page (apps/worker/src/results/public-reason.ts). */
+export { otherCallsigns } from '../../apps/worker/src/results/public-reason.js';
+import { otherCallsigns } from '../../apps/worker/src/results/public-reason.js';
 
 async function adjustCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   const [, contestId, kind, call, x, y] = a.positional;
   if (!contestId || !call || !['disallow', 'points', 'disqualify'].includes(kind ?? '')) throw new UsageError(USAGE);
   if (kind === 'disallow' && !x) throw new UsageError('usage: results adjust <contest> disallow <CALL> <fingerprint> --public "…" --reason "…"');
-  if (kind === 'points' && (!x || y === undefined)) throw new UsageError('usage: results adjust <contest> points <CALL> <board> <±N> --public "…" --reason "…"');
+  if (kind === 'points' && (!x || y === undefined))
+    throw new UsageError('usage: results adjust <contest> points <CALL> <board> <±N> --public "…" --reason "…"');
   const reason = reasonOf(a);
   const publicReason = a.flags.get('public') ?? '';
   if (!publicReason.trim()) throw new UsageError('An adjustment needs --public "<reason shown to everyone>".');
@@ -242,11 +233,26 @@ async function adjustmentsCmd(c: CommandContext, a: Args): Promise<CommandResult
   const title = (id: string) => contest.leaderboards.find((b) => b.id === id)?.title ?? id;
   const all = (await listAdjustments(c.db, row.id)).filter((x) => a.flags.has('all') || x.undoneAt === null);
   const state = (x: (typeof all)[number]) =>
-    x.undoneAt !== null ? `undone (${x.undoReason ?? ''})` : x.publishedIn !== null ? `published in revision ${x.publishedIn}` : x.phase === 'correction' ? 'pending correction' : 'in force';
+    x.undoneAt !== null
+      ? `undone (${x.undoReason ?? ''})`
+      : x.publishedIn !== null
+        ? `published in revision ${x.publishedIn}`
+        : x.phase === 'correction'
+          ? 'pending correction'
+          : 'in force';
   const text = all.length
     ? table(
         ['Id', 'Entrant', 'Effect', 'Public reason', 'Private note', 'By', 'When', 'State'],
-        all.map((x) => [x.id, x.callsign, effectText(x, title), x.publicReason, x.privateNote, x.madeBy, new Date(x.madeAt * 1000).toISOString().slice(0, 16), state(x)]),
+        all.map((x) => [
+          x.id,
+          x.callsign,
+          effectText(x, title),
+          x.publicReason,
+          x.privateNote,
+          x.madeBy,
+          new Date(x.madeAt * 1000).toISOString().slice(0, 16),
+          state(x),
+        ]),
       )
     : `No adjustments in ${row.id}.`;
   return ok(text, all);
@@ -285,7 +291,12 @@ async function finaliseCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   const preview = previewText((await awardsPreview(c.db, row.id))!);
   if (!(await typed(c, a, row.id, preview))) return refused('Nothing was changed.');
   const plan = await finalise(c.db, { contestId: row.id, actor: c.actor, reason, now: c.now });
-  return ok(`${preview}\n\nPublished ${row.id} results, revision 1: ${planSummary(plan)}. ${row.id} is final.`, { revision: 1, rows: plan.rows.length, awards: plan.awards.length, certificates: plan.certificates.length });
+  return ok(`${preview}\n\nPublished ${row.id} results, revision 1: ${planSummary(plan)}. ${row.id} is final.`, {
+    revision: 1,
+    rows: plan.rows.length,
+    awards: plan.awards.length,
+    certificates: plan.certificates.length,
+  });
 }
 
 async function correctCmd(c: CommandContext, a: Args): Promise<CommandResult> {
@@ -313,7 +324,9 @@ async function correctCmd(c: CommandContext, a: Args): Promise<CommandResult> {
       const w = was.get(`${r.board}|${r.callsign}`);
       return `  ${r.board}: ${r.callsign} ${w ? `${w.total} (${w.rank}) → ` : ''}${r.total} (${r.rank})`;
     });
-  const gone = [...was.values()].filter((w) => !plan.rows.some((r) => r.board === w.board && r.callsign === w.callsign)).map((w) => `  ${w.board}: ${w.callsign} removed`);
+  const gone = [...was.values()]
+    .filter((w) => !plan.rows.some((r) => r.board === w.board && r.callsign === w.callsign))
+    .map((w) => `  ${w.board}: ${w.callsign} removed`);
   const text = [
     `Revision ${plan.revision} of ${row.id} (${plan.pending.length} pending correction(s)):`,
     ...(changes.length || gone.length ? [...changes, ...gone] : ['  no table changes']),
@@ -323,7 +336,10 @@ async function correctCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   ].join('\n');
   if (!(await typed(c, a, row.id, text))) return refused('Nothing was changed.');
   await publishCorrection(c.db, plan, { actor: c.actor, reason, note, now: c.now });
-  return ok(`${text}\n\nPublished ${row.id} results, revision ${plan.revision}: ${planSummary(plan)}.`, { revision: plan.revision, superseded: plan.superseded.length });
+  return ok(`${text}\n\nPublished ${row.id} results, revision ${plan.revision}: ${planSummary(plan)}.`, {
+    revision: plan.revision,
+    superseded: plan.superseded.length,
+  });
 }
 
 export async function runCommand(c: CommandContext, argv: readonly string[]): Promise<CommandResult> {
@@ -352,7 +368,8 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
   } catch (e) {
     if (e instanceof UsageError) return { code: 2, text: e.message, json: { error: e.message } };
     if (e instanceof NotFound) return refused(e.message);
-    if (e && typeof e === 'object' && 'code' in e && 'message' in e) return refused(String((e as { message: string }).message), { error: (e as { code: string }).code });
+    if (e && typeof e === 'object' && 'code' in e && 'message' in e)
+      return refused(String((e as { message: string }).message), { error: (e as { code: string }).code });
     throw e;
   }
 }

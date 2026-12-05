@@ -49,7 +49,7 @@
     counts) and the exact command.
   - The amendment in the site shows the rules-page diff and the validation. The projected
     standings remain a command-line extra, and the page mentions it.
-  - Moving a contest's next timed step early (`advance`) and adjustments (`makeAdjustment`,
+  - Making a contest's overdue timed steps (`advance`, as `results advance`: due steps only) and adjustments (`makeAdjustment`,
     `undoAdjustment`) are single-batch writes, so they are allowed.
 - **Alternatives considered:**
   - A sliced background finalise job, and a browser-built revision. The owner chose against both.
@@ -154,7 +154,7 @@
 
 - **Decision:**
   - Every write takes a `reason` (1–300 characters, as the CLI).
-  - Publishing, amending, an early step and granting or removing need `confirm: <contest id |
+  - Publishing, amending, an overdue step and granting or removing need `confirm: <contest id |
     callsign>` in the body, typed by the organiser in an accessible dialog. This matches the CLI's
     "type the contest id" for amendments.
   - The server checks that `confirm` matches the target.
