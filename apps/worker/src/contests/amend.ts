@@ -5,13 +5,24 @@
  * adjustments and final ones corrections (007), so both are refused.
  */
 import { listsUsed, RefdataError, uploadsCloseAt } from '@worked-all/refdata';
-import { bingoDefinition, rulesHash, validateContest, type ChangeEntry, type Contest } from '@worked-all/rules-engine';
+import {
+  bingoDefinition,
+  checkSecrets,
+  rulesHash,
+  secretFingerprint,
+  validateContest,
+  type ChangeEntry,
+  type Contest,
+  type SecretScope,
+  type SecretsFile,
+} from '@worked-all/rules-engine';
 import { utcText } from '../lifecycle/transitions.js';
 import { bumpScoresStmt } from '../public/versions.js';
 import { auditStmt } from '../refdata/audit.js';
 import { registerContest } from '../refdata/contest-policy.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { createJobsStmts } from '../scoring/jobs.js';
+import { isScopeRevealed, secretsStmts, unmatchedCommitments, type SecretRow } from './secrets.js';
 import { refdataStatus, type ContestRow, type ContestStatus } from './store.js';
 
 export const SUMMARY_MAX = 500;
@@ -27,10 +38,24 @@ export interface AmendmentCheck {
   contest?: Contest;
   fromHash?: string;
   toHash?: string;
+  /** 023: the secret scopes to store with the amendment (from a secrets file), with their fingerprints. */
+  secrets?: (SecretScope & { fingerprint: string })[];
+}
+
+/** 023 (ADR-0024): what an amendment knows about secret bonuses: the stored scopes, and a new secrets file if given. */
+export interface AmendmentSecrets {
+  stored: readonly SecretRow[];
+  file?: unknown;
 }
 
 /** Validates a proposed amendment against the contest's status at `now` (FR-012). */
-export async function validateAmendment(row: ContestRow, doc: unknown, now: number, frozenAt: number | null): Promise<AmendmentCheck> {
+export async function validateAmendment(
+  row: ContestRow,
+  doc: unknown,
+  now: number,
+  frozenAt: number | null,
+  secrets: AmendmentSecrets = { stored: [] },
+): Promise<AmendmentCheck> {
   const refuse = (reason: string): AmendmentCheck => ({ ok: false, reason });
   if (row.status === 'judging')
     return refuse(`Contest ${row.id} is in judging; its rules can't be amended. Judges use adjustments (npm run admin -- results adjust).`);
@@ -69,7 +94,30 @@ export async function validateAmendment(row: ContestRow, doc: unknown, now: numb
     if (JSON.stringify(listsUsed(before)) !== JSON.stringify(listsUsed(next)))
       return refuse(`Contest ${row.id}'s reference data froze when uploads closed (${utcText(frozenAt)}); it can't start using other lists.`);
   }
-  return { ok: true, contest: next, fromHash, toHash };
+  // 023 (ADR-0024): a revealed scope's rules are fixed; others change only with a matching secrets file.
+  const before = new Map((prior.secretBonuses?.commitments ?? []).map((c) => [c.scope, c.fingerprint]));
+  const after = new Map((next.secretBonuses?.commitments ?? []).map((c) => [c.scope, c.fingerprint]));
+  for (const scope of new Set([...before.keys(), ...after.keys()]))
+    if (before.get(scope) !== after.get(scope) && (isScopeRevealed(prior, scope, now) || isScopeRevealed(next, scope, now)))
+      return refuse(`SECRET_ALREADY_REVEALED: contest ${row.id}'s secret bonuses for "${scope}" have been revealed, so they can't change any more.`);
+  if (next.secretBonuses && !next.secretBonuses.commitments.length)
+    return refuse(`SECRETS_MISSING: contest ${row.id} is ${row.status}, so its secret bonuses must stay drawn.`);
+  let stored: AmendmentCheck['secrets'];
+  if (secrets.file !== undefined) {
+    if (!next.secretBonuses) return refuse(`Contest ${row.id}'s amended rules have no "secretBonuses", so they take no secrets file.`);
+    const errors = (await checkSecrets(next, secrets.file)).filter((x) => x.severity === 'error');
+    if (errors.length)
+      return refuse(
+        ["The secrets file doesn't match the amended rules:", ...errors.map((x) => `  ${x.code}${x.scope ? ` (${x.scope})` : ''}: ${x.message}`)].join('\n'),
+      );
+    const f = secrets.file as SecretsFile;
+    stored = await Promise.all(f.scopes.map(async (x) => ({ ...x, fingerprint: await secretFingerprint(f.contest, x) })));
+  } else if (next.secretBonuses) {
+    const missing = unmatchedCommitments(next, secrets.stored);
+    if (missing.length)
+      return refuse(`SECRETS_MISSING: the amended rules commit to new secret bonuses for ${missing.join(', ')}; give the matching file with --secrets <file>.`);
+  }
+  return { ok: true, contest: next, fromHash, toHash, ...(stored ? { secrets: stored } : {}) };
 }
 
 // ── The readable diff ────────────────────────────────────────────────────────────────────────
@@ -131,6 +179,7 @@ export function diffRules(a: Contest, b: Contest): string[] {
   if (!same(a.entry, b.entry)) out.push('Entry rules changed');
   if (!same(a.referenceData, b.referenceData)) out.push('Reference data policy changed');
   if (!same(a.text, b.text) || a.tagline !== b.tagline) out.push('Rules text changed');
+  secretBonusDiff(a, b, out);
   const covered = new Set([
     '$schema',
     'schema',
@@ -150,10 +199,35 @@ export function diffRules(a: Contest, b: Contest): string[] {
     'entry',
     'referenceData',
     'text',
+    'secretBonuses',
   ]);
   for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort())
     if (!covered.has(k) && !same((a as unknown as Record<string, unknown>)[k], (b as unknown as Record<string, unknown>)[k])) out.push(`${k} changed`);
   return out;
+}
+
+/** 023 (ADR-0024): secret bonus changes, naming each period and its old and new fingerprints, never a rule. */
+function secretBonusDiff(a: Contest, b: Contest, out: string[]) {
+  const x = a.secretBonuses;
+  const y = b.secretBonuses;
+  if (!x && !y) return;
+  if (!x || !y) {
+    out.push(`Secret bonuses ${y ? 'added' : 'removed'}`);
+    return;
+  }
+  const times = (m: number[]) => m.map((t) => `×${t}`).join(', ');
+  if (!same(x.multipliers, y.multipliers)) out.push(`Secret bonuses: ${times(x.multipliers)} → ${times(y.multipliers)}`);
+  if ((x.stack ?? false) !== (y.stack ?? false)) out.push(`Secret bonuses: ${y.stack ? 'they now combine' : 'only the largest now applies'}`);
+  const title = (scope: string) => (scope === '*' ? 'the whole contest' : (b.period.segments?.find((s) => s.id === scope)?.title ?? scope));
+  const short = (fp: string) => `${fp.slice(0, 8)}…`;
+  const before = new Map(x.commitments.map((c) => [c.scope, c.fingerprint]));
+  const after = new Map(y.commitments.map((c) => [c.scope, c.fingerprint]));
+  for (const [scope, fp] of after) {
+    const old = before.get(scope);
+    if (old === undefined) out.push(`Secret bonuses for ${title(scope)} added (fingerprint ${short(fp)})`);
+    else if (old !== fp) out.push(`Secret bonuses for ${title(scope)} changed (fingerprint ${short(old)} → ${short(fp)})`);
+  }
+  for (const scope of before.keys()) if (!after.has(scope)) out.push(`Secret bonuses for ${title(scope)} removed`);
 }
 
 /** The public summary: whole lines joined until the next won't fit, then "and N more changes" (≤ 500 characters). */
@@ -180,6 +254,8 @@ export interface AmendmentInput {
   reason: string;
   actor: string;
   now: number;
+  /** 023: secret scopes to store, after the contest row (the 0010 triggers check their fingerprints). */
+  secrets?: (SecretScope & { fingerprint: string })[];
 }
 
 /** Every entry of the contest, whatever its status: withdrawn entrants keep their credits (005), so they are re-scored too. */
@@ -199,6 +275,7 @@ export function amendmentStmts(db: D1Database, store: RefStore, a: AmendmentInpu
         'UPDATE contests SET title = ?2, rules_json = ?3, rules_hash = ?4, starts_at = ?5, ends_at = ?6, uploads_close_at = ?7, updated_at = ?8 WHERE id = ?1 AND rules_hash = ?9',
       )
       .bind(c.id, c.title, JSON.stringify(c), a.toHash, toEpoch(c.period.start), toEpoch(c.period.end), uploadsCloseAt(c), a.now, a.fromHash),
+    ...(a.secrets ? secretsStmts(db, c.id, a.secrets, a.now) : []),
     db
       .prepare(
         `INSERT INTO contest_amendments (contest_id, from_hash, to_hash, from_rules_json, summary, reason, amended_by, amended_at)

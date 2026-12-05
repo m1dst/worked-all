@@ -34,7 +34,18 @@ export async function contestCheck(c: AdminContext, argv: readonly string[]): Pr
     const issues = [...(v.ok ? [] : v.errors), ...v.warnings];
     out.push(v.ok && issues.length === 0 ? `✓ ${file}: valid` : `${v.ok ? '✓' : '✗'} ${file}${v.ok ? ': valid, with warnings' : ''}`);
     for (const i of issues) out.push(`    ${i.severity === 'error' ? 'error  ' : 'warning'} ${i.path || '/'}: ${i.message}`);
-    json.push({ file, valid: v.ok, issues: issues.map((i) => ({ severity: i.severity, code: i.code, path: i.path, message: i.message })) });
+    // 023 (ADR-0024): a contest whose secret bonuses aren't drawn yet is valid, but can't be published.
+    const notDrawn = v.ok && v.contest.secretBonuses && v.contest.secretBonuses.commitments.length === 0;
+    if (notDrawn)
+      out.push(
+        "    notice  /secretBonuses/commitments: SECRETS_NOT_DRAWN: the secret bonuses are still to be drawn (contest bonuses draw); the contest can't be published until then",
+      );
+    json.push({
+      file,
+      valid: v.ok,
+      issues: issues.map((i) => ({ severity: i.severity, code: i.code, path: i.path, message: i.message })),
+      ...(notDrawn ? { notices: [{ code: 'SECRETS_NOT_DRAWN', path: '/secretBonuses/commitments' }] } : {}),
+    });
     if (!v.ok) failed++;
   }
   return { code: failed ? 1 : 0, text: out.join('\n'), json };

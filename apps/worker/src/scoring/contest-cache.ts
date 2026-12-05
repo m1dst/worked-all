@@ -4,7 +4,8 @@
  * the engine version and the reference-data versions. A hit costs the two version queries only;
  * a miss also loads the country table (≈3.3 ms cold, cached by 003) and compiles.
  */
-import { compileContest, ENGINE_VERSION, type CompiledContest, type Contest } from '@worked-all/rules-engine';
+import { compileContest, ENGINE_VERSION, withSecrets, type CompiledContest, type Contest, type SecretScope } from '@worked-all/rules-engine';
+import { loadSecretRows, scopesOf } from '../contests/secrets.js';
 import { getContest, type ContestRow } from '../contests/store.js';
 import { refDataFor, versionsInForce, type VersionsInForce } from '../refdata/contest-policy.js';
 import type { RefStore } from '../refdata/d1-store.js';
@@ -42,13 +43,29 @@ export async function compiledFor(store: RefStore, db: D1Database, contestId: st
   return compiledFrom(store, loaded.row, loaded.contest, at);
 }
 
-export async function compiledFrom(store: RefStore, row: ContestRow, contest: Contest, at: number, known?: VersionsInForce): Promise<ScoringContest> {
+/**
+ * 023 (ADR-0024): a contest with secret bonuses is compiled with its stored secrets merged in (or
+ * `secrets`, given explicitly, as an amendment's preview does). Their fingerprints join the cache key.
+ */
+export async function compiledFrom(
+  store: RefStore,
+  row: ContestRow,
+  contest: Contest,
+  at: number,
+  known?: VersionsInForce,
+  secrets?: readonly (SecretScope & { fingerprint: string })[],
+): Promise<ScoringContest> {
   const v = known ?? (await versionsInForce(store, row.id, at));
-  const key = keyOf(row, v);
+  const scopes =
+    secrets ??
+    (contest.secretBonuses?.commitments.length
+      ? (await loadSecretRows(store.db, row.id)).map((r) => ({ ...scopesOf([r])[0]!, fingerprint: r.fingerprint }))
+      : []);
+  const key = keyOf(row, v) + (scopes.length ? `|secrets=${scopes.map((s) => `${s.scope}:${s.fingerprint}`).join(',')}` : '');
   let cc = cache.get(key);
   const fresh = !cc;
   if (!cc) {
-    cc = compileContest(contest, await refDataFor(store, row.id, at, v));
+    cc = compileContest(withSecrets(contest, scopes), await refDataFor(store, row.id, at, v));
     if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value!);
     cache.set(key, cc);
   }

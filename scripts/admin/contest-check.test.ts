@@ -45,6 +45,15 @@ describe('contest check, rules, draft and publish', () => {
     expect((bad.json as { valid: boolean }[]).map((x) => x.valid)).toEqual([true, false, false]);
   });
 
+  it('023: notes secret bonuses still to be drawn, without making the file invalid', async () => {
+    const undrawn = { ...next, id: 'undrawn-2028', secretBonuses: { multipliers: [2, 3], commitments: [] } };
+    const ctx = adminContext(T0, { files: memFiles({ 'data/private/contests/undrawn-2028.json': JSON.stringify(undrawn) }) });
+    const r = await contestCheck(ctx, ['data/private/contests/undrawn-2028.json']);
+    expect(r.code).toBe(0);
+    expect(r.text).toMatch(/✓ data\/private\/contests\/undrawn-2028.json: valid\n {4}notice {2}\/secretBonuses\/commitments: SECRETS_NOT_DRAWN/);
+    expect((r.json as { notices?: { code: string }[] }[])[0]!.notices).toEqual([{ code: 'SECRETS_NOT_DRAWN', path: '/secretBonuses/commitments' }]);
+  });
+
   it("rules <file> equals the engine's rules text for the file, with this database's reference data", async () => {
     const ctx = adminContext(T0, { files: files() });
     const r = await contestRules(ctx, ['data/private/contests/wae-2028.json']);

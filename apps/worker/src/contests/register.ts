@@ -5,13 +5,14 @@
  * command line's wording; validation errors come back in `details.errors`.
  */
 import { uploadsCloseAt } from '@worked-all/refdata';
-import { rulesHash, validateContest, type ValidationResult } from '@worked-all/rules-engine';
+import { checkSecrets, rulesHash, secretFingerprint, validateContest, type SecretsFile, type ValidationResult } from '@worked-all/rules-engine';
 
 type ValidationIssue = ValidationResult['warnings'][number];
 import { codes } from '../http/errors.js';
 import { auditStmt } from '../refdata/audit.js';
 import { registerContest } from '../refdata/contest-policy.js';
 import type { RefStore } from '../refdata/d1-store.js';
+import { loadSecretRows, secretsStmts, unmatchedCommitments } from './secrets.js';
 import { seedStatement } from './seed.js';
 import { getContest, putContestStmt, refdataStatus, type ContestStatus } from './store.js';
 
@@ -27,10 +28,15 @@ export interface Registered {
 
 const refused = (message: string, details: Record<string, unknown> = {}) => codes.fail('ORGANISER_REFUSED', message, { reason: 'invalid', ...details });
 
-/** Validates `doc` and writes the registry, 003's policy, a Bingo seed when due, and the audit row. */
+/**
+ * Validates `doc` and writes the registry, 003's policy, a Bingo seed when due, and the audit row.
+ * 023 (ADR-0024): `secrets` is a contest's parsed secrets file, checked against its commitments and
+ * stored after the contest row; without one, the stored secrets must already match. Publishing needs
+ * the bonuses drawn. Nothing secret appears in a refusal.
+ */
 export async function registerContestDocument(
   store: RefStore,
-  input: { doc: unknown; status: ContestStatus; actor: string; reason: string; now: number },
+  input: { doc: unknown; status: ContestStatus; actor: string; reason: string; now: number; secrets?: unknown },
 ): Promise<Registered> {
   const { status, now } = input;
   const v = validateContest(input.doc);
@@ -52,6 +58,30 @@ export async function registerContestDocument(
   const vs = contest.entity.validSet;
   if (status !== 'draft' && contest.bingo && vs && 'countryFile' in vs && !(await store.latestVersion()))
     throw refused(`Contest ${contest.id}'s Bingo cards draw from the country file, and none is imported yet. Import one first: country import <file>`);
+  let secrets: D1PreparedStatement[] = [];
+  const secretWarnings: ValidationIssue[] = [];
+  if (input.secrets !== undefined && !contest.secretBonuses) throw refused(`Contest ${contest.id} has no "secretBonuses", so it takes no secrets file.`);
+  if (contest.secretBonuses) {
+    const commitments = contest.secretBonuses.commitments;
+    if (status !== 'draft' && !commitments.length)
+      throw refused(`SECRETS_MISSING: contest ${contest.id}'s secret bonuses haven't been drawn yet (npm run admin -- contest bonuses draw), so it can't be ${status}.`);
+    if (input.secrets !== undefined) {
+      const problems = await checkSecrets(contest, input.secrets);
+      const errors = problems.filter((x) => x.severity === 'error');
+      if (errors.length)
+        throw refused(["The secrets file doesn't match the contest:", ...errors.map((x) => `  ${x.code}${x.scope ? ` (${x.scope})` : ''}: ${x.message}`)].join('\n'), {
+          errors: errors.map(({ code, scope }) => ({ code, scope })),
+        });
+      for (const w of problems)
+        secretWarnings.push({ severity: 'warning', code: w.code, path: w.scope ? `/secretBonuses/${w.scope}` : '/secretBonuses', message: w.message });
+      const f = input.secrets as SecretsFile;
+      secrets = secretsStmts(db, contest.id, await Promise.all(f.scopes.map(async (x) => ({ ...x, fingerprint: await secretFingerprint(f.contest, x) }))), now);
+    } else if (commitments.length) {
+      const missing = unmatchedCommitments(contest, await loadSecretRows(db, contest.id));
+      if (missing.length)
+        throw refused(`SECRETS_MISSING: contest ${contest.id} commits to secret bonuses for ${missing.join(', ')}, but they aren't stored. Register it with --secrets <file>.`);
+    }
+  }
   let seed: D1PreparedStatement | null = null;
   await registerContest(store, { contest, status: refdataStatus(status), now });
   if (status !== 'draft' && contest.bingo)
@@ -73,20 +103,21 @@ export async function registerContestDocument(
       now,
     }),
     ...(seed ? [seed] : []),
+    ...secrets,
     auditStmt(store, {
       at: now,
       actor: input.actor,
       action: 'contest.register',
       target: contest.id,
       reason: input.reason,
-      detail: { status, rulesHash: hash },
+      detail: { status, rulesHash: hash, ...(secrets.length ? { secrets: 'stored' } : {}) },
     }),
   ]);
-  return { id: contest.id, title: contest.title, status, rulesHash: hash, warnings: v.warnings };
+  return { id: contest.id, title: contest.title, status, rulesHash: hash, warnings: [...v.warnings, ...secretWarnings] };
 }
 
 /** 008 `contest draft`: a draft may only replace a draft. */
-export async function draftContest(store: RefStore, input: { doc: unknown; actor: string; reason: string; now: number }): Promise<Registered> {
+export async function draftContest(store: RefStore, input: { doc: unknown; actor: string; reason: string; now: number; secrets?: unknown }): Promise<Registered> {
   const v = validateContest(input.doc);
   if (v.ok) {
     const existing = await getContest(store.db, v.contest.id);

@@ -3,6 +3,7 @@
  * conversion between them and the engine's `EngineQso`. The browser preview, the server and the
  * CLI rebuild all go through `engineQsoOf`, so each sees the same QSO.
  */
+import { loadSecretRows, revealedScopes } from '../contests/secrets.js';
 import type { NormalizedQso, QsoExtras, StationSource } from '@sdarc/radio-kit/ham';
 import { enrichQso, explainQso, isOnBoard, type EngineQso, type Explanation } from '@worked-all/rules-engine';
 import { entrantContextFor } from '../entries/service.js';
@@ -211,6 +212,8 @@ export async function myContacts(
   const winners = await storedWinners(db, contestId, playerId);
   const boards = new Set(sc.cc.contest.leaderboards.filter((b) => isOnBoard(sc.cc, b.id, entrant)).map((b) => b.id));
   const required = (sc.cc.contest.customFields ?? []).filter((f) => f.required);
+  // 023 (ADR-0024): a secret bonus is named in an explanation only once its period is revealed.
+  const revealed = sc.cc.contest.secretBonuses ? revealedScopes(sc.cc.contest, await loadSecretRows(db, contestId), now) : [];
   const contacts = page.map((r): MyContact => {
     const eq = engineQsoOf(r, contestId);
     const missing = required.filter((f) => !eq.custom?.[f.id]).map((f) => ({ field: f.id, label: f.label }));
@@ -223,7 +226,7 @@ export async function myContacts(
             message: r.disallowed !== null ? `Disallowed by the organiser: ${r.disallowed}` : 'Removed from this contest by a later replace upload.',
           },
         ]
-      : explainQso(sc.cc, enrichQso(sc.cc, eq), entrant, winners).filter((e) => boards.has(e.board));
+      : explainQso(sc.cc, enrichQso(sc.cc, eq), entrant, winners, { revealed }).filter((e) => boards.has(e.board));
     return {
       fingerprint: r.fingerprint,
       workedCall: r.worked_call,

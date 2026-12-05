@@ -88,7 +88,13 @@ export async function loadLists(lists: { members?: string[]; invited?: { value: 
 }
 
 /** Registers a rules document in the contest registry through the organiser command (004 T046). */
-export async function registerContest(doc: object, status: 'draft' | 'published' | 'open' | 'closed', now = T0 - DAY): Promise<void> {
+export async function registerContest(doc: object, status: 'draft' | 'published' | 'open' | 'closed', now = T0 - DAY, secrets?: object): Promise<void> {
+  const r = await registerContestResult(doc, status, now, secrets);
+  if (r.code !== 0) throw new Error(`contest register: ${r.text}`);
+}
+
+/** 023: as registerContest, returning the command's result (for refusals), optionally with a secrets file. */
+export async function registerContestResult(doc: object, status: 'draft' | 'published' | 'open' | 'closed', now = T0 - DAY, secrets?: object) {
   const { runCommand } = await import('../../../scripts/refdata/commands.js');
   const r = await runCommand(
     {
@@ -96,9 +102,9 @@ export async function registerContest(doc: object, status: 'draft' | 'published'
       now,
       actor: 'test',
       fetch: (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch,
-      readFile: async () => JSON.stringify(doc),
+      readFile: async (path: string) => JSON.stringify(path === 'secrets.json' ? secrets : doc),
     },
-    ['contest', 'register', 'contest.json', '--status', status, '--reason', 'test'],
+    ['contest', 'register', 'contest.json', '--status', status, ...(secrets ? ['--secrets', 'secrets.json'] : []), '--reason', 'test'],
   );
-  if (r.code !== 0) throw new Error(`contest register: ${r.text}`);
+  return r;
 }

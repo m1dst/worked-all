@@ -41,7 +41,7 @@ export const PRODUCT: BackupProduct = {
 };
 
 export const UNENCRYPTED_WARNING =
-  'Warning: this backup is not encrypted. It holds personal data (callsigns, contacts, sessions and key hashes). Keep it off shared drives and out of chat and email, or take it again with --encrypt.';
+  'Warning: this backup is not encrypted. It holds personal data (callsigns, contacts, sessions and key hashes) and any secret bonus rules not yet revealed. Keep it off shared drives and out of chat and email, or take it again with --encrypt.';
 
 /** The warning an unencrypted backup of the live database carries (constitution VII), or null. */
 export const warningFor = (environment: 'local' | 'remote', encrypted: boolean): string | null =>

@@ -9,6 +9,7 @@
  * command that deals with it (specs/015-season-watch/contracts/status-actions.md), and status
  * reports scheduled jobs that have stopped or keep failing, and backups recorded in the audit log.
  */
+import { revealAt, secretFingerprint, type Contest, type SecretRule } from '@worked-all/rules-engine';
 import { nextTransition, utcText } from '../lifecycle/transitions.js';
 import { UPLOAD_ROWS_PER_DAY } from '../scoring/limits.js';
 import { dayOf } from '../scoring/usage.js';
@@ -30,7 +31,14 @@ export interface BackupSeen {
 }
 
 export interface StatusReport {
-  contests: { id: string; title: string; status: string; next: { to: string; dueAt: string; overdue: boolean } | null }[];
+  contests: {
+    id: string;
+    title: string;
+    status: string;
+    next: { to: string; dueAt: string; overdue: boolean } | null;
+    /** 023: each secret scope: stored, matching its fingerprint, and when it is revealed (never the rules). */
+    secretBonuses?: { scope: string; stored: boolean; matches: boolean; revealsAt: string }[];
+  }[];
   rescoring: { requests: number; jobs: number };
   allowance: { day: string; rowsWritten: number; limit: number; uploadsPausedAt: number; uploadsPaused: boolean };
   countryFile: {
@@ -74,7 +82,7 @@ interface ContestRow {
 }
 
 export async function statusReport(db: D1Database, now: number, backups: readonly BackupSeen[], environment: string): Promise<StatusReport> {
-  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded, heartbeat, jobRows, backupAudit] = await db.batch<
+  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded, heartbeat, jobRows, backupAudit, secretRows] = await db.batch<
     Record<string, unknown>
   >([
     db.prepare('SELECT id, title, status, starts_at, ends_at, uploads_close_at FROM contests ORDER BY starts_at, id'),
@@ -100,6 +108,12 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
     db.prepare('SELECT at FROM scheduler_heartbeat WHERE id = 1'),
     db.prepare('SELECT job, last_status, last_run_at, last_reason, failures FROM job_state ORDER BY job'),
     db.prepare("SELECT MAX(at) AS at FROM audit_log WHERE action = 'backup.taken'"),
+    // 023 (ADR-0024): contests with secret bonuses, and their stored scopes (checked here, never shown).
+    db.prepare(
+      `SELECT c.id, c.rules_json, s.scope, s.salt, s.rules_json AS secret_rules, s.fingerprint FROM contests c
+         LEFT JOIN contest_secrets s ON s.contest_id = c.id
+        WHERE json_extract(c.rules_json, '$.secretBonuses') IS NOT NULL ORDER BY c.id, s.scope`,
+    ),
   ]);
   const env = environment === 'remote' ? ' --env remote' : '';
   const n = (r: D1Result<Record<string, unknown>> | undefined) => Number(r?.results[0]?.n ?? 0);
@@ -135,6 +149,48 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       `npm run refdata -- contest register <file> --status ${u.status} --reason "…"${env}`,
     );
 
+  // 023 (ADR-0024): each secret scope must be stored, and its stored rules must still match the committed
+  // fingerprint (recomputed: a direct database edit that kept the fingerprint shows here). Rules are never shown.
+  const secretState = new Map<string, { scope: string; stored: boolean; matches: boolean; revealsAt: string }[]>();
+  const bySecretContest = new Map<string, { rules: string; rows: { scope: string; salt: string; secret_rules: string; fingerprint: string }[] }>();
+  for (const r of secretRows!.results as { id: string; rules_json: string; scope: string | null; salt: string; secret_rules: string; fingerprint: string }[]) {
+    const e = bySecretContest.get(r.id) ?? { rules: r.rules_json, rows: [] };
+    if (r.scope !== null) e.rows.push({ scope: r.scope, salt: r.salt, secret_rules: r.secret_rules, fingerprint: r.fingerprint });
+    bySecretContest.set(r.id, e);
+  }
+  for (const [id, { rules, rows }] of bySecretContest) {
+    const contest = JSON.parse(rules) as Contest;
+    const commitments = contest.secretBonuses?.commitments ?? [];
+    if (!commitments.length)
+      act(
+        `secrets-not-drawn:${id}`,
+        `${id}'s secret bonuses haven't been drawn yet (SECRETS_NOT_DRAWN); it can't be published until they are`,
+        `npm run admin -- contest bonuses draw <file>${env}`,
+      );
+    const states = [];
+    for (const c of commitments) {
+      const row = rows.find((x) => x.scope === c.scope);
+      const matches =
+        !!row &&
+        row.fingerprint === c.fingerprint &&
+        (await secretFingerprint(id, { scope: c.scope, salt: row.salt, rules: JSON.parse(row.secret_rules) as SecretRule[] })) === c.fingerprint;
+      if (!row)
+        act(
+          `secrets-missing:${id}:${c.scope}`,
+          `${id} commits to secret bonuses for ${c.scope}, but none are stored (SECRETS_MISSING)`,
+          `npm run refdata -- contest register <file> --secrets <file>${env}`,
+        );
+      else if (!matches)
+        act(
+          `secrets-mismatch:${id}:${c.scope}`,
+          `${id}'s stored secret bonuses for ${c.scope} don't match their published fingerprint (SECRETS_MISMATCH)`,
+          `npm run admin -- contest secrets ${id} --verify${env}`,
+        );
+      states.push({ scope: c.scope, stored: !!row, matches, revealsAt: revealAt(contest, c.scope) });
+    }
+    secretState.set(id, states);
+  }
+
   const contestList = (contests!.results as unknown as ContestRow[]).map((row) => {
     const step = nextTransition(row);
     const next = step ? { to: step.to, dueAt: iso(step.dueAt), overdue: step.dueAt <= now } : null;
@@ -144,7 +200,8 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
         `${row.id} should have become ${step!.to} on ${utcText(step!.dueAt)} (results advance ${row.id})`,
         `npm run admin -- results advance ${row.id}${env}`,
       );
-    return { id: row.id, title: row.title, status: row.status, next };
+    const secrets = secretState.get(row.id);
+    return { id: row.id, title: row.title, status: row.status, next, ...(secrets ? { secretBonuses: secrets } : {}) };
   });
 
   const rowsWritten = Number(usage!.results[0]?.rows_written ?? 0);

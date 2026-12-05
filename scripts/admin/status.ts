@@ -10,10 +10,14 @@ export * from '../../apps/worker/src/organisers/attention.js';
 export function statusText(r: StatusReport, database: string): string {
   const lines = [`Worked All status: ${database}, ${r.allowance.day}`, '', 'Contests:'];
   if (r.contests.length === 0) lines.push('  none registered');
-  for (const c of r.contests)
+  for (const c of r.contests) {
     lines.push(
       `  ${c.id.padEnd(16)} ${c.status.padEnd(9)} ${c.next ? `${c.next.overdue ? 'overdue: ' : 'next: '}${c.next.to} ${c.next.dueAt}` : c.status === 'judging' ? 'next: finalise when ready (results status)' : ''}`.trimEnd(),
     );
+    // 023: secret bonuses, one line per period: stored, matching, and when revealed. Never the rules.
+    for (const s of c.secretBonuses ?? [])
+      lines.push(`    secret bonuses ${s.scope.padEnd(8)} stored ${s.stored ? '✓' : '✗'}  fingerprint ${s.matches ? '✓' : '✗'}  revealed ${s.revealsAt}`);
+  }
   const a = r.allowance;
   lines.push(
     '',

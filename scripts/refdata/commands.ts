@@ -449,7 +449,7 @@ async function list(c: CommandContext, cmd: string | undefined, a: Args): Promis
 async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResult> {
   const [file] = a.positional;
   const status = flag(a, 'status') as ContestStatus | undefined;
-  if (!file || !status) throw new UsageError('usage: contest register <rules.json> --status <draft|published|open|closed> --reason "<why>"');
+  if (!file || !status) throw new UsageError('usage: contest register <rules.json> --status <draft|published|open|closed> [--secrets <secrets.json>] --reason "<why>"');
   if (!REGISTER_STATUSES.includes(status))
     throw new UsageError(`--status must be one of ${REGISTER_STATUSES.join(', ')} (later stages belong to feature 007).`);
   const reason = reasonOf(a);
@@ -459,9 +459,18 @@ async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResu
   } catch (e) {
     return refused(`Couldn't read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`);
   }
+  // 023 (ADR-0024): a contest's secret bonuses come in their own file, checked by the service.
+  const secretsFile = flag(a, 'secrets');
+  let secrets: unknown;
+  if (secretsFile)
+    try {
+      secrets = JSON.parse(await c.readFile(secretsFile));
+    } catch (e) {
+      return refused(`Couldn't read ${secretsFile} as JSON: ${e instanceof Error ? e.message : String(e)}`);
+    }
   // 024: the same service as the site's organiser page.
   try {
-    const r = await registerContestDocument(c.store, { doc, status, actor: c.actor, reason, now: c.now });
+    const r = await registerContestDocument(c.store, { doc, status, actor: c.actor, reason, now: c.now, ...(secretsFile ? { secrets } : {}) });
     const warnings = r.warnings.map((w) => `  warning ${w.code} ${w.path}: ${w.message}`);
     return ok([`Registered ${r.id} (${r.title}) as ${status}.`, ...warnings].join('\n'), { id: r.id, status, rulesHash: r.rulesHash, warnings: r.warnings });
   } catch (e) {

@@ -285,3 +285,36 @@ describe('015 action codes, stopped and failing jobs, backups seen in the audit 
     expect((await statusReport(db(), NOW, [old], 'remote')).lastBackup).toMatchObject({ source: 'audit', ageDays: 3 });
   });
 });
+
+describe('023: secret bonuses in the status report', () => {
+  it('flags undrawn, missing and tampered secrets, shows each period, and never the rules', async () => {
+    const { committedContest, secretsFile } = await import('../../apps/worker/test/secrets-helpers.js');
+    const { registerContest } = await import('../../apps/worker/test/client.js');
+    const contest = await committedContest();
+    await registerContest({ ...contest, id: 'undrawn', secretBonuses: { multipliers: [2], commitments: [] } }, 'draft');
+    await registerContest(contest, 'draft', undefined, secretsFile());
+    const report = async () => statusReport(db(), NOW, [], 'local');
+    const codes = async () => (await report()).needsAction.filter((a) => /SECRETS_/.test(a));
+
+    expect(await codes()).toEqual(["undrawn's secret bonuses haven't been drawn yet (SECRETS_NOT_DRAWN); it can't be published until they are"]);
+    const r = await report();
+    expect(r.contests.find((c) => c.id === 'secret-test')!.secretBonuses).toEqual([
+      { scope: 'jan', stored: true, matches: true, revealsAt: '2027-03-05T00:00:00Z' },
+      { scope: 'feb', stored: true, matches: true, revealsAt: '2027-03-05T00:00:00Z' },
+    ]);
+    const text = statusText(r, 'local');
+    expect(text).toContain('secret bonuses jan      stored ✓  fingerprint ✓  revealed 2027-03-05T00:00:00Z');
+    expect(text).not.toMatch(/Friday at five|Nine o|Valentine/);
+
+    // A direct edit of a rule that keeps the fingerprint passes the 0010 triggers, but not this check.
+    await db().prepare("UPDATE contest_secrets SET rules_json = '[]' WHERE scope = 'feb'").run();
+    await db().prepare("DELETE FROM contest_secrets WHERE scope = 'jan'").run();
+    expect((await codes()).sort()).toEqual(
+      [
+        "undrawn's secret bonuses haven't been drawn yet (SECRETS_NOT_DRAWN); it can't be published until they are",
+        'secret-test commits to secret bonuses for jan, but none are stored (SECRETS_MISSING)',
+        "secret-test's stored secret bonuses for feb don't match their published fingerprint (SECRETS_MISMATCH)",
+      ].sort(),
+    );
+  });
+});

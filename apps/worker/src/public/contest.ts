@@ -2,6 +2,7 @@
  * Home and contest pages' data (006 US2): what's on, each contest's overview, rules, changelog
  * and activity. Public data only; responses are cached by version (`cache.ts`).
  */
+import { publicSecrets, type PublicSecretScope } from '../contests/secrets.js';
 import { describeEntrantPredicate, renderRules, type Contest, type RulesView } from '@worked-all/rules-engine';
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { ruleSentence } from '../entries/service.js';
@@ -204,15 +205,26 @@ export async function rulesView(
   refStore: RefStore,
   id: string,
   now: number,
-): Promise<(RulesView & { bingo?: Awaited<ReturnType<typeof rulesBingo>> }) | null> {
+): Promise<(RulesView & { bingo?: Awaited<ReturnType<typeof rulesBingo>>; secretBonuses?: PublicSecretScope[] }) | null> {
   const r = await contestRow(db, id);
   if (!r) return null;
   const sc = await compiledFor(refStore, db, id, now);
   if (!sc) return null;
   // 008: the contest's amendments, shown as the rules page's "Changes" section (constitution V).
-  const view = renderRules(sc.cc, { changelog: await amendmentChangelog(db, id) });
+  // 023 (ADR-0024): secret bonuses: fingerprints always, a scope's rules once it is revealed.
+  const secrets = await publicSecrets(db, r.contest, now);
+  const revealed = (secrets ?? []).flatMap((x) => (x.revealed ? [{ scope: x.scope, ...x.revealed }] : []));
+  const view = renderRules(sc.cc, { changelog: await amendmentChangelog(db, id), revealed });
   const bingo = await rulesBingo(db, r.contest, r.uploads_close_at, now);
-  return bingo ? { ...view, bingo } : view;
+  return { ...view, ...(bingo ? { bingo } : {}), ...(secrets ? { secretBonuses: secrets } : {}) };
+}
+
+/** 023: the verifier's data: the contest and its secret scopes (404 for a contest without secret bonuses). */
+export async function secretsView(db: D1Database, id: string, now: number): Promise<{ id: string; title: string; scopes: PublicSecretScope[] } | null> {
+  const r = await contestRow(db, id);
+  if (!r) return null;
+  const scopes = await publicSecrets(db, r.contest, now);
+  return scopes ? { id: r.contest.id, title: r.contest.title, scopes } : null;
 }
 
 export async function changelogView(db: D1Database, id: string): Promise<{ at: string; kind: string; text: string }[] | null> {

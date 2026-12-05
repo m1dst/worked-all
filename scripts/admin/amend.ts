@@ -4,6 +4,7 @@
  * the projected standings (a stored preview of each set of rules), asks for the contest id to be
  * typed, then applies it in one audited batch. `--now` runs the re-scoring jobs here at once.
  */
+import { loadSecretRows } from '../../apps/worker/src/contests/secrets.js';
 import { lineDiff, renderRules, rulesViewToMarkdown } from '@worked-all/rules-engine';
 import { AmendError, applyAmendment, diffRules, summaryOf, validateAmendment } from '../../apps/worker/src/contests/amend.js';
 import { getContest } from '../../apps/worker/src/contests/store.js';
@@ -81,7 +82,7 @@ function projectionText(p: Projection): string[] {
 export async function contestAmend(c: AdminContext, argv: readonly string[]): Promise<CommandResult> {
   const a = parseArgs(argv);
   const [id, file] = a.positional;
-  if (!id || !file) throw new UsageError('usage: contest amend <contest> <rules.json> --reason "…" [--now]');
+  if (!id || !file) throw new UsageError('usage: contest amend <contest> <rules.json> [--secrets <secrets.json>] --reason "…" [--now]');
   const reason = reasonOf(a);
   const loaded = await getContest(c.db, id);
   if (!loaded) return refused(`No contest ${id}.`);
@@ -89,7 +90,20 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
   if (!r.ok) return r.result;
   const store = createD1RefStore(c.db);
   const frozenAt = (await store.getPolicy(id))?.frozenAt ?? null;
-  const v = await validateAmendment(loaded.row, r.contest, c.now, frozenAt);
+  // 023 (ADR-0024): new secret rules come in a secrets file; unchanged ones must already be stored.
+  const secretsPath = a.get('secrets');
+  let secretsDoc: unknown;
+  if (secretsPath) {
+    if (c.files && !(await c.files.isPrivate(secretsPath)))
+      return refused(`${secretsPath} isn't in a folder git ignores; keep secrets files in data/private/contests/ so they're never committed.`);
+    try {
+      secretsDoc = JSON.parse(await c.readFile(secretsPath));
+    } catch (e) {
+      return refused(`Couldn't read ${secretsPath} as JSON: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  const stored = await loadSecretRows(c.db, id);
+  const v = await validateAmendment(loaded.row, r.contest, c.now, frozenAt, { stored, ...(secretsPath ? { file: secretsDoc } : {}) });
   if (!v.ok) return refused(v.reason!);
   const next = v.contest!;
   const lines = diffRules(loaded.contest, next);
@@ -102,11 +116,18 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
     const sc = await compiledFrom(store, loaded.row, loaded.contest, c.now);
     current = await preview(c.db, loaded.contest, c.now, { stored: true });
     amended = await preview(c.db, next, c.now, { stored: true });
-    const scNext = await compiledFrom(store, { ...loaded.row, rules_hash: v.toHash!, rules_json: JSON.stringify(next) }, next, c.now, {
-      country: amended.versions.country,
-      lists: amended.versions.lists,
-      at: c.now,
-    });
+    const scNext = await compiledFrom(
+      store,
+      { ...loaded.row, rules_hash: v.toHash!, rules_json: JSON.stringify(next) },
+      next,
+      c.now,
+      {
+        country: amended.versions.country,
+        lists: amended.versions.lists,
+        at: c.now,
+      },
+      v.secrets,
+    );
     const md = (cc: typeof sc.cc) =>
       rulesViewToMarkdown(renderRules(cc))
         .split('\n')
@@ -152,6 +173,7 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
       reason,
       actor: c.actor,
       now: c.now,
+      ...(v.secrets ? { secrets: v.secrets } : {}),
     });
   } catch (e) {
     if (e instanceof AmendError) return refused(e.message);

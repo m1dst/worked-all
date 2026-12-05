@@ -10,7 +10,8 @@ import type { WorkerEnv } from '../../env.js';
 import { boardView } from '../../public/boards.js';
 import { cachedJson, publicJson } from '../../public/cache.js';
 import { contestVersionStmt, SITE_VERSION_SQL } from '../../public/versions.js';
-import { activityView, changelogView, contestView, homeView, rulesView } from '../../public/contest.js';
+import { activityView, changelogView, contestView, homeView, rulesView, secretsView } from '../../public/contest.js';
+import { REVEALED_SECRETS_SQL } from '../../contests/secrets.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
 import { cardsView } from '../../public/bingo.js';
 import { codes } from '../errors.js';
@@ -91,10 +92,21 @@ async function rules(c: RequestContext<WorkerEnv>): Promise<Response> {
   const id = contestId(c);
   const version = c.env.DB.prepare(
     `SELECT c.rules_hash || ':' || COALESCE((SELECT group_concat(version, ',') FROM (SELECT version FROM contest_refdata_applied WHERE contest_id = c.id ORDER BY id)), '')
-            || ':' || ${REVEALED_SQL} || ':' || COALESCE((SELECT fingerprint FROM contest_seeds WHERE contest_id = c.id), '') AS v
+            || ':' || ${REVEALED_SQL} || ':' || COALESCE((SELECT fingerprint FROM contest_seeds WHERE contest_id = c.id), '')
+            || ':' || ${REVEALED_SECRETS_SQL} AS v
        FROM contests c WHERE c.id = ?1`,
   ).bind(id, c.now);
   return serve(c, `rules:${id}`, version, () => rulesView(c.env.DB, createD1RefStore(c.env.DB), id, c.now), 'No such contest.');
+}
+
+/** 023 (ADR-0024): the secret-bonus verifier's data; its version counts the revealed scopes. */
+async function secrets(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const id = contestId(c);
+  const version = c.env.DB.prepare(`SELECT c.rules_hash || ':' || c.status || ':' || ${REVEALED_SECRETS_SQL} AS v FROM contests c WHERE c.id = ?1`).bind(
+    id,
+    c.now,
+  );
+  return serve(c, `secrets:${id}`, version, () => secretsView(c.env.DB, id, c.now), 'This contest has no secret bonuses.');
 }
 
 async function changelog(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -153,6 +165,7 @@ export function registerPublicRoutes(router: Router<WorkerEnv>): void {
   router.get('/contests/:id', contest);
   router.get('/contests/:id/rules', rules);
   router.get('/contests/:id/cards', cards);
+  router.get('/contests/:id/secrets', secrets);
   router.get('/contests/:id/changelog', changelog);
   router.get('/contests/:id/activity', activity);
   router.get('/contests/:id/boards/:board', board);
