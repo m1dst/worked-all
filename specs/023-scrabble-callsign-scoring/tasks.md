@@ -354,7 +354,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 **Independent test**: the same seed gives the same rules; another seed gives different rules; every rule occurs in its scope; there are no repeats.
 
-- [ ] T044 [P] [US3] Write `packages/rules-engine/test/unit/bonus-pool.test.ts`. The 12 kinds and their parameter ranges are as contracts/engine.md (pool table) says:
+- [X] T044 [P] [US3] Write `packages/rules-engine/test/unit/bonus-pool.test.ts`. The 12 kinds and their parameter ranges are as contracts/engine.md (pool table) says:
   - `fixedMinute` hh:mm from the curated list {00:00, 07:07, 08:08, 09:00, 11:11, 12:00, 12:34, 13:37, 17:00, 18:18, 20:20, 21:21, 22:22, 23:59};
   - `fixedMinuteOnWeekday`, `wholeHour` (hour 0–23) and `hourOnWeekday`;
   - `dayOfMonth` 1–31;
@@ -369,8 +369,8 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - `describe(p)` gives the expected sentence ("Thursdays at 11:11 UTC", "Friday the 13th, all day", "any minute divisible by 13 (:00, :13, :26, :39, :52)", "the last day of the month, all day");
   - `matches` agrees with the compiled condition on 2,000 random minutes;
   - `BONUS_POOL_VERSION === 1`.
-- [ ] T045 [US3] Implement `packages/rules-engine/src/bonuses/pool.ts` (`BONUS_POOL`, `BONUS_POOL_VERSION`) and export it. Done when T044 is green.
-- [ ] T046 [P] [US3] Write `packages/rules-engine/test/unit/bonus-draw.test.ts`:
+- [X] T045 [US3] Implement `packages/rules-engine/src/bonuses/pool.ts` (`BONUS_POOL`, `BONUS_POOL_VERSION`) and export it. Done when T044 is green.
+- [X] T046 [P] [US3] Write `packages/rules-engine/test/unit/bonus-draw.test.ts`:
   - **`coverage`**: "the 14th" in a 30-day month = 1/30; 13:37 = 1/1440; `bandOrMode` → `null`.
   - **`drawBonuses`**:
     - same contest, spec, seed and pool → deep-equal result;
@@ -384,8 +384,8 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
     - `only` with `keep` redraws one scope and leaves the others deep-equal;
     - a spec that can't be met throws `DrawError { code: 'POOL_EXHAUSTED', scope, reason }` and returns nothing.
   - **PRNG**: uses radio-kit `random` with the seed string `worked-all-bonus-draw|<id>|<poolVersion>|<seed>`.
-- [ ] T047 [US3] Implement `packages/rules-engine/src/bonuses/draw.ts` (`drawBonuses`, `coverage`, minute enumeration over the scope's UTC range) and export it. Done when T046 is green.
-- [ ] T048 [US3] Write `packages/rules-engine/test/property/bonus-draw.property.test.ts` (SC-005): 100 seeds over a synthetic 12-month contest with spec `3x1,2x1`. Every drawn rule matches ≥1 minute of its scope, there are 0 identical rules, and redrawing with each seed gives an identical result. It must run in under 10 s.
+- [X] T047 [US3] Implement `packages/rules-engine/src/bonuses/draw.ts` (`drawBonuses`, `coverage`, minute enumeration over the scope's UTC range) and export it. Done when T046 is green.
+- [X] T048 [US3] Write `packages/rules-engine/test/property/bonus-draw.property.test.ts` (SC-005): 100 seeds over a synthetic 12-month contest with spec `3x1,2x1`. Every drawn rule matches ≥1 minute of its scope, there are 0 identical rules, and redrawing with each seed gives an identical result. It must run in under 10 s.
 - [ ] T049 [US3] Write `scripts/admin/bonuses.test.ts`, then implement `scripts/admin/bonuses.ts`, registered in `commands.ts`, `help.ts` and `dispatch.ts`:
   - **`pool [--json]`**: lists every template with id, kind, parameters, example description and typical coverage.
   - **`draw <contest file> --spec 3x1,2x1 [--seed] [--exclude] [--secrets <out>] [--dry-run]`**:

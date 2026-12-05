@@ -8,6 +8,8 @@ export type * from './schema/types.js';
 export { CONTEST_SCHEMA } from './schema/types.js';
 export { charValue, letterValue, type LetterValueResult } from './points/letter-values.js';
 export * from './secrets/index.js';
+export { BONUS_POOL, BONUS_POOL_VERSION, type BonusCandidate, type BonusTemplate, type TemplateKind } from './bonuses/pool.js';
+export { coverage, drawBonuses, drawnScopes, DrawError, type DrawnRule, type DrawOptions, type DrawResult, type DrawSpecItem } from './bonuses/draw.js';
 export { rulesHash } from './schema/hash.js';
 export { validateContest, type ValidationResult, type ValidateOptions } from './validate/index.js';
 export {
