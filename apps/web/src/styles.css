@@ -1646,4 +1646,11 @@ input[type='file']:hover::file-selector-button {
   .table--league .qrz--compact {
     margin-left: 0.25rem;
   }
+  /* When the QRZ pill wraps under the callsign, each is still a full 24 px target (WCAG 2.5.8). */
+  .table--league .league__call > a {
+    display: inline-block;
+    min-height: 24px;
+    line-height: 24px;
+    margin-block: 2px;
+  }
 }
