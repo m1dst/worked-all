@@ -188,6 +188,42 @@ const LIST: FieldDescriptor[] = [
   field('myWwffRef', 'string', 'own', 'your own WWFF reference', firstRef('myWwffRef')),
 ];
 
+/** 022: the ADIF field each value is read from (fields not listed are derived, e.g. from the country file or the time). */
+const ADIF: Record<string, string> = {
+  call: 'CALL',
+  grid: 'GRIDSQUARE',
+  grid2: 'GRIDSQUARE',
+  grid4: 'GRIDSQUARE',
+  grid6: 'GRIDSQUARE',
+  potaRef: 'POTA_REF',
+  sotaRef: 'SOTA_REF',
+  wwffRef: 'WWFF_REF',
+  iota: 'IOTA',
+  sig: 'SIG',
+  sigInfo: 'SIG_INFO',
+  state: 'STATE',
+  cnty: 'CNTY',
+  band: 'BAND',
+  mode: 'MODE',
+  propMode: 'PROP_MODE',
+  propPath: 'PROP_MODE',
+  satName: 'SAT_NAME',
+  txPower: 'TX_PWR',
+  date: 'QSO_DATE',
+  hour: 'TIME_ON',
+  minute: 'TIME_ON',
+  stationCall: 'STATION_CALLSIGN',
+  operator: 'OPERATOR',
+  myGrid: 'MY_GRIDSQUARE',
+  myPotaRef: 'MY_POTA_REF',
+  mySotaRef: 'MY_SOTA_REF',
+  myWwffRef: 'MY_WWFF_REF',
+};
+for (const f of LIST) {
+  const a = ADIF[f.name];
+  if (a) f.adif = a;
+}
+
 export const FIELDS: Record<string, FieldDescriptor> = Object.fromEntries(LIST.map((f) => [f.name, f]));
 
 /** Fields derived from the worked station's country lookup (ENTITY_UNKNOWN when it fails). */

@@ -24,6 +24,8 @@ import { Upload } from './pages/Upload.js';
 const Playground = lazy(() => import('./pages/Playground.js'));
 // 011: the Bingo card verifier carries the engine's card code, so it loads as its own chunk too.
 const Cards = lazy(() => import('./pages/Cards.js'));
+// 022: the rules reference (a large page of tables) loads as its own chunk.
+const RulesReference = lazy(() => import('./pages/RulesReference.js'));
 
 const TITLES: Record<string, string> = {
   '/': 'Contests',
@@ -36,6 +38,7 @@ const TITLES: Record<string, string> = {
   '/hall-of-fame': 'Hall of Fame',
   '/help': 'Help',
   '/playground': 'Rules playground',
+  '/rules-reference': 'Rules reference',
 };
 
 function Routes() {
@@ -96,6 +99,12 @@ function Routes() {
       return (
         <Suspense fallback={<p role="status">Loading the rules playground…</p>}>
           <Playground />
+        </Suspense>
+      );
+    case '/rules-reference':
+      return (
+        <Suspense fallback={<p role="status">Loading the rules reference…</p>}>
+          <RulesReference />
         </Suspense>
       );
     case '/verify':

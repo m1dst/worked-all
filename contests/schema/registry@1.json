@@ -1,0 +1,777 @@
+{
+  "schema": "worked-all/registry@1",
+  "description": "The names a Worked All contest file (worked-all/contest@1) may use in conditions, countOncePer, aggregate, breakdown and bonuses. Anything not listed here is refused by the engine.",
+  "predicates": {
+    "description": "A condition is { \"<field>\": { \"<operator>\": operand } }, or { \"all\": [conditions] }, { \"any\": [conditions] }, { \"not\": condition }. Several fields in one object must all match. A test on a field the contact doesn't have is false, even \"ne\", so { \"propMode\": { \"ne\": \"RPT\" } } doesn't match a contact with no PROP_MODE; use { \"not\": { \"propMode\": { \"eq\": \"RPT\" } } }, or the \"absent\" operator. Contact conditions use the fields below, \"custom.<id>\" (custom fields), \"declaration.<id>\" (entrant declarations) and your own classifications; entrant conditions use \"callsign\" and \"group\".",
+    "combinators": [
+      "all",
+      "any",
+      "not"
+    ],
+    "example": {
+      "all": [
+        {
+          "band": {
+            "in": [
+              "2m",
+              "70cm"
+            ]
+          }
+        },
+        {
+          "not": {
+            "propMode": {
+              "eq": "RPT"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "fields": [
+    {
+      "name": "band",
+      "type": "string",
+      "group": "radio",
+      "description": "the band: the ADIF band name, such as 20m, 2m or 70cm",
+      "adif": "BAND"
+    },
+    {
+      "name": "baseCall",
+      "type": "string",
+      "group": "worked",
+      "description": "the worked station's base callsign",
+      "derived": true
+    },
+    {
+      "name": "call",
+      "type": "string",
+      "group": "worked",
+      "description": "the worked callsign",
+      "adif": "CALL"
+    },
+    {
+      "name": "cnty",
+      "type": "string",
+      "group": "references",
+      "description": "the county (ADIF CNTY)",
+      "adif": "CNTY"
+    },
+    {
+      "name": "continent",
+      "type": "string",
+      "group": "worked",
+      "description": "the worked station's continent",
+      "derived": true
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "group": "worked",
+      "description": "the worked station's country",
+      "derived": true
+    },
+    {
+      "name": "countryName",
+      "type": "string",
+      "group": "worked",
+      "description": "the worked station's country name",
+      "derived": true
+    },
+    {
+      "name": "cqZone",
+      "type": "number",
+      "group": "worked",
+      "description": "the worked station's CQ zone",
+      "derived": true
+    },
+    {
+      "name": "date",
+      "type": "string",
+      "group": "time",
+      "description": "the date (UTC): YYYY-MM-DD",
+      "adif": "QSO_DATE"
+    },
+    {
+      "name": "day",
+      "type": "number",
+      "group": "time",
+      "description": "the day of the month",
+      "derived": true
+    },
+    {
+      "name": "distanceApprox",
+      "type": "boolean",
+      "group": "location",
+      "description": "whether the distance was estimated from country centres",
+      "derived": true
+    },
+    {
+      "name": "distanceKm",
+      "type": "number",
+      "group": "location",
+      "description": "the distance (km)",
+      "derived": true
+    },
+    {
+      "name": "dxcc",
+      "type": "number",
+      "group": "worked",
+      "description": "the worked station's DXCC entity number",
+      "derived": true
+    },
+    {
+      "name": "grid",
+      "type": "string",
+      "group": "location",
+      "description": "the worked station's locator",
+      "adif": "GRIDSQUARE"
+    },
+    {
+      "name": "grid2",
+      "type": "string",
+      "group": "location",
+      "description": "the worked station's Maidenhead field",
+      "adif": "GRIDSQUARE"
+    },
+    {
+      "name": "grid4",
+      "type": "string",
+      "group": "location",
+      "description": "the worked station's Maidenhead square",
+      "adif": "GRIDSQUARE"
+    },
+    {
+      "name": "grid6",
+      "type": "string",
+      "group": "location",
+      "description": "the worked station's Maidenhead subsquare",
+      "adif": "GRIDSQUARE"
+    },
+    {
+      "name": "hour",
+      "type": "number",
+      "group": "time",
+      "description": "the hour (UTC)",
+      "adif": "TIME_ON"
+    },
+    {
+      "name": "iota",
+      "type": "string",
+      "group": "references",
+      "description": "the IOTA reference",
+      "adif": "IOTA"
+    },
+    {
+      "name": "isMember",
+      "type": "boolean",
+      "group": "worked",
+      "description": "whether the worked station is a club member",
+      "derived": true
+    },
+    {
+      "name": "isMobile",
+      "type": "boolean",
+      "group": "worked",
+      "description": "whether the worked station signed /M",
+      "derived": true
+    },
+    {
+      "name": "isPortable",
+      "type": "boolean",
+      "group": "worked",
+      "description": "whether the worked station signed /P",
+      "derived": true
+    },
+    {
+      "name": "ituZone",
+      "type": "number",
+      "group": "worked",
+      "description": "the worked station's ITU zone",
+      "derived": true
+    },
+    {
+      "name": "minute",
+      "type": "number",
+      "group": "time",
+      "description": "the minute",
+      "adif": "TIME_ON"
+    },
+    {
+      "name": "mode",
+      "type": "string",
+      "group": "radio",
+      "description": "the mode: as the logger records it (SSB, CW, FM, FT8, RTTY and so on); for CW only use { \"mode\": { \"eq\": \"CW\" } }, for all voice modes use modeGroup",
+      "adif": "MODE"
+    },
+    {
+      "name": "month",
+      "type": "number",
+      "group": "time",
+      "description": "the month",
+      "derived": true
+    },
+    {
+      "name": "myGrid",
+      "type": "string",
+      "group": "own",
+      "description": "your own locator",
+      "adif": "MY_GRIDSQUARE"
+    },
+    {
+      "name": "myPotaRef",
+      "type": "string",
+      "group": "own",
+      "description": "your own POTA park reference",
+      "adif": "MY_POTA_REF"
+    },
+    {
+      "name": "mySotaRef",
+      "type": "string",
+      "group": "own",
+      "description": "your own SOTA summit reference",
+      "adif": "MY_SOTA_REF"
+    },
+    {
+      "name": "myWwffRef",
+      "type": "string",
+      "group": "own",
+      "description": "your own WWFF reference",
+      "adif": "MY_WWFF_REF"
+    },
+    {
+      "name": "nthWeekdayOfMonth",
+      "type": "number",
+      "group": "time",
+      "description": "which occurrence of that weekday in the month it is",
+      "derived": true
+    },
+    {
+      "name": "operator",
+      "type": "string",
+      "group": "own",
+      "description": "the operator",
+      "adif": "OPERATOR"
+    },
+    {
+      "name": "potaRef",
+      "type": "string",
+      "group": "references",
+      "description": "the POTA park reference",
+      "adif": "POTA_REF"
+    },
+    {
+      "name": "prefix",
+      "type": "string",
+      "group": "worked",
+      "description": "the worked callsign's CQ WPX prefix",
+      "derived": true
+    },
+    {
+      "name": "prefixInitial",
+      "type": "string",
+      "group": "worked",
+      "description": "the first character of the worked callsign's prefix",
+      "derived": true
+    },
+    {
+      "name": "propMode",
+      "type": "string",
+      "group": "radio",
+      "description": "the propagation mode: the ADIF PROP_MODE code (RPT, INTERNET, ECH, EME, SAT, MS, ES, TR, F2 and so on); absent when the log has none",
+      "adif": "PROP_MODE"
+    },
+    {
+      "name": "propPath",
+      "type": "string",
+      "group": "radio",
+      "description": "how the contact was made: the ADIF PROP_MODE code, or \"DIRECT\" when the log has none (so repeater contacts are \"RPT\", internet ones \"INTERNET\")",
+      "adif": "PROP_MODE"
+    },
+    {
+      "name": "satName",
+      "type": "string",
+      "group": "radio",
+      "description": "the satellite",
+      "adif": "SAT_NAME"
+    },
+    {
+      "name": "segment",
+      "type": "string",
+      "group": "time",
+      "description": "the contest period",
+      "derived": true
+    },
+    {
+      "name": "sig",
+      "type": "string",
+      "group": "references",
+      "description": "the special-interest group",
+      "adif": "SIG"
+    },
+    {
+      "name": "sigInfo",
+      "type": "string",
+      "group": "references",
+      "description": "the special-interest reference",
+      "adif": "SIG_INFO"
+    },
+    {
+      "name": "sotaRef",
+      "type": "string",
+      "group": "references",
+      "description": "the SOTA summit reference",
+      "adif": "SOTA_REF"
+    },
+    {
+      "name": "state",
+      "type": "string",
+      "group": "references",
+      "description": "the state or province",
+      "adif": "STATE"
+    },
+    {
+      "name": "stationCall",
+      "type": "string",
+      "group": "own",
+      "description": "the station callsign used",
+      "adif": "STATION_CALLSIGN"
+    },
+    {
+      "name": "stationSource",
+      "type": "string",
+      "group": "own",
+      "description": "how the contact was matched to you",
+      "derived": true
+    },
+    {
+      "name": "suffixLetter",
+      "type": "string",
+      "group": "worked",
+      "description": "the last letter of the worked callsign's suffix",
+      "derived": true
+    },
+    {
+      "name": "txPower",
+      "type": "number",
+      "group": "radio",
+      "description": "the transmit power (W)",
+      "adif": "TX_PWR"
+    },
+    {
+      "name": "waeOnly",
+      "type": "boolean",
+      "group": "worked",
+      "description": "whether the country counts only on the CQ/WAE list",
+      "derived": true
+    },
+    {
+      "name": "weekOfYear",
+      "type": "number",
+      "group": "time",
+      "description": "the ISO week number",
+      "derived": true
+    },
+    {
+      "name": "weekday",
+      "type": "string",
+      "group": "time",
+      "description": "the day of the week: MON, TUE, WED, THU, FRI, SAT or SUN",
+      "derived": true
+    },
+    {
+      "name": "wwffRef",
+      "type": "string",
+      "group": "references",
+      "description": "the WWFF reference",
+      "adif": "WWFF_REF"
+    }
+  ],
+  "operators": [
+    {
+      "name": "absent",
+      "accepts": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "operand": {
+        "type": "true",
+        "description": "always true: matches when the field has no value in the log"
+      },
+      "reads": "the propagation mode is not in the log",
+      "example": "{ \"<field>\": { \"absent\": true } }"
+    },
+    {
+      "name": "between",
+      "accepts": [
+        "number",
+        "string"
+      ],
+      "operand": {
+        "type": "[low, high]",
+        "description": "two values of the same type, low first; both ends included"
+      },
+      "reads": "the hour (UTC) is between 9 and 17",
+      "example": "{ \"<field>\": { \"between\": [9,17] } }"
+    },
+    {
+      "name": "eq",
+      "accepts": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "operand": {
+        "type": "a value",
+        "description": "the exact value: text, a number or true/false"
+      },
+      "reads": "the continent is EU",
+      "example": "{ \"<field>\": { \"eq\": \"EU\" } }"
+    },
+    {
+      "name": "gte",
+      "accepts": [
+        "number",
+        "string"
+      ],
+      "operand": {
+        "type": "a number or text",
+        "description": "the lowest value that matches (inclusive)"
+      },
+      "reads": "the distance (km) is at least 1000",
+      "example": "{ \"<field>\": { \"gte\": 1000 } }"
+    },
+    {
+      "name": "in",
+      "accepts": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "operand": {
+        "type": "a list of values",
+        "description": "the values that match, written out, for example [\"20m\", \"40m\"]"
+      },
+      "reads": "the band is 20m or 40m",
+      "example": "{ \"<field>\": { \"in\": [\"20m\",\"40m\"] } }"
+    },
+    {
+      "name": "inList",
+      "accepts": [
+        "string"
+      ],
+      "operand": {
+        "type": "a list name",
+        "description": "the name of a list the installation holds; the value must be on it"
+      },
+      "reads": "the worked callsign is on the members list",
+      "example": "{ \"<field>\": { \"inList\": \"members\" } }"
+    },
+    {
+      "name": "lte",
+      "accepts": [
+        "number",
+        "string"
+      ],
+      "operand": {
+        "type": "a number or text",
+        "description": "the highest value that matches (inclusive)"
+      },
+      "reads": "the transmit power (W) is at most 10",
+      "example": "{ \"<field>\": { \"lte\": 10 } }"
+    },
+    {
+      "name": "matches",
+      "accepts": [
+        "string"
+      ],
+      "operand": {
+        "type": "a pattern name",
+        "description": "one of the callsign patterns (see \"Callsign patterns\")"
+      },
+      "reads": "the worked callsign is a UK special-event callsign (GB followed by a digit)",
+      "example": "{ \"<field>\": { \"matches\": \"specialEventCall\" } }"
+    },
+    {
+      "name": "mod",
+      "accepts": [
+        "number"
+      ],
+      "operand": {
+        "type": "[n, r]",
+        "description": "whole numbers with n > 0 and 0 ≤ r < n; matches when the value divided by n leaves r"
+      },
+      "reads": "the minute is a multiple of 13",
+      "example": "{ \"<field>\": { \"mod\": [13,0] } }"
+    },
+    {
+      "name": "ne",
+      "accepts": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "operand": {
+        "type": "a value",
+        "description": "a value the field must not have"
+      },
+      "reads": "the band is not 60m",
+      "example": "{ \"<field>\": { \"ne\": \"60m\" } }"
+    },
+    {
+      "name": "notIn",
+      "accepts": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "operand": {
+        "type": "a list of values",
+        "description": "values that must not match"
+      },
+      "reads": "the mode is not FT8 or FT4",
+      "example": "{ \"<field>\": { \"notIn\": [\"FT8\",\"FT4\"] } }"
+    },
+    {
+      "name": "notInList",
+      "accepts": [
+        "string"
+      ],
+      "operand": {
+        "type": "a list name",
+        "description": "the name of a list; the value must not be on it"
+      },
+      "reads": "the worked callsign is not on the members list",
+      "example": "{ \"<field>\": { \"notInList\": \"members\" } }"
+    },
+    {
+      "name": "present",
+      "accepts": [
+        "string",
+        "number",
+        "boolean"
+      ],
+      "operand": {
+        "type": "true",
+        "description": "always true: matches when the field has a value in the log"
+      },
+      "reads": "the worked locator is in the log",
+      "example": "{ \"<field>\": { \"present\": true } }"
+    }
+  ],
+  "patterns": [
+    {
+      "name": "maritimeMobile",
+      "description": "is signed /MM (maritime mobile)"
+    },
+    {
+      "name": "mobile",
+      "description": "is signed /M (mobile)"
+    },
+    {
+      "name": "portable",
+      "description": "is signed /P (portable)"
+    },
+    {
+      "name": "regionalSecondaryLocator",
+      "description": "uses a UK regional secondary locator (such as MW, GM or 2I)"
+    },
+    {
+      "name": "specialEventCall",
+      "description": "is a UK special-event callsign (GB followed by a digit)",
+      "examples": [
+        "GB2RS",
+        "GB60ATG"
+      ]
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "bandGroup",
+      "description": "band group",
+      "of": "band",
+      "values": {
+        "LF/MF": [
+          "2190m",
+          "630m",
+          "560m",
+          "160m"
+        ],
+        "HF": [
+          "80m",
+          "60m",
+          "40m",
+          "30m",
+          "20m",
+          "17m",
+          "15m",
+          "12m",
+          "10m"
+        ],
+        "VHF": [
+          "8m",
+          "6m",
+          "5m",
+          "4m",
+          "2m",
+          "1.25m"
+        ],
+        "UHF": [
+          "70cm",
+          "33cm",
+          "23cm"
+        ]
+      },
+      "else": "SHF"
+    },
+    {
+      "name": "modeGroup",
+      "description": "mode group",
+      "of": "mode",
+      "values": {
+        "VOICE": [
+          "SSB",
+          "USB",
+          "LSB",
+          "AM",
+          "FM",
+          "DIGITALVOICE",
+          "DMR",
+          "DSTAR",
+          "C4FM",
+          "FREEDV",
+          "M17"
+        ],
+        "CW": [
+          "CW"
+        ]
+      },
+      "else": "DATA"
+    }
+  ],
+  "aggregates": [
+    {
+      "kind": "best",
+      "description": "Only an entrant's best few credits per group count, and the score is their total. Each credit comes from one contact and carries its band, mode and so on, so a group can use fields that countOncePer doesn't. With 1 point per credit, \"best 3 per band\" simply caps each band at 3 credits.",
+      "settings": [
+        "per",
+        "take",
+        "times",
+        "groupMultiplier"
+      ],
+      "required": [
+        "per",
+        "take"
+      ]
+    },
+    {
+      "kind": "bingo",
+      "description": "The score comes from the entrant's Bingo card: squares, lines and a full house (see bingo).",
+      "settings": [],
+      "required": []
+    },
+    {
+      "kind": "count",
+      "description": "The score is the number of different values of a field among the credits (for example how many countries).",
+      "settings": [
+        "of",
+        "times"
+      ],
+      "required": [
+        "of"
+      ]
+    },
+    {
+      "kind": "segments",
+      "description": "A whole-contest table combining the periods' scores (contests with period.segments).",
+      "settings": [
+        "combine"
+      ],
+      "required": []
+    },
+    {
+      "kind": "sum",
+      "description": "The score is the total of all credits' points.",
+      "settings": [
+        "times",
+        "groupMultiplier"
+      ],
+      "required": []
+    }
+  ],
+  "bonuses": [
+    {
+      "kind": "completeSet",
+      "description": "Bonus points for working every value in the valid set (for example every county).",
+      "settings": [
+        "points",
+        "per",
+        "label"
+      ],
+      "required": [
+        "points",
+        "label"
+      ]
+    },
+    {
+      "kind": "eachValue",
+      "description": "Points for each different value of a field among the counting contacts (for example each special-event station).",
+      "settings": [
+        "of",
+        "points",
+        "label"
+      ],
+      "required": [
+        "of",
+        "points",
+        "label"
+      ]
+    },
+    {
+      "kind": "firstToComplete",
+      "description": "Bonus points for the first entrant to complete the set.",
+      "settings": [
+        "points",
+        "label"
+      ],
+      "required": [
+        "points",
+        "label"
+      ]
+    },
+    {
+      "kind": "workedList",
+      "description": "Bonus points for working every station on a list (for example every committee member).",
+      "settings": [
+        "list",
+        "points",
+        "per",
+        "label"
+      ],
+      "required": [
+        "list",
+        "points",
+        "label"
+      ]
+    }
+  ],
+  "tieBreaks": [
+    {
+      "key": "score:desc",
+      "description": "the higher score ranks first"
+    },
+    {
+      "key": "entities:desc",
+      "description": "more different entities ranks first"
+    },
+    {
+      "key": "reachedAt:asc",
+      "description": "whoever reached their score first ranks first"
+    },
+    {
+      "key": "firstUploadAt:asc",
+      "description": "whoever uploaded their first log first ranks first"
+    }
+  ]
+}

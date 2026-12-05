@@ -21,8 +21,6 @@ function block(selector: string): Record<string, string> {
 }
 
 const light = block(':root {');
-const dark = block(":root[data-theme='dark'] {");
-const darkByPreference = block(":root:not([data-theme='light']) {");
 
 function rgb(hex: string): [number, number, number] {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
@@ -102,10 +100,7 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-bronze', '--wa-white', 3, 'bronze medal dot'],
 ];
 
-describe.each([
-  ['light', light],
-  ['dark', dark],
-])('the %s theme', (_name, t) => {
+describe.each([['light', light]])('the %s theme', (_name, t) => {
   it.each(PAIRS)('%s on %s ≥ %s:1 (%s)', (fg, bg, min) => {
     expect(t[fg], fg).toBeDefined();
     expect(t[bg], bg).toBeDefined();
@@ -114,12 +109,13 @@ describe.each([
 });
 
 describe('theme structure', () => {
-  it('the dark theme is the same whether chosen or taken from the device', () => {
-    expect(darkByPreference).toEqual(dark);
+  it('there is no dark theme (owner, 2026-12-05): one palette, light only', () => {
+    expect(css).not.toMatch(/prefers-color-scheme|data-theme/);
+    expect(light['color-scheme' as never]).toBeUndefined();
+    expect(css).toMatch(/color-scheme:\s*light;/);
   });
 
-  it('both themes define the same tokens, including the six from master spec §9', () => {
-    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).filter((k) => !['--wa-radius', '--wa-font', '--wa-font-heading', '--wa-mono'].includes(k)).sort());
+  it('the theme defines the six tokens from master spec §9', () => {
     for (const k of ['--wa-navy', '--wa-blue', '--wa-sky', '--wa-line', '--wa-white', '--wa-ink']) expect(light[k], k).toBeDefined();
     // 021: the club website's colours (owner, 2026-12-05).
     expect(light['--wa-navy']).toBe('#0b2a4a');

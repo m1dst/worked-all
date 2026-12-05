@@ -294,22 +294,6 @@ a:hover {
     width: 28px;
     height: 28px;
   }
-}
-@media (max-width: 380px) {
-  .site-header__inner {
-    gap: 0.5rem;
-    padding-inline: 0.75rem;
-  }
-  .brand {
-    gap: 0.5rem;
-  }
-  .brand__name {
-    font-size: 1rem;
-    gap: 0.35rem;
-  }
-  .menu-button {
-    padding-inline: 0.6rem;
-  }
   .menu-button {
     display: inline-flex;
   }
@@ -346,6 +330,22 @@ a:hover {
   }
   .site-nav__cta .btn {
     width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .site-header__inner {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .brand {
+    gap: 0.5rem;
+  }
+  .brand__name {
+    font-size: 1rem;
+    gap: 0.35rem;
+  }
+  .menu-button {
+    padding-inline: 0.6rem;
   }
 }
 @keyframes menu-in {
@@ -978,6 +978,7 @@ section > .card {
 .table {
   border-collapse: collapse;
   width: 100%;
+  overflow-wrap: normal;
 }
 .table th,
 .table td {
@@ -1477,4 +1478,48 @@ th[aria-sort='descending'] button.sort::after {
   .hero__sub {
     color: black;
   }
+}
+
+/* 022: the rules reference. */
+.reference-table td:first-child {
+  white-space: nowrap;
+}
+.reference-table code,
+.reference-example {
+  font-family: var(--wa-mono);
+  font-size: 0.85rem;
+}
+.reference-example {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--wa-line);
+  border-radius: 8px;
+  background: var(--wa-sky);
+  color: var(--wa-ink);
+}
+
+/* 021: every file picker gets the site's button (the upload page's own is styled with its drop area). */
+input[type='file'] {
+  max-width: 100%;
+  padding: 0.35rem;
+  color: var(--wa-muted);
+  font-size: 0.95rem;
+}
+input[type='file']::file-selector-button {
+  margin-right: 0.6rem;
+  min-height: 36px;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--wa-blue);
+  border-radius: 8px;
+  background: var(--wa-white);
+  color: var(--wa-blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+input[type='file']:hover::file-selector-button {
+  border-color: var(--wa-blue-hover);
+  color: var(--wa-blue-hover);
 }

@@ -58,6 +58,7 @@ const trueOperand = (operand: unknown) => (operand === true ? null : 'must be tr
 export const OPERATORS: Record<string, OperatorDescriptor> = {
   eq: op({
     name: 'eq',
+    operand: { type: 'a value', description: 'the exact value: text, a number or true/false' },
     accepts: ALL_TYPES,
     checkOperand: scalarOperand,
     compile: (operand) => (v) => v !== undefined && v === operand,
@@ -66,6 +67,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   ne: op({
     name: 'ne',
+    operand: { type: 'a value', description: 'a value the field must not have' },
     accepts: ALL_TYPES,
     checkOperand: scalarOperand,
     compile: (operand) => (v) => v !== undefined && v !== operand,
@@ -74,6 +76,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   in: op({
     name: 'in',
+    operand: { type: 'a list of values', description: 'the values that match, written out, for example ["20m", "40m"]' },
     accepts: ALL_TYPES,
     checkOperand: arrayOperand,
     compile: (operand) => {
@@ -85,6 +88,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   notIn: op({
     name: 'notIn',
+    operand: { type: 'a list of values', description: 'values that must not match' },
     accepts: ALL_TYPES,
     checkOperand: arrayOperand,
     compile: (operand) => {
@@ -96,6 +100,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   inList: op({
     name: 'inList',
+    operand: { type: 'a list name', description: 'the name of a list the installation holds; the value must be on it' },
     accepts: ['string'],
     checkOperand: (o) => (typeof o === 'string' && o.length > 0 ? null : 'must be a list name'),
     compile: (operand, env) => (v, t) => typeof v === 'string' && env.inListAt(operand as string, v, t),
@@ -104,6 +109,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   notInList: op({
     name: 'notInList',
+    operand: { type: 'a list name', description: 'the name of a list; the value must not be on it' },
     accepts: ['string'],
     checkOperand: (o) => (typeof o === 'string' && o.length > 0 ? null : 'must be a list name'),
     compile: (operand, env) => (v, t) => typeof v === 'string' && !env.inListAt(operand as string, v, t),
@@ -112,6 +118,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   gte: op({
     name: 'gte',
+    operand: { type: 'a number or text', description: 'the lowest value that matches (inclusive)' },
     accepts: ['number', 'string'],
     checkOperand: (o) => (isNum(o) || typeof o === 'string' ? null : 'must be a number or a date'),
     compile: (operand) => (v) => v !== undefined && typeof v === typeof operand && (v as number | string) >= (operand as number | string),
@@ -120,6 +127,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   lte: op({
     name: 'lte',
+    operand: { type: 'a number or text', description: 'the highest value that matches (inclusive)' },
     accepts: ['number', 'string'],
     checkOperand: (o) => (isNum(o) || typeof o === 'string' ? null : 'must be a number or a date'),
     compile: (operand) => (v) => v !== undefined && typeof v === typeof operand && (v as number | string) <= (operand as number | string),
@@ -128,6 +136,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   between: op({
     name: 'between',
+    operand: { type: '[low, high]', description: 'two values of the same type, low first; both ends included' },
     accepts: ['number', 'string'],
     checkOperand: (o) => (Array.isArray(o) && o.length === 2 && typeof o[0] === typeof o[1] && (isNum(o[0]) || typeof o[0] === 'string') && o[0] <= o[1] ? null : 'must be [low, high] with low ≤ high'),
     compile: (operand) => {
@@ -139,6 +148,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   mod: op({
     name: 'mod',
+    operand: { type: '[n, r]', description: 'whole numbers with n > 0 and 0 ≤ r < n; matches when the value divided by n leaves r' },
     accepts: ['number'],
     checkOperand: (o) => (Array.isArray(o) && o.length === 2 && Number.isInteger(o[0]) && (o[0] as number) > 0 && Number.isInteger(o[1]) && (o[1] as number) >= 0 && (o[1] as number) < (o[0] as number) ? null : 'must be [n, r] with n > 0 and 0 ≤ r < n'),
     compile: (operand) => {
@@ -153,6 +163,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   present: op({
     name: 'present',
+    operand: { type: 'true', description: 'always true: matches when the field has a value in the log' },
     accepts: ALL_TYPES,
     checkOperand: trueOperand,
     compile: () => (v) => v !== undefined && v !== '',
@@ -161,6 +172,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   absent: op({
     name: 'absent',
+    operand: { type: 'true', description: 'always true: matches when the field has no value in the log' },
     accepts: ALL_TYPES,
     checkOperand: trueOperand,
     compile: () => (v) => v === undefined || v === '',
@@ -169,6 +181,7 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
   }),
   matches: op({
     name: 'matches',
+    operand: { type: 'a pattern name', description: 'one of the callsign patterns (see "Callsign patterns")' },
     accepts: ['string'],
     checkOperand: (o) => (typeof o === 'string' && Object.hasOwn(PATTERNS, o) ? null : `must be one of ${joinAnd(Object.keys(PATTERNS))}`),
     compile: (operand) => {

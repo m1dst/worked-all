@@ -1,0 +1,1916 @@
+{
+  "schema": "worked-all/reference@1",
+  "title": "Worked All contest rules reference",
+  "format": "worked-all/contest@1",
+  "intro": [
+    "A Worked All contest is one JSON file in the worked-all/contest@1 format. The engine checks it, scores every upload with it and writes its rules page from it, so the file is the whole contest: there is no code to change.",
+    "A file has a few required parts (schema, id, title, period, entry, contacts, entity, countOncePer, points, aggregate, leaderboards) and some optional ones. Conditions, used in several places, are explained under \"Conditions\", and every name they can use is listed under \"Vocabulary\".",
+    "Start from the preset nearest what you want (npm run admin -- contest new --from <preset> --id <new-id>), change it, and check it with npm run contest -- validate <file>."
+  ],
+  "sections": [
+    {
+      "id": "file",
+      "title": "The file",
+      "description": "The format, the contest's permanent id and the names people see.",
+      "settings": [
+        {
+          "path": "$schema",
+          "type": "text",
+          "required": false,
+          "allowed": "at most 200 characters",
+          "description": "Optional link to this JSON Schema, so editors show these descriptions and check the file as you type.",
+          "examples": [
+            "\"/schema/contest@1.schema.json\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "schema",
+          "type": "\"worked-all/contest@1\"",
+          "required": true,
+          "allowed": null,
+          "description": "The format and its version. Always \"worked-all/contest@1\".",
+          "examples": [
+            "\"worked-all/contest@1\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "id",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The contest's permanent id, used in its web address (/contests/<id>) and by every command. Lower-case letters, digits and hyphens, starting with a letter or digit, up to 48 characters. It can't change once entrants exist.",
+          "examples": [
+            "\"wae-2027\"",
+            "\"parishes-2023\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "title",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown everywhere: on the site, the rules page, results and certificates. Up to 80 characters.",
+          "examples": [
+            "\"Worked All Europe 2027\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "tagline",
+          "type": "text",
+          "required": false,
+          "allowed": "at most 160 characters",
+          "description": "Optional one-line summary shown under the title on the contest page. Up to 160 characters.",
+          "examples": [
+            "\"Work as many European countries as you can\""
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2027",
+        "json": "{\n  \"schema\": \"worked-all/contest@1\",\n  \"id\": \"wae-2027\",\n  \"title\": \"Worked All Europe 2027\",\n  \"tagline\": \"One point for every European country, on every band, in every mode group.\"\n}"
+      }
+    },
+    {
+      "id": "period",
+      "title": "Dates (period)",
+      "description": "When contacts count and when logs can be uploaded; optionally split into periods (such as months) with their own tables and rules.",
+      "settings": [
+        {
+          "path": "period",
+          "type": "object",
+          "required": true,
+          "allowed": null,
+          "description": "When contacts count and when logs can be uploaded; optionally split into periods (such as months) with their own tables and rules.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "period.start",
+          "type": "time (UTC, RFC 3339)",
+          "required": true,
+          "allowed": null,
+          "description": "The first moment contacts count (UTC, RFC 3339).",
+          "examples": [
+            "\"2027-01-01T00:00:00Z\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.end",
+          "type": "time (UTC, RFC 3339)",
+          "required": true,
+          "allowed": null,
+          "description": "The moment contacts stop counting (exclusive: a contact at exactly this time doesn't count).",
+          "examples": [
+            "\"2027-12-01T00:00:00Z\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.uploadsCloseAt",
+          "type": "time (UTC, RFC 3339)",
+          "required": true,
+          "allowed": null,
+          "description": "The last moment logs can be uploaded; usually a few days after the end. Results are then judged.",
+          "examples": [
+            "\"2027-12-05T00:00:00Z\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments",
+          "type": "list of object",
+          "required": false,
+          "allowed": "at most 24 items",
+          "description": "Optional: periods within the contest (up to 24), such as months, each with its own leaderboard and, optionally, its own rules.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].id",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The period's id, used by leaderboards (leaderboards[].segment).",
+          "examples": [
+            "\"jan\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].title",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The period's name on the site.",
+          "examples": [
+            "\"January: continents\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].start",
+          "type": "time (UTC, RFC 3339)",
+          "required": true,
+          "allowed": null,
+          "description": "When the period starts (UTC).",
+          "examples": [
+            "\"2027-01-01T00:00:00Z\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].end",
+          "type": "time (UTC, RFC 3339)",
+          "required": true,
+          "allowed": null,
+          "description": "When it ends (exclusive).",
+          "examples": [
+            "\"2027-02-01T00:00:00Z\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].uploadsCloseAt",
+          "type": "time (UTC, RFC 3339)",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: when uploads for this period close (default: the contest's).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].contacts",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: extra contact rules for this period, applied on top of the contest's: a contact must pass both.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].contacts.bands",
+          "type": "\"all\" or list of text",
+          "required": false,
+          "allowed": null,
+          "description": "\"all\", or the list of bands that count (ADIF band names such as \"20m\", \"2m\", \"70cm\").",
+          "examples": [
+            "\"all\"",
+            "[\"80m\",\"40m\",\"20m\",\"15m\",\"10m\"]"
+          ],
+          "sameAs": "contacts.bands"
+        },
+        {
+          "path": "period.segments[].contacts.modes",
+          "type": "\"all\" or list of text",
+          "required": false,
+          "allowed": null,
+          "description": "\"all\", or the list of modes that count (as loggers record them, such as \"SSB\", \"CW\", \"FT8\").",
+          "examples": [
+            "\"all\"",
+            "[\"CW\"]"
+          ],
+          "sameAs": "contacts.modes"
+        },
+        {
+          "path": "period.segments[].contacts.propagation",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: leave out, or count only, contacts made via some propagation modes (from ADIF PROP_MODE).",
+          "examples": [],
+          "sameAs": "contacts.propagation"
+        },
+        {
+          "path": "period.segments[].contacts.station",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: which station's contacts count for the entrant.",
+          "examples": [],
+          "sameAs": "contacts.station"
+        },
+        {
+          "path": "period.segments[].contacts.where",
+          "type": "condition",
+          "required": false,
+          "allowed": null,
+          "description": "An extra condition for contacts in this period.",
+          "examples": [
+            "{\"band\":{\"eq\":\"10m\"}}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].rules",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: this period's own counting rules; anything not given comes from the contest.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].rules.entity",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "What entrants collect: countries, squares, counties, members, parks… and, optionally, which values are valid.",
+          "examples": [],
+          "sameAs": "entity"
+        },
+        {
+          "path": "period.segments[].rules.countOncePer",
+          "type": "list of text",
+          "required": false,
+          "allowed": "1 to 8 items",
+          "description": "This period's own counting rule (see countOncePer).",
+          "examples": [
+            "[\"entity\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].rules.points",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "What each counting contact (each credit) is worth.",
+          "examples": [],
+          "sameAs": "points"
+        },
+        {
+          "path": "period.segments[].rules.aggregate",
+          "type": "one of the kinds: sum, best, count, segments, bingo",
+          "required": false,
+          "allowed": null,
+          "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card).",
+          "examples": [],
+          "sameAs": "aggregate"
+        },
+        {
+          "path": "period.segments[].rules.bonuses",
+          "type": "list of one of the kinds: completeSet, firstToComplete, workedList, eachValue",
+          "required": false,
+          "allowed": "at most 20 items",
+          "description": "This period's own bonuses (see bonuses).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "period.segments[].rules.bonuses[]<completeSet>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Bonus points for working every value in the valid set (for example every county).",
+          "examples": [],
+          "sameAs": "bonuses[]<completeSet>"
+        },
+        {
+          "path": "period.segments[].rules.bonuses[]<firstToComplete>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Bonus points for the first entrant to complete the set.",
+          "examples": [],
+          "sameAs": "bonuses[]<firstToComplete>"
+        },
+        {
+          "path": "period.segments[].rules.bonuses[]<workedList>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Bonus points for working every station on a list (for example every committee member).",
+          "examples": [],
+          "sameAs": "bonuses[]<workedList>"
+        },
+        {
+          "path": "period.segments[].rules.bonuses[]<eachValue>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Points for each different value of a field among the counting contacts (for example each special-event station).",
+          "examples": [],
+          "sameAs": "bonuses[]<eachValue>"
+        }
+      ],
+      "example": {
+        "preset": "monthly-2028",
+        "json": "{\n  \"period\": {\n    \"start\": \"2028-01-01T00:00:00Z\",\n    \"end\": \"2029-01-01T00:00:00Z\",\n    \"uploadsCloseAt\": \"2029-01-05T00:00:00Z\",\n    \"segments\": [\n      {\n        \"id\": \"jan\",\n        \"title\": \"January: continents\",\n        \"start\": \"2028-01-01T00:00:00Z\",\n        \"end\": \"2028-02-01T00:00:00Z\",\n        \"rules\": {\n          \"entity\": {\n            \"of\": \"continent\",\n            \"label\": \"continent\"\n          }\n        }\n      },\n      {\n        \"id\": \"feb\",\n        \"title\": \"February: 6m squares\",\n        \"start\": \"2028-02-01T00:00:00Z\",\n        \"end\": \"2028-03-01T00:00:00Z\",\n        \"contacts\": {\n          \"bands\": [\n            \"6m\"\n          ]\n        },\n        \"rules\": {\n          \"entity\": {\n            \"of\": \"grid4\",\n            \"label\": \"square\"\n          }\n        }\n      },\n      {\n        \"id\": \"mar\",\n        \"title\": \"March: club members\",\n        \"start\": \"2028-03-01T00:00:00Z\",\n        \"end\": \"2028-04-01T00:00:00Z\",\n        \"contacts\": {\n          \"where\": {\n            \"isMember\": {\n              \"eq\": true\n            }\n          }\n        },\n        \"rules\": {\n          \"entity\": {\n            \"of\": \"baseCall\",\n            \"label\": \"member\"\n          }\n        }\n      },\n      \"… 9 more\"\n    ]\n  }\n}"
+      }
+    },
+    {
+      "id": "entry",
+      "title": "Who can enter (entry)",
+      "description": "Who may enter, any club or group they belong to, and anything they declare when they enter (such as a power category).",
+      "settings": [
+        {
+          "path": "entry",
+          "type": "object",
+          "required": true,
+          "allowed": null,
+          "description": "Who may enter, any club or group they belong to, and anything they declare when they enter (such as a power category).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entry.entrants",
+          "type": "\"anyone\" or condition",
+          "required": true,
+          "allowed": null,
+          "description": "Who may enter: \"anyone\", or a condition on the entrant (for example on the members list). The condition uses entrant fields (callsign, group) and the same operators as contact conditions.",
+          "examples": [
+            "\"anyone\"",
+            "{\"callsign\":{\"inList\":\"members\"}}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.groups",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: put entrants in groups (usually their club), taken from a list, for club tables and group leaderboards.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entry.groups.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "What a group is called on the site, for example \"Club\".",
+          "examples": [
+            "\"Club\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.groups.from",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 48 characters",
+          "description": "The list whose group values give each entrant their group (for example the invited clubs list).",
+          "examples": [
+            "\"invited\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.declarations",
+          "type": "list of object",
+          "required": false,
+          "allowed": "at most 10 items",
+          "description": "Choices each entrant makes when they enter, such as a power category. Leaderboards and awards can use them as fields named \"declaration.<id>\".",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entry.declarations[].id",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The choice's id; conditions refer to it as \"declaration.<id>\".",
+          "examples": [
+            "\"power\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.declarations[].label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The question shown to the entrant.",
+          "examples": [
+            "\"Power category\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.declarations[].options",
+          "type": "list of text",
+          "required": true,
+          "allowed": "2 to 12 items",
+          "description": "The answers they can pick from (2 to 12).",
+          "examples": [
+            "[\"10W\",\"50W\",\"100W\",\"400W\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.declarations[].lock",
+          "type": "text",
+          "required": true,
+          "allowed": "\"never\", \"on-first-upload\"",
+          "description": "\"never\": the entrant can change their answer at any time. \"on-first-upload\": fixed once they upload their first log.",
+          "examples": [
+            "\"on-first-upload\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entry.membershipAt",
+          "type": "text",
+          "required": false,
+          "allowed": "\"qso\", \"now\"",
+          "description": "When list membership is judged for list conditions: \"qso\" (at the time of each contact, the default) or \"now\" (as the list stands today).",
+          "examples": [
+            "\"qso\""
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wac-2015",
+        "json": "{\n  \"entry\": {\n    \"entrants\": {\n      \"callsign\": {\n        \"inList\": \"members\"\n      }\n    },\n    \"declarations\": [\n      {\n        \"id\": \"power\",\n        \"label\": \"Power category\",\n        \"options\": [\n          \"10W\",\n          \"50W\",\n          \"100W\",\n          \"… 1 more\"\n        ],\n        \"lock\": \"on-first-upload\"\n      }\n    ]\n  }\n}"
+      }
+    },
+    {
+      "id": "contacts",
+      "title": "Which contacts count (contacts)",
+      "description": "Which of an entrant's contacts count at all: bands, modes, propagation, which station made them, and any extra condition.",
+      "settings": [
+        {
+          "path": "contacts",
+          "type": "object",
+          "required": true,
+          "allowed": null,
+          "description": "Which of an entrant's contacts count at all: bands, modes, propagation, which station made them, and any extra condition.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.bands",
+          "type": "\"all\" or list of text",
+          "required": true,
+          "allowed": null,
+          "description": "\"all\", or the list of bands that count (ADIF band names such as \"20m\", \"2m\", \"70cm\").",
+          "examples": [
+            "\"all\"",
+            "[\"80m\",\"40m\",\"20m\",\"15m\",\"10m\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.modes",
+          "type": "\"all\" or list of text",
+          "required": true,
+          "allowed": null,
+          "description": "\"all\", or the list of modes that count (as loggers record them, such as \"SSB\", \"CW\", \"FT8\").",
+          "examples": [
+            "\"all\"",
+            "[\"CW\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.propagation",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: leave out, or count only, contacts made via some propagation modes (from ADIF PROP_MODE).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.propagation.exclude",
+          "type": "list of text",
+          "required": false,
+          "allowed": null,
+          "description": "Propagation modes that don't count, as ADIF PROP_MODE codes (for example \"INTERNET\", \"ECH\", \"RPT\").",
+          "examples": [
+            "[\"INTERNET\",\"ECH\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.propagation.only",
+          "type": "list of text",
+          "required": false,
+          "allowed": null,
+          "description": "If given, only contacts made via these propagation modes count.",
+          "examples": [
+            "[\"EME\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.station",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: which station's contacts count for the entrant.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.station.operatorCredit",
+          "type": "true or false",
+          "required": true,
+          "allowed": null,
+          "description": "true: contacts the entrant made operating another station (a club or contest callsign) count when their callsign is in the log's OPERATOR field. false: only contacts made with their own callsign count.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.station.excludeStations",
+          "type": "list of text",
+          "required": false,
+          "allowed": null,
+          "description": "Station callsigns whose contacts never count (for example the club's own special-event call).",
+          "examples": [
+            "[\"GB2XYZ\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "contacts.where",
+          "type": "condition",
+          "required": false,
+          "allowed": null,
+          "description": "An extra condition every counting contact must meet. See \"Conditions\" for the shape and the operators.",
+          "examples": [
+            "{\"cnty\":{\"ne\":\"\"}}",
+            "{\"any\":[{\"mode\":{\"eq\":\"CW\"}},{\"band\":{\"in\":[\"6m\",\"4m\"]}}]}"
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2027",
+        "json": "{\n  \"contacts\": {\n    \"bands\": \"all\",\n    \"modes\": \"all\",\n    \"station\": {\n      \"operatorCredit\": true,\n      \"excludeStations\": [\n        \"G8SRC\"\n      ]\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "entity",
+      "title": "What is collected (entity)",
+      "description": "What entrants collect: countries, squares, counties, members, parks… and, optionally, which values are valid.",
+      "settings": [
+        {
+          "path": "entity",
+          "type": "object",
+          "required": true,
+          "allowed": null,
+          "description": "What entrants collect: countries, squares, counties, members, parks… and, optionally, which values are valid.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entity.of",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 48 characters",
+          "description": "The field (or classification) whose value is the thing collected, such as \"dxcc\", \"grid4\", \"cnty\" or \"call\".",
+          "examples": [
+            "\"dxcc\"",
+            "\"grid4\"",
+            "\"cnty\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 40 characters",
+          "description": "What one of them is called in the rules and on the site.",
+          "examples": [
+            "\"country\"",
+            "\"square\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.labelPlural",
+          "type": "text",
+          "required": false,
+          "allowed": "1 to 40 characters",
+          "description": "The plural, when it isn't the label plus \"s\".",
+          "examples": [
+            "\"counties\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet",
+          "type": "one of: list, countryFile, maidenhead, builtin, values",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: which values count. One of: a list, the country file, Maidenhead squares, a built-in set, or values given here. Contacts with any other value don't count. When the entity is a value the entrant supplies (\"custom.<id>\"), the custom field's own validSet checks what they type and this one decides what counts; the presets give the same list in both.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<list>",
+          "type": "text",
+          "required": false,
+          "allowed": "1 to 48 characters",
+          "description": "The name of a list the installation holds (see the list file format); only its values count.",
+          "examples": [
+            "\"uk-counties-2015\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<countryFile>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Countries from the country file (cty.dat), optionally only some continents.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<countryFile>.continent",
+          "type": "text or list of text",
+          "required": false,
+          "allowed": null,
+          "description": "Only countries on this continent, or these continents (AF, AN, AS, EU, NA, OC, SA).",
+          "examples": [
+            "\"EU\"",
+            "[\"EU\",\"AS\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<countryFile>.includeWaeOnly",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "For Europe: also count the WAE-only entities (such as Sicily or Shetland). Default true.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<maidenhead>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Maidenhead locator squares inside the given fields, at a given precision.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<maidenhead>.fields",
+          "type": "list of text",
+          "required": true,
+          "allowed": "at least 1 items",
+          "description": "The two-letter fields that count.",
+          "examples": [
+            "[\"IO\",\"JO\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<maidenhead>.level",
+          "type": "whole number",
+          "required": true,
+          "allowed": "2 to 6",
+          "description": "Precision: 2 (fields), 4 (squares, the usual) or 6 (subsquares).",
+          "examples": [
+            "4"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<builtin>",
+          "type": "text",
+          "required": false,
+          "allowed": "\"prefixInitials\"",
+          "description": "A set built into the engine: \"prefixInitials\" (the letters and digits that callsign prefixes can start with).",
+          "examples": [
+            "\"prefixInitials\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.validSet<values>",
+          "type": "list of text, number or true/false",
+          "required": false,
+          "allowed": "1 to 5000 items",
+          "description": "The valid values written out here (1 to 5,000).",
+          "examples": [
+            "[\"A\",\"B\",\"C\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "entity.displayAs",
+          "type": "text",
+          "required": false,
+          "allowed": "\"code\", \"name\"",
+          "description": "\"code\" or \"name\": how entities are shown on progress grids and entrant pages (for countries, \"name\" shows \"Andorra\" rather than \"C3\").",
+          "examples": [
+            "\"name\""
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2027",
+        "json": "{\n  \"entity\": {\n    \"of\": \"country\",\n    \"label\": \"country\",\n    \"labelPlural\": \"countries\",\n    \"validSet\": {\n      \"countryFile\": {\n        \"continent\": \"EU\"\n      }\n    },\n    \"displayAs\": \"name\"\n  }\n}"
+      }
+    },
+    {
+      "id": "countOncePer",
+      "title": "How often it counts (countOncePer)",
+      "description": "How often the same entity can score: once overall ([\"entity\"]), or once per band, mode group, day and so on. Each listed field or classification makes another \"slot\" in which the entity can be worked again.",
+      "settings": [
+        {
+          "path": "countOncePer",
+          "type": "list of text",
+          "required": true,
+          "allowed": "1 to 8 items",
+          "description": "How often the same entity can score: once overall ([\"entity\"]), or once per band, mode group, day and so on. Each listed field or classification makes another \"slot\" in which the entity can be worked again.",
+          "examples": [
+            "[\"entity\"]",
+            "[\"entity\",\"modeGroup\"]",
+            "[\"entity\",\"band\",\"modeGroup\"]"
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wam-2022",
+        "json": "{\n  \"countOncePer\": [\n    \"entity\",\n    \"modeGroup\",\n    \"bandGroup\",\n    \"… 1 more\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "points",
+      "title": "Points (points)",
+      "description": "What each counting contact (each credit) is worth.",
+      "settings": [
+        {
+          "path": "points",
+          "type": "object",
+          "required": true,
+          "allowed": null,
+          "description": "What each counting contact (each credit) is worth.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "points.value",
+          "type": "whole number or object or object",
+          "required": true,
+          "allowed": null,
+          "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), or one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}).",
+          "examples": [
+            "1",
+            "{\"fn\":\"distanceKm\"}",
+            "{\"fn\":\"distanceBands\",\"km\":100}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|1.fn",
+          "type": "\"distanceKm\"",
+          "required": true,
+          "allowed": null,
+          "description": "\"distanceKm\": a credit is worth the distance in kilometres between the two stations.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|2.fn",
+          "type": "\"distanceBands\"",
+          "required": true,
+          "allowed": null,
+          "description": "\"distanceBands\": a credit is worth one point for each whole band of distance.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|2.km",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 40000",
+          "description": "The width of each distance band in kilometres.",
+          "examples": [
+            "100"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.multipliers",
+          "type": "list of object",
+          "required": false,
+          "allowed": "at most 50 items",
+          "description": "Contacts meeting a condition are worth more (up to 50 rules).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "points.multipliers[].when",
+          "type": "condition",
+          "required": true,
+          "allowed": null,
+          "description": "The condition (see \"Conditions\").",
+          "examples": [
+            "{\"mode\":{\"eq\":\"CW\"}}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.multipliers[].times",
+          "type": "whole number",
+          "required": true,
+          "allowed": "2 to 10",
+          "description": "The multiplier, 2 to 10.",
+          "examples": [
+            "2"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.multipliers[].label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown in the rules and explanations.",
+          "examples": [
+            "\"CW counts double\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.stack",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "When several multipliers apply: true multiplies them together; false (the default) uses only the largest.",
+          "examples": [],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wapa-2023",
+        "json": "{\n  \"points\": {\n    \"value\": 1,\n    \"multipliers\": [\n      {\n        \"when\": {\n          \"propPath\": {\n            \"eq\": \"DIRECT\"\n          }\n        },\n        \"times\": 3,\n        \"label\": \"Direct contact\"\n      },\n      {\n        \"when\": {\n          \"custom.activation\": {\n            \"eq\": \"YES\"\n          }\n        },\n        \"times\": 10,\n        \"label\": \"Parish activation\"\n      }\n    ]\n  }\n}"
+      }
+    },
+    {
+      "id": "aggregate",
+      "title": "The score (aggregate)",
+      "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card).",
+      "settings": [
+        {
+          "path": "aggregate",
+          "type": "one of the kinds: sum, best, count, segments, bingo",
+          "required": true,
+          "allowed": null,
+          "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "The score is the total of all credits' points.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.times",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.times.distinct",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 48 characters",
+          "description": "The field whose different values multiply the total.",
+          "examples": [
+            "\"dxcc\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.groupMultiplier",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.groupMultiplier.per",
+          "type": "list of text",
+          "required": true,
+          "allowed": "1 to 4 items",
+          "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+          "examples": [
+            "[\"entity\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.groupMultiplier.minCredits",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 1000",
+          "description": "How many credits in a group before the multiplier applies.",
+          "examples": [
+            "3"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.groupMultiplier.times",
+          "type": "whole number",
+          "required": true,
+          "allowed": "2 to 100",
+          "description": "The multiplier, 2 to 100.",
+          "examples": [
+            "2"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<sum>.groupMultiplier.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown in the rules.",
+          "examples": [
+            "\"Full house\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<best>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Only an entrant's best few credits per group count, and the score is their total. Each credit comes from one contact and carries its band, mode and so on, so a group can use fields that countOncePer doesn't. With 1 point per credit, \"best 3 per band\" simply caps each band at 3 credits.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<best>.per",
+          "type": "list of text",
+          "required": true,
+          "allowed": "at least 1 items",
+          "description": "What makes a group, for example [\"band\"].",
+          "examples": [
+            "[\"band\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<best>.take",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 1000",
+          "description": "How many credits per group count.",
+          "examples": [
+            "3"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<best>.times",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers).",
+          "examples": [],
+          "sameAs": "aggregate<sum>.times"
+        },
+        {
+          "path": "aggregate<best>.groupMultiplier",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied.",
+          "examples": [],
+          "sameAs": "aggregate<sum>.groupMultiplier"
+        },
+        {
+          "path": "aggregate<count>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "The score is the number of different values of a field among the credits (for example how many countries).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<count>.of",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 48 characters",
+          "description": "The field whose different values are counted.",
+          "examples": [
+            "\"entity\"",
+            "\"dxcc\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<count>.times",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers).",
+          "examples": [],
+          "sameAs": "aggregate<sum>.times"
+        },
+        {
+          "path": "aggregate<segments>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "A whole-contest table combining the periods' scores (contests with period.segments).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<segments>.combine",
+          "type": "text",
+          "required": false,
+          "allowed": "\"sum\", \"entered\"",
+          "description": "\"sum\" (the default): add up each period's score. \"entered\": one point for each period in which the entrant scores.",
+          "examples": [
+            "\"sum\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "aggregate<bingo>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "The score comes from the entrant's Bingo card: squares, lines and a full house (see bingo).",
+          "examples": [],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2027",
+        "json": "{\n  \"aggregate\": {\n    \"kind\": \"sum\"\n  }\n}"
+      }
+    },
+    {
+      "id": "bonuses",
+      "title": "Bonuses (bonuses)",
+      "description": "Extra points on top of the score (up to 20).",
+      "settings": [
+        {
+          "path": "bonuses",
+          "type": "list of one of the kinds: completeSet, firstToComplete, workedList, eachValue",
+          "required": false,
+          "allowed": "at most 20 items",
+          "description": "Extra points on top of the score (up to 20).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<completeSet>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Bonus points for working every value in the valid set (for example every county).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<completeSet>.points",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 100000",
+          "description": "The bonus.",
+          "examples": [
+            "50"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<completeSet>.per",
+          "type": "text",
+          "required": false,
+          "allowed": "1 to 48 characters",
+          "description": "Optional: award it again for each value of this field (for example once per band).",
+          "examples": [
+            "\"band\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<completeSet>.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown in the rules and on leaderboards.",
+          "examples": [
+            "\"All counties\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<firstToComplete>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Bonus points for the first entrant to complete the set.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<firstToComplete>.points",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 100000",
+          "description": "The bonus.",
+          "examples": [
+            "25"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<firstToComplete>.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown in the rules.",
+          "examples": [
+            "\"First to finish\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<workedList>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Bonus points for working every station on a list (for example every committee member).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<workedList>.list",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 48 characters",
+          "description": "The list of stations to work.",
+          "examples": [
+            "\"committee\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<workedList>.points",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 100000",
+          "description": "The bonus.",
+          "examples": [
+            "20"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<workedList>.per",
+          "type": "text",
+          "required": false,
+          "allowed": "1 to 48 characters",
+          "description": "Optional: award it again for each value of this field.",
+          "examples": [
+            "\"modeGroup\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<workedList>.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown in the rules.",
+          "examples": [
+            "\"Committee sweep\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<eachValue>",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Points for each different value of a field among the counting contacts (for example each special-event station).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<eachValue>.of",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 48 characters",
+          "description": "The field or classification counted (not \"entity\").",
+          "examples": [
+            "\"sig\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<eachValue>.points",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 100000",
+          "description": "Points per different value.",
+          "examples": [
+            "5"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bonuses[]<eachValue>.label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The name shown in the rules.",
+          "examples": [
+            "\"Activator bonus\""
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "parks-peaks-2028",
+        "json": "{\n  \"bonuses\": [\n    {\n      \"kind\": \"eachValue\",\n      \"of\": \"activated\",\n      \"points\": 5,\n      \"label\": \"Places activated\"\n    }\n  ]\n}"
+      }
+    },
+    {
+      "id": "dimensions",
+      "title": "Your own classifications (dimensions)",
+      "description": "Your own classifications of a contact, usable wherever a field is (in countOncePer, aggregate, breakdown, conditions). Each is either a mapping of a field's values to labels, or the first of several fields that has a value. The built-in modeGroup and bandGroup always exist; defining one with the same name here replaces the built-in for this contest (as wam-2022 does).",
+      "settings": [
+        {
+          "path": "dimensions",
+          "type": "object of named entries",
+          "required": false,
+          "allowed": null,
+          "description": "Your own classifications of a contact, usable wherever a field is (in countOncePer, aggregate, breakdown, conditions). Each is either a mapping of a field's values to labels, or the first of several fields that has a value. The built-in modeGroup and bandGroup always exist; defining one with the same name here replaces the built-in for this contest (as wam-2022 does).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "dimensions{}|0.firstOf",
+          "type": "list of text",
+          "required": true,
+          "allowed": "2 to 8 items",
+          "description": "The classification is the first of these fields (or classifications) that has a value, in order (2 to 8).",
+          "examples": [
+            "[\"potaRef\",\"wwffRef\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "dimensions{}|1.map",
+          "type": "object of named entries",
+          "required": true,
+          "allowed": null,
+          "description": "Labels and the values of the field that map to each.",
+          "examples": [
+            "{\"Phone\":[\"SSB\",\"FM\",\"AM\"],\"CW\":[\"CW\"]}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "dimensions{}|1.of",
+          "type": "text",
+          "required": false,
+          "allowed": "1 to 48 characters",
+          "description": "The field whose values are mapped (default: \"mode\").",
+          "examples": [
+            "\"mode\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "dimensions{}|1.else",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 40 characters",
+          "description": "The label for any value not in the map.",
+          "examples": [
+            "\"Data\""
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wam-2022",
+        "json": "{\n  \"dimensions\": {\n    \"modeGroup\": {\n      \"of\": \"mode\",\n      \"map\": {\n        \"SSB\": [\n          \"SSB\",\n          \"USB\",\n          \"LSB\"\n        ],\n        \"CW\": [\n          \"CW\"\n        ],\n        \"FM\": [\n          \"FM\",\n          \"DIGITALVOICE\",\n          \"DMR\",\n          \"… 4 more\"\n        ]\n      },\n      \"else\": \"DATA\"\n    },\n    \"bandGroup\": {\n      \"of\": \"band\",\n      \"map\": {\n        \"VHF\": [\n          \"6m\",\n          \"4m\",\n          \"2m\"\n        ],\n        \"UHF\": [\n          \"70cm\"\n        ],\n        \"SHF\": [\n          \"33cm\",\n          \"23cm\",\n          \"13cm\"\n        ]\n      },\n      \"else\": \"HF\"\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "customFields",
+      "title": "Values entrants supply (customFields)",
+      "description": "Values the entrant supplies for some contacts when their log doesn't have them (up to 10). The upload preview asks for them; rules use them as fields named \"custom.<id>\".",
+      "settings": [
+        {
+          "path": "customFields",
+          "type": "list of object",
+          "required": false,
+          "allowed": "at most 10 items",
+          "description": "Values the entrant supplies for some contacts when their log doesn't have them (up to 10). The upload preview asks for them; rules use them as fields named \"custom.<id>\".",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "customFields[].id",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The field's id; rules refer to it as \"custom.<id>\".",
+          "examples": [
+            "\"parish\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "customFields[].label",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The question shown on the upload preview.",
+          "examples": [
+            "\"Parish\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "customFields[].appliesWhen",
+          "type": "condition",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: only contacts meeting this condition need the value.",
+          "examples": [
+            "{\"band\":{\"in\":[\"2m\",\"70cm\"]}}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "customFields[].validSet",
+          "type": "one of: list, countryFile, maidenhead, builtin, values",
+          "required": true,
+          "allowed": null,
+          "description": "Optional: which values count. One of: a list, the country file, Maidenhead squares, a built-in set, or values given here. Contacts with any other value don't count. When the entity is a value the entrant supplies (\"custom.<id>\"), the custom field's own validSet checks what they type and this one decides what counts; the presets give the same list in both.",
+          "examples": [],
+          "sameAs": "entity.validSet"
+        },
+        {
+          "path": "customFields[].required",
+          "type": "true or false",
+          "required": true,
+          "allowed": null,
+          "description": "true: contacts without a value don't count; false: they count without it.",
+          "examples": [],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wapa-2023",
+        "json": "{\n  \"customFields\": [\n    {\n      \"id\": \"parish\",\n      \"label\": \"Parish\",\n      \"validSet\": {\n        \"list\": \"parishes-2023\"\n      },\n      \"required\": true\n    },\n    {\n      \"id\": \"activation\",\n      \"label\": \"Parish activation\",\n      \"validSet\": {\n        \"values\": [\n          \"YES\"\n        ]\n      },\n      \"required\": false\n    }\n  ]\n}"
+      }
+    },
+    {
+      "id": "bingo",
+      "title": "Callsign Bingo (bingo)",
+      "description": "Callsign Bingo: each entrant gets their own card of targets drawn from entity.validSet with the contest's seed; working a target marks its square.",
+      "settings": [
+        {
+          "path": "bingo",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Callsign Bingo: each entrant gets their own card of targets drawn from entity.validSet with the contest's seed; working a target marks its square.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.size",
+          "type": "whole number",
+          "required": true,
+          "allowed": "3 to 5",
+          "description": "Squares per side: 3, 4 or 5.",
+          "examples": [
+            "5"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.freeCentre",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "true: the centre square is free (odd sizes only).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.diagonals",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "true: the two diagonals count as lines as well as rows and columns.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.points",
+          "type": "object",
+          "required": true,
+          "allowed": null,
+          "description": "What a marked square, a completed line and a full card are worth.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.points.square",
+          "type": "whole number",
+          "required": false,
+          "allowed": "0 to 100",
+          "description": "Points per marked square (default 0).",
+          "examples": [
+            "1"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.points.line",
+          "type": "whole number",
+          "required": true,
+          "allowed": "0 to 1000",
+          "description": "Points per completed line.",
+          "examples": [
+            "10"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "bingo.points.fullHouse",
+          "type": "whole number",
+          "required": true,
+          "allowed": "0 to 10000",
+          "description": "Points for marking every square.",
+          "examples": [
+            "50"
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "bingo-2028",
+        "json": "{\n  \"bingo\": {\n    \"size\": 5,\n    \"freeCentre\": true,\n    \"diagonals\": true,\n    \"points\": {\n      \"square\": 1,\n      \"line\": 5,\n      \"fullHouse\": 25\n    }\n  }\n}"
+      }
+    },
+    {
+      "id": "leaderboards",
+      "title": "Leaderboards (leaderboards)",
+      "description": "The tables entrants are ranked on (1 to 20). Each can narrow who appears, which contacts count and how they score; anything not given comes from the contest.",
+      "settings": [
+        {
+          "path": "leaderboards",
+          "type": "list of object",
+          "required": true,
+          "allowed": "1 to 20 items",
+          "description": "The tables entrants are ranked on (1 to 20). Each can narrow who appears, which contacts count and how they score; anything not given comes from the contest.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].id",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The table's id, used in its web address and by awards.",
+          "examples": [
+            "\"overall\"",
+            "\"cw\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].title",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The table's name on the site.",
+          "examples": [
+            "\"Overall\"",
+            "\"CW only\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].entrants",
+          "type": "condition",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: only entrants meeting this condition appear (for example a power category).",
+          "examples": [
+            "{\"declaration.power\":{\"eq\":\"10W\"}}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].contacts",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: extra contact rules for this table, applied on top of the contest's: a contact must pass both. Bands and modes are optional here (the contest's still apply).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].contacts.bands",
+          "type": "\"all\" or list of text",
+          "required": false,
+          "allowed": null,
+          "description": "\"all\", or the list of bands that count (ADIF band names such as \"20m\", \"2m\", \"70cm\").",
+          "examples": [
+            "\"all\"",
+            "[\"80m\",\"40m\",\"20m\",\"15m\",\"10m\"]"
+          ],
+          "sameAs": "contacts.bands"
+        },
+        {
+          "path": "leaderboards[].contacts.modes",
+          "type": "\"all\" or list of text",
+          "required": false,
+          "allowed": null,
+          "description": "\"all\", or the list of modes that count (as loggers record them, such as \"SSB\", \"CW\", \"FT8\").",
+          "examples": [
+            "\"all\"",
+            "[\"CW\"]"
+          ],
+          "sameAs": "contacts.modes"
+        },
+        {
+          "path": "leaderboards[].contacts.propagation",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: leave out, or count only, contacts made via some propagation modes (from ADIF PROP_MODE).",
+          "examples": [],
+          "sameAs": "contacts.propagation"
+        },
+        {
+          "path": "leaderboards[].contacts.station",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: which station's contacts count for the entrant.",
+          "examples": [],
+          "sameAs": "contacts.station"
+        },
+        {
+          "path": "leaderboards[].contacts.where",
+          "type": "condition",
+          "required": false,
+          "allowed": null,
+          "description": "An extra condition every contact on this table must meet.",
+          "examples": [
+            "{\"mode\":{\"eq\":\"CW\"}}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].countOncePer",
+          "type": "list of text",
+          "required": false,
+          "allowed": "1 to 8 items",
+          "description": "Optional: this table's own counting rule (see countOncePer).",
+          "examples": [
+            "[\"entity\",\"band\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].aggregate",
+          "type": "one of the kinds: sum, best, count, segments, bingo",
+          "required": false,
+          "allowed": null,
+          "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card).",
+          "examples": [],
+          "sameAs": "aggregate"
+        },
+        {
+          "path": "leaderboards[].segment",
+          "type": "text",
+          "required": false,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "For contests with periods: the period this table covers.",
+          "examples": [
+            "\"jan\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].breakdown",
+          "type": "list of text",
+          "required": false,
+          "allowed": "1 to 2 items",
+          "description": "One or two fields to break each entrant's points down by, shown as extra columns (for example points per mode group).",
+          "examples": [
+            "[\"modeGroup\"]"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].hidden",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "true: the table isn't shown on the site (it can still feed awards).",
+          "examples": [],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2021",
+        "json": "{\n  \"leaderboards\": [\n    {\n      \"id\": \"cw-phone-10w\",\n      \"title\": \"CW/Phone 10W\",\n      \"entrants\": {\n        \"declaration.power\": {\n          \"eq\": \"10W\"\n        }\n      },\n      \"contacts\": {\n        \"propagation\": {\n          \"exclude\": [\n            \"RPT\",\n            \"SAT\",\n            \"INTERNET\",\n            \"… 2 more\"\n          ]\n        },\n        \"where\": {\n          \"modeGroup\": {\n            \"in\": [\n              \"CW\",\n              \"VOICE\"\n            ]\n          }\n        }\n      }\n    },\n    {\n      \"id\": \"cw-phone-50w\",\n      \"title\": \"CW/Phone 50W\",\n      \"entrants\": {\n        \"declaration.power\": {\n          \"eq\": \"50W\"\n        }\n      },\n      \"contacts\": {\n        \"propagation\": {\n          \"exclude\": [\n            \"RPT\",\n            \"SAT\",\n            \"INTERNET\",\n            \"… 2 more\"\n          ]\n        },\n        \"where\": {\n          \"modeGroup\": {\n            \"in\": [\n              \"CW\",\n              \"VOICE\"\n            ]\n          }\n        }\n      }\n    },\n    {\n      \"id\": \"cw-phone-100w\",\n      \"title\": \"CW/Phone 100W\",\n      \"entrants\": {\n        \"declaration.power\": {\n          \"eq\": \"100W\"\n        }\n      },\n      \"contacts\": {\n        \"propagation\": {\n          \"exclude\": [\n            \"RPT\",\n            \"SAT\",\n            \"INTERNET\",\n            \"… 2 more\"\n          ]\n        },\n        \"where\": {\n          \"modeGroup\": {\n            \"in\": [\n              \"CW\",\n              \"VOICE\"\n            ]\n          }\n        }\n      }\n    },\n    \"… 3 more\"\n  ]\n}"
+      }
+    },
+    {
+      "id": "awards",
+      "title": "Awards (awards, awardPolicy)",
+      "description": "Certificates for the top places on leaderboards, and a rule across all awards.",
+      "settings": [
+        {
+          "path": "awards",
+          "type": "list of object",
+          "required": false,
+          "allowed": "at most 50 items",
+          "description": "Optional: certificates for the top places on a leaderboard (up to 50). Leave it out for a contest without awards.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "awards[].id",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The award's id.",
+          "examples": [
+            "\"overall-winner\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "awards[].title",
+          "type": "text",
+          "required": true,
+          "allowed": "1 to 80 characters",
+          "description": "The award's name on results and certificates.",
+          "examples": [
+            "\"Overall winner\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "awards[].leaderboard",
+          "type": "text",
+          "required": true,
+          "allowed": "pattern ^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "The leaderboard it's awarded from.",
+          "examples": [
+            "\"overall\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "awards[].places",
+          "type": "whole number",
+          "required": true,
+          "allowed": "1 to 10",
+          "description": "How many places get it (1 to 10).",
+          "examples": [
+            "3"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "awards[].minimumScore",
+          "type": "whole number",
+          "required": false,
+          "allowed": "at least 0",
+          "description": "Optional: the score needed to qualify (default 1).",
+          "examples": [
+            "10"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "awardPolicy",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Optional: rules across all awards. Without it, an entrant can receive several awards.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "awardPolicy.oneAwardPerEntrant",
+          "type": "true or false",
+          "required": true,
+          "allowed": null,
+          "description": "true: an entrant receives at most one award; the next eligible entrant gets any others.",
+          "examples": [],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2021",
+        "json": "{\n  \"awards\": [\n    {\n      \"id\": \"cw-phone-10w\",\n      \"title\": \"CW/Phone 10W winner\",\n      \"leaderboard\": \"cw-phone-10w\",\n      \"places\": 1\n    },\n    {\n      \"id\": \"cw-phone-50w\",\n      \"title\": \"CW/Phone 50W winner\",\n      \"leaderboard\": \"cw-phone-50w\",\n      \"places\": 1\n    },\n    {\n      \"id\": \"cw-phone-100w\",\n      \"title\": \"CW/Phone 100W winner\",\n      \"leaderboard\": \"cw-phone-100w\",\n      \"places\": 1\n    },\n    \"… 3 more\"\n  ],\n  \"awardPolicy\": {\n    \"oneAwardPerEntrant\": false\n  }\n}"
+      }
+    },
+    {
+      "id": "ranking",
+      "title": "Tie-breaks (ranking)",
+      "description": "How ties are broken.",
+      "settings": [
+        {
+          "path": "ranking",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "How ties are broken.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "ranking.tieBreak",
+          "type": "list of text",
+          "required": true,
+          "allowed": "1 to 4 items",
+          "description": "The order of comparisons for ranking: \"score:desc\" (higher score), \"entities:desc\" (more entities), \"reachedAt:asc\" (reached the score first), \"firstUploadAt:asc\" (uploaded first). Default [\"score:desc\", \"reachedAt:asc\"].",
+          "examples": [
+            "[\"score:desc\",\"reachedAt:asc\"]"
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "alphabet-2028",
+        "json": "{\n  \"ranking\": {\n    \"tieBreak\": [\n      \"score:desc\",\n      \"reachedAt:asc\"\n    ]\n  }\n}"
+      }
+    },
+    {
+      "id": "referenceData",
+      "title": "Country file and lists (referenceData)",
+      "description": "Which version of the country file and lists the contest uses.",
+      "settings": [
+        {
+          "path": "referenceData",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Which version of the country file and lists the contest uses.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "referenceData.countryFile",
+          "type": "text",
+          "required": false,
+          "allowed": "\"follow\", \"pinned\"",
+          "description": "\"follow\" (the default): use the newest country file the installation imports. \"pinned\": keep one version for the whole contest, so a country change can't move scores.",
+          "examples": [
+            "\"pinned\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "referenceData.countryFileVersion",
+          "type": "text",
+          "required": false,
+          "allowed": "pattern ^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "With \"pinned\": the country file version, as a date (YYYY-MM-DD).",
+          "examples": [
+            "\"2026-11-30\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "referenceData.lists",
+          "type": "object of named entries",
+          "required": false,
+          "allowed": null,
+          "description": "Lists the contest uses, each \"follow\" (the newest version) or pinned to a version.",
+          "examples": [
+            "{\"members\":\"follow\"}"
+          ],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wae-2027",
+        "json": "{\n  \"referenceData\": {\n    \"countryFile\": \"follow\"\n  }\n}"
+      }
+    },
+    {
+      "id": "text",
+      "title": "Your own words (text)",
+      "description": "Your own words for the rules page; everything else on it is generated from the settings.",
+      "settings": [
+        {
+          "path": "text",
+          "type": "object",
+          "required": false,
+          "allowed": null,
+          "description": "Your own words for the rules page; everything else on it is generated from the settings.",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "text.aim",
+          "type": "text",
+          "required": false,
+          "allowed": "at most 4000 characters",
+          "description": "A paragraph saying what the contest is for, shown first.",
+          "examples": [
+            "\"Work as many European countries as you can, on any band.\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "text.notes",
+          "type": "list of text",
+          "required": false,
+          "allowed": "at most 30 items",
+          "description": "Extra notes, each a paragraph (up to 30).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "text.interpretations",
+          "type": "list of text",
+          "required": false,
+          "allowed": "at most 30 items",
+          "description": "Rulings on questions entrants asked, each a paragraph, shown under \"Interpretations\".",
+          "examples": [],
+          "sameAs": null
+        }
+      ],
+      "example": {
+        "preset": "wap-2019",
+        "json": "{\n  \"text\": {\n    \"aim\": \"Work stations whose prefixes start with as many different letters and digits as possible.\",\n    \"notes\": [\n      \"Direct contacts only: no repeaters, EchoLink or active satellites. EME, rain scatter and meteor scatter are fine; clusters may be used to find stations.\",\n      \"Operate from home or within 25 miles of it.\",\n      \"Source: https://sdarc.net/worked-all-prefixes-2019/\"\n    ],\n    \"interpretations\": [\n      \"The CW/Phone power category is chosen once; MGM entries may use any power.\",\n      \"One member may win both a CW/Phone and the MGM award.\"\n    ]\n  }\n}"
+      }
+    }
+  ]
+}

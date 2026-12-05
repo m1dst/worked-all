@@ -1,0 +1,19 @@
+# Worked All contest rules
+
+> Worked All scores amateur-radio club award schemes from JSON contest files (worked-all/contest@1). These documents describe the format so people and AI assistants can write and check contests. They describe the software, not any club's contests.
+
+## Start here
+
+- [Agent guide](/schema/rules-for-agents.md): how to write, validate, preview and publish a contest file, and which preset to start from
+- [Rules reference](/rules-reference): every setting explained, with examples from real schemes
+
+## Machine-readable
+
+- [Contest schema](/schema/contest@1.schema.json): JSON Schema (draft 2020-12) for contest files, with descriptions and examples
+- [Vocabulary](/schema/registry@1.json): every field, operator, callsign pattern, classification, score kind, bonus kind and tie-break
+- [Reference model](/schema/reference@1.json): the rules reference as structured data
+- [List schema](/schema/list@1.schema.json): reference lists such as counties and parishes
+
+## Try it
+
+- [Rules playground](/playground): edit a contest, see its rules page, and score logs in your browser

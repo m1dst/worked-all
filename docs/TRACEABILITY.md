@@ -608,3 +608,17 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | FR-032 no scoring or data change | no engine, migration or scoring file changed | covered |
 | FR-033 baselines by the tools only | no screenshot baselines exist | covered |
 
+## 022 rules reference for people and AI agents
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-003 every setting and vocabulary entry described, once | `packages/rules-engine/test/unit/docs.test.ts` (coverage: none missing, none stale) | covered |
+| FR-004–FR-005 the reference | `docs/rules-reference.md` (generated); `apps/web/src/pages/rules-reference.test.tsx` | covered |
+| FR-006 schema with descriptions and examples | `packages/rules-engine/test/unit/json-schema.test.ts` | covered |
+| FR-007 the vocabulary file | `contests/schema/registry@1.json` (generated) | covered |
+| FR-008–FR-009 agent guide and llms.txt | `scripts/ops/generated-docs.node.test.ts` (commands, presets and links exist) | covered |
+| FR-010–FR-011 one command; stale or undescribed fails | `npm run gen:schema`; `generated-docs.node.test.ts`; `docs.test.ts` | covered |
+| FR-012–FR-014 public addresses, links, no personal data | `tests/e2e/rules-reference.spec.ts`; `generated-docs.node.test.ts` | covered |
+| FR-015 no change to validation or scoring | every preset validates; engine tests unchanged | covered |
+| SC-003 an AI assistant writes valid contests from llms.txt alone | agent trial 2026-12-05: 3 of 3 valid first time; its 9 documentation gaps fixed | covered |
+

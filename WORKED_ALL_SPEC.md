@@ -441,20 +441,20 @@ form exists for non-ADIF entrants (replacing the 2015–2021 web forms).
 Clean, airy, confident, in the club's look from new.sdarc.net (feature 021, owner 2026-12-05):
 a white sticky header, navy gradient page banners, brand-blue actions and table headings, a red
 call to action for Register only, rounded cards, a dark footer; Roboto headings over Inter text,
-both served by the site. Gold, silver and bronze are used **only** for podium medals. Light and dark
-modes (dark = navy and slate surfaces with light text).
+both served by the site. Gold, silver and bronze are used **only** for podium medals. Light only:
+the owner removed dark mode on 2026-12-05, so the site looks the same on every device.
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--wa-navy` | `#0B2A4A` | `#0B2A4A` | Page banners (gradient to `--wa-navy-deep`) |
-| `--wa-blue` | `#1474C4` | `#6AAEF0` | Primary buttons, links, progress fills |
-| `--wa-cta` | `#D7372A` | `#D7372A` | The Register call to action only |
-| `--wa-sky` | `#F3F8FD` | `#16233A` | Panels, cards |
-| `--wa-line` | `#E2E8F0` | `#24324A` | Decorative dividers and grid lines |
-| `--wa-control` | `#6B7280` | `#8193AD` | Input and control borders (≥ 3:1) |
-| `--wa-white` | `#FFFFFF` | `#111A2B` | Surfaces (header, cards, tables) |
-| `--wa-page` | `#F7F8FA` | `#0B1220` | Page background |
-| `--wa-ink` | `#1F2937` | `#E8EDF5` | Body text (≥ 7:1 on the page and panels) |
+| Token | Light | Use |
+|---|---|---|
+| `--wa-navy` | `#0B2A4A` | Page banners (gradient to `--wa-navy-deep`) |
+| `--wa-blue` | `#1474C4` | Primary buttons, links, progress fills |
+| `--wa-cta` | `#D7372A` | The Register call to action only |
+| `--wa-sky` | `#F3F8FD` | Panels, cards |
+| `--wa-line` | `#E2E8F0` | Decorative dividers and grid lines |
+| `--wa-control` | `#6B7280` | Input and control borders (≥ 3:1) |
+| `--wa-white` | `#FFFFFF` | Surfaces (header, cards, tables) |
+| `--wa-page` | `#F7F8FA` | Page background |
+| `--wa-ink` | `#1F2937` | Body text (≥ 7:1 on the page and panels) |
 
 The full set (muted text, focus, danger, success, warning and "on" colours) is in
 `apps/web/src/theme.css` (feature 004). `--wa-line` is too light for a control border

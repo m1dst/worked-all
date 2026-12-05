@@ -6,76 +6,112 @@ import { FIELDS } from '../registry/fields.js';
 import { OPERATORS } from '../registry/operators.js';
 import { PATTERNS } from '../registry/patterns.js';
 import { CONTEST_SPEC, type Spec } from './spec.js';
+import { SPEC_DOCS } from './spec-docs.js';
+import { walkSpec } from '../docs/walk.js';
 
 type Json = Record<string, unknown>;
-const withDescription = (s: Json, d?: string): Json => (d ? { ...s, description: d } : s);
 
-function convert(spec: Spec): Json {
+/** 022: descriptions and examples come from spec-docs.ts, by path (docs/walk.ts); a reused part keeps its first path. */
+let canonical: Map<Spec, string> | null = null;
+function canonicalPaths(): Map<Spec, string> {
+  canonical ??= new Map(walkSpec().filter((v) => v.ref === null).map((v) => [v.node, v.path]));
+  return canonical;
+}
+
+function annotate(s: Json, spec: Spec, path: string): Json {
+  const doc = SPEC_DOCS[path] ?? SPEC_DOCS[canonicalPaths().get(spec) ?? ''];
+  const description = doc?.d ?? ('description' in spec ? spec.description : undefined);
+  return { ...s, ...(description ? { description } : {}), ...(doc?.e?.length ? { examples: [...doc.e] } : {}) };
+}
+
+function convert(spec: Spec, path: string): Json {
+  // A reused part is converted under its first path, so its settings carry their descriptions.
+  const base = canonicalPaths().get(spec) ?? path;
+  const child = (suffix: string) => (base ? `${base}${suffix}` : suffix.replace(/^\./, ''));
   switch (spec.t) {
     case 'string': {
-      if (spec.time) return withDescription({ type: 'string', format: 'date-time' }, spec.description);
-      if (spec.enum) return withDescription({ enum: [...spec.enum] }, spec.description);
+      if (spec.time) return annotate({ type: 'string', format: 'date-time' }, spec, path);
+      if (spec.enum) return annotate({ enum: [...spec.enum] }, spec, path);
       const s: Json = { type: 'string' };
       if (spec.min !== undefined) s.minLength = spec.min;
       if (spec.max !== undefined) s.maxLength = spec.max;
       if (spec.patternText) s.pattern = spec.patternText;
-      return withDescription(s, spec.description);
+      return annotate(s, spec, path);
     }
     case 'integer':
     case 'number': {
       const s: Json = { type: spec.t };
       if (spec.min !== undefined) s.minimum = spec.min;
       if (spec.max !== undefined) s.maximum = spec.max;
-      return withDescription(s, spec.description);
+      return annotate(s, spec, path);
     }
     case 'boolean':
-      return withDescription({ type: 'boolean' }, spec.description);
+      return annotate({ type: 'boolean' }, spec, path);
     case 'const':
-      return { const: spec.value };
+      return annotate({ const: spec.value }, spec, path);
     case 'scalar':
       return { type: ['string', 'number', 'boolean'] };
     case 'array': {
-      const s: Json = { type: 'array', items: convert(spec.items) };
+      const s: Json = { type: 'array', items: convert(spec.items, child('[]')) };
       if (spec.min !== undefined) s.minItems = spec.min;
       if (spec.max !== undefined) s.maxItems = spec.max;
-      return withDescription(s, spec.description);
+      return annotate(s, spec, path);
     }
     case 'object':
-      return withDescription(
+      return annotate(
         {
           type: 'object',
-          properties: Object.fromEntries(Object.entries(spec.props).map(([k, v]) => [k, convert(v)])),
+          properties: Object.fromEntries(Object.entries(spec.props).map(([k, v]) => [k, convert(v, child(`.${k}`))])),
           ...(spec.required?.length ? { required: [...spec.required] } : {}),
           additionalProperties: false,
         },
-        spec.description,
+        spec,
+        path,
       );
     case 'map':
-      return withDescription({ type: 'object', additionalProperties: convert(spec.values) }, spec.description);
+      return annotate({ type: 'object', additionalProperties: convert(spec.values, child('{}')) }, spec, path);
     case 'either':
-      return withDescription({ anyOf: spec.options.map(convert) }, spec.description);
+      return annotate({ anyOf: spec.options.map((o, i) => convert(o, child(`|${i}`))) }, spec, path);
     case 'keyed':
-      return withDescription(
-        { oneOf: Object.entries(spec.variants).map(([k, v]) => ({ type: 'object', properties: { [k]: convert(v) }, required: [k], additionalProperties: false })) },
-        spec.description,
+      return annotate(
+        {
+          oneOf: Object.entries(spec.variants).map(([k, v]) => ({
+            type: 'object',
+            properties: { [k]: convert(v, child(`<${k}>`)) },
+            required: [k],
+            additionalProperties: false,
+          })),
+        },
+        spec,
+        path,
       );
     case 'tagged':
-      return { oneOf: Object.values(spec.variants).map(convert) };
+      return annotate({ oneOf: Object.entries(spec.variants).map(([k, v]) => convert(v, child(`<${k}>`))) }, spec, path);
     case 'predicate':
-      return withDescription({ $ref: spec.context === 'qso' ? '#/$defs/predicate' : '#/$defs/entrantPredicate' }, spec.description);
+      return annotate({ $ref: spec.context === 'qso' ? '#/$defs/predicate' : '#/$defs/entrantPredicate' }, spec, path);
   }
 }
 
 const NAMESPACED_FIELD = '^(custom|declaration)[.][a-z0-9][a-z0-9-]*$';
 const CLASSIFICATION = '^[A-Za-z][A-Za-z0-9]*$';
 
-function predicateDef(fieldNames: string[], fieldDescriptions: Record<string, string>, self: string): Json {
-  const condition: Json = {
+/** 022: one field's test, defined once and referred to by every field. */
+function conditionDef(): Json {
+  return {
+    description: 'A test of one field: { "<operator>": operand }. Several operators in one object must all match.',
     type: 'object',
     minProperties: 1,
-    properties: Object.fromEntries(Object.values(OPERATORS).map((o) => [o.name, { description: o.describe('the value', o.example.operand) }])),
+    properties: Object.fromEntries(
+      Object.values(OPERATORS).map((o) => [
+        o.name,
+        { description: `${o.describe('the value', o.example.operand)}. Takes ${o.operand.type}: ${o.operand.description}.`, examples: [o.example.operand] },
+      ]),
+    ),
     additionalProperties: false,
   };
+}
+
+function predicateDef(fieldNames: string[], fieldDescriptions: Record<string, string>, self: string): Json {
   return {
     description: 'A condition: { "<field>": { "<operator>": value } }, or { "all": [...] }, { "any": [...] }, { "not": {...} }.',
     anyOf: [
@@ -85,8 +121,8 @@ function predicateDef(fieldNames: string[], fieldDescriptions: Record<string, st
       {
         type: 'object',
         minProperties: 1,
-        properties: Object.fromEntries(fieldNames.map((f) => [f, { ...condition, description: fieldDescriptions[f] ?? f }])),
-        patternProperties: { [NAMESPACED_FIELD]: condition, [CLASSIFICATION]: condition },
+        properties: Object.fromEntries(fieldNames.map((f) => [f, { $ref: '#/$defs/condition', description: fieldDescriptions[f] ?? f }])),
+        patternProperties: { [NAMESPACED_FIELD]: { $ref: '#/$defs/condition' }, [CLASSIFICATION]: { $ref: '#/$defs/condition' } },
         additionalProperties: false,
       },
     ],
@@ -99,7 +135,7 @@ export function contestJsonSchema(): Json {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://worked-all.invalid/schema/contest@1.schema.json',
     title: 'Worked All contest (worked-all/contest@1)',
-    ...convert(CONTEST_SPEC),
+    ...convert(CONTEST_SPEC, ''),
     $defs: {
       predicate: predicateDef(Object.keys(FIELDS), labels, '#/$defs/predicate'),
       entrantPredicate: predicateDef(
@@ -107,6 +143,7 @@ export function contestJsonSchema(): Json {
         { callsign: "the entrant's callsign", group: "the entrant's club or group" },
         '#/$defs/entrantPredicate',
       ),
+      condition: conditionDef(),
       patterns: { enum: Object.keys(PATTERNS) },
     },
   };

@@ -10,9 +10,16 @@ describe('contest@1 JSON Schema', () => {
     expect(committed).toEqual(JSON.parse(JSON.stringify(contestJsonSchema())));
   });
   it('describes every field and operator', () => {
-    const s = contestJsonSchema() as { $defs: { predicate: { anyOf: Array<{ properties?: Record<string, { properties?: Record<string, unknown> }> }> } } };
+    const s = contestJsonSchema() as {
+      $defs: {
+        predicate: { anyOf: Array<{ properties?: Record<string, { $ref?: string; description?: string }> }> };
+        condition: { properties: Record<string, unknown> };
+      };
+    };
     const fields = s.$defs.predicate.anyOf[3]!.properties!;
     expect(Object.keys(fields)).toEqual(expect.arrayContaining(['continent', 'country', 'distanceKm', 'band']));
-    expect(Object.keys(fields.band!.properties!)).toEqual(expect.arrayContaining(['eq', 'in', 'inList', 'matches']));
+    // 022: each field refers to one shared condition definition, which lists every operator.
+    expect(fields.band).toEqual({ $ref: '#/$defs/condition', description: 'the band' });
+    expect(Object.keys(s.$defs.condition.properties)).toEqual(expect.arrayContaining(['eq', 'in', 'inList', 'matches']));
   });
 });

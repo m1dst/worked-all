@@ -5,6 +5,7 @@
  * organiser's commands (008). Loaded as its own chunk (FR-021).
  */
 import { loadCompiledTable, type CountryTable } from '@sdarc/radio-kit/dxcc';
+import { Link } from '@sdarc/radio-kit/web';
 import type { DiffLine, Explanation, ListSnapshot, RulesView as EngineRulesView } from '@worked-all/rules-engine';
 import { listsUsed } from '@worked-all/refdata';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -381,6 +382,10 @@ export default function Playground() {
       <p className="lead">
         Try a rules document against logs before it’s published. Everything happens in this browser: logs are never uploaded, and nothing on the site changes.
         {ref?.local ? ' On this computer: drafts are saved under data/private/contests/.' : ''}
+      </p>
+      <p>
+        Every setting is explained in the <Link to="/rules-reference">rules reference</Link>; editors and AI assistants can use the{' '}
+        <a href="/schema/contest@1.schema.json">contest schema (JSON)</a>.
       </p>
       {ref?.synthetic && <p className="notice notice--warn">Synthetic country data: results are not real. Put the real cty.dat in .cache/ for real scoring.</p>}
       {refError && <p className="notice notice--warn">{refError}</p>}

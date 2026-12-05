@@ -21,4 +21,12 @@ export const TIE_BREAKS: Record<TieBreakKey, (a: RankInput, b: RankInput) => num
   'firstUploadAt:asc': (a, b) => nullsLast(a.firstUploadAt, b.firstUploadAt),
 };
 
+/** 022: what each tie-break compares, for the rules reference and the vocabulary. */
+export const TIE_BREAK_DOCS: Record<TieBreakKey, string> = {
+  'score:desc': 'the higher score ranks first',
+  'entities:desc': 'more different entities ranks first',
+  'reachedAt:asc': 'whoever reached their score first ranks first',
+  'firstUploadAt:asc': 'whoever uploaded their first log first ranks first',
+};
+
 export const DEFAULT_TIE_BREAK: readonly TieBreakKey[] = ['score:desc', 'reachedAt:asc'];

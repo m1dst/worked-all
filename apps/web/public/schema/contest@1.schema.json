@@ -1,0 +1,3803 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://worked-all.invalid/schema/contest@1.schema.json",
+  "title": "Worked All contest (worked-all/contest@1)",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Optional link to this JSON Schema, so editors show these descriptions and check the file as you type.",
+      "examples": [
+        "/schema/contest@1.schema.json"
+      ]
+    },
+    "schema": {
+      "const": "worked-all/contest@1",
+      "description": "The format and its version. Always \"worked-all/contest@1\".",
+      "examples": [
+        "worked-all/contest@1"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+      "description": "The contest's permanent id, used in its web address (/contests/<id>) and by every command. Lower-case letters, digits and hyphens, starting with a letter or digit, up to 48 characters. It can't change once entrants exist.",
+      "examples": [
+        "wae-2027",
+        "parishes-2023"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "The name shown everywhere: on the site, the rules page, results and certificates. Up to 80 characters.",
+      "examples": [
+        "Worked All Europe 2027"
+      ]
+    },
+    "tagline": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "Optional one-line summary shown under the title on the contest page. Up to 160 characters.",
+      "examples": [
+        "Work as many European countries as you can"
+      ]
+    },
+    "period": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The first moment contacts count (UTC, RFC 3339).",
+          "examples": [
+            "2027-01-01T00:00:00Z"
+          ]
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The moment contacts stop counting (exclusive: a contact at exactly this time doesn't count).",
+          "examples": [
+            "2027-12-01T00:00:00Z"
+          ]
+        },
+        "uploadsCloseAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The last moment logs can be uploaded; usually a few days after the end. Results are then judged.",
+          "examples": [
+            "2027-12-05T00:00:00Z"
+          ]
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+                "description": "The period's id, used by leaderboards (leaderboards[].segment).",
+                "examples": [
+                  "jan"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The period's name on the site.",
+                "examples": [
+                  "January: continents"
+                ]
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the period starts (UTC).",
+                "examples": [
+                  "2027-01-01T00:00:00Z"
+                ]
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When it ends (exclusive).",
+                "examples": [
+                  "2027-02-01T00:00:00Z"
+                ]
+              },
+              "uploadsCloseAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Optional: when uploads for this period close (default: the contest's)."
+              },
+              "contacts": {
+                "type": "object",
+                "properties": {
+                  "bands": {
+                    "anyOf": [
+                      {
+                        "const": "all"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8
+                        },
+                        "minItems": 1
+                      }
+                    ],
+                    "description": "\"all\", or the list of bands that count (ADIF band names such as \"20m\", \"2m\", \"70cm\").",
+                    "examples": [
+                      "all",
+                      [
+                        "80m",
+                        "40m",
+                        "20m",
+                        "15m",
+                        "10m"
+                      ]
+                    ]
+                  },
+                  "modes": {
+                    "anyOf": [
+                      {
+                        "const": "all"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "minItems": 1
+                      }
+                    ],
+                    "description": "\"all\", or the list of modes that count (as loggers record them, such as \"SSB\", \"CW\", \"FT8\").",
+                    "examples": [
+                      "all",
+                      [
+                        "CW"
+                      ]
+                    ]
+                  },
+                  "propagation": {
+                    "type": "object",
+                    "properties": {
+                      "exclude": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        },
+                        "description": "Propagation modes that don't count, as ADIF PROP_MODE codes (for example \"INTERNET\", \"ECH\", \"RPT\").",
+                        "examples": [
+                          [
+                            "INTERNET",
+                            "ECH"
+                          ]
+                        ]
+                      },
+                      "only": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        },
+                        "description": "If given, only contacts made via these propagation modes count.",
+                        "examples": [
+                          [
+                            "EME"
+                          ]
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Optional: leave out, or count only, contacts made via some propagation modes (from ADIF PROP_MODE)."
+                  },
+                  "station": {
+                    "type": "object",
+                    "properties": {
+                      "operatorCredit": {
+                        "type": "boolean",
+                        "description": "true: contacts the entrant made operating another station (a club or contest callsign) count when their callsign is in the log's OPERATOR field. false: only contacts made with their own callsign count."
+                      },
+                      "excludeStations": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 20
+                        },
+                        "description": "Station callsigns whose contacts never count (for example the club's own special-event call).",
+                        "examples": [
+                          [
+                            "GB2XYZ"
+                          ]
+                        ]
+                      }
+                    },
+                    "required": [
+                      "operatorCredit"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Optional: which station's contacts count for the entrant."
+                  },
+                  "where": {
+                    "$ref": "#/$defs/predicate",
+                    "description": "An extra condition for contacts in this period.",
+                    "examples": [
+                      {
+                        "band": {
+                          "eq": "10m"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Optional: extra contact rules for this period, applied on top of the contest's: a contact must pass both."
+              },
+              "rules": {
+                "type": "object",
+                "properties": {
+                  "entity": {
+                    "type": "object",
+                    "properties": {
+                      "of": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "The field (or classification) whose value is the thing collected, such as \"dxcc\", \"grid4\", \"cnty\" or \"call\".",
+                        "examples": [
+                          "dxcc",
+                          "grid4",
+                          "cnty"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "description": "What one of them is called in the rules and on the site.",
+                        "examples": [
+                          "country",
+                          "square"
+                        ]
+                      },
+                      "labelPlural": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40,
+                        "description": "The plural, when it isn't the label plus \"s\".",
+                        "examples": [
+                          "counties"
+                        ]
+                      },
+                      "validSet": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "list": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "The name of a list the installation holds (see the list file format); only its values count.",
+                                "examples": [
+                                  "uk-counties-2015"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "list"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "countryFile": {
+                                "type": "object",
+                                "properties": {
+                                  "continent": {
+                                    "anyOf": [
+                                      {
+                                        "enum": [
+                                          "AF",
+                                          "AN",
+                                          "AS",
+                                          "EU",
+                                          "NA",
+                                          "OC",
+                                          "SA"
+                                        ]
+                                      },
+                                      {
+                                        "type": "array",
+                                        "items": {
+                                          "enum": [
+                                            "AF",
+                                            "AN",
+                                            "AS",
+                                            "EU",
+                                            "NA",
+                                            "OC",
+                                            "SA"
+                                          ]
+                                        },
+                                        "minItems": 1
+                                      }
+                                    ],
+                                    "description": "Only countries on this continent, or these continents (AF, AN, AS, EU, NA, OC, SA).",
+                                    "examples": [
+                                      "EU",
+                                      [
+                                        "EU",
+                                        "AS"
+                                      ]
+                                    ]
+                                  },
+                                  "includeWaeOnly": {
+                                    "type": "boolean",
+                                    "description": "For Europe: also count the WAE-only entities (such as Sicily or Shetland). Default true."
+                                  }
+                                },
+                                "additionalProperties": false,
+                                "description": "Countries from the country file (cty.dat), optionally only some continents."
+                              }
+                            },
+                            "required": [
+                              "countryFile"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "maidenhead": {
+                                "type": "object",
+                                "properties": {
+                                  "fields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[A-Ra-r]{2}$"
+                                    },
+                                    "minItems": 1,
+                                    "description": "The two-letter fields that count.",
+                                    "examples": [
+                                      [
+                                        "IO",
+                                        "JO"
+                                      ]
+                                    ]
+                                  },
+                                  "level": {
+                                    "type": "integer",
+                                    "minimum": 2,
+                                    "maximum": 6,
+                                    "description": "Precision: 2 (fields), 4 (squares, the usual) or 6 (subsquares).",
+                                    "examples": [
+                                      4
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "fields",
+                                  "level"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Maidenhead locator squares inside the given fields, at a given precision."
+                              }
+                            },
+                            "required": [
+                              "maidenhead"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "builtin": {
+                                "enum": [
+                                  "prefixInitials"
+                                ],
+                                "description": "A set built into the engine: \"prefixInitials\" (the letters and digits that callsign prefixes can start with).",
+                                "examples": [
+                                  "prefixInitials"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "builtin"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "values": {
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "string",
+                                    "number",
+                                    "boolean"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 5000,
+                                "description": "The valid values written out here (1 to 5,000).",
+                                "examples": [
+                                  [
+                                    "A",
+                                    "B",
+                                    "C"
+                                  ]
+                                ]
+                              }
+                            },
+                            "required": [
+                              "values"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ],
+                        "description": "Optional: which values count. One of: a list, the country file, Maidenhead squares, a built-in set, or values given here. Contacts with any other value don't count. When the entity is a value the entrant supplies (\"custom.<id>\"), the custom field's own validSet checks what they type and this one decides what counts; the presets give the same list in both."
+                      },
+                      "displayAs": {
+                        "enum": [
+                          "code",
+                          "name"
+                        ],
+                        "description": "\"code\" or \"name\": how entities are shown on progress grids and entrant pages (for countries, \"name\" shows \"Andorra\" rather than \"C3\").",
+                        "examples": [
+                          "name"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "of",
+                      "label"
+                    ],
+                    "additionalProperties": false,
+                    "description": "What entrants collect: countries, squares, counties, members, parks… and, optionally, which values are valid."
+                  },
+                  "countOncePer": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48,
+                      "description": "The field or classification counted (not \"entity\").",
+                      "examples": [
+                        "sig"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "description": "This period's own counting rule (see countOncePer).",
+                    "examples": [
+                      [
+                        "entity"
+                      ]
+                    ]
+                  },
+                  "points": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fn": {
+                                "const": "distanceKm",
+                                "description": "\"distanceKm\": a credit is worth the distance in kilometres between the two stations."
+                              }
+                            },
+                            "required": [
+                              "fn"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fn": {
+                                "const": "distanceBands",
+                                "description": "\"distanceBands\": a credit is worth one point for each whole band of distance."
+                              },
+                              "km": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 40000,
+                                "description": "The width of each distance band in kilometres.",
+                                "examples": [
+                                  100
+                                ]
+                              }
+                            },
+                            "required": [
+                              "fn",
+                              "km"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ],
+                        "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), or one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}).",
+                        "examples": [
+                          1,
+                          {
+                            "fn": "distanceKm"
+                          },
+                          {
+                            "fn": "distanceBands",
+                            "km": 100
+                          }
+                        ]
+                      },
+                      "multipliers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "when": {
+                              "$ref": "#/$defs/predicate",
+                              "description": "The condition (see \"Conditions\").",
+                              "examples": [
+                                {
+                                  "mode": {
+                                    "eq": "CW"
+                                  }
+                                }
+                              ]
+                            },
+                            "times": {
+                              "type": "integer",
+                              "minimum": 2,
+                              "maximum": 10,
+                              "description": "The multiplier, 2 to 10.",
+                              "examples": [
+                                2
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "description": "The name shown in the rules and explanations.",
+                              "examples": [
+                                "CW counts double"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "when",
+                            "times",
+                            "label"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 50,
+                        "description": "Contacts meeting a condition are worth more (up to 50 rules)."
+                      },
+                      "stack": {
+                        "type": "boolean",
+                        "description": "When several multipliers apply: true multiplies them together; false (the default) uses only the largest."
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "description": "What each counting contact (each credit) is worth."
+                  },
+                  "aggregate": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "sum"
+                          },
+                          "times": {
+                            "type": "object",
+                            "properties": {
+                              "distinct": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "The field whose different values multiply the total.",
+                                "examples": [
+                                  "dxcc"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "distinct"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+                          },
+                          "groupMultiplier": {
+                            "type": "object",
+                            "properties": {
+                              "per": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 48,
+                                  "description": "The field or classification counted (not \"entity\").",
+                                  "examples": [
+                                    "sig"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 4,
+                                "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+                                "examples": [
+                                  [
+                                    "entity"
+                                  ]
+                                ]
+                              },
+                              "minCredits": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000,
+                                "description": "How many credits in a group before the multiplier applies.",
+                                "examples": [
+                                  3
+                                ]
+                              },
+                              "times": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 100,
+                                "description": "The multiplier, 2 to 100.",
+                                "examples": [
+                                  2
+                                ]
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80,
+                                "description": "The name shown in the rules.",
+                                "examples": [
+                                  "Full house"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "per",
+                              "minCredits",
+                              "times",
+                              "label"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied."
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The score is the total of all credits' points."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "best"
+                          },
+                          "per": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "The field or classification counted (not \"entity\").",
+                              "examples": [
+                                "sig"
+                              ]
+                            },
+                            "minItems": 1,
+                            "description": "What makes a group, for example [\"band\"].",
+                            "examples": [
+                              [
+                                "band"
+                              ]
+                            ]
+                          },
+                          "take": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000,
+                            "description": "How many credits per group count.",
+                            "examples": [
+                              3
+                            ]
+                          },
+                          "times": {
+                            "type": "object",
+                            "properties": {
+                              "distinct": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "The field whose different values multiply the total.",
+                                "examples": [
+                                  "dxcc"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "distinct"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+                          },
+                          "groupMultiplier": {
+                            "type": "object",
+                            "properties": {
+                              "per": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 48,
+                                  "description": "The field or classification counted (not \"entity\").",
+                                  "examples": [
+                                    "sig"
+                                  ]
+                                },
+                                "minItems": 1,
+                                "maxItems": 4,
+                                "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+                                "examples": [
+                                  [
+                                    "entity"
+                                  ]
+                                ]
+                              },
+                              "minCredits": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1000,
+                                "description": "How many credits in a group before the multiplier applies.",
+                                "examples": [
+                                  3
+                                ]
+                              },
+                              "times": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 100,
+                                "description": "The multiplier, 2 to 100.",
+                                "examples": [
+                                  2
+                                ]
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80,
+                                "description": "The name shown in the rules.",
+                                "examples": [
+                                  "Full house"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "per",
+                              "minCredits",
+                              "times",
+                              "label"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied."
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "per",
+                          "take"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Only an entrant's best few credits per group count, and the score is their total. Each credit comes from one contact and carries its band, mode and so on, so a group can use fields that countOncePer doesn't. With 1 point per credit, \"best 3 per band\" simply caps each band at 3 credits."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "count"
+                          },
+                          "of": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 48,
+                            "description": "The field whose different values are counted.",
+                            "examples": [
+                              "entity",
+                              "dxcc"
+                            ]
+                          },
+                          "times": {
+                            "type": "object",
+                            "properties": {
+                              "distinct": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 48,
+                                "description": "The field whose different values multiply the total.",
+                                "examples": [
+                                  "dxcc"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "distinct"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "of"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The score is the number of different values of a field among the credits (for example how many countries)."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "segments"
+                          },
+                          "combine": {
+                            "enum": [
+                              "sum",
+                              "entered"
+                            ],
+                            "description": "\"sum\" (the default): add up each period's score. \"entered\": one point for each period in which the entrant scores.",
+                            "examples": [
+                              "sum"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A whole-contest table combining the periods' scores (contests with period.segments)."
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "const": "bingo"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The score comes from the entrant's Bingo card: squares, lines and a full house (see bingo)."
+                      }
+                    ],
+                    "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card)."
+                  },
+                  "bonuses": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "completeSet"
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000,
+                              "description": "The bonus.",
+                              "examples": [
+                                50
+                              ]
+                            },
+                            "per": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "Optional: award it again for each value of this field (for example once per band).",
+                              "examples": [
+                                "band"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "description": "The name shown in the rules and on leaderboards.",
+                              "examples": [
+                                "All counties"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Bonus points for working every value in the valid set (for example every county)."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "firstToComplete"
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000,
+                              "description": "The bonus.",
+                              "examples": [
+                                25
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "description": "The name shown in the rules.",
+                              "examples": [
+                                "First to finish"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Bonus points for the first entrant to complete the set."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "workedList"
+                            },
+                            "list": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "The list of stations to work.",
+                              "examples": [
+                                "committee"
+                              ]
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000,
+                              "description": "The bonus.",
+                              "examples": [
+                                20
+                              ]
+                            },
+                            "per": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "Optional: award it again for each value of this field.",
+                              "examples": [
+                                "modeGroup"
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "description": "The name shown in the rules.",
+                              "examples": [
+                                "Committee sweep"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "list",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Bonus points for working every station on a list (for example every committee member)."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "eachValue"
+                            },
+                            "of": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 48,
+                              "description": "The field or classification counted (not \"entity\").",
+                              "examples": [
+                                "sig"
+                              ]
+                            },
+                            "points": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000,
+                              "description": "Points per different value.",
+                              "examples": [
+                                5
+                              ]
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80,
+                              "description": "The name shown in the rules.",
+                              "examples": [
+                                "Activator bonus"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "of",
+                            "points",
+                            "label"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Points for each different value of a field among the counting contacts (for example each special-event station)."
+                        }
+                      ]
+                    },
+                    "maxItems": 20,
+                    "description": "This period's own bonuses (see bonuses)."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Optional: this period's own counting rules; anything not given comes from the contest."
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 24,
+          "description": "Optional: periods within the contest (up to 24), such as months, each with its own leaderboard and, optionally, its own rules."
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "uploadsCloseAt"
+      ],
+      "additionalProperties": false,
+      "description": "When contacts count and when logs can be uploaded; optionally split into periods (such as months) with their own tables and rules."
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "entrants": {
+          "anyOf": [
+            {
+              "const": "anyone"
+            },
+            {
+              "$ref": "#/$defs/entrantPredicate",
+              "description": "Optional: only entrants meeting this condition appear (for example a power category).",
+              "examples": [
+                {
+                  "declaration.power": {
+                    "eq": "10W"
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Who may enter: \"anyone\", or a condition on the entrant (for example on the members list). The condition uses entrant fields (callsign, group) and the same operators as contact conditions.",
+          "examples": [
+            "anyone",
+            {
+              "callsign": {
+                "inList": "members"
+              }
+            }
+          ]
+        },
+        "groups": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "What a group is called on the site, for example \"Club\".",
+              "examples": [
+                "Club"
+              ]
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "The list whose group values give each entrant their group (for example the invited clubs list).",
+              "examples": [
+                "invited"
+              ]
+            }
+          },
+          "required": [
+            "label",
+            "from"
+          ],
+          "additionalProperties": false,
+          "description": "Optional: put entrants in groups (usually their club), taken from a list, for club tables and group leaderboards."
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+                "description": "The choice's id; conditions refer to it as \"declaration.<id>\".",
+                "examples": [
+                  "power"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The question shown to the entrant.",
+                "examples": [
+                  "Power category"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "minItems": 2,
+                "maxItems": 12,
+                "description": "The answers they can pick from (2 to 12).",
+                "examples": [
+                  [
+                    "10W",
+                    "50W",
+                    "100W",
+                    "400W"
+                  ]
+                ]
+              },
+              "lock": {
+                "enum": [
+                  "never",
+                  "on-first-upload"
+                ],
+                "description": "\"never\": the entrant can change their answer at any time. \"on-first-upload\": fixed once they upload their first log.",
+                "examples": [
+                  "on-first-upload"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "options",
+              "lock"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10,
+          "description": "Choices each entrant makes when they enter, such as a power category. Leaderboards and awards can use them as fields named \"declaration.<id>\"."
+        },
+        "membershipAt": {
+          "enum": [
+            "qso",
+            "now"
+          ],
+          "description": "When list membership is judged for list conditions: \"qso\" (at the time of each contact, the default) or \"now\" (as the list stands today).",
+          "examples": [
+            "qso"
+          ]
+        }
+      },
+      "required": [
+        "entrants"
+      ],
+      "additionalProperties": false,
+      "description": "Who may enter, any club or group they belong to, and anything they declare when they enter (such as a power category)."
+    },
+    "contacts": {
+      "type": "object",
+      "properties": {
+        "bands": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8
+              },
+              "minItems": 1
+            }
+          ],
+          "description": "\"all\", or the list of bands that count (ADIF band names such as \"20m\", \"2m\", \"70cm\").",
+          "examples": [
+            "all",
+            [
+              "80m",
+              "40m",
+              "20m",
+              "15m",
+              "10m"
+            ]
+          ]
+        },
+        "modes": {
+          "anyOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "minItems": 1
+            }
+          ],
+          "description": "\"all\", or the list of modes that count (as loggers record them, such as \"SSB\", \"CW\", \"FT8\").",
+          "examples": [
+            "all",
+            [
+              "CW"
+            ]
+          ]
+        },
+        "propagation": {
+          "type": "object",
+          "properties": {
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              },
+              "description": "Propagation modes that don't count, as ADIF PROP_MODE codes (for example \"INTERNET\", \"ECH\", \"RPT\").",
+              "examples": [
+                [
+                  "INTERNET",
+                  "ECH"
+                ]
+              ]
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              },
+              "description": "If given, only contacts made via these propagation modes count.",
+              "examples": [
+                [
+                  "EME"
+                ]
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "Optional: leave out, or count only, contacts made via some propagation modes (from ADIF PROP_MODE)."
+        },
+        "station": {
+          "type": "object",
+          "properties": {
+            "operatorCredit": {
+              "type": "boolean",
+              "description": "true: contacts the entrant made operating another station (a club or contest callsign) count when their callsign is in the log's OPERATOR field. false: only contacts made with their own callsign count."
+            },
+            "excludeStations": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 20
+              },
+              "description": "Station callsigns whose contacts never count (for example the club's own special-event call).",
+              "examples": [
+                [
+                  "GB2XYZ"
+                ]
+              ]
+            }
+          },
+          "required": [
+            "operatorCredit"
+          ],
+          "additionalProperties": false,
+          "description": "Optional: which station's contacts count for the entrant."
+        },
+        "where": {
+          "$ref": "#/$defs/predicate",
+          "description": "An extra condition every counting contact must meet. See \"Conditions\" for the shape and the operators.",
+          "examples": [
+            {
+              "cnty": {
+                "ne": ""
+              }
+            },
+            {
+              "any": [
+                {
+                  "mode": {
+                    "eq": "CW"
+                  }
+                },
+                {
+                  "band": {
+                    "in": [
+                      "6m",
+                      "4m"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "bands",
+        "modes"
+      ],
+      "additionalProperties": false,
+      "description": "Which of an entrant's contacts count at all: bands, modes, propagation, which station made them, and any extra condition."
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "firstOf": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "The field or classification counted (not \"entity\").",
+                  "examples": [
+                    "sig"
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 8,
+                "description": "The classification is the first of these fields (or classifications) that has a value, in order (2 to 8).",
+                "examples": [
+                  [
+                    "potaRef",
+                    "wwffRef"
+                  ]
+                ]
+              }
+            },
+            "required": [
+              "firstOf"
+            ],
+            "additionalProperties": false,
+            "description": "The first of these fields that has a value (016)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "map": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "minItems": 1
+                },
+                "description": "Labels and the values of the field that map to each.",
+                "examples": [
+                  {
+                    "Phone": [
+                      "SSB",
+                      "FM",
+                      "AM"
+                    ],
+                    "CW": [
+                      "CW"
+                    ]
+                  }
+                ]
+              },
+              "of": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "The field whose values are mapped (default: \"mode\").",
+                "examples": [
+                  "mode"
+                ]
+              },
+              "else": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40,
+                "description": "The label for any value not in the map.",
+                "examples": [
+                  "Data"
+                ]
+              }
+            },
+            "required": [
+              "map",
+              "else"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "description": "Your own classifications of a contact, usable wherever a field is (in countOncePer, aggregate, breakdown, conditions). Each is either a mapping of a field's values to labels, or the first of several fields that has a value. The built-in modeGroup and bandGroup always exist; defining one with the same name here replaces the built-in for this contest (as wam-2022 does)."
+    },
+    "entity": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "The field (or classification) whose value is the thing collected, such as \"dxcc\", \"grid4\", \"cnty\" or \"call\".",
+          "examples": [
+            "dxcc",
+            "grid4",
+            "cnty"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "What one of them is called in the rules and on the site.",
+          "examples": [
+            "country",
+            "square"
+          ]
+        },
+        "labelPlural": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "The plural, when it isn't the label plus \"s\".",
+          "examples": [
+            "counties"
+          ]
+        },
+        "validSet": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "list": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "The name of a list the installation holds (see the list file format); only its values count.",
+                  "examples": [
+                    "uk-counties-2015"
+                  ]
+                }
+              },
+              "required": [
+                "list"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "countryFile": {
+                  "type": "object",
+                  "properties": {
+                    "continent": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "AF",
+                            "AN",
+                            "AS",
+                            "EU",
+                            "NA",
+                            "OC",
+                            "SA"
+                          ]
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "AF",
+                              "AN",
+                              "AS",
+                              "EU",
+                              "NA",
+                              "OC",
+                              "SA"
+                            ]
+                          },
+                          "minItems": 1
+                        }
+                      ],
+                      "description": "Only countries on this continent, or these continents (AF, AN, AS, EU, NA, OC, SA).",
+                      "examples": [
+                        "EU",
+                        [
+                          "EU",
+                          "AS"
+                        ]
+                      ]
+                    },
+                    "includeWaeOnly": {
+                      "type": "boolean",
+                      "description": "For Europe: also count the WAE-only entities (such as Sicily or Shetland). Default true."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Countries from the country file (cty.dat), optionally only some continents."
+                }
+              },
+              "required": [
+                "countryFile"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "maidenhead": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Ra-r]{2}$"
+                      },
+                      "minItems": 1,
+                      "description": "The two-letter fields that count.",
+                      "examples": [
+                        [
+                          "IO",
+                          "JO"
+                        ]
+                      ]
+                    },
+                    "level": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "maximum": 6,
+                      "description": "Precision: 2 (fields), 4 (squares, the usual) or 6 (subsquares).",
+                      "examples": [
+                        4
+                      ]
+                    }
+                  },
+                  "required": [
+                    "fields",
+                    "level"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Maidenhead locator squares inside the given fields, at a given precision."
+                }
+              },
+              "required": [
+                "maidenhead"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "builtin": {
+                  "enum": [
+                    "prefixInitials"
+                  ],
+                  "description": "A set built into the engine: \"prefixInitials\" (the letters and digits that callsign prefixes can start with).",
+                  "examples": [
+                    "prefixInitials"
+                  ]
+                }
+              },
+              "required": [
+                "builtin"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 5000,
+                  "description": "The valid values written out here (1 to 5,000).",
+                  "examples": [
+                    [
+                      "A",
+                      "B",
+                      "C"
+                    ]
+                  ]
+                }
+              },
+              "required": [
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Optional: which values count. One of: a list, the country file, Maidenhead squares, a built-in set, or values given here. Contacts with any other value don't count. When the entity is a value the entrant supplies (\"custom.<id>\"), the custom field's own validSet checks what they type and this one decides what counts; the presets give the same list in both."
+        },
+        "displayAs": {
+          "enum": [
+            "code",
+            "name"
+          ],
+          "description": "\"code\" or \"name\": how entities are shown on progress grids and entrant pages (for countries, \"name\" shows \"Andorra\" rather than \"C3\").",
+          "examples": [
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "of",
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "What entrants collect: countries, squares, counties, members, parks… and, optionally, which values are valid."
+    },
+    "countOncePer": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48,
+        "description": "The field or classification counted (not \"entity\").",
+        "examples": [
+          "sig"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "How often the same entity can score: once overall ([\"entity\"]), or once per band, mode group, day and so on. Each listed field or classification makes another \"slot\" in which the entity can be worked again.",
+      "examples": [
+        [
+          "entity"
+        ],
+        [
+          "entity",
+          "modeGroup"
+        ],
+        [
+          "entity",
+          "band",
+          "modeGroup"
+        ]
+      ]
+    },
+    "points": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fn": {
+                  "const": "distanceKm",
+                  "description": "\"distanceKm\": a credit is worth the distance in kilometres between the two stations."
+                }
+              },
+              "required": [
+                "fn"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fn": {
+                  "const": "distanceBands",
+                  "description": "\"distanceBands\": a credit is worth one point for each whole band of distance."
+                },
+                "km": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40000,
+                  "description": "The width of each distance band in kilometres.",
+                  "examples": [
+                    100
+                  ]
+                }
+              },
+              "required": [
+                "fn",
+                "km"
+              ],
+              "additionalProperties": false
+            }
+          ],
+          "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), or one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}).",
+          "examples": [
+            1,
+            {
+              "fn": "distanceKm"
+            },
+            {
+              "fn": "distanceBands",
+              "km": 100
+            }
+          ]
+        },
+        "multipliers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "$ref": "#/$defs/predicate",
+                "description": "The condition (see \"Conditions\").",
+                "examples": [
+                  {
+                    "mode": {
+                      "eq": "CW"
+                    }
+                  }
+                ]
+              },
+              "times": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 10,
+                "description": "The multiplier, 2 to 10.",
+                "examples": [
+                  2
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The name shown in the rules and explanations.",
+                "examples": [
+                  "CW counts double"
+                ]
+              }
+            },
+            "required": [
+              "when",
+              "times",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50,
+          "description": "Contacts meeting a condition are worth more (up to 50 rules)."
+        },
+        "stack": {
+          "type": "boolean",
+          "description": "When several multipliers apply: true multiplies them together; false (the default) uses only the largest."
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false,
+      "description": "What each counting contact (each credit) is worth."
+    },
+    "aggregate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "sum"
+            },
+            "times": {
+              "type": "object",
+              "properties": {
+                "distinct": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "The field whose different values multiply the total.",
+                  "examples": [
+                    "dxcc"
+                  ]
+                }
+              },
+              "required": [
+                "distinct"
+              ],
+              "additionalProperties": false,
+              "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+            },
+            "groupMultiplier": {
+              "type": "object",
+              "properties": {
+                "per": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "The field or classification counted (not \"entity\").",
+                    "examples": [
+                      "sig"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+                  "examples": [
+                    [
+                      "entity"
+                    ]
+                  ]
+                },
+                "minCredits": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "How many credits in a group before the multiplier applies.",
+                  "examples": [
+                    3
+                  ]
+                },
+                "times": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 100,
+                  "description": "The multiplier, 2 to 100.",
+                  "examples": [
+                    2
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The name shown in the rules.",
+                  "examples": [
+                    "Full house"
+                  ]
+                }
+              },
+              "required": [
+                "per",
+                "minCredits",
+                "times",
+                "label"
+              ],
+              "additionalProperties": false,
+              "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied."
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The score is the total of all credits' points."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "best"
+            },
+            "per": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "The field or classification counted (not \"entity\").",
+                "examples": [
+                  "sig"
+                ]
+              },
+              "minItems": 1,
+              "description": "What makes a group, for example [\"band\"].",
+              "examples": [
+                [
+                  "band"
+                ]
+              ]
+            },
+            "take": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "description": "How many credits per group count.",
+              "examples": [
+                3
+              ]
+            },
+            "times": {
+              "type": "object",
+              "properties": {
+                "distinct": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "The field whose different values multiply the total.",
+                  "examples": [
+                    "dxcc"
+                  ]
+                }
+              },
+              "required": [
+                "distinct"
+              ],
+              "additionalProperties": false,
+              "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+            },
+            "groupMultiplier": {
+              "type": "object",
+              "properties": {
+                "per": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "The field or classification counted (not \"entity\").",
+                    "examples": [
+                      "sig"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+                  "examples": [
+                    [
+                      "entity"
+                    ]
+                  ]
+                },
+                "minCredits": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000,
+                  "description": "How many credits in a group before the multiplier applies.",
+                  "examples": [
+                    3
+                  ]
+                },
+                "times": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 100,
+                  "description": "The multiplier, 2 to 100.",
+                  "examples": [
+                    2
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The name shown in the rules.",
+                  "examples": [
+                    "Full house"
+                  ]
+                }
+              },
+              "required": [
+                "per",
+                "minCredits",
+                "times",
+                "label"
+              ],
+              "additionalProperties": false,
+              "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied."
+            }
+          },
+          "required": [
+            "kind",
+            "per",
+            "take"
+          ],
+          "additionalProperties": false,
+          "description": "Only an entrant's best few credits per group count, and the score is their total. Each credit comes from one contact and carries its band, mode and so on, so a group can use fields that countOncePer doesn't. With 1 point per credit, \"best 3 per band\" simply caps each band at 3 credits."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "count"
+            },
+            "of": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "The field whose different values are counted.",
+              "examples": [
+                "entity",
+                "dxcc"
+              ]
+            },
+            "times": {
+              "type": "object",
+              "properties": {
+                "distinct": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "description": "The field whose different values multiply the total.",
+                  "examples": [
+                    "dxcc"
+                  ]
+                }
+              },
+              "required": [
+                "distinct"
+              ],
+              "additionalProperties": false,
+              "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+            }
+          },
+          "required": [
+            "kind",
+            "of"
+          ],
+          "additionalProperties": false,
+          "description": "The score is the number of different values of a field among the credits (for example how many countries)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "segments"
+            },
+            "combine": {
+              "enum": [
+                "sum",
+                "entered"
+              ],
+              "description": "\"sum\" (the default): add up each period's score. \"entered\": one point for each period in which the entrant scores.",
+              "examples": [
+                "sum"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "A whole-contest table combining the periods' scores (contests with period.segments)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "bingo"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "description": "The score comes from the entrant's Bingo card: squares, lines and a full house (see bingo)."
+        }
+      ],
+      "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card)."
+    },
+    "bonuses": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "completeSet"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "The bonus.",
+                "examples": [
+                  50
+                ]
+              },
+              "per": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "Optional: award it again for each value of this field (for example once per band).",
+                "examples": [
+                  "band"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The name shown in the rules and on leaderboards.",
+                "examples": [
+                  "All counties"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false,
+            "description": "Bonus points for working every value in the valid set (for example every county)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "firstToComplete"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "The bonus.",
+                "examples": [
+                  25
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The name shown in the rules.",
+                "examples": [
+                  "First to finish"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false,
+            "description": "Bonus points for the first entrant to complete the set."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "workedList"
+              },
+              "list": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "The list of stations to work.",
+                "examples": [
+                  "committee"
+                ]
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "The bonus.",
+                "examples": [
+                  20
+                ]
+              },
+              "per": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "Optional: award it again for each value of this field.",
+                "examples": [
+                  "modeGroup"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The name shown in the rules.",
+                "examples": [
+                  "Committee sweep"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "list",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false,
+            "description": "Bonus points for working every station on a list (for example every committee member)."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "eachValue"
+              },
+              "of": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "The field or classification counted (not \"entity\").",
+                "examples": [
+                  "sig"
+                ]
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "Points per different value.",
+                "examples": [
+                  5
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The name shown in the rules.",
+                "examples": [
+                  "Activator bonus"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "of",
+              "points",
+              "label"
+            ],
+            "additionalProperties": false,
+            "description": "Points for each different value of a field among the counting contacts (for example each special-event station)."
+          }
+        ]
+      },
+      "maxItems": 20,
+      "description": "Extra points on top of the score (up to 20)."
+    },
+    "bingo": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 5,
+          "description": "Squares per side: 3, 4 or 5.",
+          "examples": [
+            5
+          ]
+        },
+        "freeCentre": {
+          "type": "boolean",
+          "description": "true: the centre square is free (odd sizes only)."
+        },
+        "diagonals": {
+          "type": "boolean",
+          "description": "true: the two diagonals count as lines as well as rows and columns."
+        },
+        "points": {
+          "type": "object",
+          "properties": {
+            "square": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Points per marked square (default 0).",
+              "examples": [
+                1
+              ]
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "Points per completed line.",
+              "examples": [
+                10
+              ]
+            },
+            "fullHouse": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "Points for marking every square.",
+              "examples": [
+                50
+              ]
+            }
+          },
+          "required": [
+            "line",
+            "fullHouse"
+          ],
+          "additionalProperties": false,
+          "description": "What a marked square, a completed line and a full card are worth."
+        }
+      },
+      "required": [
+        "size",
+        "points"
+      ],
+      "additionalProperties": false,
+      "description": "Callsign Bingo: each entrant gets their own card of targets drawn from entity.validSet with the contest's seed; working a target marks its square."
+    },
+    "customFields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "description": "The field's id; rules refer to it as \"custom.<id>\".",
+            "examples": [
+              "parish"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The question shown on the upload preview.",
+            "examples": [
+              "Parish"
+            ]
+          },
+          "appliesWhen": {
+            "$ref": "#/$defs/predicate",
+            "description": "Optional: only contacts meeting this condition need the value.",
+            "examples": [
+              {
+                "band": {
+                  "in": [
+                    "2m",
+                    "70cm"
+                  ]
+                }
+              }
+            ]
+          },
+          "validSet": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "list": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "The name of a list the installation holds (see the list file format); only its values count.",
+                    "examples": [
+                      "uk-counties-2015"
+                    ]
+                  }
+                },
+                "required": [
+                  "list"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "countryFile": {
+                    "type": "object",
+                    "properties": {
+                      "continent": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "AF",
+                              "AN",
+                              "AS",
+                              "EU",
+                              "NA",
+                              "OC",
+                              "SA"
+                            ]
+                          },
+                          {
+                            "type": "array",
+                            "items": {
+                              "enum": [
+                                "AF",
+                                "AN",
+                                "AS",
+                                "EU",
+                                "NA",
+                                "OC",
+                                "SA"
+                              ]
+                            },
+                            "minItems": 1
+                          }
+                        ],
+                        "description": "Only countries on this continent, or these continents (AF, AN, AS, EU, NA, OC, SA).",
+                        "examples": [
+                          "EU",
+                          [
+                            "EU",
+                            "AS"
+                          ]
+                        ]
+                      },
+                      "includeWaeOnly": {
+                        "type": "boolean",
+                        "description": "For Europe: also count the WAE-only entities (such as Sicily or Shetland). Default true."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Countries from the country file (cty.dat), optionally only some continents."
+                  }
+                },
+                "required": [
+                  "countryFile"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "maidenhead": {
+                    "type": "object",
+                    "properties": {
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Ra-r]{2}$"
+                        },
+                        "minItems": 1,
+                        "description": "The two-letter fields that count.",
+                        "examples": [
+                          [
+                            "IO",
+                            "JO"
+                          ]
+                        ]
+                      },
+                      "level": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 6,
+                        "description": "Precision: 2 (fields), 4 (squares, the usual) or 6 (subsquares).",
+                        "examples": [
+                          4
+                        ]
+                      }
+                    },
+                    "required": [
+                      "fields",
+                      "level"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Maidenhead locator squares inside the given fields, at a given precision."
+                  }
+                },
+                "required": [
+                  "maidenhead"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "builtin": {
+                    "enum": [
+                      "prefixInitials"
+                    ],
+                    "description": "A set built into the engine: \"prefixInitials\" (the letters and digits that callsign prefixes can start with).",
+                    "examples": [
+                      "prefixInitials"
+                    ]
+                  }
+                },
+                "required": [
+                  "builtin"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 5000,
+                    "description": "The valid values written out here (1 to 5,000).",
+                    "examples": [
+                      [
+                        "A",
+                        "B",
+                        "C"
+                      ]
+                    ]
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "additionalProperties": false
+              }
+            ],
+            "description": "Optional: which values count. One of: a list, the country file, Maidenhead squares, a built-in set, or values given here. Contacts with any other value don't count. When the entity is a value the entrant supplies (\"custom.<id>\"), the custom field's own validSet checks what they type and this one decides what counts; the presets give the same list in both."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "true: contacts without a value don't count; false: they count without it."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "validSet",
+          "required"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10,
+      "description": "Values the entrant supplies for some contacts when their log doesn't have them (up to 10). The upload preview asks for them; rules use them as fields named \"custom.<id>\"."
+    },
+    "referenceData": {
+      "type": "object",
+      "properties": {
+        "countryFile": {
+          "enum": [
+            "follow",
+            "pinned"
+          ],
+          "description": "\"follow\" (the default): use the newest country file the installation imports. \"pinned\": keep one version for the whole contest, so a country change can't move scores.",
+          "examples": [
+            "pinned"
+          ]
+        },
+        "countryFileVersion": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "With \"pinned\": the country file version, as a date (YYYY-MM-DD).",
+          "examples": [
+            "2026-11-30"
+          ]
+        },
+        "lists": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "follow",
+              "pinned"
+            ]
+          },
+          "description": "Lists the contest uses, each \"follow\" (the newest version) or pinned to a version.",
+          "examples": [
+            {
+              "members": "follow"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "Which version of the country file and lists the contest uses."
+    },
+    "leaderboards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "description": "The table's id, used in its web address and by awards.",
+            "examples": [
+              "overall",
+              "cw"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The table's name on the site.",
+            "examples": [
+              "Overall",
+              "CW only"
+            ]
+          },
+          "entrants": {
+            "$ref": "#/$defs/entrantPredicate",
+            "description": "Optional: only entrants meeting this condition appear (for example a power category).",
+            "examples": [
+              {
+                "declaration.power": {
+                  "eq": "10W"
+                }
+              }
+            ]
+          },
+          "contacts": {
+            "type": "object",
+            "properties": {
+              "bands": {
+                "anyOf": [
+                  {
+                    "const": "all"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    "minItems": 1
+                  }
+                ],
+                "description": "\"all\", or the list of bands that count (ADIF band names such as \"20m\", \"2m\", \"70cm\").",
+                "examples": [
+                  "all",
+                  [
+                    "80m",
+                    "40m",
+                    "20m",
+                    "15m",
+                    "10m"
+                  ]
+                ]
+              },
+              "modes": {
+                "anyOf": [
+                  {
+                    "const": "all"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "minItems": 1
+                  }
+                ],
+                "description": "\"all\", or the list of modes that count (as loggers record them, such as \"SSB\", \"CW\", \"FT8\").",
+                "examples": [
+                  "all",
+                  [
+                    "CW"
+                  ]
+                ]
+              },
+              "propagation": {
+                "type": "object",
+                "properties": {
+                  "exclude": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12
+                    },
+                    "description": "Propagation modes that don't count, as ADIF PROP_MODE codes (for example \"INTERNET\", \"ECH\", \"RPT\").",
+                    "examples": [
+                      [
+                        "INTERNET",
+                        "ECH"
+                      ]
+                    ]
+                  },
+                  "only": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12
+                    },
+                    "description": "If given, only contacts made via these propagation modes count.",
+                    "examples": [
+                      [
+                        "EME"
+                      ]
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Optional: leave out, or count only, contacts made via some propagation modes (from ADIF PROP_MODE)."
+              },
+              "station": {
+                "type": "object",
+                "properties": {
+                  "operatorCredit": {
+                    "type": "boolean",
+                    "description": "true: contacts the entrant made operating another station (a club or contest callsign) count when their callsign is in the log's OPERATOR field. false: only contacts made with their own callsign count."
+                  },
+                  "excludeStations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 20
+                    },
+                    "description": "Station callsigns whose contacts never count (for example the club's own special-event call).",
+                    "examples": [
+                      [
+                        "GB2XYZ"
+                      ]
+                    ]
+                  }
+                },
+                "required": [
+                  "operatorCredit"
+                ],
+                "additionalProperties": false,
+                "description": "Optional: which station's contacts count for the entrant."
+              },
+              "where": {
+                "$ref": "#/$defs/predicate",
+                "description": "An extra condition every contact on this table must meet.",
+                "examples": [
+                  {
+                    "mode": {
+                      "eq": "CW"
+                    }
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "description": "Optional: extra contact rules for this table, applied on top of the contest's: a contact must pass both. Bands and modes are optional here (the contest's still apply)."
+          },
+          "countOncePer": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "The field or classification counted (not \"entity\").",
+              "examples": [
+                "sig"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "Optional: this table's own counting rule (see countOncePer).",
+            "examples": [
+              [
+                "entity",
+                "band"
+              ]
+            ]
+          },
+          "aggregate": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "sum"
+                  },
+                  "times": {
+                    "type": "object",
+                    "properties": {
+                      "distinct": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "The field whose different values multiply the total.",
+                        "examples": [
+                          "dxcc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distinct"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+                  },
+                  "groupMultiplier": {
+                    "type": "object",
+                    "properties": {
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 48,
+                          "description": "The field or classification counted (not \"entity\").",
+                          "examples": [
+                            "sig"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+                        "examples": [
+                          [
+                            "entity"
+                          ]
+                        ]
+                      },
+                      "minCredits": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000,
+                        "description": "How many credits in a group before the multiplier applies.",
+                        "examples": [
+                          3
+                        ]
+                      },
+                      "times": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100,
+                        "description": "The multiplier, 2 to 100.",
+                        "examples": [
+                          2
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "description": "The name shown in the rules.",
+                        "examples": [
+                          "Full house"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "per",
+                      "minCredits",
+                      "times",
+                      "label"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied."
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "The score is the total of all credits' points."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "best"
+                  },
+                  "per": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48,
+                      "description": "The field or classification counted (not \"entity\").",
+                      "examples": [
+                        "sig"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "What makes a group, for example [\"band\"].",
+                    "examples": [
+                      [
+                        "band"
+                      ]
+                    ]
+                  },
+                  "take": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "How many credits per group count.",
+                    "examples": [
+                      3
+                    ]
+                  },
+                  "times": {
+                    "type": "object",
+                    "properties": {
+                      "distinct": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "The field whose different values multiply the total.",
+                        "examples": [
+                          "dxcc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distinct"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+                  },
+                  "groupMultiplier": {
+                    "type": "object",
+                    "properties": {
+                      "per": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 48,
+                          "description": "The field or classification counted (not \"entity\").",
+                          "examples": [
+                            "sig"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "description": "What makes a group: one to four fields, such as [\"entity\"] or [\"entity\", \"band\"].",
+                        "examples": [
+                          [
+                            "entity"
+                          ]
+                        ]
+                      },
+                      "minCredits": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000,
+                        "description": "How many credits in a group before the multiplier applies.",
+                        "examples": [
+                          3
+                        ]
+                      },
+                      "times": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 100,
+                        "description": "The multiplier, 2 to 100.",
+                        "examples": [
+                          2
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80,
+                        "description": "The name shown in the rules.",
+                        "examples": [
+                          "Full house"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "per",
+                      "minCredits",
+                      "times",
+                      "label"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Optional: once an entrant has enough credits in the same group (for example the same country), those credits' points are multiplied."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "per",
+                  "take"
+                ],
+                "additionalProperties": false,
+                "description": "Only an entrant's best few credits per group count, and the score is their total. Each credit comes from one contact and carries its band, mode and so on, so a group can use fields that countOncePer doesn't. With 1 point per credit, \"best 3 per band\" simply caps each band at 3 credits."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "count"
+                  },
+                  "of": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "description": "The field whose different values are counted.",
+                    "examples": [
+                      "entity",
+                      "dxcc"
+                    ]
+                  },
+                  "times": {
+                    "type": "object",
+                    "properties": {
+                      "distinct": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 48,
+                        "description": "The field whose different values multiply the total.",
+                        "examples": [
+                          "dxcc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "distinct"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Optional: then multiply the total by the number of different values of a field worked (classic contest multipliers)."
+                  }
+                },
+                "required": [
+                  "kind",
+                  "of"
+                ],
+                "additionalProperties": false,
+                "description": "The score is the number of different values of a field among the credits (for example how many countries)."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "segments"
+                  },
+                  "combine": {
+                    "enum": [
+                      "sum",
+                      "entered"
+                    ],
+                    "description": "\"sum\" (the default): add up each period's score. \"entered\": one point for each period in which the entrant scores.",
+                    "examples": [
+                      "sum"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "A whole-contest table combining the periods' scores (contests with period.segments)."
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "bingo"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "description": "The score comes from the entrant's Bingo card: squares, lines and a full house (see bingo)."
+              }
+            ],
+            "description": "How credits become an entrant's score: \"sum\" (add them up), \"best\" (only the best few per band or mode), \"count\" (count different values), \"segments\" (add up the periods) or \"bingo\" (a Bingo card)."
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "description": "For contests with periods: the period this table covers.",
+            "examples": [
+              "jan"
+            ]
+          },
+          "breakdown": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "The field or classification counted (not \"entity\").",
+              "examples": [
+                "sig"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "One or two fields to break each entrant's points down by, shown as extra columns (for example points per mode group).",
+            "examples": [
+              [
+                "modeGroup"
+              ]
+            ]
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "true: the table isn't shown on the site (it can still feed awards)."
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 20,
+      "description": "The tables entrants are ranked on (1 to 20). Each can narrow who appears, which contacts count and how they score; anything not given comes from the contest."
+    },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "description": "The award's id.",
+            "examples": [
+              "overall-winner"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The award's name on results and certificates.",
+            "examples": [
+              "Overall winner"
+            ]
+          },
+          "leaderboard": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+            "description": "The leaderboard it's awarded from.",
+            "examples": [
+              "overall"
+            ]
+          },
+          "places": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "How many places get it (1 to 10).",
+            "examples": [
+              3
+            ]
+          },
+          "minimumScore": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optional: the score needed to qualify (default 1).",
+            "examples": [
+              10
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "leaderboard",
+          "places"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50,
+      "description": "Optional: certificates for the top places on a leaderboard (up to 50). Leave it out for a contest without awards."
+    },
+    "awardPolicy": {
+      "type": "object",
+      "properties": {
+        "oneAwardPerEntrant": {
+          "type": "boolean",
+          "description": "true: an entrant receives at most one award; the next eligible entrant gets any others."
+        }
+      },
+      "required": [
+        "oneAwardPerEntrant"
+      ],
+      "additionalProperties": false,
+      "description": "Optional: rules across all awards. Without it, an entrant can receive several awards."
+    },
+    "ranking": {
+      "type": "object",
+      "properties": {
+        "tieBreak": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "score:desc",
+              "entities:desc",
+              "reachedAt:asc",
+              "firstUploadAt:asc"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "The order of comparisons for ranking: \"score:desc\" (higher score), \"entities:desc\" (more entities), \"reachedAt:asc\" (reached the score first), \"firstUploadAt:asc\" (uploaded first). Default [\"score:desc\", \"reachedAt:asc\"].",
+          "examples": [
+            [
+              "score:desc",
+              "reachedAt:asc"
+            ]
+          ]
+        }
+      },
+      "required": [
+        "tieBreak"
+      ],
+      "additionalProperties": false,
+      "description": "How ties are broken."
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "aim": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "A paragraph saying what the contest is for, shown first.",
+          "examples": [
+            "Work as many European countries as you can, on any band."
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 30,
+          "description": "Extra notes, each a paragraph (up to 30)."
+        },
+        "interpretations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "maxItems": 30,
+          "description": "Rulings on questions entrants asked, each a paragraph, shown under \"Interpretations\"."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Your own words for the rules page; everything else on it is generated from the settings."
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "period",
+    "entry",
+    "contacts",
+    "entity",
+    "countOncePer",
+    "points",
+    "aggregate",
+    "leaderboards"
+  ],
+  "additionalProperties": false,
+  "description": "A Worked All contest (worked-all/contest@1).",
+  "$defs": {
+    "predicate": {
+      "description": "A condition: { \"<field>\": { \"<operator>\": value } }, or { \"all\": [...] }, { \"any\": [...] }, { \"not\": {...} }.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/predicate"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/predicate"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/predicate"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked callsign"
+            },
+            "baseCall": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's base callsign"
+            },
+            "prefix": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked callsign's CQ WPX prefix"
+            },
+            "prefixInitial": {
+              "$ref": "#/$defs/condition",
+              "description": "the first character of the worked callsign's prefix"
+            },
+            "suffixLetter": {
+              "$ref": "#/$defs/condition",
+              "description": "the last letter of the worked callsign's suffix"
+            },
+            "country": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's country"
+            },
+            "countryName": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's country name"
+            },
+            "dxcc": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's DXCC entity number"
+            },
+            "continent": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's continent"
+            },
+            "cqZone": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's CQ zone"
+            },
+            "ituZone": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's ITU zone"
+            },
+            "waeOnly": {
+              "$ref": "#/$defs/condition",
+              "description": "whether the country counts only on the CQ/WAE list"
+            },
+            "isPortable": {
+              "$ref": "#/$defs/condition",
+              "description": "whether the worked station signed /P"
+            },
+            "isMobile": {
+              "$ref": "#/$defs/condition",
+              "description": "whether the worked station signed /M"
+            },
+            "isMember": {
+              "$ref": "#/$defs/condition",
+              "description": "whether the worked station is a club member"
+            },
+            "grid": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's locator"
+            },
+            "grid2": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's Maidenhead field"
+            },
+            "grid4": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's Maidenhead square"
+            },
+            "grid6": {
+              "$ref": "#/$defs/condition",
+              "description": "the worked station's Maidenhead subsquare"
+            },
+            "distanceKm": {
+              "$ref": "#/$defs/condition",
+              "description": "the distance (km)"
+            },
+            "distanceApprox": {
+              "$ref": "#/$defs/condition",
+              "description": "whether the distance was estimated from country centres"
+            },
+            "potaRef": {
+              "$ref": "#/$defs/condition",
+              "description": "the POTA park reference"
+            },
+            "sotaRef": {
+              "$ref": "#/$defs/condition",
+              "description": "the SOTA summit reference"
+            },
+            "wwffRef": {
+              "$ref": "#/$defs/condition",
+              "description": "the WWFF reference"
+            },
+            "iota": {
+              "$ref": "#/$defs/condition",
+              "description": "the IOTA reference"
+            },
+            "sig": {
+              "$ref": "#/$defs/condition",
+              "description": "the special-interest group"
+            },
+            "sigInfo": {
+              "$ref": "#/$defs/condition",
+              "description": "the special-interest reference"
+            },
+            "state": {
+              "$ref": "#/$defs/condition",
+              "description": "the state or province"
+            },
+            "cnty": {
+              "$ref": "#/$defs/condition",
+              "description": "the county (ADIF CNTY)"
+            },
+            "band": {
+              "$ref": "#/$defs/condition",
+              "description": "the band"
+            },
+            "mode": {
+              "$ref": "#/$defs/condition",
+              "description": "the mode"
+            },
+            "propMode": {
+              "$ref": "#/$defs/condition",
+              "description": "the propagation mode"
+            },
+            "propPath": {
+              "$ref": "#/$defs/condition",
+              "description": "how the contact was made"
+            },
+            "satName": {
+              "$ref": "#/$defs/condition",
+              "description": "the satellite"
+            },
+            "txPower": {
+              "$ref": "#/$defs/condition",
+              "description": "the transmit power (W)"
+            },
+            "date": {
+              "$ref": "#/$defs/condition",
+              "description": "the date (UTC)"
+            },
+            "month": {
+              "$ref": "#/$defs/condition",
+              "description": "the month"
+            },
+            "day": {
+              "$ref": "#/$defs/condition",
+              "description": "the day of the month"
+            },
+            "weekday": {
+              "$ref": "#/$defs/condition",
+              "description": "the day of the week"
+            },
+            "hour": {
+              "$ref": "#/$defs/condition",
+              "description": "the hour (UTC)"
+            },
+            "minute": {
+              "$ref": "#/$defs/condition",
+              "description": "the minute"
+            },
+            "weekOfYear": {
+              "$ref": "#/$defs/condition",
+              "description": "the ISO week number"
+            },
+            "nthWeekdayOfMonth": {
+              "$ref": "#/$defs/condition",
+              "description": "which occurrence of that weekday in the month it is"
+            },
+            "segment": {
+              "$ref": "#/$defs/condition",
+              "description": "the contest period"
+            },
+            "stationCall": {
+              "$ref": "#/$defs/condition",
+              "description": "the station callsign used"
+            },
+            "operator": {
+              "$ref": "#/$defs/condition",
+              "description": "the operator"
+            },
+            "myGrid": {
+              "$ref": "#/$defs/condition",
+              "description": "your own locator"
+            },
+            "stationSource": {
+              "$ref": "#/$defs/condition",
+              "description": "how the contact was matched to you"
+            },
+            "myPotaRef": {
+              "$ref": "#/$defs/condition",
+              "description": "your own POTA park reference"
+            },
+            "mySotaRef": {
+              "$ref": "#/$defs/condition",
+              "description": "your own SOTA summit reference"
+            },
+            "myWwffRef": {
+              "$ref": "#/$defs/condition",
+              "description": "your own WWFF reference"
+            }
+          },
+          "patternProperties": {
+            "^(custom|declaration)[.][a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/condition"
+            },
+            "^[A-Za-z][A-Za-z0-9]*$": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "entrantPredicate": {
+      "description": "A condition: { \"<field>\": { \"<operator>\": value } }, or { \"all\": [...] }, { \"any\": [...] }, { \"not\": {...} }.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/entrantPredicate"
+              }
+            }
+          },
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/entrantPredicate"
+              }
+            }
+          },
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/entrantPredicate"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "callsign": {
+              "$ref": "#/$defs/condition",
+              "description": "the entrant's callsign"
+            },
+            "group": {
+              "$ref": "#/$defs/condition",
+              "description": "the entrant's club or group"
+            }
+          },
+          "patternProperties": {
+            "^(custom|declaration)[.][a-z0-9][a-z0-9-]*$": {
+              "$ref": "#/$defs/condition"
+            },
+            "^[A-Za-z][A-Za-z0-9]*$": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition": {
+      "description": "A test of one field: { \"<operator>\": operand }. Several operators in one object must all match.",
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "eq": {
+          "description": "the value is EU. Takes a value: the exact value: text, a number or true/false.",
+          "examples": [
+            "EU"
+          ]
+        },
+        "ne": {
+          "description": "the value is not 60m. Takes a value: a value the field must not have.",
+          "examples": [
+            "60m"
+          ]
+        },
+        "in": {
+          "description": "the value is 20m or 40m. Takes a list of values: the values that match, written out, for example [\"20m\", \"40m\"].",
+          "examples": [
+            [
+              "20m",
+              "40m"
+            ]
+          ]
+        },
+        "notIn": {
+          "description": "the value is not FT8 or FT4. Takes a list of values: values that must not match.",
+          "examples": [
+            [
+              "FT8",
+              "FT4"
+            ]
+          ]
+        },
+        "inList": {
+          "description": "the value is on the members list. Takes a list name: the name of a list the installation holds; the value must be on it.",
+          "examples": [
+            "members"
+          ]
+        },
+        "notInList": {
+          "description": "the value is not on the members list. Takes a list name: the name of a list; the value must not be on it.",
+          "examples": [
+            "members"
+          ]
+        },
+        "gte": {
+          "description": "the value is at least 1000. Takes a number or text: the lowest value that matches (inclusive).",
+          "examples": [
+            1000
+          ]
+        },
+        "lte": {
+          "description": "the value is at most 10. Takes a number or text: the highest value that matches (inclusive).",
+          "examples": [
+            10
+          ]
+        },
+        "between": {
+          "description": "the value is between 9 and 17. Takes [low, high]: two values of the same type, low first; both ends included.",
+          "examples": [
+            [
+              9,
+              17
+            ]
+          ]
+        },
+        "mod": {
+          "description": "the value is a multiple of 13. Takes [n, r]: whole numbers with n > 0 and 0 ≤ r < n; matches when the value divided by n leaves r.",
+          "examples": [
+            [
+              13,
+              0
+            ]
+          ]
+        },
+        "present": {
+          "description": "the value is in the log. Takes true: always true: matches when the field has a value in the log.",
+          "examples": [
+            true
+          ]
+        },
+        "absent": {
+          "description": "the value is not in the log. Takes true: always true: matches when the field has no value in the log.",
+          "examples": [
+            true
+          ]
+        },
+        "matches": {
+          "description": "the value is a UK special-event callsign (GB followed by a digit). Takes a pattern name: one of the callsign patterns (see \"Callsign patterns\").",
+          "examples": [
+            "specialEventCall"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "patterns": {
+      "enum": [
+        "specialEventCall",
+        "portable",
+        "mobile",
+        "maritimeMobile",
+        "regionalSecondaryLocator"
+      ]
+    }
+  }
+}

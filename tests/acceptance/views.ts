@@ -36,6 +36,7 @@ export const VIEWS: readonly View[] = [
   { route: '/recover', name: 'Recover your key', needs: 'none', path: () => '/recover' },
   { route: '/help', name: 'Help', needs: 'none', path: () => '/help' },
   { route: '/playground', name: 'Rules playground', needs: 'none', path: () => '/playground' },
+  { route: '/rules-reference', name: 'Rules reference', needs: 'none', path: () => '/rules-reference' },
   { route: '/verify', name: 'Verify a certificate', needs: 'none', path: () => '/verify' },
   { route: '/hall-of-fame', name: 'Hall of Fame', needs: 'archive', path: () => '/hall-of-fame' },
   { route: '/hall-of-fame/:id', name: 'An archived scheme', needs: 'archive', path: (s) => `/hall-of-fame/${s.archive}` },

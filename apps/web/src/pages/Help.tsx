@@ -12,6 +12,9 @@ export function Help() {
             <a href="#export">Exporting your log (ADIF)</a>
           </li>
           <li>
+            <a href="#rules">Writing contest rules</a>
+          </li>
+          <li>
             <a href="#stations">Which contacts are yours</a>
           </li>
           <li>
@@ -40,6 +43,20 @@ export function Help() {
         ))}
         <p>
           Then go to <Link to="/upload">Upload a log</Link>. No log file? <Link to="/contacts/new">Add a contact by hand</Link>.
+        </p>
+      </section>
+
+      <section aria-labelledby="rules">
+        <h2 id="rules" tabIndex={-1}>
+          Writing contest rules
+        </h2>
+        <p>
+          A contest is one file of settings. The <Link to="/rules-reference">rules reference</Link> explains every setting, with examples from real schemes, and
+          the <Link to="/playground">rules playground</Link> lets you try one against logs in your browser.
+        </p>
+        <p>
+          Using an AI assistant to help? Point it at <a href="/llms.txt">llms.txt</a>, which lists the <a href="/schema/rules-for-agents.md">agent guide</a>,
+          the contest schema and the vocabulary it needs.
         </p>
       </section>
 

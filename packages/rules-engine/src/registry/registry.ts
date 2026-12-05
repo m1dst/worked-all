@@ -35,6 +35,8 @@ export interface FieldDescriptor {
   /** Noun phrase for rules text and explanations, e.g. "the worked station's country". */
   label: string;
   group: 'worked' | 'location' | 'references' | 'radio' | 'time' | 'own';
+  /** 022: the ADIF field the value is read from, when it comes straight from the log (omitted when derived). */
+  adif?: string;
   derive(ctx: FieldContext): Scalar | undefined;
 }
 
@@ -58,6 +60,8 @@ export interface OperatorDescriptor {
   /** e.g. ("band", ["20m","40m"]) → "band is 20m or 40m". */
   describe(subject: string, operand: unknown): string;
   example: { subject: string; operand: unknown };
+  /** 022: what the operator takes, for the rules reference and the vocabulary. */
+  operand: { type: string; description: string };
 }
 
 export interface PatternDescriptor {

@@ -48,6 +48,8 @@ there.
   deploy): a boxed grid, yellow-and-red top scores, a solid red winner's total with a cup.
 - Q: The colour switch? → A: removed (owner): the site follows the device's light or dark setting.
   This changes FR-010's "the visitor's light / dark / device choice".
+- Q: Dark mode at all? → A: no (owner, later the same day): dark mode is removed entirely; the site is
+  light only on every device. This replaces FR-010.
 - Q: Should the source links appear while the repository is private? → A: yes, link to
   https://github.com/m1dst/worked-all anyway (the owner's choice); only people with access can
   open it.
