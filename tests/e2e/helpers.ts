@@ -3,6 +3,7 @@
  * set-up only: lists, settings, contests), the organiser CLI, and UI journeys.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -122,4 +123,25 @@ export async function mainNav(page: Page): Promise<Locator> {
   const menu = page.getByRole('button', { name: 'Menu' });
   if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
   return page.getByRole('navigation', { name: 'Main' });
+}
+
+/**
+ * 023 (ADR-0024): a secret-bonus scope's fingerprint, computed as the engine does. Playwright can't
+ * load the engine's TypeScript from node_modules; keys are sorted as radio-kit's canonicalJson sorts
+ * them, and registering a contest checks the result, so a drift fails loudly.
+ */
+export function secretFingerprint(contest: string, s: { scope: string; salt: string; rules: unknown }): string {
+  const sortKeys = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(sortKeys)
+      : v !== null && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, sortKeys((v as Record<string, unknown>)[k])]),
+          )
+        : v;
+  return createHash('sha256')
+    .update(`worked-all-secret-bonuses|${contest}|${s.scope}|${s.salt}|${JSON.stringify(sortKeys(s.rules))}`)
+    .digest('hex');
 }

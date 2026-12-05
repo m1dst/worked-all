@@ -8,6 +8,7 @@ import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { api } from '../lib/site.js';
 import { PageBanner } from '../frame/PageBanner.js';
+import { CallsignTiles, type TileValues } from '../frame/CallsignTiles.js';
 import { QrzLink } from '../frame/QrzLink.js';
 import { columnTops, LeagueLegend, OverallMark, TopMark } from '../frame/League.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
@@ -25,7 +26,7 @@ interface Row {
   movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
 }
 export interface BoardView {
-  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  board: { id: string; title: string; breakdown: { key: string; label: string }[]; tiles?: TileValues };
   contest: { id: string; title: string; status: string; groupLabel: string | null };
   boards: { id: string; title: string }[];
   snapshotWeek: string | null;
@@ -189,7 +190,16 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                       </td>
                     )}
                     <td className="league__call">
-                      <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>{r.callsign}</Link>
+                      <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>
+                        {view.board.tiles ? (
+                          <>
+                            <span className="visually-hidden">{r.callsign}</span>
+                            <CallsignTiles callsign={r.callsign} tiles={view.board.tiles} />
+                          </>
+                        ) : (
+                          r.callsign
+                        )}
+                      </Link>
                       {r.rank === 1 && <OverallMark />}
                       <QrzLink callsign={r.callsign} compact />
                     </td>

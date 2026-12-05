@@ -126,7 +126,7 @@ export function columnLabel(key: string): string {
 }
 
 export interface BoardView {
-  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  board: { id: string; title: string; breakdown: { key: string; label: string }[]; tiles?: { values: Record<string, number>; digits: 'face' | 'table' } };
   contest: { id: string; title: string; status: string; groupLabel: string | null };
   boards: { id: string; title: string }[];
   snapshotWeek: string | null;
@@ -177,6 +177,17 @@ export async function finalRecord(db: D1Database, contestId: string, board?: str
   return out;
 }
 
+/**
+ * 023 (ADR-0023): a board showing callsigns as tiles carries the letter values it is scored by, so
+ * the page needs no rules lookup.
+ */
+function tilesOf(contest: Contest, board: Contest['leaderboards'][number]): { tiles?: { values: Record<string, number>; digits: 'face' | 'table' } } {
+  if (!board.callsignTiles) return {};
+  const seg = board.segment ? contest.period.segments?.find((s) => s.id === board.segment) : undefined;
+  const v = (seg?.rules?.points ?? contest.points).value;
+  return typeof v !== 'number' && v.fn === 'letterValues' ? { tiles: { values: v.values, digits: v.digits ?? 'face' } } : {};
+}
+
 /** The board as the public sees it, or null when the contest or board isn't public. */
 export async function boardView(db: D1Database, contestId: string, boardId: string): Promise<BoardView | null> {
   const c = await db
@@ -194,7 +205,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
       const rows = rec.get(boardId) ?? [];
       const keys = [...new Set(rows.flatMap((r) => Object.keys(JSON.parse(r.breakdown_json) as object)))].sort();
       return {
-        board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
+        board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...tilesOf(contest, board) },
         contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
         boards: visible.map((b) => ({ id: b.id, title: b.title })),
         snapshotWeek: null,
@@ -225,7 +236,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
   const week = snap.results[0]?.week ?? null;
   const keys = [...new Set(ranked.flatMap((r) => Object.keys(r.score.breakdown)))].sort();
   return {
-    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
+    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...tilesOf(contest, board) },
     contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
     boards: visible.map((b) => ({ id: b.id, title: b.title })),
     snapshotWeek: week,

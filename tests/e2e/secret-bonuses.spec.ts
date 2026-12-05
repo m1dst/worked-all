@@ -5,37 +5,16 @@
  * uploads close (test clock); the playground checks a pasted secrets file. Axe in both themes.
  */
 import AxeBuilder from '@axe-core/playwright';
-import { createHash } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
+import { cli, registerViaUi, secretFingerprint, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000; // before uploads close (5 Dec 2027)
 const AFTER = Date.UTC(2027, 11, 6, 12) / 1000;
 const ID = 'secret-e2e-2027';
 const dir = mkdtempSync(join(tmpdir(), 'wa-secrets-'));
-/**
- * The fingerprint, computed here as the engine does (ADR-0024): Playwright can't load the engine's
- * TypeScript from node_modules. Keys are sorted as radio-kit's canonicalJson sorts them; registering
- * the contest checks the result, so a drift would fail this test.
- */
-const sortKeys = (v: unknown): unknown =>
-  Array.isArray(v)
-    ? v.map(sortKeys)
-    : v !== null && typeof v === 'object'
-      ? Object.fromEntries(
-          Object.keys(v)
-            .sort()
-            .map((k) => [k, sortKeys((v as Record<string, unknown>)[k])]),
-        )
-      : v;
-const fingerprint = (contest: string, s: { scope: string; salt: string; rules: unknown }) =>
-  createHash('sha256')
-    .update(`worked-all-secret-bonuses|${contest}|${s.scope}|${s.salt}|${JSON.stringify(sortKeys(s.rules))}`)
-    .digest('hex');
-
 const SCOPE = {
   scope: '*',
   salt: '0f1e2d3c4b5a69788796a5b4c3d2e1f0',
@@ -74,7 +53,7 @@ test.beforeAll(() => {
     countOncePer: ['entity', 'date', 'hour', 'minute', 'band', 'mode'],
     points: { value: { fn: 'letterValues', of: 'call', values: VALUES } },
     aggregate: { kind: 'sum' },
-    secretBonuses: { multipliers: [2, 3], commitments: [{ scope: '*', fingerprint: fingerprint(ID, SCOPE) }] },
+    secretBonuses: { multipliers: [2, 3], commitments: [{ scope: '*', fingerprint: secretFingerprint(ID, SCOPE) }] },
     leaderboards: [{ id: 'overall', title: 'Overall' }],
   };
   const file = join(dir, `${ID}.json`);

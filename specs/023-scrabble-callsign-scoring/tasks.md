@@ -435,9 +435,9 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 **Independent test**: Tiles render with their values, a screen reader hears the callsign once, they work at 360 px and pass axe in both themes.
 
-- [ ] T052 [P] [US5] Engine: write a test in `validate-023.test.ts` for `TILES_NEED_LETTER_VALUES` (`callsignTiles:true` on a board whose points aren't `letterValues`), and implement it in the validator.
-- [ ] T053 [P] [US5] Worker: write a test in `apps/worker/test/public/boards-tiles.test.ts`, then make `apps/worker/src/public/boards.ts` add `tiles: { values, digits }` for boards with `callsignTiles`.
-- [ ] T054 [US5] Write `apps/web/src/frame/callsign-tiles.test.tsx`, then implement `apps/web/src/frame/CallsignTiles.tsx`:
+- [X] T052 [P] [US5] Engine: write a test in `validate-023.test.ts` for `TILES_NEED_LETTER_VALUES` (`callsignTiles:true` on a board whose points aren't `letterValues`), and implement it in the validator.
+- [X] T053 [P] [US5] Worker: write a test in `apps/worker/test/public/boards-tiles.test.ts`, then make `apps/worker/src/public/boards.ts` add `tiles: { values, digits }` for boards with `callsignTiles`.
+- [X] T054 [US5] Write `apps/web/src/frame/callsign-tiles.test.tsx`, then implement `apps/web/src/frame/CallsignTiles.tsx`:
   - **Tiles**: one per character, each with its value in the corner (0-value characters show no number) and `aria-hidden`.
   - **Text**: a visually hidden plain callsign, inside the existing QRZ link.
   - **Layout**: wraps at phone width.
@@ -450,17 +450,17 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T056 Run `npm run gen:schema` and commit the regenerated outputs:
+- [X] T056 Run `npm run gen:schema` and commit the regenerated outputs:
   - `contests/schema/contest@1.schema.json`, `contests/schema/registry@1.json` and the new `contests/schema/secret-bonuses@1.schema.json`;
   - `apps/web/public/schema/` and `apps/web/public/llms.txt` (link the new schema);
   - `docs/rules-reference.md`, which gains letterValues, secretBonuses, callsignTiles, `dayFromMonthEnd` and a "Secrets file (secret-bonuses@1)" section.
 
   `packages/rules-engine/test/unit/docs.test.ts` must stay green (the generated docs are in sync).
-- [ ] T057 [P] Edit `docs/rules-for-agents.md`:
+- [X] T057 [P] Edit `docs/rules-for-agents.md`:
   - **Recipe row**: "Callsign Scrabble: the worked callsign's letter values, best contact per month, secret time bonuses" → start from `scrabble-template`; key settings `points.value {fn:"letterValues"}`, `aggregate {kind:"best",per:["segment"],take:1}`, `countOncePer [entity,date,hour,minute,band,mode]`, `secretBonuses`.
   - **New section "Secret bonuses"**: draw, validate with `--secrets`, never commit the secrets file, the reveal at upload close, and amending before the reveal.
-- [ ] T058 [P] Update `apps/web/src/pages/Help.tsx`: a short "Secret bonuses" entry (what they are, when they're revealed, how to check the fingerprint) linking to the verifier pattern.
-- [ ] T059 [P] Update `docs/TRACEABILITY.md`: map FR-001–FR-022 and SC-001–SC-007 to the tests above.
+- [X] T058 [P] Update `apps/web/src/pages/Help.tsx`: a short "Secret bonuses" entry (what they are, when they're revealed, how to check the fingerprint) linking to the verifier pattern.
+- [X] T059 [P] Update `docs/TRACEABILITY.md`: map FR-001–FR-022 and SC-001–SC-007 to the tests above.
 - [ ] T060 Run [quickstart.md](quickstart.md) §1–§5 in full. Record in `checklists/requirements.md`:
   - SC-003, the time taken for §2 (target under 15 minutes);
   - the T019 real-data summary.

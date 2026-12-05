@@ -122,6 +122,39 @@ classifications, score kinds, bonus kinds and tie-breaks) is in the vocabulary
 | A ladder of monthly net contacts | `net-ladder-2028` | `countOncePer: ["entity","segment"]`, a condition on weekday and hour |
 | Callsign Bingo | `bingo-2028` | `bingo`, `aggregate.kind: "bingo"`, a `firstToComplete` bonus |
 | Letters A to Z, or zones, per band, with completion bonuses | `alphabet-2028`, `zones-2028` | `validSet.values`, `countOncePer: ["entity","band"]`, `completeSet` bonuses |
+| Callsign Scrabble: the worked callsign's letter values, best contact per month, secret time bonuses | `scrabble-template` (or `scrabble-2026`, the 2026 game with its bonuses public) | `points.value: { "fn": "letterValues", "of": "call", "values": {…} }`, `aggregate: { "kind": "best", "per": ["segment"], "take": 1 }`, `countOncePer: ["entity","date","hour","minute","band","mode"]`, `secretBonuses` |
 
 When nothing fits, combine parts: the reference shows each section's settings, with an example from
 a preset.
+
+## Secret bonuses
+
+A contest can have bonus multipliers that entrants can't see until uploads close
+(`secretBonuses`). The contest file holds only a **fingerprint** for each period; the rules
+themselves go in a separate, private **secrets file** (`worked-all/secret-bonuses@1`, schema
+`/schema/secret-bonuses@1.schema.json`).
+
+- **Draw them** from the built-in pool of rule templates, with a seed:
+  ```sh
+  npm run admin -- contest bonuses pool
+  npm run admin -- contest bonuses draw <contest file> --spec 3x1,2x1 [--seed <text>]
+  ```
+  This writes the secrets file to `data/private/contests/<id>.secrets.json` and the fingerprints
+  into the contest file. `redraw --scope <period>` replaces one period; after editing rules by
+  hand, `seal` updates the fingerprints.
+- **Check them** against the contest:
+  `npm run contest -- validate <contest file> --secrets <secrets file>`.
+- **Never commit a secrets file.** Keep it in `data/private/` (git ignores it). The commands refuse
+  other paths, and a test fails if one is ever tracked.
+- **Register** the contest with its secrets:
+  `npm run admin -- contest draft <contest file> --secrets <secrets file> --reason "…"`.
+  Publishing needs every period's secrets stored.
+- **When they are revealed**: each period's rules become public when its uploads close (its
+  segment's `uploadsCloseAt`, else the contest's). Scores include the bonuses straight away;
+  explanations say "secret bonus" until then.
+- **Changing them**: only before their reveal, with an audited
+  `contest amend <id> <file> --secrets <file>`.
+- **Counting**: when only the best credits count (`aggregate.kind: "best"`), a bonus must depend
+  only on what `countOncePer` fixes, or the earliest credit in a slot could hide a later bonused one
+  (warning `MULTIPLIER_FIELD_OUTSIDE_SLOT`). Scrabble counts each callsign once per minute, band and
+  mode for this reason.

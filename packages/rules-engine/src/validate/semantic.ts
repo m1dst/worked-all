@@ -309,6 +309,17 @@ export function checkSemantics(ctx: SemanticContext): void {
   };
   checkSlot(doc.points, doc.countOncePer, doc.aggregate, entity.of, '/points');
 
+  // 023 (ADR-0023): callsign tiles show letter values, so they need a board scored by them.
+  if (Array.isArray(doc.leaderboards))
+    doc.leaderboards.forEach((lb, i) => {
+      if (!isRecord(lb) || lb.callsignTiles !== true) return;
+      const seg = typeof lb.segment === 'string' && Array.isArray(period.segments) ? period.segments.find((s) => isRecord(s) && s.id === lb.segment) : undefined;
+      const segPoints = isRecord(seg) && isRecord(seg.rules) && isRecord(seg.rules.points) ? seg.rules.points : undefined;
+      const points = segPoints ?? (isRecord(doc.points) ? doc.points : {});
+      if (!(isRecord(points.value) && points.value.fn === 'letterValues'))
+        issues.error('TILES_NEED_LETTER_VALUES', `/leaderboards/${i}/callsignTiles`, 'callsign tiles show letter values, so this table must be scored by letter values ({"fn":"letterValues"})');
+    });
+
   // 023 (ADR-0024): secret bonuses name real periods once each, and agree with every points.stack.
   if (isRecord(doc.secretBonuses)) {
     const sb = doc.secretBonuses;

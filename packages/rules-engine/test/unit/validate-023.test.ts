@@ -122,3 +122,21 @@ describe('secretBonuses in the contest file (023 T024)', () => {
     expect(errs(c)).toEqual([{ code: 'SECRET_STACK_CONFLICT', path: '/points/stack' }]);
   });
 });
+
+describe('TILES_NEED_LETTER_VALUES (023 T052)', () => {
+  const errs = (c: Contest) => {
+    const r = validateContest(c);
+    return r.ok ? [] : r.errors.map((e) => ({ code: e.code, path: e.path }));
+  };
+  it('allows tiles on a board scored by letter values', () => {
+    const c = contest(['entity'], { hour: { eq: 1 } }, { kind: 'sum' });
+    c.leaderboards = [{ id: 'overall', title: 'Overall', callsignTiles: true }];
+    expect(errs(c)).toEqual([]);
+  });
+  it('refuses tiles on a board scored any other way', () => {
+    const c = contest(['entity'], { hour: { eq: 1 } }, { kind: 'sum' });
+    c.points = { value: 1 };
+    c.leaderboards = [{ id: 'overall', title: 'Overall', callsignTiles: true }];
+    expect(errs(c)).toEqual([{ code: 'TILES_NEED_LETTER_VALUES', path: '/leaderboards/0/callsignTiles' }]);
+  });
+});

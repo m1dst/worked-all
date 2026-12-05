@@ -137,3 +137,17 @@ describe('Leaderboard adjustments (007 T024)', () => {
     expect(within(rows[2]!).getByText('0')).toBeTruthy();
   });
 });
+
+describe('023: callsign tiles', () => {
+  it('shows each callsign as tiles with letter values, and a screen reader hears the callsign once', async () => {
+    window.history.replaceState(null, '', '/contests/wae-2027/leaderboards/overall');
+    const values = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c) => [c, c === 'K' ? 5 : c === 'Q' ? 10 : 1]));
+    const v = view([row(1, 'K1ABC', 13)]);
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: { ...v, board: { ...v.board, tiles: { values, digits: 'face' } } } }) });
+    render(<App />);
+    const link = await screen.findByRole('link', { name: 'K1ABC' });
+    const tiles = link.querySelector('.tiles')!;
+    expect(tiles.getAttribute('aria-hidden')).toBe('true');
+    expect([...tiles.querySelectorAll('.tile')].map((t) => t.textContent)).toEqual(['K5', '11', 'A1', 'B1', 'C1']);
+  });
+});

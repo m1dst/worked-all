@@ -3,7 +3,7 @@
  * what it needs set up, and how to reach it. `views.node.test.ts` fails when App.tsx serves a route
  * that isn't here, so a new page can't skip the accessibility sweep.
  */
-export type Need = 'none' | 'signed-in' | 'contest' | 'results' | 'certificate' | 'participation' | 'bingo' | 'archive';
+export type Need = 'none' | 'signed-in' | 'contest' | 'results' | 'certificate' | 'participation' | 'bingo' | 'secrets' | 'archive';
 
 /** What the sweep has set up, for building concrete paths. */
 export interface Setup {
@@ -18,6 +18,8 @@ export interface Setup {
   /** A participation certificate reference (shown to its own entrant). */
   participation: string;
   bingo: string;
+  /** 023: an open contest with secret bonuses. */
+  secrets: string;
   archive: string;
 }
 
@@ -62,5 +64,6 @@ export const VIEWS: readonly View[] = [
   { route: '/certificates/:ref#participation', name: 'A certificate (participation)', needs: 'participation', path: (s) => `/certificates/${s.participation}` },
   { route: '/verify/:ref', name: 'Verify a certificate (with a reference)', needs: 'certificate', path: (s) => `/verify/${s.certificate}` },
   { route: '/contests/:id/cards', name: 'Check the Bingo cards', needs: 'bingo', path: (s) => `/contests/${s.bingo}/cards` },
+  { route: '/contests/:id/secrets', name: 'Check the secret bonuses', needs: 'secrets', path: (s) => `/contests/${s.secrets}/secrets` },
   { route: '*', name: 'Not found', needs: 'none', path: () => '/no-such-page' },
 ];

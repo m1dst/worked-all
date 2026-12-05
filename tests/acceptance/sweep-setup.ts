@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
-import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from '../e2e/helpers.js';
+import { cli, registerViaUi, secretFingerprint, setRegistrationMode, sql, uniqueCallsign, useClock } from '../e2e/helpers.js';
 import type { Setup } from './views.js';
 
 export const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
@@ -18,6 +18,28 @@ export function registerCopy(preset: string, id: string, title: string, extra: R
   const rules = JSON.parse(readFileSync(`contests/presets/${preset}.json`, 'utf8')) as Record<string, unknown>;
   const file = join(dir, `${id}.json`);
   writeFileSync(file, JSON.stringify({ ...rules, id, title, ...extra }));
+  cli('refdata', ['contest', 'register', file, '--status', 'open', '--reason', 'acceptance']);
+}
+
+/** 023: a copy of scrabble-template with one whole-contest secret bonus, registered with its secrets. */
+export function registerSecretCopy(id: string, title: string): void {
+  const rules = JSON.parse(readFileSync('contests/presets/scrabble-template.json', 'utf8')) as Record<string, unknown>;
+  const scope = {
+    scope: '*',
+    salt: '0f1e2d3c4b5a69788796a5b4c3d2e1f0',
+    rules: [{ when: { weekday: { eq: 'FRI' }, hour: { eq: 17 } }, times: 3, label: 'Friday at five', description: 'Fridays from 17:00 to 17:59 UTC' }],
+  };
+  const doc = {
+    ...rules,
+    id,
+    title,
+    secretBonuses: { multipliers: [2, 3], stack: false, commitments: [{ scope: '*', fingerprint: secretFingerprint(id, scope) }] },
+  };
+  const file = join(dir, `${id}.json`);
+  const secrets = join(dir, `${id}.secrets.json`);
+  writeFileSync(file, JSON.stringify(doc));
+  writeFileSync(secrets, JSON.stringify({ format: 'worked-all/secret-bonuses@1', contest: id, scopes: [scope] }));
+  cli('refdata', ['contest', 'register', file, '--status', 'draft', '--secrets', secrets, '--reason', 'acceptance']);
   cli('refdata', ['contest', 'register', file, '--status', 'open', '--reason', 'acceptance']);
 }
 
@@ -43,6 +65,8 @@ export async function setUp(browser: Browser, project: string, prefix = 'acc'): 
   registerCopy('bingo-2028', bingo, `Acceptance Bingo 2027 (${tag})`, {
     period: { start: '2027-02-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' },
   });
+  const secrets = `${prefix}-secrets-${tag}`;
+  registerSecretCopy(secrets, `Acceptance Secrets 2027 (${tag})`);
   setRegistrationMode('lists');
 
   const callsign = uniqueCallsign('G');
@@ -71,5 +95,5 @@ export async function setUp(browser: Browser, project: string, prefix = 'acc'): 
   const link = signedIn.getByRole('link', { name: 'Certificate of participation' }).first();
   await expect(link).toBeVisible();
   const participation = /\/certificates\/([0-9A-Z]{12})/.exec((await link.getAttribute('href'))!)![1]!;
-  return { s: { contest, final, board: 'overall', callsign, certificate, participation, bingo, archive: 'wac-2015' }, signedIn };
+  return { s: { contest, final, board: 'overall', callsign, certificate, participation, bingo, secrets, archive: 'wac-2015' }, signedIn };
 }

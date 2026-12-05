@@ -55,6 +55,10 @@
   --wa-league-top-line: #e8311a;
   --wa-league-overall: #d7372a;
   --wa-on-league-overall: #ffffff;
+  /* 023: callsigns as Scrabble tiles on a letter-value contest's tables. */
+  --wa-tile-face: #f3dca8;
+  --wa-tile-edge: #a88552;
+  --wa-on-tile: #2c2c2c;
   --wa-danger: #a4161a;
   --wa-danger-surface: #fdecec;
   --wa-ok: #1c6b37;

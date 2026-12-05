@@ -82,6 +82,9 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-on-navy', '--wa-pill', 4.5, 'the banner’s label'],
   // 021: league tables in the club website's style (light in both themes, like the logo's plate).
   ['--wa-league-ink', '--wa-league-cell', 7, 'league table cells'],
+  // 023: callsign tiles (letters and their values).
+  ['--wa-on-tile', '--wa-tile-face', 7, 'letters and values on callsign tiles'],
+  ['--wa-tile-edge', '--wa-league-cell', 3, 'callsign tile edges'],
   ['--wa-league-ink', '--wa-league-head', 7, 'league table headings'],
   ['--wa-league-ink', '--wa-league-label', 7, 'league table callsign column'],
   ['--wa-league-link', '--wa-league-label', 4.5, 'callsign links in a league table'],

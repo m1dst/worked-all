@@ -464,7 +464,8 @@
     {
       "id": "year",
       "title": "The year",
-      "breakdown": ["segment"]
+      "breakdown": ["segment"],
+      "callsignTiles": true
     },
     {
       "id": "jan",

@@ -622,3 +622,35 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | FR-015 no change to validation or scoring | every preset validates; engine tests unchanged | covered |
 | SC-003 an AI assistant writes valid contests from llms.txt alone | agent trial 2026-12-05: 3 of 3 valid first time; its 9 documentation gaps fixed | covered |
 
+
+## 023 Scrabble callsign scoring and secret bonuses
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-002 letter-value table on `call` or `baseCall`; digits; partial tables | `packages/rules-engine/test/unit/letter-values.test.ts`, `map.test.ts` | covered |
+| FR-003 letter values with multipliers, aggregates and explanations | `map.test.ts`, `explain.test.ts`, `scrabble-shape.test.ts` (best per month, year sum, the earliest-wins slot, ties) | covered |
+| FR-004 rules page: table by value and a worked example | `rules-text-023.test.ts`; `apps/web/src/public/rules-view.test.tsx` | covered |
+| FR-005–FR-006 secret multipliers declared publicly by fingerprint | `schema-023.test.ts`, `validate-023.test.ts`, `rules-text-023.test.ts` | covered |
+| FR-007 salted fingerprint; secrets checked at registration | `secrets.test.ts` (fingerprint, checkSecrets); `apps/worker/test/contests/secrets.test.ts` | covered |
+| FR-008 nothing secret public before the reveal; organisers see it | `apps/worker/test/privacy-023.test.ts`; `scripts/admin/secrets.test.ts` (`--show`, `--contacts`) | covered |
+| FR-009 scoring with secrets; scores show bonuses live; neutral stored labels | `apps/worker/test/scoring/secrets-scoring.test.ts`; `secrets.property.test.ts` (incremental = rebuild) | covered |
+| FR-010 reveal at each period's upload close; verifier page and command | `apps/worker/test/public/secrets-public.test.ts`; `apps/web/src/pages/secrets.test.tsx`; `scripts/admin/secrets.test.ts` (`--verify`); `tests/e2e/secret-bonuses.spec.ts` | covered |
+| FR-011 amendments only before the reveal, audited by fingerprint | `apps/worker/test/contests/amend-secrets.test.ts`; `apps/worker/test/migration-0010.test.ts` (triggers) | covered |
+| FR-012 the rules hash covers the secrets | `schema-023.test.ts` (fingerprints in the contest file); ADR-0024 | covered |
+| FR-013 the rule pool (12 kinds) | `bonus-pool.test.ts` (every time-only candidate checked against the engine) | covered |
+| FR-014 seeded, constrained draw | `bonus-draw.test.ts`; `bonus-draw.property.test.ts` | covered |
+| FR-015 pool, dry run, redraw, hand edits (seal) | `scripts/admin/bonuses.test.ts` | covered |
+| FR-016 never committed | `scripts/admin/no-private-files.node.test.ts`; `bonuses.test.ts`, `contest-secrets-flags.test.ts` (private paths); `contest-validate-secrets.node.test.ts` (warning) | covered |
+| FR-017 scrabble-2026 | `test/golden/presets.test.ts` (fixture), `scrabble-2026-oracle.test.ts` (C# port), `test/real-data/scrabble-2026.test.ts` (private logs) | covered |
+| FR-018 scrabble-template | `presets.test.ts`; `scripts/admin/scrabble-workflow.test.ts` | covered |
+| FR-019 rules reference, schemas, vocabulary, agent guide | `docs.test.ts`; `generated-docs.node.test.ts`; `secrets.test.ts` (`secretsJsonSchema`) | covered |
+| FR-020 playground and upload preview | `apps/web/src/playground/score.test.ts`, `secrets-panel.test.tsx`; `upload.test.tsx`; e2e | covered |
+| FR-021 callsign tiles | `validate-023.test.ts`; `apps/worker/test/public/boards-tiles.test.ts`; `leaderboard.test.tsx`; `tests/e2e/callsign-tiles.spec.ts` | covered |
+| FR-022 ADRs, tests first, version bump; presets unchanged | ADR-0023–0025; `schema-023.test.ts` (0.9.0); every preset golden unchanged | covered |
+| SC-001 every minute of 2026 | `scrabble-2026-oracle.test.ts`: 480,960 minutes, 0 differences | covered |
+| SC-002 callsign corpus | `scrabble-2026-oracle.test.ts`: 1,590 calls, 0 differences | covered |
+| SC-003 a new year from the template | `scrabble-workflow.test.ts`; quickstart §2 | covered |
+| SC-004 privacy sweep | `privacy-023.test.ts` | covered |
+| SC-005 draws are reproducible and always possible | `bonus-draw.property.test.ts` (100 seeds) | covered |
+| SC-006 nothing else moved | the full suite, every preset's golden results | covered |
+| SC-007 an entrant can work out a callsign's value | the rules page's table and example (`rules-text-023.test.ts`); hand check in quickstart | covered |

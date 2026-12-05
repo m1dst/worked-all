@@ -125,6 +125,14 @@ export function Help() {
           anyone can check the seed and redraw any card on the contest's "Check the Bingo cards" page (<code>/contests/&lt;contest&gt;/cards</code>, linked from
           the rules page).
         </p>
+        <h3>What are secret bonuses, and how do I know they're fair?</h3>
+        <p>
+          Some contests, such as Scrabble, have secret bonus times that double or triple a contact's score. They are the same for everyone and were fixed before
+          the contest started; your scores include them as soon as you upload, and your contacts say "secret bonus" where one applied. A fingerprint of each
+          period's rules is on the rules page from the start, so they can't change unnoticed. When uploads close the rules are revealed, and anyone can check
+          them against the fingerprint on the contest's "Check the secret bonuses" page (<code>/contests/&lt;contest&gt;/secrets</code>, linked from the rules
+          page).
+        </p>
         <h3>How do monthly challenges work?</h3>
         <p>
           A monthly contest counts something different each month: the rules page has a "What counts in" section for every month, and the contest's overview
