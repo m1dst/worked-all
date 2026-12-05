@@ -8,9 +8,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { ApiClientError } from '@sdarc/radio-kit/web';
 import { api, keyStore, type PublicPrincipal, type SiteConfig } from './site.js';
 
+/** 024: whether the signed-in entrant is an organiser, and how many things are waiting. */
+export interface Roles {
+  organiser: boolean;
+  waiting?: number;
+}
+
+const ROLES_EVERY_MS = 5 * 60_000;
+
 interface AppState {
   config: SiteConfig | null;
   principal: PublicPrincipal | null;
+  roles: Roles | null;
+  refreshRoles: () => Promise<void>;
   loading: boolean;
   error: string | null;
   sessionLost: boolean;
@@ -27,6 +37,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
+  const [roles, setRoles] = useState<Roles | null>(null);
 
   const signInWithRememberedKey = useCallback(async (): Promise<PublicPrincipal | null> => {
     const remembered = keyStore.load();
@@ -69,6 +80,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [signInWithRememberedKey],
   );
 
+  // 024: the organiser link and its count, read after sign-in and every five minutes while visible.
+  const refreshRoles = useCallback(async () => {
+    if (!principal) {
+      setRoles(null);
+      return;
+    }
+    try {
+      setRoles(await api.get<Roles>('/me/roles'));
+    } catch {
+      setRoles(null);
+    }
+  }, [principal]);
+  useEffect(() => {
+    void refreshRoles();
+    if (!principal) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshRoles();
+    }, ROLES_EVERY_MS);
+    return () => clearInterval(t);
+  }, [principal, refreshRoles]);
+
   const setPrincipal = useCallback((p: PublicPrincipal | null) => {
     setPrincipalState(p);
     if (p) setSessionLost(false);
@@ -76,8 +108,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const dismissSessionLost = useCallback(() => setSessionLost(false), []);
 
   const value = useMemo(
-    () => ({ config, principal, loading, error, sessionLost, setPrincipal, refresh, dismissSessionLost }),
-    [config, principal, loading, error, sessionLost, setPrincipal, refresh, dismissSessionLost],
+    () => ({ config, principal, roles, refreshRoles, loading, error, sessionLost, setPrincipal, refresh, dismissSessionLost }),
+    [config, principal, roles, refreshRoles, loading, error, sessionLost, setPrincipal, refresh, dismissSessionLost],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

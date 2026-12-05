@@ -27,7 +27,7 @@ export function BrandLogo({ config }: { config: SiteConfig | null }) {
 }
 
 function Header() {
-  const { config, principal } = useApp();
+  const { config, principal, roles } = useApp();
   const { path } = useRouter();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -92,6 +92,19 @@ function Header() {
                     Account <span className="nav-call">({principal.callsign})</span>
                   </Link>
                 </li>
+                {roles?.organiser && (
+                  <li>
+                    {/* 024: the accessible name carries the count ("Organiser, 2 waiting"). */}
+                    <Link to="/organiser" aria-label={roles.waiting ? `Organiser, ${roles.waiting} waiting` : 'Organiser'}>
+                      Organiser
+                      {roles.waiting ? (
+                        <span className="nav-badge" aria-hidden="true">
+                          {roles.waiting}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                )}
               </>
             ) : (
               <>

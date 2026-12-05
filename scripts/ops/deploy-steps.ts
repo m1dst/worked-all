@@ -30,6 +30,8 @@ export interface Target {
   installationId: string;
   accountId: string | undefined;
   customDomain: string | undefined;
+  /** 024: the organiser email sender (WA_ORGANISER_EMAIL_FROM), when email is set up. */
+  organiserEmailFrom?: string | undefined;
   manifest: Manifest | null;
 }
 
@@ -82,7 +84,13 @@ export function resolveTarget(c: OpsContext, a: Args): Target {
     if (missing.length) throw new UsageError(`--ci needs ${missing.join(', ')} in the environment (docs/CI.md).`);
     const installationId = a.get('installation-id') ?? c.env.WA_INSTALLATION_ID!;
     if (!isValidInstallationId(installationId)) throw new UsageError(`WA_INSTALLATION_ID "${installationId}" isn't a valid installation id.`);
-    return { installationId, accountId: c.env.CLOUDFLARE_ACCOUNT_ID, customDomain: c.env.WA_CUSTOM_DOMAIN || undefined, manifest: null };
+    return {
+      installationId,
+      accountId: c.env.CLOUDFLARE_ACCOUNT_ID,
+      customDomain: c.env.WA_CUSTOM_DOMAIN || undefined,
+      organiserEmailFrom: c.env.WA_ORGANISER_EMAIL_FROM || undefined,
+      manifest: null,
+    };
   }
   const manifest = readManifest(c.root);
   const installationId = a.get('installation-id') ?? c.env.WA_INSTALLATION_ID ?? manifest?.installationId;
@@ -93,6 +101,7 @@ export function resolveTarget(c: OpsContext, a: Args): Target {
     installationId,
     accountId: c.env.CLOUDFLARE_ACCOUNT_ID ?? same?.accountId,
     customDomain: c.env.WA_CUSTOM_DOMAIN || same?.customDomain,
+    organiserEmailFrom: c.env.WA_ORGANISER_EMAIL_FROM || undefined,
     manifest: same,
   };
 }
@@ -148,6 +157,7 @@ async function runDeploy(c: OpsContext, a: Args): Promise<number> {
       buildId: build,
       ...(t.accountId ? { accountId: t.accountId } : {}),
       ...(t.customDomain ? { customDomain: t.customDomain } : {}),
+      ...(t.organiserEmailFrom ? { organiserEmailFrom: t.organiserEmailFrom } : {}),
     }),
   );
   // 018 (FR-011): a database holding another product's data is refused before any change.

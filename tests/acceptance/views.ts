@@ -45,6 +45,10 @@ export const VIEWS: readonly View[] = [
   { route: '/contacts/new', name: 'Add a contact', needs: 'signed-in', path: () => '/contacts/new' },
   { route: '/contests/:id/enter', name: 'Enter a contest', needs: 'signed-in', path: (s) => `/contests/${s.contest}/enter` },
   { route: '/contests/:id/my-contacts', name: 'Your contacts', needs: 'signed-in', path: (s) => `/contests/${s.contest}/my-contacts` },
+  // 024: the organiser pages (the sweep's signed-in entrant is an organiser).
+  { route: '/organiser', name: 'Organisers', needs: 'signed-in', path: () => '/organiser' },
+  { route: '/organiser/contests/:id', name: 'An organiser contest (open)', needs: 'signed-in', path: (s) => `/organiser/contests/${s.contest}` },
+  { route: '/organiser/contests/:id#new', name: 'A new contest (organiser)', needs: 'signed-in', path: () => '/organiser/contests/new' },
   { route: '/contests/:id', name: 'Contest overview', needs: 'contest', path: (s) => `/contests/${s.contest}` },
   { route: '/contests/:id/rules', name: 'Contest rules', needs: 'contest', path: (s) => `/contests/${s.contest}/rules` },
   { route: '/contests/:id/leaderboards', name: 'Contest leaderboards', needs: 'contest', path: (s) => `/contests/${s.contest}/leaderboards` },

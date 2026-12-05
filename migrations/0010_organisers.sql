@@ -43,6 +43,7 @@ CREATE TABLE job_state_new (
 );
 INSERT INTO job_state_new (job, next_run_at, last_run_at, last_status, last_reason, cursor, failures)
   SELECT job, next_run_at, last_run_at, last_status, last_reason, cursor, failures FROM job_state;
+-- allow-destructive: rebuilds job_state to widen its CHECK (rows copied above, as 0003 and 0004 did); rollback is the backup restore described at the top.
 DROP TABLE job_state;
 ALTER TABLE job_state_new RENAME TO job_state;
 INSERT INTO job_state (job) VALUES ('organiser-digest');

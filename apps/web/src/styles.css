@@ -397,8 +397,7 @@ a:hover {
   /* A faint locator grid over the navy gradient. */
   background-image:
     repeating-linear-gradient(0deg, var(--wa-hero-grid) 0 1px, transparent 1px 48px),
-    repeating-linear-gradient(90deg, var(--wa-hero-grid) 0 1px, transparent 1px 48px),
-    linear-gradient(135deg, var(--wa-navy), var(--wa-navy-deep));
+    repeating-linear-gradient(90deg, var(--wa-hero-grid) 0 1px, transparent 1px 48px), linear-gradient(135deg, var(--wa-navy), var(--wa-navy-deep));
   color: var(--wa-on-navy);
   text-align: center;
   overflow: hidden;
@@ -1739,3 +1738,117 @@ input[type='file']:hover::file-selector-button {
   margin: 0;
 }
 
+/* 024: organisers in the site ------------------------------------------------------------------- */
+.nav-badge {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 0.35rem;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: var(--wa-blue);
+  color: var(--wa-on-blue);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+  letter-spacing: 0;
+}
+.organiser-page {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.5rem 0 2rem;
+}
+.organiser-section > h2 {
+  margin-top: 0;
+}
+.organiser-waiting,
+.organiser-list {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.2rem;
+  margin: 0;
+}
+.organiser-waiting a,
+.organiser-list a {
+  display: inline-block;
+  min-height: 24px;
+}
+.organiser-command {
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: var(--wa-zebra);
+  font-family: var(--wa-mono);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.organiser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.organiser-run {
+  border-top: 1px solid var(--wa-line);
+  padding-top: 0.75rem;
+  margin-top: 0.75rem;
+}
+.organiser-run summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.organiser-calls {
+  font-family: var(--wa-mono);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.organiser-code {
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--wa-ok);
+  border-radius: 8px;
+  background: var(--wa-ok-surface);
+}
+.organiser-code__value code {
+  font-family: var(--wa-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.organiser-rules-input {
+  display: grid;
+  gap: 0.6rem;
+}
+.organiser-rules-input > label {
+  font-weight: 600;
+}
+.organiser-rules-text {
+  width: 100%;
+  min-height: 14rem;
+  font: inherit;
+  font-family: var(--wa-mono);
+  font-size: 0.85rem;
+  color: var(--wa-ink);
+  background: var(--wa-white);
+  border: 2px solid var(--wa-control);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  box-sizing: border-box;
+}
+.organiser-rules-input input[type='file'] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.organiser-adjust {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 32rem;
+  border: 1px solid var(--wa-line);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  margin: 1rem 0 0;
+}
+.organiser-adjust .btn {
+  justify-self: start;
+}
+.muted {
+  color: var(--wa-muted);
+}

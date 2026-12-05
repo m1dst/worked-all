@@ -26,6 +26,9 @@ const Playground = lazy(() => import('./pages/Playground.js'));
 const Cards = lazy(() => import('./pages/Cards.js'));
 // 022: the rules reference (a large page of tables) loads as its own chunk.
 const RulesReference = lazy(() => import('./pages/RulesReference.js'));
+// 024: the organiser pages (the contest page carries the engine) load as their own chunks.
+const Organiser = lazy(() => import('./pages/Organiser.js'));
+const OrganiserContest = lazy(() => import('./pages/OrganiserContest.js'));
 
 const TITLES: Record<string, string> = {
   '/': 'Contests',
@@ -39,6 +42,7 @@ const TITLES: Record<string, string> = {
   '/help': 'Help',
   '/playground': 'Rules playground',
   '/rules-reference': 'Rules reference',
+  '/organiser': 'Organisers',
 };
 
 function Routes() {
@@ -53,14 +57,41 @@ function Routes() {
   const cert = matchPath('/certificates/:ref', path);
   const verify = matchPath('/verify/:ref', path);
   const cards = matchPath('/contests/:id/cards', path);
+  const orgContest = matchPath('/organiser/contests/:id', path);
   const tabMatch =
     (['rules', 'leaderboards', 'results', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
     (matchPath('/contests/:id', path) ? { t: 'overview' as const, m: matchPath('/contests/:id', path) } : null);
-  const page = cards ? 'Check the Bingo cards' : enter ? 'Enter a contest' : mine ? 'Your contacts' : board ? 'Leaderboard' : person ? 'Entrant' : archived ? 'Hall of Fame' : cert ? 'Certificate' : verify || path === '/verify' ? 'Verify a certificate' : revision || tabMatch ? 'Contest' : (TITLES[path] ?? 'Not found');
+  const page = orgContest
+    ? 'Organisers'
+    : cards
+      ? 'Check the Bingo cards'
+      : enter
+        ? 'Enter a contest'
+        : mine
+          ? 'Your contacts'
+          : board
+            ? 'Leaderboard'
+            : person
+              ? 'Entrant'
+              : archived
+                ? 'Hall of Fame'
+                : cert
+                  ? 'Certificate'
+                  : verify || path === '/verify'
+                    ? 'Verify a certificate'
+                    : revision || tabMatch
+                      ? 'Contest'
+                      : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
 
+  if (orgContest)
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <OrganiserContest key={orgContest.id} contestId={orgContest.id === 'new' ? null : orgContest.id!} />
+      </Suspense>
+    );
   if (cards)
     return (
       <Suspense fallback={<p role="status">Loading the card checker…</p>}>
@@ -109,6 +140,12 @@ function Routes() {
       );
     case '/verify':
       return <Verify />;
+    case '/organiser':
+      return (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <Organiser />
+        </Suspense>
+      );
     default:
       return <NotFound />;
   }

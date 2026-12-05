@@ -228,6 +228,73 @@ without activity. Each watch run re-enables itself to prevent that. If "Season w
 as disabled under the repository's Actions, enable it there. `npm run launch-check` reports whether
 the watch is on.
 
+## Organisers in the site
+
+Feature 024. Committee members can run the season from the website, without Cloudflare access or a
+copy of the code.
+
+**Making organisers.** An organiser is a registered entrant with the organiser role. Make the first
+one on the command line, after they've registered on the site:
+
+```sh
+npm run admin -- organisers add <CALL> --reason "first organiser" --env remote
+npm run admin -- organisers list --env remote
+```
+
+From then on, any organiser can make another registered entrant an organiser, or remove one, on the
+organiser page (`/organiser`). Each change asks for a reason and the callsign typed again, goes in
+the audit trail, and is shown to every organiser (and emailed, where email is set up). The site
+won't remove the last organiser. The command line always can, which is how you recover from a lost
+or compromised key:
+
+```sh
+npm run admin -- organisers remove <CALL> --reason "…" --force --env remote
+```
+
+A removal takes effect on that person's next request. Deleting an account removes the role too.
+
+**What organisers do in the site.** Signed in, an organiser sees an "Organiser" link with the number
+of things waiting (the same list as the season watch). The organiser page handles:
+
+- **Alias requests:** approve or reject, with a reason.
+- **Held members syncs:** see what would be added and removed, then apply it or set it aside (the
+  list stays as it was; tomorrow's sync plans again). On the command line, `members reject <run>`
+  does the same.
+- **Recovery codes:** for an entrant who lost their key, once you've checked it's them. The code is
+  shown once.
+- **Contests:** paste or upload a rules file. The site shows every problem and previews the rules
+  page. Save a draft, publish it (type the contest id), amend a published, open or closed contest
+  (it shows how the rules page changes), make a timed step the scheduled job missed, and add or undo
+  adjustments in judging.
+- **Your email:** an address for the daily digest (below).
+
+Every action is audited with the organiser's callsign and reason, exactly as the same command does.
+The site and the command line run the same code.
+
+**What stays on the command line:** finalising and correcting results (they rebuild a whole contest,
+too much for one request on the free plan; the contest page shows what blocks finalising and the
+command), the amendment's projected standings (`contest amend`), backups and restores, the country
+file, the members sheet set-up and the installation's settings.
+
+**Email for organisers (optional).** Without it the site works and the organiser page says email
+isn't set up. To switch it on:
+
+1. In Cloudflare, onboard a sending domain for **Email Service** (the club's domain or a subdomain).
+2. Choose a sender address on it, for example `worked-all@<that domain>`. Set the repository
+   variable `WA_ORGANISER_EMAIL_FROM` to it (Settings → Secrets and variables → Actions →
+   Variables), or set it in your shell for `npm run deploy`. The next deploy adds the email binding.
+3. On Cloudflare's free plan, mail goes **only to verified addresses**. When an organiser adds their
+   address on the organiser page, add it under Email Service → Email Routing → Destination
+   addresses. Cloudflare emails the organiser a link to verify it. Until then the page says
+   Cloudflare won't deliver yet; afterwards they press "Send a test".
+
+Organisers then get **at most one email a day** (about 07:00 UTC) when something new is waiting,
+and nothing on days with nothing new. They also get a note straight away when the organiser list
+changes. Emails hold counts, kinds and callsigns only. Addresses are stored only for organisers.
+They're shown masked to other organisers, included in the organiser's data download, never written
+to the audit trail, and deleted when the role or the account goes. A failed send shows as a notice
+on the organiser page. The season watch carries on as before.
+
 ## What to do when…
 
 ### The scheduled jobs stopped

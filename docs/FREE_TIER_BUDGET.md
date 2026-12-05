@@ -425,6 +425,23 @@ read moved into the existing count.
 - **Fonts:** two static woff2 files (Inter and Roboto, latin, 48 KB and 43 KB), cached for a year
   under `/assets`. Static assets cost no Worker CPU.
 
+## 024 organisers in the site
+
+- **Requests:** every organiser request reads the role once (one indexed row). The organiser page and
+  the header count run the status report, one D1 batch of 14 reads (the season watch runs the same
+  one). `apps/worker/test/organisers/organisers.test.ts` holds the organiser page, the count, a rules
+  check, a draft and a contest view to **at most 20 D1 queries each**.
+- **Rules:** checking and storing a rules document is the engine's validation (documents are under
+  9 KB; the body limit is 64 KB). The rules-page preview and the amendment's diff are computed in the
+  organiser's browser, so they cost no Worker CPU.
+- **Not in a request (constitution I):** finalising, corrections and the amendment's projected
+  standings stay on the command line. A disallowance queues one entrant's re-scoring for the
+  scheduled job.
+- **Email:** optional (`send_email` binding). On the free plan it reaches verified addresses only,
+  and those sends don't count against Cloudflare's sending quota. There is at most one digest per
+  organiser per day, sent by a light scheduled job (one status batch and up to about 10 sends), plus
+  a note per organiser-list change.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -444,6 +461,9 @@ read moved into the existing count.
 
 ## History
 
+- 2026-12-05: 024 organisers in the site (section above): organiser requests at most 20 D1 queries
+  (tested); preview and diff in the browser; finalising stays local; optional email, verified
+  addresses only on the free plan.
 - 2026-12-04: 016 Parks & Peaks (section above): 3 columns, no extra row per contact; bonus
   credits at most one per place per entrant per leaderboard; upload batches unchanged (cold 20
   queries, warm 17); the upload page keeps each request within 128 KB.

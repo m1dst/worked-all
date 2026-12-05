@@ -15,7 +15,7 @@ import { addOrganiser, removeOrganiser } from '../../src/organisers/role.js';
 import { createD1RefStore } from '../../src/refdata/d1-store.js';
 import { syncFromText } from '../../src/refdata/sync-job.js';
 import { client, DAY, registerAs, setSetting, T0, type Client } from '../client.js';
-import { resetDb } from '../helpers.js';
+import { countingDb, resetDb } from '../helpers.js';
 
 const db = () => env.DB;
 const audit = async (action: string) =>
@@ -257,5 +257,26 @@ describe('organisers and email', () => {
     expect(mail.sent).toEqual([expect.objectContaining({ to: 'a@club.example', text: expect.stringContaining('1 alias request waiting') })]);
     await organiserDigestJob({ env: e, now: T0 + 2 * DAY });
     expect(mail.sent).toHaveLength(1);
+  });
+});
+
+describe('the free-plan budget (plan: at most 20 D1 queries per organiser request)', () => {
+  it('the organiser page, the header count, a rules check and a draft', async () => {
+    const counted = countingDb(env.DB);
+    const a = await organiser('M0AAA', { env: { DB: counted.db } });
+    const doc = { ...monthly2028, id: 'monthly-2099', title: 'Monthly 2099' };
+    const steps: [string, () => Promise<unknown>][] = [
+      ['GET /organiser', () => a.get('/organiser')],
+      ['GET /me/roles', () => a.get('/me/roles')],
+      ['POST check', () => a.post('/organiser/contests/check', { rules: doc })],
+      ['POST draft', () => a.post('/organiser/contests/draft', { rules: doc, reason: 'x' })],
+      ['GET contest', () => a.get('/organiser/contests/monthly-2099')],
+    ];
+    for (const [name, run] of steps) {
+      counted.reset();
+      await run();
+      expect([name, counted.queries()]).toEqual([name, expect.any(Number)]);
+      expect(counted.queries(), name).toBeLessThanOrEqual(20);
+    }
   });
 });

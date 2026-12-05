@@ -50,6 +50,8 @@ export async function setUp(browser: Browser, project: string, prefix = 'acc'): 
   const signedIn = await (await browser.newContext()).newPage();
   await useClock(signedIn, NOW);
   await registerViaUi(signedIn, callsign);
+  // 024: the signed-in entrant is also an organiser, so the sweep reaches the organiser pages.
+  cli('admin', ['organisers', 'add', callsign, '--reason', 'acceptance']);
   await useClock(signedIn, NOW);
   const log = join(dir, `${callsign}.adi`);
   writeFileSync(log, toAdif(makeTestRecords({ count: 300, seed: 14, call: callsign })));

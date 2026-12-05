@@ -76,4 +76,14 @@ describe('renderConfig', () => {
     expect(raw.vars.DEV_ALLOWED_ORIGINS).toBeUndefined();
     expect(raw.vars.IP_HASH_SALT).toBe('local-only-salt');
   });
+
+  it('024: organiser email adds the send_email binding and the sender, and only when set', () => {
+    const base = { ...common, environment: 'production' as const, workerName: 'wa-x', installationId: 'wa-x', databaseId: 'd' };
+    const { raw } = read({ ...base, organiserEmailFrom: 'organisers@example.org' });
+    expect(raw.send_email).toEqual([{ name: 'EMAIL' }]);
+    expect(raw.vars.ORGANISER_EMAIL_FROM).toBe('organisers@example.org');
+    expect(raw.vars.IP_HASH_SALT).toBeUndefined();
+    expect(read(base).raw.send_email).toBeUndefined();
+    expect(() => renderConfig({ ...base, organiserEmailFrom: 'not an address' })).toThrow(/isn't an email address/);
+  });
 });

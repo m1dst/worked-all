@@ -84,4 +84,5 @@ jobs:
           WA_INSTALLATION_ID: ${{ vars.WA_INSTALLATION_ID }}
           # Optional: a Workers Custom Domain in a zone of the same account.
           WA_CUSTOM_DOMAIN: ${{ vars.WA_CUSTOM_DOMAIN }}
+          WA_ORGANISER_EMAIL_FROM: ${{ vars.WA_ORGANISER_EMAIL_FROM }}
           WA_BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}

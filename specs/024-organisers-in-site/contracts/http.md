@@ -4,9 +4,9 @@
 
 **Who may call:**
 - Every endpoint below except `/me/roles` needs a signed-in organiser (`requireOrganiser`). Anyone
-  else gets **404** `{error:"not_found"}`, the same as an unknown address.
+  else gets **404** `NOT_FOUND`, the same as an unknown address.
 
-**Writes** (POST/DELETE) also need:
+**Writes** (all POST; the kit's router takes GET and POST) also need:
 - **Same origin:** `assertSameOrigin`.
 - **JSON** bodies, up to 16 KB; 64 KB for `rules` bodies. Over the limit: 413.
 - **Rate limit:** `organiserWrite`, 300 per hour per player. Over the limit: 429 with
@@ -16,7 +16,7 @@
 - **A typed confirmation** where marked ✱: `confirm` must equal the target id or callsign,
   otherwise 400 `confirm_mismatch`.
 
-**Refusals** from a service are 409 `{error:<code>, message}`. The message is the CLI's text.
+**Refusals** from a service are 409 `{error:{code:"ORGANISER_REFUSED", message, details:{reason}}}` (`reason`: `not_registered`, `already_organiser`, `not_organiser`, `last_organiser`, `invalid`). The message is the CLI's text.
 
 ## Roles
 
@@ -62,15 +62,15 @@ This needs a session; without one, 401 as `/me`.
 - `POST /organiser/contests/:id/advance` `{reason, confirm}` ✱ → `{ id, steps:[{from,to}] }`
   - Makes the overdue timed steps (`results advance`); refused when nothing is due.
 - `POST /organiser/contests/:id/adjustments` `{ …AdjustInput minus actor/now, reason }` → `{ id }`
-- `DELETE /organiser/contests/:id/adjustments/:adjId` `{reason}` → `{ id }`
+- `POST /organiser/contests/:id/adjustments/:adjId/undo` `{reason}` → `{ id }`
 
 ## Organisers and email
 
 - `POST /organiser/organisers` `{callsign, reason, confirm}` ✱ → `{ callsign }`
   - Refusals: `not_registered`, `already_organiser`.
-- `DELETE /organiser/organisers/:callsign` `{reason, confirm}` ✱ → `{ callsign }`
+- `POST /organiser/organisers/:callsign/remove` `{reason, confirm}` ✱ → `{ callsign }`
   - Refusals: `last_organiser`, `not_organiser`.
-- `PUT /organiser/me/email` `{email}` → `{ email, emailStatus }`
+- `POST /organiser/me/email` `{email}` → `{ email, emailStatus }`
   - Sends a test email when it is available.
-- `DELETE /organiser/me/email` → `{ email: null }`
+- `POST /organiser/me/email/remove` → `{ email: null }`
 - `POST /organiser/me/email/test` → `{ emailStatus }`
