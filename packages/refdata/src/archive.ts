@@ -6,7 +6,7 @@
 import { validateCallsign } from './callsigns.js';
 
 export const ARCHIVE_SCHEMA = 'worked-all/archive@1';
-export const ARCHIVE_LIMITS = { tables: 50, rowsPerTable: 1000, extraColumns: 6 } as const;
+export const ARCHIVE_LIMITS = { tables: 50, rowsPerTable: 1000, extraColumns: 10 } as const;
 
 export interface ArchiveRow {
   place: number;

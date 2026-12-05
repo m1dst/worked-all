@@ -54,7 +54,7 @@ command below. The only archive files in the repository are made-up test files i
 | `note` | Optional, up to 500 characters, shown under the title. |
 | `tables` | 1–50 tables, one per category, award or club table as published. |
 | `tables[].title` | Up to 120 characters, for example "100W category" or "Andover club". |
-| `tables[].columns` | Up to 6 extra column headings beyond place, callsign and score. |
+| `tables[].columns` | Up to 10 extra column headings beyond place, callsign and score. |
 | `rows` | 1–1,000 per table. `place` from 1, never going down (ties share a place). `callsign` valid and not repeated in the table. `score` as published, as text ("1,204 pts" is fine). `extra` gives one value per extra column. |
 
 The winners shown on the Hall of Fame are each table's rows with the lowest place, so a shared
@@ -64,7 +64,7 @@ first place shows every winner.
 
 1. Open the original results page and copy each table into a spreadsheet, one sheet per table.
 2. Keep the place, callsign and score columns exactly as published. Put any other columns you want
-   to keep (club, category, country count) into `columns` and `extra`, up to 6.
+   to keep (club, category, country count) into `columns` and `extra`, up to 10.
 3. Write the JSON by hand or from the spreadsheet, and save it in `data/private/archive/`.
 4. Check it: `npm run archive -- validate data/private/archive/wac-2015.json`. Each problem names
    the exact place, such as `tables[0].rows[3].place: place 2 comes after place 4`.

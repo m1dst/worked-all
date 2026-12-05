@@ -70,7 +70,7 @@ Pruned weekly (003 prune) of rows older than 30 days. Holds only public data.
 ### `archive_tables`
 
 `scheme_id` → archive_schemes (ON DELETE CASCADE), `position` INTEGER, `title` TEXT (category or
-award, ≤ 120), `columns_json` (extra column headings, ≤ 6, each ≤ 40).
+award, ≤ 120), `columns_json` (extra column headings, ≤ 10, each ≤ 40; raised from 6 on 2026-12-05 for the published Worked All Members 2022 table).
 PK `(scheme_id, position)`.
 
 ### `archive_rows`
