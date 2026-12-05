@@ -71,10 +71,10 @@ SDARC's branding values (spec Clarifications).
 
 - [X] T030 Run `npm test`, `npm run typecheck`, `npm run lint`, Prettier on new files and files clean at HEAD; fix failures
 - [X] T031 Run Playwright e2e and the 019 accessibility checklist at 320/768/1280 px in both themes; fix every new finding (no baselines edited by hand); confirm no request leaves the site on page load
-- [ ] T032 Local preview screenshots (light/dark, phone/desktop) of home, contest, leaderboard, Hall of Fame and an archive page beside new.sdarc.net, shared with the owner as a private page (SC-001)
+- [X] T032 Local preview screenshots (light/dark, phone/desktop) of home, contest, leaderboard, Hall of Fame and an archive page beside new.sdarc.net, shared with the owner as a private page (SC-001)
 - [X] T033 Records: `docs/TRACEABILITY.md` (021 section), `docs/FREE_TIER_BUDGET.md` (logo request, font bytes), `docs/ACCEPTANCE.md` if AC8's checks change; mark tasks done
-- [ ] T034 `npm run ci:local`; commit; push `main` (owner approved deploy 2026-12-05); watch CI and Deploy to success; smoke the live site
-- [ ] T035 Set SDARC's branding on the live site (logo `../website/astro/public/img/logo.png`, `club.url` https://www.sdarc.net, invitation email typed at the prompt/command and never committed, `site.sourceUrl` https://github.com/m1dst/worked-all); check `/config`, the logo, the footer and a QRZ link live
+- [X] T034 `npm run ci:local`; commit; push `main` (owner approved deploy 2026-12-05); watch CI and Deploy to success; smoke the live site
+- [X] T035 Set SDARC's branding on the live site (logo `../website/astro/public/img/logo.png`, `club.url` https://www.sdarc.net, invitation email typed at the prompt/command and never committed, `site.sourceUrl` https://github.com/m1dst/worked-all); check `/config`, the logo, the footer and a QRZ link live
 
 **Implementation notes (2026-12-05)**:
 - T006: `npm run kit:switch` stopped at npm's `allow-git=root` rule. Instead, `package.json` and the lock were pinned to the
