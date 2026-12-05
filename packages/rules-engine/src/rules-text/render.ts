@@ -5,7 +5,9 @@
  */
 import { lineName, linePositions } from '../bingo/card.js';
 import type { CompiledContest, CompiledValidSet } from '../compile/compile.js';
-import type { Aggregate, Bonus, EntitySpec, LetterValues, Points } from '../schema/types.js';
+import type { Aggregate, Bonus, Contest, EntitySpec, LetterValues, Points } from '../schema/types.js';
+import { revealAt } from '../secrets/reveal.js';
+import type { SecretScope } from '../secrets/types.js';
 import { letterValue } from '../points/letter-values.js';
 import { groupLabel } from '../registry/dimensions.js';
 import type { ChangeEntry } from '../types.js';
@@ -52,6 +54,8 @@ const dimWord = (d: string, cc: CompiledContest) => DIMENSION_WORDS[d] ?? subjec
 export interface RenderOptions {
   locale?: 'en-GB';
   changelog?: ChangeEntry[];
+  /** 023 (ADR-0024): secret scopes already revealed, listed under their periods. */
+  revealed?: readonly SecretScope[];
 }
 
 /** What an entity's valid set collects, in one phrase and in full. */
@@ -130,10 +134,41 @@ function letterValueBlocks(lv: LetterValues): Block[] {
 
 /** Each multiplier's sentence, and how several combine. */
 function multiplierBlocks(points: Points, cc: CompiledContest): Block[] {
-  const out = (points.multipliers ?? []).map((m) => p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
-  if ((points.multipliers?.length ?? 0) > 1)
-    out.push(p(points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
+  // 023: secret rules (tagged by withSecrets) are never listed here; revealed ones come through `revealed`.
+  const shown = (points.multipliers ?? []).filter((m) => !m.secret);
+  const out = shown.map((m) => p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
+  if (shown.length > 1) out.push(p(points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
   return out;
+}
+
+/** 023 (ADR-0024): what the public rules say about secret bonuses: that they exist, what they do, when they are revealed. */
+function secretBonusBlocks(c: Contest): Block[] {
+  const sb = c.secretBonuses;
+  if (!sb) return [];
+  const ms = sb.multipliers.map((m) => `×${m}`);
+  const worth = ms.length === 1 ? ms[0]! : `${ms.slice(0, -1).join(', ')} or ${ms[ms.length - 1]}`;
+  const how = sb.stack ? ' (they combine when several apply)' : ' (only the largest applies)';
+  const dates = [...new Set((sb.commitments.length ? sb.commitments.map((x) => x.scope) : ['*']).map((scope) => revealAt(c, scope)))];
+  const when = dates.length === 1 ? `when uploads close at the end of ${formatEndInclusive(Date.parse(dates[0]!) / 1000)}` : "when each period's uploads close";
+  const out: Block[] = [
+    p(
+      `This contest has secret bonuses. At certain times, contacts are worth ${worth}${how}. They are the same for everyone, fixed before the contest started, and revealed ${when}.`,
+    ),
+  ];
+  if (!sb.commitments.length) out.push(p("The secret bonuses haven't been drawn yet."));
+  else {
+    const title = (scope: string) => (scope === '*' ? 'The whole contest' : (c.period.segments?.find((s) => s.id === scope)?.title ?? scope));
+    out.push(p('Fingerprints of the secret rules (the verifier page shows them in full, and checks them after the reveal):'));
+    out.push({ kind: 'list', items: sb.commitments.map((x) => `${title(x.scope)}: ${x.fingerprint.slice(0, 8)}…`) });
+  }
+  return out;
+}
+
+/** 023: a revealed scope's rules, under its period. */
+function revealedBlocks(scopes: readonly SecretScope[] | undefined, scope: string): Block[] {
+  const s = scopes?.find((x) => x.scope === scope);
+  if (!s) return [];
+  return [p('Secret bonuses, now revealed:'), ...s.rules.map((r) => p(`${r.label} (×${r.times}): ${r.description}.`))];
 }
 
 /** "Your score is …" for an aggregate (not segments or bingo). */
@@ -363,6 +398,8 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   ];
   if (typeof c.points.value !== 'number' && c.points.value.fn === 'letterValues') how.push(...letterValueBlocks(c.points.value));
   how.push(...multiplierBlocks(c.points, cc));
+  how.push(...secretBonusBlocks(c));
+  how.push(...revealedBlocks(opts.revealed, '*'));
   for (const t of aggregateSentences(cc, agg, label, labelPlural)) how.push(p(t));
   if (combining?.kind === 'segments')
     how.push(
@@ -386,7 +423,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
   for (const seg of c.period.segments ?? []) {
     const sc = seg.contacts;
     const narrowed = !!sc && ((sc.bands && sc.bands !== 'all') || (sc.modes && sc.modes !== 'all') || !!sc.propagation || !!sc.where);
-    if (!seg.rules && !(combining && narrowed)) continue;
+    if (!seg.rules && !(combining && narrowed) && !opts.revealed?.some((x) => x.scope === seg.id)) continue;
     const r = cc.segmentRules[seg.id] ?? cc.rules;
     const sl = r.entity.label;
     const slp = r.entity.labelPlural ?? `${sl}s`;
@@ -415,6 +452,7 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
       if (typeof v !== 'number' && v.fn === 'letterValues' && JSON.stringify(v) !== JSON.stringify(c.points.value)) blocks.push(...letterValueBlocks(v));
       blocks.push(...multiplierBlocks(sp, cc));
     }
+    blocks.push(...revealedBlocks(opts.revealed, seg.id));
     if (r.aggregate.kind !== 'segments' && r.aggregate.kind !== 'bingo') for (const t of aggregateSentences(cc, r.aggregate, sl, slp)) blocks.push(p(t));
     for (const t of bonusSentences(cc, r.bonuses, sl)) blocks.push(p(t));
     sections.push({ id: `segment-${seg.id}`, heading: `What counts in ${seg.title}`, blocks });

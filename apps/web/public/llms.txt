@@ -13,6 +13,7 @@
 - [Vocabulary](/schema/registry@1.json): every field, operator, callsign pattern, classification, score kind, bonus kind and tie-break
 - [Reference model](/schema/reference@1.json): the rules reference as structured data
 - [List schema](/schema/list@1.schema.json): reference lists such as counties and parishes
+- [Secret bonuses schema](/schema/secret-bonuses@1.schema.json): the private file of secret bonus rules for a contest with secretBonuses (never published before its reveal)
 
 ## Try it
 

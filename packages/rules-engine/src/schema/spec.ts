@@ -226,3 +226,40 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
 );
 
 export const LIMITS = { bytes: 256 * 1024, predicateDepth: 8, listRefs: 50 } as const;
+
+/** 023 (ADR-0024, data-model §2): the private secrets file, worked-all/secret-bonuses@1. */
+export const SECRETS_SPEC = obj(
+  {
+    $schema: str({ max: 200 }),
+    format: { t: 'const', value: 'worked-all/secret-bonuses@1', code: 'WRONG_FORMAT' },
+    contest: ID,
+    draw: obj(
+      {
+        poolVersion: int(1, 1000),
+        seed: str({ min: 1, max: 200 }),
+        spec: arr(obj({ times: int(2, 10), count: int(1, 10) }, ['times', 'count']), { min: 1, max: 4 }),
+        exclude: arr(str({ min: 1, max: 80 }), { max: 50 }),
+      },
+      ['poolVersion', 'seed', 'spec'],
+    ),
+    scopes: arr(
+      obj(
+        {
+          scope: str({ min: 1, max: 48 }),
+          salt: str({ pattern: /^[0-9a-f]{32}$/, patternText: '^[0-9a-f]{32}$' }),
+          rules: arr(
+            obj(
+              { when: QSO_PREDICATE, times: int(2, 10), label: NAME, description: str({ min: 1, max: 200 }), template: str({ min: 1, max: 80 }) },
+              ['when', 'times', 'label', 'description'],
+            ),
+            { min: 1, max: 10 },
+          ),
+        },
+        ['scope', 'salt', 'rules'],
+      ),
+      { max: 24 },
+    ),
+  },
+  ['format', 'contest', 'scopes'],
+  'Secret bonus rules for one contest (worked-all/secret-bonuses@1): private until each period is revealed.',
+);

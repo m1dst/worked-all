@@ -107,6 +107,8 @@ export interface Multiplier {
   when: Predicate;
   times: number;
   label: string;
+  /** 023 (ADR-0024): set only by `withSecrets` on a secret rule; a contest file can't set it. */
+  secret?: { scope: string; index: number };
 }
 
 /** 023 (ADR-0023): a credit scores the characters of a callsign field, each worth its value in the table. */

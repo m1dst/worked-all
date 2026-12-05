@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { contestJsonSchema } from '../../packages/rules-engine/src/schema/json-schema.js';
+import { contestJsonSchema, secretsJsonSchema } from '../../packages/rules-engine/src/schema/json-schema.js';
 import { referenceMarkdown } from '../../packages/rules-engine/src/docs/markdown.js';
 import { referenceModel } from '../../packages/rules-engine/src/docs/reference.js';
 import { vocabulary } from '../../packages/rules-engine/src/docs/vocabulary.js';
@@ -35,6 +35,7 @@ export const LLMS_TXT = `# Worked All contest rules
 - [Vocabulary](/schema/registry@1.json): every field, operator, callsign pattern, classification, score kind, bonus kind and tie-break
 - [Reference model](/schema/reference@1.json): the rules reference as structured data
 - [List schema](/schema/list@1.schema.json): reference lists such as counties and parishes
+- [Secret bonuses schema](/schema/secret-bonuses@1.schema.json): the private file of secret bonus rules for a contest with secretBonuses (never published before its reveal)
 
 ## Try it
 
@@ -43,6 +44,7 @@ export const LLMS_TXT = `# Worked All contest rules
 
 export function generatedFiles(): Record<string, string> {
   const schema = json(contestJsonSchema());
+  const secrets = json(secretsJsonSchema());
   const vocab = vocabulary();
   const model = referenceModel(presets());
   const list = readFileSync('contests/schema/list@1.schema.json', 'utf8');
@@ -50,10 +52,12 @@ export function generatedFiles(): Record<string, string> {
   return {
     'contests/schema/contest@1.schema.json': schema,
     'contests/schema/registry@1.json': json(vocab),
+    'contests/schema/secret-bonuses@1.schema.json': secrets,
     'docs/rules-reference.md': referenceMarkdown(model, vocab),
     'apps/web/public/schema/contest@1.schema.json': schema,
     'apps/web/public/schema/list@1.schema.json': list,
     'apps/web/public/schema/registry@1.json': json(vocab),
+    'apps/web/public/schema/secret-bonuses@1.schema.json': secrets,
     'apps/web/public/schema/reference@1.json': json(model),
     'apps/web/public/schema/rules-for-agents.md': guide,
     'apps/web/public/llms.txt': LLMS_TXT,

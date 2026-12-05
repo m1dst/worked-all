@@ -223,20 +223,20 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 ### Engine
 
-- [ ] T020 [P] [US2] Write `packages/rules-engine/test/unit/secrets-file.test.ts`, covering `validateSecretsFile`:
+- [X] T020 [P] [US2] Write `packages/rules-engine/test/unit/secrets-file.test.ts`, covering `validateSecretsFile`:
   - **Shape** (data-model §2): `format` must be `"worked-all/secret-bonuses@1"`.
   - **Rules**: "1–10 per scope", `label` "1–80 characters", `description` "1–200", and `salt` "32 hex".
   - **Draw**: an optional `draw`.
   - **Refusals**: an unknown condition field or operator is refused with the usual codes and paths.
 
   Then implement `packages/rules-engine/src/secrets/file.ts`, add `secret-bonuses@1` to `scripts/gen-schema.ts` (output `contests/schema/secret-bonuses@1.schema.json`) and export. Done when T020 is green.
-- [ ] T021 [P] [US2] Write `packages/rules-engine/test/unit/secrets-fingerprint.test.ts`:
+- [X] T021 [P] [US2] Write `packages/rules-engine/test/unit/secrets-fingerprint.test.ts`:
   - `secretFingerprint` equals a vector computed in the test with `node:crypto` `createHash('sha256')` over `worked-all-secret-bonuses|<contest>|<scope>|<salt>|` + the canonical JSON of the rules.
   - Changing any one rule field, the salt, the scope or the contest id changes it.
   - Reordering object keys doesn't change it (canonical JSON).
 
   Then implement `packages/rules-engine/src/secrets/fingerprint.ts` using radio-kit `sha256Hex` and the engine's `canonicalJson`. Done when T021 is green.
-- [ ] T022 [P] [US2] Write `packages/rules-engine/test/unit/with-secrets.test.ts`:
+- [X] T022 [P] [US2] Write `packages/rules-engine/test/unit/with-secrets.test.ts`:
   - `withSecrets(c, [])` deep-equals `c`.
   - A segment scope appends to that segment's multipliers, copying contest points when the segment has none.
   - `"*"` appends to the contest points and every segment with its own points.
@@ -246,8 +246,8 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - With `stack:true`, the label joins public labels and `"secret bonus ×2"`.
 
   Then implement `packages/rules-engine/src/secrets/merge.ts` and the tagging in `compile.ts`. Done when T022 is green.
-- [ ] T023 [P] [US2] Write cases in `packages/rules-engine/test/unit/secrets-reveal.test.ts`. `revealAt(contest, scope)` is `segment.uploadsCloseAt ?? period.uploadsCloseAt`, and `"*"` uses the period's. Implement it in `packages/rules-engine/src/secrets/reveal.ts`.
-- [ ] T024 [US2] Write `packages/rules-engine/test/unit/check-secrets.test.ts` for `checkSecrets(contest, file)`. Each refusal has a code:
+- [X] T023 [P] [US2] Write cases in `packages/rules-engine/test/unit/secrets-reveal.test.ts`. `revealAt(contest, scope)` is `segment.uploadsCloseAt ?? period.uploadsCloseAt`, and `"*"` uses the period's. Implement it in `packages/rules-engine/src/secrets/reveal.ts`.
+- [X] T024 [US2] Write `packages/rules-engine/test/unit/check-secrets.test.ts` for `checkSecrets(contest, file)`. Each refusal has a code:
   - `SECRETS_CONTEST_MISMATCH`;
   - `SECRETS_SCOPE_MISMATCH` (missing or extra scope);
   - `SECRETS_FINGERPRINT_MISMATCH` (names the scope);
@@ -258,14 +258,14 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   Also: the `MULTIPLIER_FIELD_OUTSIDE_SLOT` warning from T013 applies to secret rules, and a rule matching every minute of its scope warns `SECRET_RULE_ALWAYS` (spec edge case).
 
   Then implement `packages/rules-engine/src/secrets/check.ts`. Done when T024 is green.
-- [ ] T025 [P] [US2] Extend `rules-text-023.test.ts`. A contest with `secretBonuses` and nothing revealed renders this paragraph (contracts/engine.md), word for word, with the date from `revealAt` and the fingerprints shortened to 4 characters plus "…" in a details list:
+- [X] T025 [P] [US2] Extend `rules-text-023.test.ts`. A contest with `secretBonuses` and nothing revealed renders this paragraph (contracts/engine.md), word for word, with the date from `revealAt` and the fingerprints shortened to 4 characters plus "…" in a details list:
   > "This contest has secret bonuses. At certain times, contacts are worth ×2 or ×3 (only the largest applies). They are the same for everyone, fixed before the contest started, and revealed when uploads close on 1 December 2026."
 
   With `renderRules(c, { revealed })`, each revealed scope's rules are listed under its period as "×3, <label>: <description>".
 
   Then implement it in `render.ts`. Done when T025 is green.
-- [ ] T026 [P] [US2] Extend `explain.test.ts`. A credit with `secretRef` shows `"… = 13 × 3 (secret bonus) = 39"`, and `explain(…, { revealed })` shows the label and description for revealed scopes only. Then implement it in `explain.ts`.
-- [ ] T027 [US2] Extend `packages/rules-engine/test/property/partition.test.ts` (or add `secrets.property.test.ts`). With random secret rules from a small generator, scoring in random upload batches equals a full rebuild, and `withSecrets` plus compile is the same across runs.
+- [X] T026 [P] [US2] Extend `explain.test.ts`. A credit with `secretRef` shows `"… = 13 × 3 (secret bonus) = 39"`, and `explain(…, { revealed })` shows the label and description for revealed scopes only. Then implement it in `explain.ts`.
+- [X] T027 [US2] Extend `packages/rules-engine/test/property/partition.test.ts` (or add `secrets.property.test.ts`). With random secret rules from a small generator, scoring in random upload batches equals a full rebuild, and `withSecrets` plus compile is the same across runs.
 
 ### Worker
 

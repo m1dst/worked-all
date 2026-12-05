@@ -3,6 +3,7 @@
  * visible leaderboard saying what it did, or why it didn't count. Codes are stable; messages are
  * en-GB and reuse the rules-page phrases.
  */
+import type { SecretScope } from '../secrets/types.js';
 import { letterValue } from '../points/letter-values.js';
 import { CARD_FREE, linePositions, lineName } from '../bingo/card.js';
 import type { BoardRules, CompiledContest, CompiledRules } from '../compile/compile.js';
@@ -158,6 +159,30 @@ function bonusLines(cc: CompiledContest, boardId: string, extras: CandidateCredi
  * 023 (ADR-0023): "K 5 + 1 1 + A 1 + B 3 + C 3 = 13 × 3 (Friday tea time) = 39 (/ not scored)" for a
  * contest scored by letter values; null otherwise.
  */
+/** 023 (ADR-0024): what an explanation says about a secret bonus: neutral until its period is revealed. */
+export interface ExplainOptions {
+  revealed?: readonly SecretScope[];
+}
+
+type SecretInfo = NonNullable<Explanation['secret']>;
+
+function secretInfo(credit: { multiplierLabel?: string; secretRef?: string }, opts: ExplainOptions): SecretInfo | undefined {
+  if (!credit.secretRef) return undefined;
+  const [scope, index] = credit.secretRef.split(',')[0]!.split('#');
+  const rule = opts.revealed?.find((s) => s.scope === scope)?.rules[Number(index)];
+  if (rule) return { times: rule.times, revealed: true, label: rule.label, description: rule.description };
+  const times = Number(/secret bonus ×(\d+)/i.exec(credit.multiplierLabel ?? '')?.[1] ?? 0);
+  return { times, revealed: false };
+}
+
+/** The multiplier's name in an explanation: a public label, or the secret one (named once revealed). */
+function multiplierName(credit: { multiplierLabel?: string }, secret: SecretInfo | undefined): string | undefined {
+  if (!secret) return credit.multiplierLabel;
+  if (!secret.revealed) return credit.multiplierLabel?.replace(/^Secret bonus ×\d+$/, 'secret bonus');
+  const named = `${secret.label}: ${secret.description}`;
+  return credit.multiplierLabel?.match(/^Secret bonus ×\d+$/) ? named : `${credit.multiplierLabel} (${named})`;
+}
+
 function letterBreakdown(cc: CompiledContest, eq: EnrichedQso, credit: { points: number; multiplierLabel?: string }): string | null {
   const seg = cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined;
   const v = ((seg && cc.segmentRules[seg]) || cc.rules).points.value;
@@ -173,14 +198,14 @@ function letterBreakdown(cc: CompiledContest, eq: EnrichedQso, credit: { points:
   return text;
 }
 
-export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners?: WinnerLookup): Explanation[] {
-  const explained = explainBoards(cc, eq, entrant, winners);
+export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners?: WinnerLookup, opts: ExplainOptions = {}): Explanation[] {
+  const explained = explainBoards(cc, eq, entrant, winners, opts);
   const extras = bonusCredits(cc, eq, entrant);
   if (extras.length) for (const e of explained) e.message += bonusLines(cc, e.board, extras, eq, winners);
   return explained;
 }
 
-function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners: WinnerLookup | undefined): Explanation[] {
+function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners: WinnerLookup | undefined, opts: ExplainOptions): Explanation[] {
   const out: Explanation[] = [];
   for (const r of evaluateQso(cc, eq, entrant)) {
     const board = cc.boards.find((b) => b.id === r.board)!;
@@ -201,7 +226,9 @@ function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
       });
       continue;
     }
-    const mult = r.credit.multiplierLabel ? ` (${r.credit.multiplierLabel})` : '';
+    const secret = secretInfo(r.credit, opts);
+    const name = multiplierName(r.credit, secret);
+    const mult = name ? ` (${name})` : '';
     const approx = eq.approximations.includes('distance') ? ' (distance estimated from country centres)' : '';
     if (cc.bingo) {
       out.push({
@@ -213,13 +240,14 @@ function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
       });
       continue;
     }
-    const letters = letterBreakdown(cc, eq, r.credit);
+    const letters = letterBreakdown(cc, eq, { points: r.credit.points, ...(name ? { multiplierLabel: name } : {}) });
     out.push({
       board: r.board,
       outcome: 'counted',
       code: 'COUNTED',
       message: letters ? `Counts: ${label}, ${plural(r.credit.points, 'point')}: ${letters}.` : `Counts: ${label}, ${plural(r.credit.points, 'point')}${mult}${approx}.`,
       credit: { key: r.credit.key, label, points: r.credit.points },
+      ...(secret ? { secret } : {}),
     });
   }
   return out;

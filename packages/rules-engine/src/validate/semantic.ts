@@ -309,6 +309,28 @@ export function checkSemantics(ctx: SemanticContext): void {
   };
   checkSlot(doc.points, doc.countOncePer, doc.aggregate, entity.of, '/points');
 
+  // 023 (ADR-0024): secret bonuses name real periods once each, and agree with every points.stack.
+  if (isRecord(doc.secretBonuses)) {
+    const sb = doc.secretBonuses;
+    const segIds = new Set(Array.isArray(period.segments) ? period.segments.flatMap((s) => (isRecord(s) && typeof s.id === 'string' ? [s.id] : [])) : []);
+    const seen = new Set<string>();
+    if (Array.isArray(sb.commitments))
+      sb.commitments.forEach((c, i) => {
+        if (!isRecord(c) || typeof c.scope !== 'string') return;
+        const path = `/secretBonuses/commitments/${i}/scope`;
+        if (c.scope !== '*' && !segIds.has(c.scope)) issues.error('SECRET_SCOPE_UNKNOWN', path, `"${c.scope}" isn't a period of this contest (use a segment id, or "*" for the whole contest)`);
+        else if (seen.has(c.scope)) issues.error('DUPLICATE_ID', path, `"${c.scope}" already has a fingerprint`);
+        seen.add(c.scope);
+      });
+    const stack = sb.stack === true;
+    const conflict = (p: unknown, path: string) => {
+      if (isRecord(p) && typeof p.stack === 'boolean' && p.stack !== stack)
+        issues.error('SECRET_STACK_CONFLICT', path, `"secretBonuses.stack" is ${stack}, so this must be too (or left out)`);
+    };
+    conflict(doc.points, '/points/stack');
+    if (Array.isArray(period.segments)) period.segments.forEach((s, i) => isRecord(s) && isRecord(s.rules) && conflict(s.rules.points, `/period/segments/${i}/rules/points/stack`));
+  }
+
   // 011 (ADR-0017): each segment's own rules, checked like the contest's.
   const segmentsWithRules = new Set<string>();
   if (Array.isArray(period.segments))

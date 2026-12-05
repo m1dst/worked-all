@@ -74,3 +74,51 @@ describe('MULTIPLIER_FIELD_OUTSIDE_SLOT', () => {
     }
   });
 });
+
+describe('secretBonuses in the contest file (023 T024)', () => {
+  const base = () => {
+    const c = contest(['entity', 'date', 'hour', 'minute', 'band', 'mode'], { hour: { eq: 1 } }, { kind: 'sum' });
+    c.period.segments = [{ id: 'jan', title: 'January', start: '2027-01-01T00:00:00Z', end: '2027-02-01T00:00:00Z' }];
+    return c;
+  };
+  const FP = 'a'.repeat(64);
+  const errs = (c: Contest) => {
+    const r = validateContest(c);
+    return r.ok ? [] : r.errors.map((e) => ({ code: e.code, path: e.path }));
+  };
+
+  it('accepts a segment scope and "*"', () => {
+    const c = base();
+    c.secretBonuses = {
+      multipliers: [2, 3],
+      commitments: [
+        { scope: 'jan', fingerprint: FP },
+        { scope: '*', fingerprint: FP },
+      ],
+    };
+    expect(errs(c)).toEqual([]);
+  });
+
+  it('refuses an unknown or repeated scope', () => {
+    const c = base();
+    c.secretBonuses = {
+      multipliers: [2],
+      commitments: [
+        { scope: 'feb', fingerprint: FP },
+        { scope: '*', fingerprint: FP },
+        { scope: '*', fingerprint: FP },
+      ],
+    };
+    expect(errs(c)).toEqual([
+      { code: 'SECRET_SCOPE_UNKNOWN', path: '/secretBonuses/commitments/0/scope' },
+      { code: 'DUPLICATE_ID', path: '/secretBonuses/commitments/2/scope' },
+    ]);
+  });
+
+  it('refuses a points.stack that disagrees with secretBonuses.stack', () => {
+    const c = base();
+    c.points.stack = true;
+    c.secretBonuses = { multipliers: [2], commitments: [] };
+    expect(errs(c)).toEqual([{ code: 'SECRET_STACK_CONFLICT', path: '/points/stack' }]);
+  });
+});

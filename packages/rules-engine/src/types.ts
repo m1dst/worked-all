@@ -146,6 +146,8 @@ export interface Explanation {
   message: string;
   credit?: { key: string; label: string; points: number };
   supersededBy?: { call: string; qsoAt: Epoch };
+  /** 023 (ADR-0024): a secret bonus applied; its rule is named only once its period is revealed. */
+  secret?: { times: number; revealed: boolean; label?: string; description?: string };
 }
 
 export interface Issue {

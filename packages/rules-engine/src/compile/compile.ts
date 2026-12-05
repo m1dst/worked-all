@@ -249,7 +249,14 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     // Points and multipliers (computed per QSO in map, research R4).
     const value = points.value;
     if (typeof value !== 'number') need(value.fn === 'letterValues' ? value.of : 'distanceKm');
-    const multipliers = (points.multipliers ?? []).map((m) => ({ test: compileWhere(m.when), times: m.times, label: m.label }));
+    // 023 (ADR-0024): a secret rule (tagged by withSecrets) scores like any other but is named neutrally.
+    const multipliers = (points.multipliers ?? []).map((m) => ({ test: compileWhere(m.when), times: m.times, label: m.label, secret: m.secret }));
+    const nameOf = (m: (typeof multipliers)[number]) => (m.secret ? `secret bonus ×${m.times}` : m.label);
+    const refOf = (hits: typeof multipliers) =>
+      hits
+        .filter((m) => m.secret)
+        .map((m) => `${m.secret!.scope}#${m.secret!.index}`)
+        .join(',');
     const stack = points.stack === true;
     const pointsOf = (eq: EnrichedQso): { points: number; multiplierLabel?: string; secretRef?: string } => {
       let base: number;
@@ -266,9 +273,16 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
       }
       const hits = multipliers.filter((m) => m.test(eq));
       if (hits.length === 0) return { points: base };
-      if (stack) return { points: hits.reduce((p, m) => p * m.times, base), multiplierLabel: hits.map((m) => m.label).join(' + ') };
+      if (stack) {
+        const label = hits.map(nameOf).join(' + ');
+        const ref = refOf(hits);
+        return { points: hits.reduce((p, m) => p * m.times, base), multiplierLabel: label[0]!.toUpperCase() + label.slice(1), ...(ref ? { secretRef: ref } : {}) };
+      }
+      // The first of the largest wins; public rules come first, so a tie never points at a secret.
       const best = hits.reduce((a, b) => (b.times > a.times ? b : a));
-      return { points: base * best.times, multiplierLabel: best.label };
+      return best.secret
+        ? { points: base * best.times, multiplierLabel: `Secret bonus ×${best.times}`, secretRef: refOf([best]) }
+        : { points: base * best.times, multiplierLabel: best.label };
     };
     for (const b of bonuses) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
     const eachValue = bonuses.flatMap((b, index) => (b.kind === 'eachValue' ? [{ index, of: b.of }] : []));

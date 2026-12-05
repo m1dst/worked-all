@@ -1,9 +1,10 @@
 /** 002 T046: every explanation code, in precedence order, with en-GB messages (spec US5, FR-060). */
 import { describe, expect, it } from 'vitest';
-import { compileContest, enrichQso, explainQso, mapQso, winnersOf } from '../../src/index.js';
-import type { Contest, EngineQso, EntrantContext } from '../../src/index.js';
+import { compileContest, enrichQso, explainQso, mapQso, winnersOf, withSecrets } from '../../src/index.js';
+import type { Contest, EngineQso, EntrantContext, SecretScope } from '../../src/index.js';
 import { entrant, loadFixture, loadRef, q } from '../helpers/fixtures.js';
 import { SCRABBLE } from '../helpers/scrabble.js';
+import { secretContest, secretsFile } from '../helpers/secrets.js';
 
 const wae = loadFixture('wae-core').contest;
 const ref = loadRef();
@@ -158,5 +159,34 @@ describe('explanations: letter values (023 T011)', () => {
     expect(explain(scrabble, q('K1ABC/P', '2027-03-03 12:00', '20m', 'CW')).message).toContain(
       '16 points: K 5 + 1 1 + A 1 + B 3 + C 3 + P 3 = 16 (/ not scored).',
     );
+  });
+});
+
+describe('explanations: secret bonuses (023 T026)', () => {
+  const merged = withSecrets(secretContest(), secretsFile().scopes);
+  const explainAt = (at: string, revealed: SecretScope[] = []) => {
+    const cc = compileContest(merged, ref);
+    const eq = q('K1ABC', at, '20m', 'CW');
+    const winners = winnersOf(mapQso(cc, enrichQso(cc, eq), me));
+    return explainQso(cc, enrichQso(cc, eq), me, winners, { revealed }).find((e) => e.board === 'jan')!;
+  };
+
+  it('before the reveal: the multiplier, but not the rule', () => {
+    // 1 January 2027 is a Friday.
+    const e = explainAt('2027-01-01 17:30');
+    expect(e.message).toContain('= 13 × 3 (secret bonus) = 39');
+    expect(e.message).not.toContain('Friday');
+    expect(e.secret).toEqual({ times: 3, revealed: false });
+  });
+
+  it('after the reveal: the rule’s label and description', () => {
+    const e = explainAt('2027-01-01 17:30', [secretsFile().scopes[0]!]);
+    expect(e.message).toContain('= 13 × 3 (Friday at five: Fridays from 17:00 to 17:59 UTC) = 39');
+    expect(e.secret).toEqual({ times: 3, revealed: true, label: 'Friday at five', description: 'Fridays from 17:00 to 17:59 UTC' });
+  });
+
+  it('only the scope that is revealed is named', () => {
+    const e = explainAt('2027-01-01 17:30', [secretsFile().scopes[1]!]);
+    expect(e.secret).toEqual({ times: 3, revealed: false });
   });
 });

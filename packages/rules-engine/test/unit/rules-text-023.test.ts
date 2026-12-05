@@ -1,8 +1,9 @@
 /** 023 T010 (and T025): the rules page for letter values and per-period multipliers. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { compileContest, renderRules, rulesViewToMarkdown, type Contest, type LetterValues } from '../../src/index.js';
-import { loadFixture, REPO } from '../helpers/fixtures.js';
+import { compileContest, renderRules, rulesViewToMarkdown, withSecrets, type Contest, type LetterValues, type SecretScope } from '../../src/index.js';
+import { loadFixture, loadRef, REPO } from '../helpers/fixtures.js';
+import { secretContest, secretsFile } from '../helpers/secrets.js';
 import { SCRABBLE } from '../helpers/scrabble.js';
 
 const ref = loadFixture('monthly-2028', new URL('contests/presets/monthly-2028.json', REPO)).ref;
@@ -82,5 +83,43 @@ describe('rules text: a period lists its own multipliers', () => {
     expect(md).toContain('The 28th: points are multiplied by 3 when on the 28th.');
     expect(md).toContain('The 14th: points are multiplied by 2 when on the 14th.');
     expect(md).toContain('If several multipliers apply, only the largest counts.');
+  });
+});
+
+describe('rules text: secret bonuses (023 T025)', () => {
+  const ref2 = loadRef();
+  const render = (c: Contest, revealed: SecretScope[] = []) => rulesViewToMarkdown(renderRules(compileContest(c, ref2), { revealed }));
+  const FP = 'abcdef0123456789'.repeat(4);
+
+  it('says secret bonuses exist, what they can do, when they are revealed, and lists fingerprints, but no rule', () => {
+    const c = secretContest([
+      { scope: 'jan', fingerprint: FP },
+      { scope: 'feb', fingerprint: FP },
+    ]);
+    const md = render(c);
+    expect(md).toContain(
+      'This contest has secret bonuses. At certain times, contacts are worth ×2 or ×3 (only the largest applies). They are the same for everyone, fixed before the contest started, and revealed when uploads close at the end of 4 March 2027.',
+    );
+    expect(md).toContain('- January: abcdef01…');
+    expect(md).toContain('- February: abcdef01…');
+    expect(md).not.toMatch(/Friday at five|Nine o|Valentine/);
+  });
+
+  it('never lists a secret rule from a contest compiled with its secrets', () => {
+    const merged = withSecrets(secretContest([{ scope: 'jan', fingerprint: FP }]), secretsFile().scopes);
+    expect(render(merged)).not.toMatch(/Friday at five|Nine o|Valentine|Secret bonus ×/);
+  });
+
+  it('lists the revealed rules under their periods', () => {
+    const md = render(secretContest([{ scope: 'jan', fingerprint: FP }]), [secretsFile().scopes[0]!]);
+    expect(md).toContain('Secret bonuses, now revealed:');
+    expect(md).toContain('Friday at five (×3): Fridays from 17:00 to 17:59 UTC.');
+    expect(md).toContain('Nine o’clock (×2): 09:00 UTC, every day.');
+    // February has no rules of its own, but its revealed bonus still gets a section.
+    expect(render(secretContest([{ scope: 'feb', fingerprint: FP }]), [secretsFile().scopes[1]!])).toContain('Valentine’s Day (×2): the 14th, all day.');
+  });
+
+  it('says when the bonuses are still to be drawn', () => {
+    expect(render(secretContest([]))).toContain("The secret bonuses haven't been drawn yet.");
   });
 });

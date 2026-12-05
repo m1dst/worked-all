@@ -7,6 +7,7 @@ export { ENGINE_VERSION } from './version.js';
 export type * from './schema/types.js';
 export { CONTEST_SCHEMA } from './schema/types.js';
 export { charValue, letterValue, type LetterValueResult } from './points/letter-values.js';
+export * from './secrets/index.js';
 export { rulesHash } from './schema/hash.js';
 export { validateContest, type ValidationResult, type ValidateOptions } from './validate/index.js';
 export {
@@ -28,7 +29,7 @@ export { rankBoard, type RankContext } from './score/rank.js';
 export { allocateAwards, explainAwards, type AwardDecision, type AwardSkip } from './score/awards.js';
 export { reclassify } from './score/reclassify.js';
 export { checkDeclarationChange, checkEntry } from './compile/entry.js';
-export { explainQso, creditLabel, type WinnerLookup } from './explain/explain.js';
+export { explainQso, creditLabel, type ExplainOptions, type WinnerLookup } from './explain/explain.js';
 export { renderRules, type RenderOptions } from './rules-text/render.js';
 export { rulesViewToMarkdown } from './rules-text/markdown.js';
 export { describePredicate, describeEntrantPredicate } from './rules-text/describe.js';
