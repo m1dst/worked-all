@@ -66,6 +66,42 @@ describe('/contests/:id/my-contacts', () => {
   });
 });
 
+describe('023: secret bonuses in your contacts', () => {
+  it('say "secret bonus" before the reveal and name the rule after it, as the site explains them', async () => {
+    window.history.replaceState(null, '', '/contests/scrabble-2027/my-contacts');
+    const k1 = (message: string, secret: object) => ({
+      ...contact(0, true),
+      workedCall: 'K1ABC',
+      explanations: [{ board: 'jan', outcome: 'counted', code: 'COUNTED', message, secret }],
+    });
+    let revealed = false;
+    fakeApi({
+      ...signedIn,
+      'GET /contests/scrabble-2027/me/contacts': () => ({
+        json: {
+          contacts: [
+            revealed
+              ? k1('Counts: K1ABC, 39 points: K 5 + 1 1 + A 1 + B 3 + C 3 = 13 × 3 (Friday at five: Fridays from 17:00 to 17:59 UTC) = 39.', {
+                  times: 3,
+                  revealed: true,
+                  label: 'Friday at five',
+                  description: 'Fridays from 17:00 to 17:59 UTC',
+                })
+              : k1('Counts: K1ABC, 39 points: K 5 + 1 1 + A 1 + B 3 + C 3 = 13 × 3 (secret bonus) = 39.', { times: 3, revealed: false }),
+          ],
+          next: null,
+        },
+      }),
+    });
+    const first = render(<App />);
+    expect(await screen.findByText('Counted: K1ABC, 39 points: K 5 + 1 1 + A 1 + B 3 + C 3 = 13 × 3 (secret bonus) = 39.')).toBeTruthy();
+    first.unmount();
+    revealed = true;
+    render(<App />);
+    expect(await screen.findByText(/× 3 \(Friday at five: Fridays from 17:00 to 17:59 UTC\) = 39\.$/)).toBeTruthy();
+  });
+});
+
 describe('account uploads', () => {
   it('lists the latest uploads with their counts', async () => {
     window.history.replaceState(null, '', '/account');

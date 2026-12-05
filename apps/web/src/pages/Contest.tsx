@@ -97,7 +97,9 @@ function Lines({ id, kind }: { id: string; kind: 'activity' | 'changelog' }) {
 }
 
 function Rules({ id }: { id: string }) {
-  const { data, error } = useJson<RulesViewData & { bingo?: { fingerprint: string | null; seed: string | null } }>(`/contests/${encodeURIComponent(id)}/rules`);
+  const { data, error } = useJson<RulesViewData & { bingo?: { fingerprint: string | null; seed: string | null }; secretBonuses?: { scope: string }[] }>(
+    `/contests/${encodeURIComponent(id)}/rules`,
+  );
   if (error) return <ErrorSummary message={error} />;
   if (!data) return <p>Loading…</p>;
   return (
@@ -107,6 +109,12 @@ function Rules({ id }: { id: string }) {
         <p>
           Card fingerprint: <code className="break">{data.bingo.fingerprint}</code>.{' '}
           <Link to={`/contests/${encodeURIComponent(id)}/cards`}>Check the cards</Link>
+        </p>
+      )}
+      {data.secretBonuses && data.secretBonuses.length > 0 && (
+        <p>
+          <Link to={`/contests/${encodeURIComponent(id)}/secrets`}>Check the secret bonuses</Link>: their fingerprints in full, and the rules once they are
+          revealed.
         </p>
       )}
     </>

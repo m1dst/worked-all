@@ -28,7 +28,7 @@ describe('scrabble-2026 against the 2026 scoring service', () => {
     for (let t = start; t < end; t += 60) {
       const eq: EngineQso = { ...template, qso: { ...template.qso, qsoAt: t } };
       const seg = cc.segmentAt(t)!;
-      const got = cc.segmentRules[seg]!.pointsOf(enrichQso(cc, eq)).points / base;
+      const got = (cc.segmentRules[seg] ?? cc.rules).pointsOf(enrichQso(cc, eq)).points / base;
       const want = bonusMultiplier(new Date(t * 1000));
       if (got !== want && differences.length < 10) differences.push(`${new Date(t * 1000).toISOString()}: engine ×${got}, 2026 ×${want}`);
       minutes++;

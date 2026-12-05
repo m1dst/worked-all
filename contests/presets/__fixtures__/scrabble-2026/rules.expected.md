@@ -5,8 +5,8 @@ _Every callsign you work scores like a Scrabble word; your best each month count
 ## At a glance
 
 - Dates: 1 January 2026 to 30 November 2026 (UTC)
-- Collect: any callsign, unless a period says otherwise (see "What counts in" below)
-- Score: each period's score, added up
+- Collect: any callsign
+- Score: the letter values of the worked callsign for each new callsign, once per day, hour (UTC), minute, band and mode
 - Upload your log by the end of 30 November 2026
 - Entry: your callsign is on the members or invited list
 
@@ -40,7 +40,7 @@ Upload your log by the end of 30 November 2026. You can upload as often as you l
 
 ## What counts
 
-Unless a period says otherwise below, you collect callsigns: any callsign counts.
+You collect callsigns: any callsign counts.
 
 Each contact counts for the worked callsign exactly as logged.
 
@@ -70,9 +70,53 @@ Digits score their face value; any other character scores nothing.
 
 For example, K1ABC = 5 + 1 + 1 + 3 + 3 = 13 points.
 
-Only your best credit per period counts towards your score.
+January: Friday at five: points are multiplied by 3 when in January on a Friday between 17:00 and 17:59 UTC.
 
-Each period has its own challenge (below). Your overall score is the total of your scores in each period.
+January: Nine o’clock: points are multiplied by 2 when in January at 09:00 UTC.
+
+February: The last day (the 28th): points are multiplied by 3 when in February on the 28th.
+
+February: Valentine’s Day: points are multiplied by 2 when in February on the 14th.
+
+March: The first Monday: points are multiplied by 3 when in March on the first Monday of the month.
+
+March: 13:37: points are multiplied by 2 when in March at 13:37 UTC.
+
+April: The 15th: points are multiplied by 3 when in April on the 15th.
+
+April: The first Sunday: points are multiplied by 2 when in April on the first Sunday of the month.
+
+May: Minutes divisible by 13: points are multiplied by 3 when the minute is a multiple of 13, in May.
+
+May: Prime minutes: points are multiplied by 2 when the minute is 3, 7 or 11, in May.
+
+June: Noon: points are multiplied by 3 when in June at 12:00 UTC.
+
+June: The longest day: points are multiplied by 2 when in June on the 21st.
+
+July: Independence Day: points are multiplied by 3 when in July on the 4th.
+
+July: 07:07: points are multiplied by 2 when in July at 07:07 UTC.
+
+August: 08:08: points are multiplied by 3 when in August at 08:08 UTC.
+
+August: 22:22: points are multiplied by 2 when in August at 22:22 UTC.
+
+September: Friday the 13th: points are multiplied by 3 when in September on a Friday the 13th.
+
+September: Midnight on Monday: points are multiplied by 2 when in September on a Monday at 00:00 UTC.
+
+October: Midnight: points are multiplied by 3 when in October at 00:00 UTC.
+
+October: Halloween: points are multiplied by 2 when in October on the 31st.
+
+November: The 30th: points are multiplied by 3 when in November on the 30th.
+
+November: Thursday at 11:11: points are multiplied by 2 when in November on a Thursday at 11:11 UTC.
+
+If several multipliers apply, only the largest counts.
+
+Only your best credit per period counts towards your score.
 
 A repeat (the same callsign with the same day, hour (UTC), minute, band and mode) doesn't score again: your earliest contact counts.
 
@@ -84,165 +128,11 @@ A repeat (the same callsign with the same day, hour (UTC), minute, band and mode
 | G4ABC · 20m · FT8 · day 1 | G4ABC · day 1 · 20m · FT8 | +13 |
 | G4ABC · 20m · CW · day 1 | Already counted: G4ABC · day 1 · 20m · CW | 0 |
 
-## What counts in January
-
-1 January 2026 to 31 January 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-Friday at five: points are multiplied by 3 when on a Friday between 17:00 and 17:59 UTC.
-
-Nine o’clock: points are multiplied by 2 when at 09:00 UTC.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in February
-
-1 February 2026 to 28 February 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-The last day (the 28th): points are multiplied by 3 when on the 28th.
-
-Valentine’s Day: points are multiplied by 2 when on the 14th.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in March
-
-1 March 2026 to 31 March 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-The first Monday: points are multiplied by 3 when on the first Monday of the month.
-
-13:37: points are multiplied by 2 when at 13:37 UTC.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in April
-
-1 April 2026 to 30 April 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-The 15th: points are multiplied by 3 when on the 15th.
-
-The first Sunday: points are multiplied by 2 when on the first Sunday of the month.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in May
-
-1 May 2026 to 31 May 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-Minutes divisible by 13: points are multiplied by 3 when the minute is a multiple of 13.
-
-Prime minutes: points are multiplied by 2 when the minute is 3, 7 or 11.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in June
-
-1 June 2026 to 30 June 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-Noon: points are multiplied by 3 when at 12:00 UTC.
-
-The longest day: points are multiplied by 2 when on the 21st.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in July
-
-1 July 2026 to 31 July 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-Independence Day: points are multiplied by 3 when on the 4th.
-
-07:07: points are multiplied by 2 when at 07:07 UTC.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in August
-
-1 August 2026 to 31 August 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-08:08: points are multiplied by 3 when at 08:08 UTC.
-
-22:22: points are multiplied by 2 when at 22:22 UTC.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in September
-
-1 September 2026 to 30 September 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-Friday the 13th: points are multiplied by 3 when on a Friday the 13th.
-
-Midnight on Monday: points are multiplied by 2 when on a Monday at 00:00 UTC.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in October
-
-1 October 2026 to 31 October 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-Midnight: points are multiplied by 3 when at 00:00 UTC.
-
-Halloween: points are multiplied by 2 when on the 31st.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
-## What counts in November
-
-1 November 2026 to 30 November 2026: you collect callsigns: any callsign counts.
-
-Each callsign counts once per day, hour (UTC), minute, band and mode, scoring the letter values of the worked callsign each time.
-
-The 30th: points are multiplied by 3 when on the 30th.
-
-Thursday at 11:11: points are multiplied by 2 when on a Thursday at 11:11 UTC.
-
-If several multipliers apply, only the largest counts.
-
-Only your best credit per period counts towards your score.
-
 ## Leaderboards and awards
 
 There are these leaderboards:
 
-- The year: open to every entrant
+- The year: open to every entrant, with points shown by period
 - January: open to every entrant; January only
 - February: open to every entrant; February only
 - March: open to every entrant; March only
@@ -276,9 +166,9 @@ Anyone still level shares the place.
 
 ## Aim and notes
 
-Every callsign you work scores like a Scrabble word. Your best contact each month is your score for that month, and the months add up to your year.
+Score the callsigns you work like Scrabble words. Your best contact each month is that month’s score; the months add up to your year.
 
-- This is SDARC’s Scrabble 2026 as it was played, with the bonus times that were secret during the year now shown.
-- You must use RF at your end. Repeaters, satellites, DMR and EchoLink are all welcome.
-- Log under your own callsign. Contacts made as the operator of a club or contest station count when your callsign is in the OPERATOR field; the club’s shared callsign G8SRC doesn’t count.
+- SDARC’s Scrabble 2026 as played; the bonus times, secret during the year, are shown.
+- Use RF at your end; repeaters, satellites, DMR and EchoLink are welcome.
+- Log under your own callsign; as the operator of a club or contest station, put your callsign in OPERATOR. G8SRC doesn’t count.
 - Judges’ decisions are final. Awards are presented at the Christmas Dinner.

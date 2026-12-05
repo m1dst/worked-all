@@ -117,6 +117,19 @@ describe('Home', () => {
 });
 
 describe('Contest page', () => {
+  it('023: links the rules to the secret-bonus checker when the contest has secret bonuses', async () => {
+    window.history.replaceState(null, '', '/contests/wae-2027/rules');
+    fakeApi({
+      ...routes(false),
+      'GET /contests/wae-2027/rules': () => ({
+        json: { ...RULES, secretBonuses: [{ scope: 'jan', fingerprint: 'ab'.repeat(32), revealsAt: '2027-12-05T00:00:00Z', revealed: null }] },
+      }),
+    });
+    render(<App />);
+    const link = await screen.findByRole('link', { name: 'Check the secret bonuses' });
+    expect(link.getAttribute('href')).toBe('/contests/wae-2027/secrets');
+  });
+
   it('has tabs as links with aria-current, and renders every rules block kind', async () => {
     window.history.replaceState(null, '', '/contests/wae-2027/rules');
     fakeApi(routes(false));

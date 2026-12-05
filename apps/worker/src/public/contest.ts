@@ -220,11 +220,16 @@ export async function rulesView(
 }
 
 /** 023: the verifier's data: the contest and its secret scopes (404 for a contest without secret bonuses). */
-export async function secretsView(db: D1Database, id: string, now: number): Promise<{ id: string; title: string; scopes: PublicSecretScope[] } | null> {
+export async function secretsView(
+  db: D1Database,
+  id: string,
+  now: number,
+): Promise<{ id: string; title: string; scopes: (PublicSecretScope & { title: string })[] } | null> {
   const r = await contestRow(db, id);
   if (!r) return null;
   const scopes = await publicSecrets(db, r.contest, now);
-  return scopes ? { id: r.contest.id, title: r.contest.title, scopes } : null;
+  const titleOf = (scope: string) => (scope === '*' ? 'The whole contest' : (r.contest.period.segments?.find((s) => s.id === scope)?.title ?? scope));
+  return scopes ? { id: r.contest.id, title: r.contest.title, scopes: scopes.map((s) => ({ ...s, title: titleOf(s.scope) })) } : null;
 }
 
 export async function changelogView(db: D1Database, id: string): Promise<{ at: string; kind: string; text: string }[] | null> {

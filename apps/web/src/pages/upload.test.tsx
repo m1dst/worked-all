@@ -129,6 +129,26 @@ describe('Upload', () => {
       for (const rec of (call.body as { records: Record<string, unknown>[] }).records) for (const k of Object.keys(rec)) expect(allowed.has(k), k).toBe(true);
   });
 
+  it('023: says secret bonuses may add to the preview scores, only for a contest that has them', async () => {
+    const withSecrets = { ...wae2027, secretBonuses: { multipliers: [2, 3], commitments: [{ scope: '*', fingerprint: 'ab'.repeat(32) }] } };
+    fakeApi(routes({}, bootstrap(undefined, withSecrets)).routes);
+    const user = userEvent.setup();
+    const first = render(<App />);
+    const input = await screen.findByLabelText('Log file (ADIF)');
+    await waitFor(() => expect((input as HTMLInputElement).disabled).toBe(false));
+    await user.upload(input, file());
+    expect(await screen.findByText("Secret bonuses may add to these scores. They're applied when your log is uploaded.")).toBeTruthy();
+    first.unmount();
+
+    fakeApi(routes().routes);
+    render(<App />);
+    const again = await screen.findByLabelText('Log file (ADIF)');
+    await waitFor(() => expect((again as HTMLInputElement).disabled).toBe(false));
+    await user.upload(again, file());
+    await screen.findByRole('heading', { name: 'What this log adds (preview)' });
+    expect(screen.queryByText(/Secret bonuses may add/)).toBeNull();
+  });
+
   it('a second preview does not fetch the country table again', async () => {
     const api = fakeApi(routes().routes);
     const user = userEvent.setup();

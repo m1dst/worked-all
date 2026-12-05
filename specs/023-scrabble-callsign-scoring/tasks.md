@@ -324,21 +324,21 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 ### Web
 
-- [ ] T038 [P] [US2] Extend the rules-view test, then `apps/web/src/public/rules-view.tsx`:
+- [X] T038 [P] [US2] Extend the rules-view test, then `apps/web/src/public/rules-view.tsx`:
   - **Before the reveal**: the secret-bonus paragraph, with fingerprints in a details list and a link to the verifier.
   - **After the reveal**: each month's revealed rules.
   - **Data**: read from the `secretBonuses` field of the rules response.
-- [ ] T039 [US2] Write `apps/web/src/pages/secrets.test.tsx`, then implement `apps/web/src/pages/Secrets.tsx` as a lazy route `/contests/:id/secrets` in `apps/web/src/App.tsx`, modelled on `pages/Cards.tsx`.
+- [X] T039 [US2] Write `apps/web/src/pages/secrets.test.tsx`, then implement `apps/web/src/pages/Secrets.tsx` as a lazy route `/contests/:id/secrets` in `apps/web/src/App.tsx`, modelled on `pages/Cards.tsx`.
   - **Per scope**: the fingerprint and either "Revealed when uploads close on …" or the rules and a "Check" button.
   - **Check**: recomputes the fingerprint in the browser with the engine's `secretFingerprint` and shows ✓ "matches the fingerprint published on <date>" or ✗ with words, never by colour alone.
   - **Links**: from the rules page and `apps/web/src/pages/Help.tsx`.
-- [ ] T040 [P] [US2] Extend the explanation display (entrant and my-contacts views: `apps/web/src/pages/Entrant.tsx`, `MyContacts.tsx`) and their tests. They show "×3 secret bonus" before the reveal, and the label and description after it.
-- [ ] T041 [P] [US2] Extend `apps/web/src/pages/upload.test.tsx` and the preview in `apps/web/src/pages/Upload.tsx` / `apps/web/src/upload/`. For a contest with `secretBonuses`, the preview shows "Secret bonuses may add to these scores. They're applied when your log is uploaded."
-- [ ] T042 [US2] Extend `apps/web/src/pages/playground.test.tsx`, then `apps/web/src/pages/Playground.tsx` and `apps/web/src/playground/`:
+- [X] T040 [P] [US2] Extend the explanation display (entrant and my-contacts views: `apps/web/src/pages/Entrant.tsx`, `MyContacts.tsx`) and their tests. They show "×3 secret bonus" before the reveal, and the label and description after it.
+- [X] T041 [P] [US2] Extend `apps/web/src/pages/upload.test.tsx` and the preview in `apps/web/src/pages/Upload.tsx` / `apps/web/src/upload/`. For a contest with `secretBonuses`, the preview shows "Secret bonuses may add to these scores. They're applied when your log is uploaded."
+- [X] T042 [US2] Extend `apps/web/src/pages/playground.test.tsx`, then `apps/web/src/pages/Playground.tsx` and `apps/web/src/playground/`:
   - an optional second box labelled "Secret bonuses file (optional)";
   - when filled: `validateSecretsFile` plus `checkSecrets` shown per scope as ✓/✗ with words, and scoring with `withSecrets`, labelled "Using the pasted secret bonuses";
   - when empty: the upload-preview note.
-- [ ] T043 [US2] Write `tests/e2e/secret-bonuses.spec.ts`:
+- [X] T043 [US2] Write `tests/e2e/secret-bonuses.spec.ts`:
   1. Seed a synthetic contest with secrets (use `tests/e2e/helpers.ts`), upload a log and see the bonused score and "secret bonus".
   2. On the rules page, see the paragraph and verifier link. On the verifier, see "Revealed when uploads close".
   3. Advance the test clock past the close. See the revealed rules and the verifier ✓.

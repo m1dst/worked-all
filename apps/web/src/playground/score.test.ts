@@ -3,9 +3,19 @@
  * every fixture (SC-001), and its rules page equals the approved rules text.
  */
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
-import { bingoCard, bingoMembers, compileContest, PREVIEW_SEED, type Contest, type ListSnapshot } from '@worked-all/rules-engine';
+import { bingoCard, bingoMembers, compileContest, PREVIEW_SEED, secretFingerprint, type Contest, type ListSnapshot } from '@worked-all/rules-engine';
 import { describe, expect, it } from 'vitest';
-import { explain, PLAYGROUND_CARDS_NOTE, refDataOf, rulesMarkdown, scorePlayground, type PlaygroundLog, type ScoreInput } from './score.js';
+import {
+  explain,
+  PLAYGROUND_CARDS_NOTE,
+  PLAYGROUND_NO_SECRETS_NOTE,
+  PLAYGROUND_SECRETS_NOTE,
+  refDataOf,
+  rulesMarkdown,
+  scorePlayground,
+  type PlaygroundLog,
+  type ScoreInput,
+} from './score.js';
 
 const files = import.meta.glob('../../../../contests/presets/__fixtures__/**/*.{json,adi,md,txt}', { eager: true, query: '?raw', import: 'default' }) as Record<
   string,
@@ -257,5 +267,40 @@ describe('011: Bingo and per-period contests in the playground', () => {
     const r = scorePlayground(input(fixture('monthly-2028')));
     expect(r.boards.find((b) => b.id === 'year')!.standings.map((s) => s.callsign)).toEqual(['G0TST', 'G4AND', 'M0KYB']);
     expect(r.entrants.every((e) => e.card === undefined)).toBe(true);
+  });
+});
+
+describe('023: secret bonuses in the playground', () => {
+  async function secretScrabble() {
+    const f = fixture('scrabble-2026');
+    const doc = structuredClone(f.doc) as Contest;
+    // January's two public bonuses become January's secret ones.
+    const isJan = (m: { when: unknown }) => (m.when as { month?: { eq?: number } }).month?.eq === 1;
+    const rules = doc.points
+      .multipliers!.filter(isJan)
+      .map((m) => ({ ...m, label: m.label.replace(/^January: /, ''), description: m.label.replace(/^January: /, '') }));
+    doc.points.multipliers = doc.points.multipliers!.filter((m) => !isJan(m));
+    const scope = { scope: 'jan', salt: '0123456789abcdef0123456789abcdef', rules };
+    doc.secretBonuses = { multipliers: [2, 3], commitments: [{ scope: 'jan', fingerprint: await secretFingerprint('scrabble-2026', scope) }] };
+    return { f: { ...f, doc }, scope };
+  }
+  const janOf = (r: ReturnType<typeof scorePlayground>, call: string) => r.boards.find((b) => b.id === 'jan')!.scores.find((s) => s.callsign === call)?.total;
+
+  it('scores without the secrets (and says so), and with them once pasted', async () => {
+    const { f, scope } = await secretScrabble();
+    const without = scorePlayground(input(f));
+    expect(janOf(without, 'G0TST')).toBe(13);
+    expect(without.notes).toContain(PLAYGROUND_NO_SECRETS_NOTE);
+    const withSecrets = scorePlayground(input(f, { secrets: [scope] }));
+    expect(janOf(withSecrets, 'G0TST')).toBe(39);
+    expect(withSecrets.notes).toContain(PLAYGROUND_SECRETS_NOTE);
+  });
+
+  it('names the pasted rule in explanations', async () => {
+    const { f, scope } = await secretScrabble();
+    const r = scorePlayground(input(f, { secrets: [scope] }));
+    const k1 = r.entrants.find((e) => e.callsign === 'G0TST')!.contactList.find((c) => c.call === 'K1ABC' && c.qsoAt === Date.UTC(2026, 0, 9, 17, 10) / 1000)!;
+    const jan = explain(input(f, { secrets: [scope] }), 'G0TST', k1.fingerprint).find((e) => e.board === 'jan')!;
+    expect(jan.message).toContain('× 3 (Friday at five: Friday at five) = 39');
   });
 });

@@ -475,6 +475,7 @@ export function Upload() {
                     <p>
                       Score: {c.scoreBefore[c.mainBoard] ?? 0} → <strong>{c.scoreAfter[c.mainBoard] ?? 0}</strong>
                     </p>
+                    {b?.rules.secretBonuses && <p className="hint">Secret bonuses may add to these scores. They're applied when your log is uploaded.</p>}
                   </>
                 )}
                 {c.notCounted.length > 0 && (

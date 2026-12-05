@@ -20,6 +20,7 @@ import { lineColumn } from '../playground/locate.js';
 import { callsignProblem, logRow, Logs, TypedMembers, type LogRow } from '../playground/Logs.js';
 import { loadRefData, typedList, type SiteRefData } from '../playground/refdata.js';
 import { Results } from '../playground/Results.js';
+import { SecretsPanel, useSecrets } from '../playground/SecretsPanel.js';
 import { runExplain, runPlayground, type PlaygroundRun, type WorkerInput } from '../playground/run.js';
 import { rulesViewOf, type PlaygroundResult } from '../playground/score.js';
 import { openShareLink, shareFragment, ShareTooLong } from '../playground/share.js';
@@ -66,6 +67,7 @@ export default function Playground() {
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [custom, setCustom] = useState<Record<string, Record<string, string>>>({});
   const [fitDates, setFitDates] = useState(false);
+  const [secretsText, setSecretsText] = useState('');
   const [result, setResult] = useState<PlaygroundResult | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
@@ -113,6 +115,8 @@ export default function Playground() {
   }, [debouncedText, source]);
 
   const checked = useMemo(() => checkDraft(debouncedText), [debouncedText]);
+  // 023: a pasted secrets file, checked against the document; used for scoring only when it matches.
+  const secrets = useSecrets(secretsText, checked.kind === 'valid' ? checked.contest : null);
   const status = statusOf(checked);
   const issues = useMemo(
     () =>
@@ -172,10 +176,11 @@ export default function Playground() {
             logs: rows.map((r) => ({ id: r.id, name: r.name, callsign: r.callsign, adif: r.adif, aliases: r.aliases, group: r.group, declarations: r.declarations })),
             custom,
             fitDates,
+            ...(secrets.kind === 'ok' ? { secrets: secrets.scopes } : {}),
             now: Math.floor(Date.now() / 1000),
           }
         : null,
-    [ref, lists, rows, custom, fitDates],
+    [ref, lists, rows, custom, fitDates, secrets],
   );
 
   const callsignsOk = rows.every((r) => !callsignProblem(r.callsign));
@@ -186,6 +191,7 @@ export default function Playground() {
       typed,
       custom,
       fitDates,
+      secrets.kind === 'ok' ? secretsText : null,
       Boolean(ref),
     ]),
     500,
@@ -455,6 +461,7 @@ export default function Playground() {
             <span aria-hidden="true">{status.symbol}</span> {status.text}
           </p>
           <Issues issues={issues} onJump={jump} />
+          <SecretsPanel text={secretsText} onChange={setSecretsText} state={secrets} />
           <div className="row">
             <button type="button" className="btn" onClick={download} disabled={!text.trim()}>
               Download

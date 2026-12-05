@@ -30,6 +30,8 @@ import {
   renderRules,
   rulesViewToMarkdown,
   validateContest,
+  withSecrets,
+  type SecretScope,
   winnerKey,
   type CandidateCredit,
   type CompiledContest,
@@ -72,6 +74,8 @@ export interface ScoreInput extends RefInput {
   fitDates?: boolean;
   /** 011: the seed Bingo cards are drawn with; PREVIEW-SEED unless a test supplies a fixture's seed. */
   cardSeed?: string;
+  /** 023 (ADR-0024): secret bonuses pasted into the playground (already checked against the document). */
+  secrets?: SecretScope[];
   now: number;
   onProgress?: (done: number, total: number) => void;
 }
@@ -250,6 +254,9 @@ interface Prepared {
 
 /** The playground's own seed: the real contest's cards come from a secret seed and will differ. */
 export const PLAYGROUND_CARDS_NOTE = "Playground cards: the real contest's cards will differ.";
+/** 023: what the results say about secret bonuses. */
+export const PLAYGROUND_SECRETS_NOTE = 'Using the pasted secret bonuses.';
+export const PLAYGROUND_NO_SECRETS_NOTE = 'Secret bonuses may add to these scores: paste the secrets file to apply them.';
 
 function prepare(input: ScoreInput): Prepared {
   let contest = validDocument(input.document);
@@ -269,7 +276,10 @@ function prepare(input: ScoreInput): Prepared {
     }
   }
   const ref = refDataOf(input);
-  const cc = compileContest(contest, ref);
+  // 023: pasted secret bonuses score like the site's stored ones; without them the results say so.
+  const secrets = contest.secretBonuses && input.secrets?.length ? input.secrets : [];
+  const cc = compileContest(withSecrets(contest, secrets), ref);
+  if (contest.secretBonuses) notes.push(secrets.length ? PLAYGROUND_SECRETS_NOTE : PLAYGROUND_NO_SECRETS_NOTE);
   const cardSeed = input.cardSeed ?? PREVIEW_SEED;
   if (cc.bingo && cardSeed === PREVIEW_SEED) notes.push(PLAYGROUND_CARDS_NOTE);
   return { contest, cc, ref, datesMovedBy, parsed, notes, members: cc.bingo ? bingoMembers(cc) : null, cardSeed };
@@ -474,5 +484,6 @@ export function explain(input: ScoreInput, callsign: string, fingerprint: string
       if (!cur || compareCredits(r.credit, cur) < 0) winners.set(k, r.credit);
     }
   }
-  return target ? explainQso(prep.cc, enrichQso(prep.cc, target), ctx, winners) : [];
+  // 023: the playground is the organiser's own: pasted secret bonuses are named in explanations.
+  return target ? explainQso(prep.cc, enrichQso(prep.cc, target), ctx, winners, { revealed: input.secrets ?? [] }) : [];
 }
