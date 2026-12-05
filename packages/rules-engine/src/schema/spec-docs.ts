@@ -123,12 +123,30 @@ export const SPEC_DOCS: Record<string, SettingDoc> = {
   },
   points: { d: 'What each counting contact (each credit) is worth.' },
   'points.value': {
-    d: 'Points per credit: a number, the distance in kilometres ({"fn":"distanceKm"}), or one point per band of distance ({"fn":"distanceBands","km":100}).',
-    e: [1, { fn: 'distanceKm' }, { fn: 'distanceBands', km: 100 }],
+    d: 'Points per credit: a number, the distance in kilometres ({"fn":"distanceKm"}), one point per band of distance ({"fn":"distanceBands","km":100}), or the letter values of a callsign ({"fn":"letterValues",…}).',
+    e: [1, { fn: 'distanceKm' }, { fn: 'distanceBands', km: 100 }, { fn: 'letterValues', of: 'call', values: { A: 1, B: 3, '…': '…' } }],
   },
   'points.value|1.fn': { d: '"distanceKm": a credit is worth the distance in kilometres between the two stations.' },
   'points.value|2.fn': { d: '"distanceBands": a credit is worth one point for each whole band of distance.' },
   'points.value|2.km': { d: 'The width of each distance band in kilometres.', e: [100] },
+  'points.value|3.fn': {
+    d: '"letterValues": a credit is worth the sum of the values of the characters of a callsign, like a Scrabble word (023).',
+  },
+  'points.value|3.of': {
+    d: 'Which callsign is scored: "call" (the worked callsign as logged, so /P and /M count) or "baseCall" (without /P, /M or a prefix).',
+    e: ['call', 'baseCall'],
+  },
+  'points.value|3.values': {
+    d: 'The value of each letter (and, with digits "table", each digit): single characters A to Z or 0 to 9, each worth a whole number from 0 to 100. Any other character scores nothing.',
+    e: [{ A: 1, B: 3, C: 3, D: 2, E: 1, '…': '…', Q: 10, Z: 10 }],
+  },
+  'points.value|3.digits': {
+    d: '"face" (the default): each digit scores its face value (9 scores 9). "table": digits score their value in values, or nothing when absent.',
+    e: ['face', 'table'],
+  },
+  'points.value|3.partial': {
+    d: 'false (the default): values must give all 26 letters. true: a letter missing from values scores nothing.',
+  },
   'points.multipliers': { d: 'Contacts meeting a condition are worth more (up to 50 rules).' },
   'points.multipliers[].when': { d: 'The condition (see "Conditions").', e: [{ mode: { eq: 'CW' } }] },
   'points.multipliers[].times': { d: 'The multiplier, 2 to 10.', e: [2] },
@@ -194,6 +212,26 @@ export const SPEC_DOCS: Record<string, SettingDoc> = {
   'bingo.points.line': { d: 'Points per completed line.', e: [10] },
   'bingo.points.fullHouse': { d: 'Points for marking every square.', e: [50] },
 
+  // ── Secret bonuses ──────────────────────────────────────────────────────────────────────────────
+  secretBonuses: {
+    d: 'Optional: bonus multipliers that are secret until uploads close (023). The file holds only a fingerprint for each period; the rules themselves are in a private secrets file (secret-bonuses@1) that the site checks against the fingerprints. The rules page says the bonuses exist, which multipliers they use and when they are revealed.',
+  },
+  'secretBonuses.multipliers': {
+    d: 'The multipliers the secret rules may use, shown on the rules page: one to four whole numbers from 2 to 10.',
+    e: [[2, 3]],
+  },
+  'secretBonuses.stack': { d: 'As points.stack: false (the default) applies only the largest multiplier, public or secret; true multiplies them together.' },
+  'secretBonuses.commitments': {
+    d: 'One fingerprint per period with secret rules (up to 24). Written by "contest bonuses draw" or "contest bonuses seal"; leave it empty until the bonuses are drawn (the contest can\'t be published until then).',
+  },
+  'secretBonuses.commitments[].scope': {
+    d: 'The period the rules apply to: a segment id, or "*" for the whole contest.',
+    e: ['jan', '*'],
+  },
+  'secretBonuses.commitments[].fingerprint': {
+    d: "SHA-256 of the period's rules and a secret salt, 64 lower-case hex characters. Published with the rules, it proves the secret rules were fixed before the contest and lets anyone check them after the reveal.",
+  },
+
   // ── Custom fields ───────────────────────────────────────────────────────────────────────────────
   customFields: {
     d: 'Values the entrant supplies for some contacts when their log doesn\'t have them (up to 10). The upload preview asks for them; rules use them as fields named "custom.<id>".',
@@ -233,6 +271,9 @@ export const SPEC_DOCS: Record<string, SettingDoc> = {
     e: [['modeGroup']],
   },
   'leaderboards[].hidden': { d: "true: the table isn't shown on the site (it can still feed awards)." },
+  'leaderboards[].callsignTiles': {
+    d: 'true: callsigns on this table are shown as letter tiles, each with its value. Only for contests whose points are letter values (023).',
+  },
 
   // ── Awards ──────────────────────────────────────────────────────────────────────────────────────
   awards: { d: 'Optional: certificates for the top places on a leaderboard (up to 50). Leave it out for a contest without awards.' },

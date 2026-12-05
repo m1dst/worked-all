@@ -93,12 +93,45 @@ const POINTS = obj(
         int(0, 100000),
         obj({ fn: { t: 'const', value: 'distanceKm' } }, ['fn']),
         obj({ fn: { t: 'const', value: 'distanceBands' }, km: int(1, 40000) }, ['fn', 'km']),
+        // 023 (ADR-0023): the letters of a callsign, each worth its value in the table.
+        obj(
+          {
+            fn: { t: 'const', value: 'letterValues' },
+            of: str({ enum: ['call', 'baseCall'] }),
+            values: { t: 'map', values: int(0, 100) },
+            digits: str({ enum: ['face', 'table'] }),
+            partial: { t: 'boolean' },
+          },
+          ['fn', 'of', 'values'],
+        ),
       ],
     },
     multipliers: arr(obj({ when: QSO_PREDICATE, times: int(2, 10), label: NAME }, ['when', 'times', 'label']), { max: 50 }),
     stack: { t: 'boolean' },
   },
   ['value'],
+);
+
+/**
+ * 023 (ADR-0024): secret bonus multipliers. The public file holds only a fingerprint per scope (a
+ * segment id, or "*" for the whole contest); the rules themselves are in a private secrets file.
+ */
+const SECRET_BONUSES = obj(
+  {
+    multipliers: arr(int(2, 10), { min: 1, max: 4 }),
+    stack: { t: 'boolean' },
+    commitments: arr(
+      obj(
+        {
+          scope: str({ min: 1, max: 48 }),
+          fingerprint: str({ pattern: /^[0-9a-f]{64}$/, patternText: '^[0-9a-f]{64}$' }),
+        },
+        ['scope', 'fingerprint'],
+      ),
+      { max: 24 },
+    ),
+  },
+  ['multipliers', 'commitments'],
 );
 
 /** 011 (ADR-0017): a segment's own counting rules. */
@@ -162,6 +195,7 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
     aggregate: AGGREGATE,
     bonuses: arr(BONUS, { max: 20 }),
     bingo: BINGO,
+    secretBonuses: SECRET_BONUSES,
     customFields: arr(obj({ id: ID, label: NAME, appliesWhen: QSO_PREDICATE, validSet: VALID_SET, required: { t: 'boolean' } }, ['id', 'label', 'validSet', 'required']), { max: 10 }),
     referenceData: obj({ countryFile: str({ enum: ['follow', 'pinned'] }), countryFileVersion: str({ pattern: /^\d{4}-\d{2}-\d{2}$/, patternText: '^\\d{4}-\\d{2}-\\d{2}$' }), lists: { t: 'map', values: str({ enum: ['follow', 'pinned'] }) } }),
     leaderboards: arr(
@@ -176,6 +210,7 @@ export const CONTEST_SPEC: Spec & { t: 'object' } = obj(
           segment: ID,
           breakdown: arr(DIMENSION, { min: 1, max: 2 }),
           hidden: { t: 'boolean' },
+          callsignTiles: { t: 'boolean' },
         },
         ['id', 'title'],
       ),

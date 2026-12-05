@@ -17,5 +17,8 @@
  * 0.8.0  `firstOf` dimensions, the own-reference fields (`myPotaRef`, `mySotaRef`, `myWwffRef`),
  *        reference lists (the first of a comma-separated list counts), and the `eachValue` bonus
  *        with its bonus credits (ADR-0022) (016).
+ * 0.9.0  `letterValues` points (ADR-0023); `secretBonuses`, `withSecrets` and `Credit.secretRef`
+ *        (ADR-0024); the `dayFromMonthEnd` field, `leaderboards[].callsignTiles` and the bonus rule
+ *        pool and draw (ADR-0025) (023).
  */
-export const ENGINE_VERSION = '0.8.0';
+export const ENGINE_VERSION = '0.9.0';

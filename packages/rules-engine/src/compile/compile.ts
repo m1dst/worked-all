@@ -3,6 +3,7 @@
  * operator table (no eval), works out which fields the contest needs, and resolves reference
  * data. Compiled contests are cached by the caller using `cacheKey`.
  */
+import { letterValue } from '../points/letter-values.js';
 import { listMember, makeOperatorEnv, OPERATORS } from '../registry/operators.js';
 import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
 import { COUNTRY_FIELDS, CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
@@ -52,7 +53,9 @@ export interface CompiledRules {
   entityOf: string;
   entityIsCountry: boolean;
   validSet: CompiledValidSet | null;
-  pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string };
+  pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string; secretRef?: string };
+  /** The points setting these rules score with (023: explanations show a letter-value breakdown). */
+  points: Points;
   countOncePer: string[];
   aggregate: Aggregate;
   bonuses: Bonus[];
@@ -126,7 +129,7 @@ export interface CompiledContest {
   entityIsCountry: boolean;
   validSet: CompiledValidSet | null;
   entryTest: EntrantTest;
-  pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string };
+  pointsOf(eq: EnrichedQso): { points: number; multiplierLabel?: string; secretRef?: string };
   boards: CompiledBoard[];
   bonuses: Bonus[];
   /** The contest's own counting rules (011). */
@@ -245,13 +248,18 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     const validSet = entity.validSet ? compileValidSet(entity.validSet, entityOf, ref, need) : null;
     // Points and multipliers (computed per QSO in map, research R4).
     const value = points.value;
-    if (typeof value !== 'number') need('distanceKm');
+    if (typeof value !== 'number') need(value.fn === 'letterValues' ? value.of : 'distanceKm');
     const multipliers = (points.multipliers ?? []).map((m) => ({ test: compileWhere(m.when), times: m.times, label: m.label }));
     const stack = points.stack === true;
-    const pointsOf = (eq: EnrichedQso): { points: number; multiplierLabel?: string } => {
+    const pointsOf = (eq: EnrichedQso): { points: number; multiplierLabel?: string; secretRef?: string } => {
       let base: number;
       if (typeof value === 'number') base = value;
-      else {
+      else if (value.fn === 'letterValues') {
+        // 023 (ADR-0023): the letters of the callsign, each worth its value in the table.
+        const call = eq.values[value.of];
+        if (typeof call !== 'string') return { points: 0 };
+        base = letterValue(call, value).total;
+      } else {
         const km = eq.values.distanceKm;
         if (typeof km !== 'number') return { points: 0 };
         base = value.fn === 'distanceKm' ? km : Math.floor(km / value.km);
@@ -265,7 +273,7 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     for (const b of bonuses) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
     const eachValue = bonuses.flatMap((b, index) => (b.kind === 'eachValue' ? [{ index, of: b.of }] : []));
     for (const e of eachValue) need(e.of);
-    return { index: rulesCount++, segmentId, entity, entityOf, entityIsCountry: COUNTRY_FIELDS.has(entityOf), validSet, pointsOf, countOncePer, aggregate, bonuses, eachValue };
+    return { index: rulesCount++, segmentId, entity, entityOf, entityIsCountry: COUNTRY_FIELDS.has(entityOf), validSet, pointsOf, points, countOncePer, aggregate, bonuses, eachValue };
   };
   const rules = compileRules(null, contest.entity, contest.countOncePer, contest.points, contest.aggregate, contest.bonuses ?? []);
   const segmentRules: Record<string, CompiledRules> = {};

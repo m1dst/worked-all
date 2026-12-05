@@ -81,6 +81,8 @@ export interface CandidateCredit {
   /** Bucket for `best` aggregates (canonical string), else undefined. */
   bucket?: string;
   multiplierLabel?: string;
+  /** 023 (ADR-0024): set when a secret bonus applied: "<scope>#<index>". The label is then neutral ("Secret bonus ×3"). */
+  secretRef?: string;
 }
 
 export interface BonusAward {

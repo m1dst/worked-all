@@ -797,14 +797,15 @@
         },
         {
           "path": "points.value",
-          "type": "whole number or object or object",
+          "type": "whole number or object or object or object",
           "required": true,
           "allowed": null,
-          "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), or one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}).",
+          "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}), or the letter values of a callsign ({\"fn\":\"letterValues\",…}).",
           "examples": [
             "1",
             "{\"fn\":\"distanceKm\"}",
-            "{\"fn\":\"distanceBands\",\"km\":100}"
+            "{\"fn\":\"distanceBands\",\"km\":100}",
+            "{\"fn\":\"letterValues\",\"of\":\"call\",\"values\":{\"A\":1,\"B\":3,\"…\":\"…\"}}"
           ],
           "sameAs": null
         },
@@ -835,6 +836,59 @@
           "examples": [
             "100"
           ],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|3.fn",
+          "type": "\"letterValues\"",
+          "required": true,
+          "allowed": null,
+          "description": "\"letterValues\": a credit is worth the sum of the values of the characters of a callsign, like a Scrabble word (023).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|3.of",
+          "type": "text",
+          "required": true,
+          "allowed": "\"call\", \"baseCall\"",
+          "description": "Which callsign is scored: \"call\" (the worked callsign as logged, so /P and /M count) or \"baseCall\" (without /P, /M or a prefix).",
+          "examples": [
+            "\"call\"",
+            "\"baseCall\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|3.values",
+          "type": "object of named entries",
+          "required": true,
+          "allowed": null,
+          "description": "The value of each letter (and, with digits \"table\", each digit): single characters A to Z or 0 to 9, each worth a whole number from 0 to 100. Any other character scores nothing.",
+          "examples": [
+            "{\"A\":1,\"B\":3,\"C\":3,\"D\":2,\"E\":1,\"…\":\"…\",\"Q\":10,\"Z\":10}"
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|3.digits",
+          "type": "text",
+          "required": false,
+          "allowed": "\"face\", \"table\"",
+          "description": "\"face\" (the default): each digit scores its face value (9 scores 9). \"table\": digits score their value in values, or nothing when absent.",
+          "examples": [
+            "\"face\"",
+            "\"table\""
+          ],
+          "sameAs": null
+        },
+        {
+          "path": "points.value|3.partial",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "false (the default): values must give all 26 letters. true: a letter missing from values scores nothing.",
+          "examples": [],
           "sameAs": null
         },
         {
@@ -1677,6 +1731,15 @@
           "required": false,
           "allowed": null,
           "description": "true: the table isn't shown on the site (it can still feed awards).",
+          "examples": [],
+          "sameAs": null
+        },
+        {
+          "path": "leaderboards[].callsignTiles",
+          "type": "true or false",
+          "required": false,
+          "allowed": null,
+          "description": "true: callsigns on this table are shown as letter tiles, each with its value. Only for contests whose points are letter values (023).",
           "examples": [],
           "sameAs": null
         }

@@ -78,6 +78,8 @@ describe('migration 0001_refdata', () => {
         // 024 (migration 0010)
         'organiser_notices',
         'organisers',
+        // 023 (migration 0011)
+        'contest_secrets',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

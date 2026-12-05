@@ -3,6 +3,7 @@
  * visible leaderboard saying what it did, or why it didn't count. Codes are stable; messages are
  * en-GB and reuse the rules-page phrases.
  */
+import { letterValue } from '../points/letter-values.js';
 import { CARD_FREE, linePositions, lineName } from '../bingo/card.js';
 import type { BoardRules, CompiledContest, CompiledRules } from '../compile/compile.js';
 import { groupLabel } from '../registry/dimensions.js';
@@ -153,6 +154,25 @@ function bonusLines(cc: CompiledContest, boardId: string, extras: CandidateCredi
   return text;
 }
 
+/**
+ * 023 (ADR-0023): "K 5 + 1 1 + A 1 + B 3 + C 3 = 13 × 3 (Friday tea time) = 39 (/ not scored)" for a
+ * contest scored by letter values; null otherwise.
+ */
+function letterBreakdown(cc: CompiledContest, eq: EnrichedQso, credit: { points: number; multiplierLabel?: string }): string | null {
+  const seg = cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined;
+  const v = ((seg && cc.segmentRules[seg]) || cc.rules).points.value;
+  if (typeof v === 'number' || v.fn !== 'letterValues') return null;
+  const call = eq.values[v.of];
+  if (typeof call !== 'string') return 'no callsign to score';
+  const r = letterValue(call, v);
+  const scored = r.parts.filter((x) => x.value > 0);
+  const unscored = [...new Set(r.parts.filter((x) => x.value === 0).map((x) => x.ch))];
+  let text = `${scored.length ? scored.map((x) => `${x.ch} ${x.value}`).join(' + ') : '0'} = ${r.total}`;
+  if (credit.points !== r.total && r.total > 0) text += ` × ${credit.points / r.total}${credit.multiplierLabel ? ` (${credit.multiplierLabel})` : ''} = ${credit.points}`;
+  if (unscored.length) text += ` (${unscored.join(' ')} not scored)`;
+  return text;
+}
+
 export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners?: WinnerLookup): Explanation[] {
   const explained = explainBoards(cc, eq, entrant, winners);
   const extras = bonusCredits(cc, eq, entrant);
@@ -193,11 +213,12 @@ function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
       });
       continue;
     }
+    const letters = letterBreakdown(cc, eq, r.credit);
     out.push({
       board: r.board,
       outcome: 'counted',
       code: 'COUNTED',
-      message: `Counts: ${label}, ${plural(r.credit.points, 'point')}${mult}${approx}.`,
+      message: letters ? `Counts: ${label}, ${plural(r.credit.points, 'point')}: ${letters}.` : `Counts: ${label}, ${plural(r.credit.points, 'point')}${mult}${approx}.`,
       credit: { key: r.credit.key, label, points: r.credit.points },
     });
   }

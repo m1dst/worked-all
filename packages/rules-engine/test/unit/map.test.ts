@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { compileContest, enrichQso, evaluateQso, mapQso } from '../../src/index.js';
 import type { Contest, EngineQso } from '../../src/index.js';
 import { entrant, loadFixture, loadRef, q } from '../helpers/fixtures.js';
+import { SCRABBLE } from '../helpers/scrabble.js';
 
 const wae = loadFixture('wae-core').contest;
 const ref = loadRef();
@@ -66,5 +67,39 @@ describe('mapQso: credit keys (research R3) and points', () => {
     const squares: Contest = { ...wae, entity: { of: 'grid4', label: 'square' }, countOncePer: ['entity'] };
     expect(outcome(squares, q('DL1ABC', '2027-03-01 12:00', '20m', 'CW'))).toBe('FIELD_MISSING');
     expect(outcome(squares, q('DL1ABC', '2027-03-01 12:00', '20m', 'CW', { grid: 'JO62' }))).toBe('JO62');
+  });
+});
+
+describe('mapQso: letter-value points (023 T009, ADR-0023)', () => {
+  const scrabble: Contest = {
+    ...wae,
+    entity: { of: 'call', label: 'callsign' },
+    countOncePer: ['entity', 'date', 'hour', 'minute', 'band', 'mode'],
+    points: {
+      value: { fn: 'letterValues', of: 'call', values: SCRABBLE },
+      multipliers: [
+        { when: { day: { eq: 31 } }, times: 2, label: 'The 31st' },
+        { when: { all: [{ hour: { eq: 0 } }, { minute: { eq: 0 } }] }, times: 3, label: 'Midnight' },
+      ],
+    },
+  };
+  const credit = (contest: Contest, eq: EngineQso) => {
+    const cc = compileContest(contest, ref);
+    const r = evaluateQso(cc, enrichQso(cc, eq), me)[0]!;
+    if (!r.ok) throw new Error(r.code);
+    return r.credit;
+  };
+
+  it('scores the worked call: 13 plain, 26 doubled, 39 tripled, and ×3 (not ×6) when both match', () => {
+    expect(credit(scrabble, q('K1ABC', '2027-03-10 12:00', '20m', 'CW')).points).toBe(13);
+    expect(credit(scrabble, q('K1ABC', '2027-03-31 12:00', '20m', 'CW'))).toMatchObject({ points: 26, multiplierLabel: 'The 31st' });
+    expect(credit(scrabble, q('K1ABC', '2027-03-10 00:00', '20m', 'CW'))).toMatchObject({ points: 39, multiplierLabel: 'Midnight' });
+    expect(credit(scrabble, q('K1ABC', '2027-03-31 00:00', '20m', 'CW'))).toMatchObject({ points: 39, multiplierLabel: 'Midnight' });
+  });
+
+  it('scores the /P of the full call, or only the base call', () => {
+    expect(credit(scrabble, q('DL1ABC/P', '2027-03-10 12:00', '20m', 'CW')).points).toBe(2 + 1 + 1 + 1 + 3 + 3 + 3);
+    const base: Contest = { ...scrabble, points: { value: { fn: 'letterValues', of: 'baseCall', values: SCRABBLE } } };
+    expect(credit(base, q('DL1ABC/P', '2027-03-10 12:00', '20m', 'CW')).points).toBe(2 + 1 + 1 + 1 + 3 + 3);
   });
 });

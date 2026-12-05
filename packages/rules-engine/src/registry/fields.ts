@@ -176,6 +176,12 @@ const LIST: FieldDescriptor[] = [
   field('minute', 'number', 'time', 'the minute', (c) => utc(c).getUTCMinutes()),
   field('weekOfYear', 'number', 'time', 'the ISO week number', (c) => isoWeek(utc(c))),
   field('nthWeekdayOfMonth', 'number', 'time', 'which occurrence of that weekday in the month it is', (c) => Math.ceil(utc(c).getUTCDate() / 7)),
+  // 023 (ADR-0025): 1 on the last day of the month, 2 the day before, and so on (leap years included).
+  field('dayFromMonthEnd', 'number', 'time', 'the day counting back from the end of the month (1 is the last day)', (c) => {
+    const d = utc(c);
+    const days = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    return days - d.getUTCDate() + 1;
+  }),
   field('segment', 'string', 'time', 'the contest period', (c) => c.segmentAt(c.eq.qso.qsoAt)),
   // Own station
   field('stationCall', 'string', 'own', 'the station callsign used', (c) => c.eq.qso.stationCallsign ?? c.eq.stationCall),

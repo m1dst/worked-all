@@ -109,8 +109,20 @@ export interface Multiplier {
   label: string;
 }
 
+/** 023 (ADR-0023): a credit scores the characters of a callsign field, each worth its value in the table. */
+export interface LetterValues {
+  fn: 'letterValues';
+  of: 'call' | 'baseCall';
+  /** Single characters A–Z (and, with digits "table", 0–9) to whole numbers 0–100. */
+  values: Record<string, number>;
+  /** "face" (the default): digits score their face value. "table": digits come from `values` (absent = 0). */
+  digits?: 'face' | 'table';
+  /** false (the default): all 26 letters must be in `values`. true: an absent letter scores 0. */
+  partial?: boolean;
+}
+
 export interface Points {
-  value: number | { fn: 'distanceKm' } | { fn: 'distanceBands'; km: number };
+  value: number | { fn: 'distanceKm' } | { fn: 'distanceBands'; km: number } | LetterValues;
   multipliers?: Multiplier[];
   stack?: boolean;
 }
@@ -157,6 +169,8 @@ export interface Leaderboard {
   segment?: string;
   breakdown?: string[];
   hidden?: boolean;
+  /** 023: show callsigns as letter tiles with the contest's letter values. */
+  callsignTiles?: boolean;
 }
 
 export interface Award {
@@ -175,6 +189,16 @@ export interface ReferenceDataPolicy {
   lists?: Record<string, 'follow' | 'pinned'>;
 }
 
+/** 023 (ADR-0024): the public declaration of secret bonuses; the rules are in a private secrets file. */
+export interface SecretBonuses {
+  /** The multipliers secret rules may use, shown publicly (1–4 of 2–10). */
+  multipliers: number[];
+  /** As `points.stack`: false (the default) applies only the largest multiplier. */
+  stack?: boolean;
+  /** One fingerprint per scope: a segment id, or "*" for the whole contest. */
+  commitments: { scope: string; fingerprint: string }[];
+}
+
 export interface Contest {
   schema: typeof CONTEST_SCHEMA;
   id: string;
@@ -190,6 +214,7 @@ export interface Contest {
   aggregate: Aggregate;
   bonuses?: Bonus[];
   bingo?: Bingo;
+  secretBonuses?: SecretBonuses;
   customFields?: CustomField[];
   referenceData?: ReferenceDataPolicy;
   leaderboards: Leaderboard[];

@@ -3,6 +3,8 @@
  * date rule and warning in contracts/rules-document.md. Every lookup is an own-property lookup,
  * so names such as "constructor" or "__proto__" are just unknown names (spec US2 AS4).
  */
+import { fieldsOutsideSlot } from './slot.js';
+import { checkLetterValues } from '../points/letter-values.js';
 import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { DEFAULT_DIMENSIONS } from '../registry/dimensions.js';
 import { CUSTOM_PREFIX, FIELDS } from '../registry/fields.js';
@@ -258,6 +260,7 @@ export function checkSemantics(ctx: SemanticContext): void {
   if (Array.isArray(doc.countOncePer) && !doc.countOncePer.includes('entity'))
     issues.warn('COUNT_ONCE_WITHOUT_ENTITY', '/countOncePer', `"countOncePer" doesn't include "entity", so working a new ${typeof entity.label === 'string' ? entity.label : 'thing'} won't earn a new credit on its own`);
   checkAggregate(doc.aggregate, '/aggregate');
+  if (isRecord(doc.points)) checkLetterValues(doc.points.value, '/points/value', issues);
   if (Array.isArray(doc.bonuses))
     doc.bonuses.forEach((b, i) => {
       if (!isRecord(b)) return;
@@ -288,6 +291,24 @@ export function checkSemantics(ctx: SemanticContext): void {
     });
   }
 
+  // 023 (ADR-0023): when only the best credits count, a multiplier must depend only on what the slot
+  // fixes, or the engine's earliest-wins rule could hide it behind an earlier credit in the slot.
+  const dimsDoc = isRecord(doc.dimensions) ? doc.dimensions : {};
+  const checkSlot = (points: unknown, slot: unknown, aggregate: unknown, entityOf: unknown, path: string) => {
+    if (!isRecord(points) || !Array.isArray(points.multipliers) || !Array.isArray(slot) || !isRecord(aggregate) || aggregate.kind !== 'best') return;
+    points.multipliers.forEach((m, i) => {
+      if (!isRecord(m)) return;
+      const outside = fieldsOutsideSlot(m.when, slot as string[], typeof entityOf === 'string' ? entityOf : undefined, dimsDoc);
+      if (outside.length)
+        issues.warn(
+          'MULTIPLIER_FIELD_OUTSIDE_SLOT',
+          `${path}/multipliers/${i}/when`,
+          `this multiplier depends on ${outside.map((f) => `"${f}"`).join(', ')}, which "countOncePer" doesn't fix; only the best credits count, and an earlier credit in the same slot could hide it (add the field, or the date and time, to countOncePer)`,
+        );
+    });
+  };
+  checkSlot(doc.points, doc.countOncePer, doc.aggregate, entity.of, '/points');
+
   // 011 (ADR-0017): each segment's own rules, checked like the contest's.
   const segmentsWithRules = new Set<string>();
   if (Array.isArray(period.segments))
@@ -296,6 +317,8 @@ export function checkSemantics(ctx: SemanticContext): void {
       if (typeof s.id === 'string') segmentsWithRules.add(s.id);
       const path = `/period/segments/${i}/rules`;
       const r = s.rules;
+      if (isRecord(r.points)) checkLetterValues(r.points.value, `${path}/points/value`, issues);
+      checkSlot(r.points, r.countOncePer ?? doc.countOncePer, r.aggregate ?? doc.aggregate, isRecord(r.entity) ? r.entity.of : entity.of, `${path}/points`);
       const ent = isRecord(r.entity) ? r.entity : null;
       if (ent && typeof ent.of === 'string' && ctx.qsoFieldType(ent.of) === undefined) {
         const sg = suggest(ent.of, ctx.qsoFieldNames());

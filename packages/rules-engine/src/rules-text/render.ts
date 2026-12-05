@@ -5,7 +5,8 @@
  */
 import { lineName, linePositions } from '../bingo/card.js';
 import type { CompiledContest, CompiledValidSet } from '../compile/compile.js';
-import type { Aggregate, Bonus, EntitySpec, Points } from '../schema/types.js';
+import type { Aggregate, Bonus, EntitySpec, LetterValues, Points } from '../schema/types.js';
+import { letterValue } from '../points/letter-values.js';
 import { groupLabel } from '../registry/dimensions.js';
 import type { ChangeEntry } from '../types.js';
 import { describeEntrantPredicate, describePredicate, firstOfMembers, memberPhrase, subjectOf } from './describe.js';
@@ -102,8 +103,38 @@ function valuePhrase(field: string, cc: CompiledContest): string {
 
 const pointsPhraseOf = (points: Points) => {
   const value = points.value;
-  return typeof value === 'number' ? plural(value, 'point') : value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
+  if (typeof value === 'number') return plural(value, 'point');
+  if (value.fn === 'letterValues')
+    return value.of === 'baseCall' ? "the letter values of the station's base callsign" : 'the letter values of the worked callsign';
+  return value.fn === 'distanceKm' ? '1 point per kilometre' : `1 point per ${value.km} km`;
 };
+
+/** 023 (ADR-0023): the letter-value table, grouped by value, with what digits and other characters score and a worked example. */
+function letterValueBlocks(lv: LetterValues): Block[] {
+  const whose = lv.of === 'baseCall' ? "the worked station's base callsign (without /P, /M or a prefix)" : 'the worked callsign';
+  const byValue = new Map<number, string[]>();
+  for (const [ch, v] of Object.entries(lv.values)) byValue.set(v, [...(byValue.get(v) ?? []), ch]);
+  const items = [...byValue.entries()].sort(([a], [b]) => a - b).map(([v, chars]) => `${plural(v, 'point')}: ${chars.sort().join(', ')}`);
+  const rules: string[] = [];
+  rules.push((lv.digits ?? 'face') === 'face' ? 'Digits score their face value' : 'Digits score as listed, and a digit not listed scores nothing');
+  if (lv.partial) rules.push('a letter not listed scores nothing');
+  rules.push('any other character scores nothing');
+  const example = letterValue('K1ABC', lv);
+  return [
+    p(`Each contact scores the letters of ${whose}, like a Scrabble word:`),
+    { kind: 'list', items },
+    p(`${rules.join('; ')}.`),
+    p(`For example, K1ABC = ${example.parts.map((x) => x.value).join(' + ')} = ${plural(example.total, 'point')}.`),
+  ];
+}
+
+/** Each multiplier's sentence, and how several combine. */
+function multiplierBlocks(points: Points, cc: CompiledContest): Block[] {
+  const out = (points.multipliers ?? []).map((m) => p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
+  if ((points.multipliers?.length ?? 0) > 1)
+    out.push(p(points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
+  return out;
+}
 
 /** "Your score is …" for an aggregate (not segments or bingo). */
 function aggregateSentences(cc: CompiledContest, agg: Aggregate, label: string, labelPlural: string): string[] {
@@ -328,9 +359,8 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
         : `${onceSentence.slice(0, -1)}, scoring ${pointsPhrase} each time.`,
     ),
   ];
-  for (const m of c.points.multipliers ?? []) how.push(p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
-  if ((c.points.multipliers?.length ?? 0) > 1)
-    how.push(p(c.points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
+  if (typeof c.points.value !== 'number' && c.points.value.fn === 'letterValues') how.push(...letterValueBlocks(c.points.value));
+  how.push(...multiplierBlocks(c.points, cc));
   for (const t of aggregateSentences(cc, agg, label, labelPlural)) how.push(p(t));
   if (combining?.kind === 'segments')
     how.push(
@@ -376,6 +406,13 @@ export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): Rule
     if (sc?.propagation?.only?.length) blocks.push(p(`Only contacts made via ${joinOr(sc.propagation.only.map((x) => PROPAGATION[x] ?? x))} count.`));
     if (sc?.where) blocks.push(p(`A contact only counts if ${describePredicate(sc.where, cc)}.`));
     blocks.push(p(`${once}, scoring ${pointsPhraseOf(seg.rules?.points ?? c.points)} each time.`));
+    // 023: a period's own points: its letter table (when the contest's differs) and its own multipliers.
+    const sp = seg.rules?.points;
+    if (sp) {
+      const v = sp.value;
+      if (typeof v !== 'number' && v.fn === 'letterValues' && JSON.stringify(v) !== JSON.stringify(c.points.value)) blocks.push(...letterValueBlocks(v));
+      blocks.push(...multiplierBlocks(sp, cc));
+    }
     if (r.aggregate.kind !== 'segments' && r.aggregate.kind !== 'bingo') for (const t of aggregateSentences(cc, r.aggregate, sl, slp)) blocks.push(p(t));
     for (const t of bonusSentences(cc, r.bonuses, sl)) blocks.push(p(t));
     sections.push({ id: `segment-${seg.id}`, heading: `What counts in ${seg.title}`, blocks });

@@ -312,10 +312,15 @@ What each counting contact (each credit) is worth.
 | Setting | Type | Required | Allowed | Meaning |
 |---|---|---|---|---|
 | `points` | object | yes |  | What each counting contact (each credit) is worth. |
-| `points.value` | whole number or object or object | yes |  | Points per credit: a number, the distance in kilometres ({"fn":"distanceKm"}), or one point per band of distance ({"fn":"distanceBands","km":100}). Example: `1`, `{"fn":"distanceKm"}`, `{"fn":"distanceBands","km":100}`. |
+| `points.value` | whole number or object or object or object | yes |  | Points per credit: a number, the distance in kilometres ({"fn":"distanceKm"}), one point per band of distance ({"fn":"distanceBands","km":100}), or the letter values of a callsign ({"fn":"letterValues",…}). Example: `1`, `{"fn":"distanceKm"}`, `{"fn":"distanceBands","km":100}`, `{"fn":"letterValues","of":"call","values":{"A":1,"B":3,"…":"…"}}`. |
 | `points.value|1.fn` | "distanceKm" | yes |  | "distanceKm": a credit is worth the distance in kilometres between the two stations. |
 | `points.value|2.fn` | "distanceBands" | yes |  | "distanceBands": a credit is worth one point for each whole band of distance. |
 | `points.value|2.km` | whole number | yes | 1 to 40000 | The width of each distance band in kilometres. Example: `100`. |
+| `points.value|3.fn` | "letterValues" | yes |  | "letterValues": a credit is worth the sum of the values of the characters of a callsign, like a Scrabble word (023). |
+| `points.value|3.of` | text | yes | "call", "baseCall" | Which callsign is scored: "call" (the worked callsign as logged, so /P and /M count) or "baseCall" (without /P, /M or a prefix). Example: `"call"`, `"baseCall"`. |
+| `points.value|3.values` | object of named entries | yes |  | The value of each letter (and, with digits "table", each digit): single characters A to Z or 0 to 9, each worth a whole number from 0 to 100. Any other character scores nothing. Example: `{"A":1,"B":3,"C":3,"D":2,"E":1,"…":"…","Q":10,"Z":10}`. |
+| `points.value|3.digits` | text |  | "face", "table" | "face" (the default): each digit scores its face value (9 scores 9). "table": digits score their value in values, or nothing when absent. Example: `"face"`, `"table"`. |
+| `points.value|3.partial` | true or false |  |  | false (the default): values must give all 26 letters. true: a letter missing from values scores nothing. |
 | `points.multipliers` | list of object |  | at most 50 items | Contacts meeting a condition are worth more (up to 50 rules). |
 | `points.multipliers[].when` | condition | yes |  | The condition (see "Conditions"). Example: `{"mode":{"eq":"CW"}}`. |
 | `points.multipliers[].times` | whole number | yes | 2 to 10 | The multiplier, 2 to 10. Example: `2`. |
@@ -593,6 +598,7 @@ The tables entrants are ranked on (1 to 20). Each can narrow who appears, which 
 | `leaderboards[].segment` | text |  | pattern ^[a-z0-9][a-z0-9-]{0,47}$ | For contests with periods: the period this table covers. Example: `"jan"`. |
 | `leaderboards[].breakdown` | list of text |  | 1 to 2 items | One or two fields to break each entrant's points down by, shown as extra columns (for example points per mode group). Example: `["modeGroup"]`. |
 | `leaderboards[].hidden` | true or false |  |  | true: the table isn't shown on the site (it can still feed awards). |
+| `leaderboards[].callsignTiles` | true or false |  |  | true: callsigns on this table are shown as letter tiles, each with its value. Only for contests whose points are letter values (023). |
 
 Example, from the `wae-2021` preset:
 
@@ -854,6 +860,7 @@ The names a Worked All contest file (worked-all/contest@1) may use in conditions
 | `cqZone` | number | worked | derived | the worked station's CQ zone |
 | `date` | string | time | `QSO_DATE` | the date (UTC): YYYY-MM-DD |
 | `day` | number | time | derived | the day of the month |
+| `dayFromMonthEnd` | number | time | derived | the day counting back from the end of the month (1 is the last day) |
 | `distanceApprox` | boolean | location | derived | whether the distance was estimated from country centres |
 | `distanceKm` | number | location | derived | the distance (km) |
 | `dxcc` | number | worked | derived | the worked station's DXCC entity number |

@@ -106,7 +106,7 @@ interface Shared {
   customFail?: Detail | null;
   /** Per rule set (011): the valid-set verdict and the points. */
   validSetOk: Array<boolean | undefined>;
-  points: Array<{ points: number; multiplierLabel?: string } | undefined>;
+  points: Array<{ points: number; multiplierLabel?: string; secretRef?: string } | undefined>;
   /** mapQso only needs to know a board failed, not why: skip building failure details. */
   quiet?: boolean;
   /** Set by contactChecks for the board just checked: its rules and filters (no allocation per board). */
@@ -279,9 +279,10 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
     }
   let key = '';
   for (let i = 0; i < r.keyDims.length; i++) key += (i ? '|' : '') + encodeURIComponent(String(dimValue(r, v, r.keyDims[i]!)));
-  const { points, multiplierLabel } = (shared.points[r.rules.index] ??= r.rules.pointsOf(eq));
+  const { points, multiplierLabel, secretRef } = (shared.points[r.rules.index] ??= r.rules.pointsOf(eq));
   const credit: CandidateCredit = { board: board.id, key, qsoAt: t, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points, dims };
   if (multiplierLabel !== undefined) credit.multiplierLabel = multiplierLabel;
+  if (secretRef !== undefined) credit.secretRef = secretRef;
   if (r.aggregate.kind === 'best') {
     let bucket = '';
     const per = r.aggregate.per;

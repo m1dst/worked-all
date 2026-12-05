@@ -6,6 +6,7 @@ export * from './types.js';
 export { ENGINE_VERSION } from './version.js';
 export type * from './schema/types.js';
 export { CONTEST_SCHEMA } from './schema/types.js';
+export { charValue, letterValue, type LetterValueResult } from './points/letter-values.js';
 export { rulesHash } from './schema/hash.js';
 export { validateContest, type ValidationResult, type ValidateOptions } from './validate/index.js';
 export {

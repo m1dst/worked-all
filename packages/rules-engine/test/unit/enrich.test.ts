@@ -82,6 +82,16 @@ describe('enrichQso: UTC time fields', () => {
     });
     expect(v(q('DL1ABC', '2027-01-01 00:00', '20m', 'CW'))).toMatchObject({ weekday: 'FRI', weekOfYear: 53 });
   });
+
+  it('023: counts days back from the end of the month (1 on the last day), in leap years too', () => {
+    const back = (t: string) => v(q('DL1ABC', t, '20m', 'CW')).dayFromMonthEnd;
+    expect(back('2026-02-28 12:00')).toBe(1);
+    expect(back('2028-02-28 12:00')).toBe(2);
+    expect(back('2028-02-29 00:00')).toBe(1);
+    expect(back('2026-12-31 23:59')).toBe(1);
+    expect(back('2026-12-01 00:00')).toBe(31);
+    expect(back('2026-04-30 06:00')).toBe(1);
+  });
 });
 
 describe('enrichQso is lazy (computes only what the contest needs)', () => {

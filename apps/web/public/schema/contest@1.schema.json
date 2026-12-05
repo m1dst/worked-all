@@ -538,9 +538,71 @@
                               "km"
                             ],
                             "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fn": {
+                                "const": "letterValues",
+                                "description": "\"letterValues\": a credit is worth the sum of the values of the characters of a callsign, like a Scrabble word (023)."
+                              },
+                              "of": {
+                                "enum": [
+                                  "call",
+                                  "baseCall"
+                                ],
+                                "description": "Which callsign is scored: \"call\" (the worked callsign as logged, so /P and /M count) or \"baseCall\" (without /P, /M or a prefix).",
+                                "examples": [
+                                  "call",
+                                  "baseCall"
+                                ]
+                              },
+                              "values": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                "description": "The value of each letter (and, with digits \"table\", each digit): single characters A to Z or 0 to 9, each worth a whole number from 0 to 100. Any other character scores nothing.",
+                                "examples": [
+                                  {
+                                    "A": 1,
+                                    "B": 3,
+                                    "C": 3,
+                                    "D": 2,
+                                    "E": 1,
+                                    "…": "…",
+                                    "Q": 10,
+                                    "Z": 10
+                                  }
+                                ]
+                              },
+                              "digits": {
+                                "enum": [
+                                  "face",
+                                  "table"
+                                ],
+                                "description": "\"face\" (the default): each digit scores its face value (9 scores 9). \"table\": digits score their value in values, or nothing when absent.",
+                                "examples": [
+                                  "face",
+                                  "table"
+                                ]
+                              },
+                              "partial": {
+                                "type": "boolean",
+                                "description": "false (the default): values must give all 26 letters. true: a letter missing from values scores nothing."
+                              }
+                            },
+                            "required": [
+                              "fn",
+                              "of",
+                              "values"
+                            ],
+                            "additionalProperties": false
                           }
                         ],
-                        "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), or one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}).",
+                        "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}), or the letter values of a callsign ({\"fn\":\"letterValues\",…}).",
                         "examples": [
                           1,
                           {
@@ -549,6 +611,15 @@
                           {
                             "fn": "distanceBands",
                             "km": 100
+                          },
+                          {
+                            "fn": "letterValues",
+                            "of": "call",
+                            "values": {
+                              "A": 1,
+                              "B": 3,
+                              "…": "…"
+                            }
                           }
                         ]
                       },
@@ -1793,9 +1864,71 @@
                 "km"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "fn": {
+                  "const": "letterValues",
+                  "description": "\"letterValues\": a credit is worth the sum of the values of the characters of a callsign, like a Scrabble word (023)."
+                },
+                "of": {
+                  "enum": [
+                    "call",
+                    "baseCall"
+                  ],
+                  "description": "Which callsign is scored: \"call\" (the worked callsign as logged, so /P and /M count) or \"baseCall\" (without /P, /M or a prefix).",
+                  "examples": [
+                    "call",
+                    "baseCall"
+                  ]
+                },
+                "values": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "description": "The value of each letter (and, with digits \"table\", each digit): single characters A to Z or 0 to 9, each worth a whole number from 0 to 100. Any other character scores nothing.",
+                  "examples": [
+                    {
+                      "A": 1,
+                      "B": 3,
+                      "C": 3,
+                      "D": 2,
+                      "E": 1,
+                      "…": "…",
+                      "Q": 10,
+                      "Z": 10
+                    }
+                  ]
+                },
+                "digits": {
+                  "enum": [
+                    "face",
+                    "table"
+                  ],
+                  "description": "\"face\" (the default): each digit scores its face value (9 scores 9). \"table\": digits score their value in values, or nothing when absent.",
+                  "examples": [
+                    "face",
+                    "table"
+                  ]
+                },
+                "partial": {
+                  "type": "boolean",
+                  "description": "false (the default): values must give all 26 letters. true: a letter missing from values scores nothing."
+                }
+              },
+              "required": [
+                "fn",
+                "of",
+                "values"
+              ],
+              "additionalProperties": false
             }
           ],
-          "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), or one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}).",
+          "description": "Points per credit: a number, the distance in kilometres ({\"fn\":\"distanceKm\"}), one point per band of distance ({\"fn\":\"distanceBands\",\"km\":100}), or the letter values of a callsign ({\"fn\":\"letterValues\",…}).",
           "examples": [
             1,
             {
@@ -1804,6 +1937,15 @@
             {
               "fn": "distanceBands",
               "km": 100
+            },
+            {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "…": "…"
+              }
             }
           ]
         },
@@ -2405,6 +2547,68 @@
       ],
       "additionalProperties": false,
       "description": "Callsign Bingo: each entrant gets their own card of targets drawn from entity.validSet with the contest's seed; working a target marks its square."
+    },
+    "secretBonuses": {
+      "type": "object",
+      "properties": {
+        "multipliers": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 10
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "The multipliers the secret rules may use, shown on the rules page: one to four whole numbers from 2 to 10.",
+          "examples": [
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        "stack": {
+          "type": "boolean",
+          "description": "As points.stack: false (the default) applies only the largest multiplier, public or secret; true multiplies them together."
+        },
+        "commitments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "description": "The period the rules apply to: a segment id, or \"*\" for the whole contest.",
+                "examples": [
+                  "jan",
+                  "*"
+                ]
+              },
+              "fingerprint": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "SHA-256 of the period's rules and a secret salt, 64 lower-case hex characters. Published with the rules, it proves the secret rules were fixed before the contest and lets anyone check them after the reveal."
+              }
+            },
+            "required": [
+              "scope",
+              "fingerprint"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 24,
+          "description": "One fingerprint per period with secret rules (up to 24). Written by \"contest bonuses draw\" or \"contest bonuses seal\"; leave it empty until the bonuses are drawn (the contest can't be published until then)."
+        }
+      },
+      "required": [
+        "multipliers",
+        "commitments"
+      ],
+      "additionalProperties": false,
+      "description": "Optional: bonus multipliers that are secret until uploads close (023). The file holds only a fingerprint for each period; the rules themselves are in a private secrets file (secret-bonuses@1) that the site checks against the fingerprints. The rules page says the bonuses exist, which multipliers they use and when they are revealed."
     },
     "customFields": {
       "type": "array",
@@ -3187,6 +3391,10 @@
           "hidden": {
             "type": "boolean",
             "description": "true: the table isn't shown on the site (it can still feed awards)."
+          },
+          "callsignTiles": {
+            "type": "boolean",
+            "description": "true: callsigns on this table are shown as letter tiles, each with its value. Only for contests whose points are letter values (023)."
           }
         },
         "required": [
@@ -3574,6 +3782,10 @@
             "nthWeekdayOfMonth": {
               "$ref": "#/$defs/condition",
               "description": "which occurrence of that weekday in the month it is"
+            },
+            "dayFromMonthEnd": {
+              "$ref": "#/$defs/condition",
+              "description": "the day counting back from the end of the month (1 is the last day)"
             },
             "segment": {
               "$ref": "#/$defs/condition",
