@@ -1716,3 +1716,26 @@ input[type='file']:hover::file-selector-button {
     margin-block: 2px;
   }
 }
+
+/* 021: the leaderboard's "how this table scores" summary. */
+.board-summary {
+  margin: 0 0 1.25rem;
+  border-left: 4px solid var(--wa-blue);
+}
+.board-summary h2::after {
+  display: none;
+}
+.board-summary__tagline {
+  font-weight: 600;
+}
+.board-summary ul {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.2rem;
+}
+.board-summary li {
+  margin: 0.2rem 0;
+}
+.board-summary__more {
+  margin: 0;
+}
+

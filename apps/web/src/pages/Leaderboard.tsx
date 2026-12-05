@@ -11,6 +11,7 @@ import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
 import { columnTops, LeagueLegend, OverallMark, TopMark } from '../frame/League.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
+import { BoardSummary } from '../public/BoardSummary.js';
 
 interface Row {
   rank: number;
@@ -108,6 +109,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
           <Link to={`/contests/${encodeURIComponent(view.contest.id)}`}>← {view.contest.title}</Link>
         </p>
       </PageBanner>
+      <BoardSummary contestId={view.contest.id} boardTitle={view.board.title} />
       <div className="toolbar">
         {view.boards.length > 1 && (
           <label className="field">
