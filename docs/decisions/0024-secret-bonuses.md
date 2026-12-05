@@ -28,7 +28,7 @@ problem for one value.
   - **The salt**: 128 bits from a secure random source, made by the admin tooling when the rules
     are drawn or sealed, so the fingerprint can't be brute-forced from the small, public pool.
   - **Registering a contest** (`contest draft` or `contest amend` with `--secrets`) checks every
-    fingerprint and stores the scopes in `contest_secrets` (migration 0010), in the same batch as
+    fingerprint and stores the scopes in `contest_secrets` (migration 0011), in the same batch as
     the contest row and after it.
   - **The table's guard**: two triggers refuse a row whose fingerprint isn't committed in the
     contest's current `rules_json`.
@@ -71,7 +71,7 @@ problem for one value.
   (Q1). Inferring a window from a score is part of the game.
 
 ## Consequences
-- **Migration 0010** adds `contest_secrets` with its two triggers. The triggers can't recompute a
+- **Migration 0011** adds `contest_secrets` with its two triggers. The triggers can't recompute a
   hash, so a direct SQL edit of a salt or rule that keeps the fingerprint is caught by
   `contest secrets --verify` and `admin status`.
 - **Publishing** a contest with empty or unstored commitments is refused (`SECRETS_MISSING`).

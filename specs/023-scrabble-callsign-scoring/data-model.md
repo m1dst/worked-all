@@ -141,7 +141,7 @@ JSON Schema, `contests/schema/secret-bonuses@1.schema.json`.
 | `BONUS_POOL_VERSION` | The pool's version number. |
 | `ENGINE_VERSION` | Becomes `0.9.0`. |
 
-## 4. D1: migration `0010_secret_bonuses.sql`
+## 4. D1: migration `0011_secret_bonuses.sql`
 
 ```sql
 CREATE TABLE contest_secrets (

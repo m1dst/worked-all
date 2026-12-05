@@ -23,7 +23,7 @@ engine 0.9.0, and one ADR each.
     freezes them, and amendments are audited by the existing path.
   - **In private**: the rules and salts live in a private `secret-bonuses@1` file under
     `data/private/contests/`. They are checked when the contest is registered and stored in a new
-    table, `contest_secrets` (migration 0010).
+    table, `contest_secrets` (migration 0011).
   - **Scoring**: the Worker merges them in at compile time (`withSecrets`). Credits carry a neutral
     label and a `secretRef`, so stored rows never hold rule text.
   - **Reveal**: each scope is revealed when its uploads close (with Q2, all at the contest's close).
@@ -52,7 +52,7 @@ engine 0.9.0, and one ADR each.
 - WebCrypto (`crypto.getRandomValues`, `crypto.subtle.digest`) in Node, the Worker and the browser.
 - No new third-party dependencies, and no radio-kit change.
 
-**Storage**: D1 migration `0010_secret_bonuses.sql` (`contest_secrets`, data-model §4). Secrets
+**Storage**: D1 migration `0011_secret_bonuses.sql` (`contest_secrets`, data-model §4). Secrets
 files are private installation data in `data/private/contests/` (gitignored).
 
 **Testing**:
@@ -109,7 +109,7 @@ scripts.
 | IX. Accessible, on-brand | Tiles are `aria-hidden`, with a plain-text callsign; tokens only; phone-width wrapping. The verifier's ✓/✗ come with words. The a11y checklist (019) covers the new pages. | ✅ |
 
 **Engineering constraints**:
-- **Migration**: 0010 is forward-only, with the rollback note (restore the backup), checked by
+- **Migration**: 0011 is forward-only, with the rollback note (restore the backup), checked by
   `check:rollback-note`.
 - **API**: `/api/v1/` additions only, with stable error codes.
 - **ADRs**: 0023 (letter values), 0024 (secret bonuses), 0025 (pool and draw).
@@ -153,7 +153,7 @@ packages/rules-engine/
 ├── src/score/map.ts, src/types.ts      # Credit.secretRef
 ├── src/version.ts                      # 0.9.0
 └── test/{unit,runtime}/…               # letter-values, secrets, pool, draw, oracle-2026 (C# port), presets
-migrations/0010_secret_bonuses.sql      # new (repository root, beside 0001–0009)
+migrations/0011_secret_bonuses.sql      # new (repository root, beside 0001–0010; 0010 is 024's organisers)
 apps/worker/
 ├── src/contests/secrets.ts             # new: store/load/check rows, revealed scopes, REVEALED_SECRETS_SQL
 ├── src/contests/{store,amend}.ts       # draft/amend with secrets; publish guard
@@ -192,7 +192,7 @@ organiser commands in `scripts/admin`, as features 011 and 016 did. No new packa
    - ADRs 0023–0025;
    - engine 0.9.0 types and schema additions;
    - `dayFromMonthEnd`;
-   - migration 0010.
+   - migration 0011.
 2. **US1, letter values (P1, MVP)**:
    - engine `letterValues`, with its rules text and explanation;
    - the R3 checks of the existing `best` and tie-break behaviour.

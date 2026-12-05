@@ -64,14 +64,19 @@ export async function registerContestDocument(
   if (contest.secretBonuses) {
     const commitments = contest.secretBonuses.commitments;
     if (status !== 'draft' && !commitments.length)
-      throw refused(`SECRETS_MISSING: contest ${contest.id}'s secret bonuses haven't been drawn yet (npm run admin -- contest bonuses draw), so it can't be ${status}.`);
+      throw refused(
+        `SECRETS_MISSING: contest ${contest.id}'s secret bonuses haven't been drawn yet (npm run admin -- contest bonuses draw), so it can't be ${status}.`,
+      );
     if (input.secrets !== undefined) {
       const problems = await checkSecrets(contest, input.secrets);
       const errors = problems.filter((x) => x.severity === 'error');
       if (errors.length)
-        throw refused(["The secrets file doesn't match the contest:", ...errors.map((x) => `  ${x.code}${x.scope ? ` (${x.scope})` : ''}: ${x.message}`)].join('\n'), {
-          errors: errors.map(({ code, scope }) => ({ code, scope })),
-        });
+        throw refused(
+          ["The secrets file doesn't match the contest:", ...errors.map((x) => `  ${x.code}${x.scope ? ` (${x.scope})` : ''}: ${x.message}`)].join('\n'),
+          {
+            errors: errors.map(({ code, scope }) => ({ code, scope })),
+          },
+        );
       for (const w of problems)
         secretWarnings.push({ severity: 'warning', code: w.code, path: w.scope ? `/secretBonuses/${w.scope}` : '/secretBonuses', message: w.message });
       const f = input.secrets as SecretsFile;
@@ -79,7 +84,9 @@ export async function registerContestDocument(
     } else if (commitments.length) {
       const missing = unmatchedCommitments(contest, await loadSecretRows(db, contest.id));
       if (missing.length)
-        throw refused(`SECRETS_MISSING: contest ${contest.id} commits to secret bonuses for ${missing.join(', ')}, but they aren't stored. Register it with --secrets <file>.`);
+        throw refused(
+          `SECRETS_MISSING: contest ${contest.id} commits to secret bonuses for ${missing.join(', ')}, but they aren't stored. Register it with --secrets <file>.`,
+        );
     }
   }
   let seed: D1PreparedStatement | null = null;
@@ -117,7 +124,10 @@ export async function registerContestDocument(
 }
 
 /** 008 `contest draft`: a draft may only replace a draft. */
-export async function draftContest(store: RefStore, input: { doc: unknown; actor: string; reason: string; now: number; secrets?: unknown }): Promise<Registered> {
+export async function draftContest(
+  store: RefStore,
+  input: { doc: unknown; actor: string; reason: string; now: number; secrets?: unknown },
+): Promise<Registered> {
   const v = validateContest(input.doc);
   if (v.ok) {
     const existing = await getContest(store.db, v.contest.id);

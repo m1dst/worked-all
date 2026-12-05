@@ -82,39 +82,38 @@ interface ContestRow {
 }
 
 export async function statusReport(db: D1Database, now: number, backups: readonly BackupSeen[], environment: string): Promise<StatusReport> {
-  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded, heartbeat, jobRows, backupAudit, secretRows] = await db.batch<
-    Record<string, unknown>
-  >([
-    db.prepare('SELECT id, title, status, starts_at, ends_at, uploads_close_at FROM contests ORDER BY starts_at, id'),
-    db.prepare('SELECT COUNT(*) AS n FROM rescore_requests WHERE done_at IS NULL'),
-    db.prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE status IN ('pending', 'running')"),
-    db.prepare('SELECT rows_written FROM usage_daily WHERE day = ?1').bind(dayOf(now)),
-    db.prepare('SELECT id, retrieved_at FROM country_file_versions ORDER BY id DESC LIMIT 1'),
-    db.prepare("SELECT marker, retrieved_at, stage FROM country_file_staging WHERE stage <> 'applied'"),
-    db.prepare('SELECT list, status, finished_at FROM sync_runs ORDER BY started_at DESC, id DESC LIMIT 1'),
-    db.prepare("SELECT COUNT(*) AS n FROM sync_runs WHERE status = 'held'"),
-    db.prepare("SELECT COUNT(*) AS n FROM alias_requests WHERE status = 'requested'"),
-    db
-      .prepare(
-        "SELECT COUNT(*) AS n FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?1)",
-      )
-      .bind(now),
-    // 011: a published Bingo contest with no seed can't draw cards (BINGO_SEED_MISSING).
-    db.prepare(
-      `SELECT c.id, c.status FROM contests c WHERE c.status <> 'draft' AND json_extract(c.rules_json, '$.bingo') IS NOT NULL
+  const [contests, requests, jobs, usage, country, staging, lastRun, held, aliases, codes, unseeded, heartbeat, jobRows, backupAudit, secretRows] =
+    await db.batch<Record<string, unknown>>([
+      db.prepare('SELECT id, title, status, starts_at, ends_at, uploads_close_at FROM contests ORDER BY starts_at, id'),
+      db.prepare('SELECT COUNT(*) AS n FROM rescore_requests WHERE done_at IS NULL'),
+      db.prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE status IN ('pending', 'running')"),
+      db.prepare('SELECT rows_written FROM usage_daily WHERE day = ?1').bind(dayOf(now)),
+      db.prepare('SELECT id, retrieved_at FROM country_file_versions ORDER BY id DESC LIMIT 1'),
+      db.prepare("SELECT marker, retrieved_at, stage FROM country_file_staging WHERE stage <> 'applied'"),
+      db.prepare('SELECT list, status, finished_at FROM sync_runs ORDER BY started_at DESC, id DESC LIMIT 1'),
+      db.prepare("SELECT COUNT(*) AS n FROM sync_runs WHERE status = 'held'"),
+      db.prepare("SELECT COUNT(*) AS n FROM alias_requests WHERE status = 'requested'"),
+      db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?1)",
+        )
+        .bind(now),
+      // 011: a published Bingo contest with no seed can't draw cards (BINGO_SEED_MISSING).
+      db.prepare(
+        `SELECT c.id, c.status FROM contests c WHERE c.status <> 'draft' AND json_extract(c.rules_json, '$.bingo') IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM contest_seeds s WHERE s.contest_id = c.id) ORDER BY c.id`,
-    ),
-    // 015: the health record (migration 0008) and the newest backup recorded in the audit log.
-    db.prepare('SELECT at FROM scheduler_heartbeat WHERE id = 1'),
-    db.prepare('SELECT job, last_status, last_run_at, last_reason, failures FROM job_state ORDER BY job'),
-    db.prepare("SELECT MAX(at) AS at FROM audit_log WHERE action = 'backup.taken'"),
-    // 023 (ADR-0024): contests with secret bonuses, and their stored scopes (checked here, never shown).
-    db.prepare(
-      `SELECT c.id, c.rules_json, s.scope, s.salt, s.rules_json AS secret_rules, s.fingerprint FROM contests c
+      ),
+      // 015: the health record (migration 0008) and the newest backup recorded in the audit log.
+      db.prepare('SELECT at FROM scheduler_heartbeat WHERE id = 1'),
+      db.prepare('SELECT job, last_status, last_run_at, last_reason, failures FROM job_state ORDER BY job'),
+      db.prepare("SELECT MAX(at) AS at FROM audit_log WHERE action = 'backup.taken'"),
+      // 023 (ADR-0024): contests with secret bonuses, and their stored scopes (checked here, never shown).
+      db.prepare(
+        `SELECT c.id, c.rules_json, s.scope, s.salt, s.rules_json AS secret_rules, s.fingerprint FROM contests c
          LEFT JOIN contest_secrets s ON s.contest_id = c.id
         WHERE json_extract(c.rules_json, '$.secretBonuses') IS NOT NULL ORDER BY c.id, s.scope`,
-    ),
-  ]);
+      ),
+    ]);
   const env = environment === 'remote' ? ' --env remote' : '';
   const n = (r: D1Result<Record<string, unknown>> | undefined) => Number(r?.results[0]?.n ?? 0);
   const actions: StatusAction[] = [];

@@ -269,5 +269,5 @@ Board JSON gains `tiles: { values }` so the browser needs no rules lookup.
 - **ADR-0023**: letter-value points.
 - **ADR-0024**: secret bonuses, the commitment, the private file and the reveal.
 - **ADR-0025**: the bonus pool and seeded draw.
-- **Migration 0010** `secret_bonuses.sql`.
+- **Migration 0011** `secret_bonuses.sql`.
 - **Existing presets**: score unchanged (Constitution VIII), proved by the existing golden suite.

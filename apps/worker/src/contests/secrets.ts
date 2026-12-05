@@ -17,7 +17,7 @@ export interface SecretRow {
 
 /**
  * The statements storing `scopes` for a contest (for a batch, after the contest's own row, so the
- * 0010 triggers see the new fingerprints): scopes no longer given are removed, the rest upserted.
+ * 0011 triggers see the new fingerprints): scopes no longer given are removed, the rest upserted.
  */
 export function secretsStmts(
   db: D1Database,

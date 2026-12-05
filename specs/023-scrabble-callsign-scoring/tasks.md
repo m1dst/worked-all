@@ -71,7 +71,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
   Then add the field (number, group `time`) in `packages/rules-engine/src/registry/fields.ts` with its rules-text wording, and make `test/unit/registry-coverage.test.ts` pass. Done when T004 is green.
 - [X] T005 [P] Add `secretRef?: string` to `Credit` in `packages/rules-engine/src/types.ts`. Pass it through from `pointsOf` in `packages/rules-engine/src/score/map.ts`, next to `multiplierLabel`. A unit case in `test/unit/map.test.ts` shows it is absent for every existing preset fixture. No behaviour change.
-- [X] T006 Write `migrations/0010_secret_bonuses.sql`, exactly as data-model §4:
+- [X] T006 Write `migrations/0011_secret_bonuses.sql`, exactly as data-model §4:
   - `contest_secrets` with the columns `contest_id`, `scope`, `salt`, `rules_json` and `fingerprint`, as in data-model §4, plus `stored_at INTEGER NOT NULL` and `PRIMARY KEY (contest_id, scope)`.
   - **CHECK constraints**:
     - scope: `length(scope) BETWEEN 1 AND 48`;
@@ -276,14 +276,14 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - a `REVEALED_SECRETS_SQL` fragment, the count of scopes with `now ≥ revealAt`, for cache versions (the pattern of `REVEALED_SQL` in `apps/worker/src/http/routes/public.ts`);
   - a refusal to update a revealed scope (`SECRET_ALREADY_REVEALED`).
 
-  The test also exercises the 0010 triggers with direct SQL:
+  The test also exercises the 0011 triggers with direct SQL:
   - inserting or updating a row with an uncommitted fingerprint aborts;
   - a batch that writes the `contests` row first, then the `contest_secrets` rows, succeeds;
   - the reverse order aborts.
 
   Done when T028 is green.
 - [X] T029 [US2] In `apps/worker/test/contests/`, write draft, publish and amend tests, then change `apps/worker/src/contests/store.ts` and `apps/worker/src/contests/amend.ts`:
-  - **Draft**: registering a draft with commitments requires the secrets payload, writes `contest_secrets` in the same batch as the contest row (the contest row first, so the 0010 triggers see the fingerprints), and is refused with `SECRETS_MISSING` without it.
+  - **Draft**: registering a draft with commitments requires the secrets payload, writes `contest_secrets` in the same batch as the contest row (the contest row first, so the 0011 triggers see the fingerprints), and is refused with `SECRETS_MISSING` without it.
   - **Publish**: refused when `commitments` is empty or any scope has no stored matching row (`SECRETS_MISSING`).
   - **Amend**: may replace unrevealed scopes, updating the `contests` row before the `contest_secrets` rows in its batch. The changelog summary reads "Secret bonuses for <scope> changed (fingerprint a01d… → 77e2…)". Amending a revealed scope is refused with `SECRET_ALREADY_REVEALED`. Results are rebuilt as for any amendment.
 - [X] T030 [US2] Write `apps/worker/test/scoring/secrets-scoring.test.ts`, then change `apps/worker/src/scoring/contest-cache.ts` (`compiledFrom` loads secrets, compiles `withSecrets`, and the cache key gains the joined fingerprints) and `apps/worker/src/scoring/snapshot.ts` (one more statement in the existing `db.batch`, no extra round trip). The test checks:
@@ -301,7 +301,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - **Before the reveal**: request every public route the router exposes (enumerate as `privacy.test.ts` does) plus explanations and the public backup export. Assert none contains the salt, a label, a description or the draw seed.
   - **After moving the clock**: assert the rules route does contain them.
 - [X] T033 [US2] Extend `scripts/admin/backup-bingo.node.test.ts` (or add `backup-secrets.node.test.ts`) and `scripts/admin/backup.ts`. `contest_secrets` is in the encrypted owner backup and restore, and never in any public or plain export. Restore keeps the rows.
-- [X] T034 [P] [US2] Extend `scripts/admin/status.ts` and `status.test.ts`. For each contest with `secretBonuses` it lists each scope with stored ✓/✗, fingerprint match ✓/✗ and reveal time, and never the rules. The match is recomputed from the stored salt and rules with the same check as `contest secrets --verify` (T035), so a direct SQL edit the 0010 triggers can't see still shows ✗. `SECRETS_NOT_DRAWN` is shown for empty commitments. `admin contest check` (in `scripts/admin/contest.ts`) reports the same notice.
+- [X] T034 [P] [US2] Extend `scripts/admin/status.ts` and `status.test.ts`. For each contest with `secretBonuses` it lists each scope with stored ✓/✗, fingerprint match ✓/✗ and reveal time, and never the rules. The match is recomputed from the stored salt and rules with the same check as `contest secrets --verify` (T035), so a direct SQL edit the 0011 triggers can't see still shows ✗. `SECRETS_NOT_DRAWN` is shown for empty commitments. `admin contest check` (in `scripts/admin/contest.ts`) reports the same notice.
 
 ### Commands
 

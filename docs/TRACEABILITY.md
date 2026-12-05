@@ -635,7 +635,7 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | FR-008 nothing secret public before the reveal; organisers see it | `apps/worker/test/privacy-023.test.ts`; `scripts/admin/secrets.test.ts` (`--show`, `--contacts`) | covered |
 | FR-009 scoring with secrets; scores show bonuses live; neutral stored labels | `apps/worker/test/scoring/secrets-scoring.test.ts`; `secrets.property.test.ts` (incremental = rebuild) | covered |
 | FR-010 reveal at each period's upload close; verifier page and command | `apps/worker/test/public/secrets-public.test.ts`; `apps/web/src/pages/secrets.test.tsx`; `scripts/admin/secrets.test.ts` (`--verify`); `tests/e2e/secret-bonuses.spec.ts` | covered |
-| FR-011 amendments only before the reveal, audited by fingerprint | `apps/worker/test/contests/amend-secrets.test.ts`; `apps/worker/test/migration-0010.test.ts` (triggers) | covered |
+| FR-011 amendments only before the reveal, audited by fingerprint | `apps/worker/test/contests/amend-secrets.test.ts`; `apps/worker/test/migration-0011.test.ts` (triggers) | covered |
 | FR-012 the rules hash covers the secrets | `schema-023.test.ts` (fingerprints in the contest file); ADR-0024 | covered |
 | FR-013 the rule pool (12 kinds) | `bonus-pool.test.ts` (every time-only candidate checked against the engine) | covered |
 | FR-014 seeded, constrained draw | `bonus-draw.test.ts`; `bonus-draw.property.test.ts` | covered |

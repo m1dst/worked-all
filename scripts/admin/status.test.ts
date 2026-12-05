@@ -306,7 +306,7 @@ describe('023: secret bonuses in the status report', () => {
     expect(text).toContain('secret bonuses jan      stored ✓  fingerprint ✓  revealed 2027-03-05T00:00:00Z');
     expect(text).not.toMatch(/Friday at five|Nine o|Valentine/);
 
-    // A direct edit of a rule that keeps the fingerprint passes the 0010 triggers, but not this check.
+    // A direct edit of a rule that keeps the fingerprint passes the 0011 triggers, but not this check.
     await db().prepare("UPDATE contest_secrets SET rules_json = '[]' WHERE scope = 'feb'").run();
     await db().prepare("DELETE FROM contest_secrets WHERE scope = 'jan'").run();
     expect((await codes()).sort()).toEqual(

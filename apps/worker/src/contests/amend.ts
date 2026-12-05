@@ -254,7 +254,7 @@ export interface AmendmentInput {
   reason: string;
   actor: string;
   now: number;
-  /** 023: secret scopes to store, after the contest row (the 0010 triggers check their fingerprints). */
+  /** 023: secret scopes to store, after the contest row (the 0011 triggers check their fingerprints). */
   secrets?: (SecretScope & { fingerprint: string })[];
 }
 

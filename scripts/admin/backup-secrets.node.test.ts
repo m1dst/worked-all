@@ -1,6 +1,6 @@
 /**
  * 023 T033 (ADR-0024): a backup of a local database holding a contest's secret bonuses restores them
- * into a fresh database identically, past the 0010 triggers (losing them would leave the contest's
+ * into a fresh database identically, past the 0011 triggers (losing them would leave the contest's
  * bonuses unscorable and its fingerprints unverifiable). Synthetic rows only; temporary folders.
  */
 import { mkdtempSync, rmSync } from 'node:fs';
