@@ -305,13 +305,13 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 ### Commands
 
-- [ ] T035 [US2] Write `scripts/admin/secrets.test.ts`, then implement `scripts/admin/secrets.ts`: `contest secrets <id> [--verify] [--show] [--contacts [--scope <id>]] [--env local|remote] [--json]`, registered in `scripts/admin/commands.ts` and `help.ts`.
+- [X] T035 [US2] Write `scripts/admin/secrets.test.ts`, then implement `scripts/admin/secrets.ts`: `contest secrets <id> [--verify] [--show] [--contacts [--scope <id>]] [--env local|remote] [--json]`, registered in `scripts/admin/commands.ts` and `help.ts`.
   - **Before the reveal**: prints fingerprints and reveal times.
   - **`--show`**: also prints the stored rules (organisers).
   - **`--contacts`** (spec US2 scenario 6, FR-008): lists every stored credit with a `secretRef`, per scope. It shows entrant callsign, contact time (UTC), worked call, base value, multiplier and rule label. It reads the scores rows directly with organiser access, works before the reveal, and is never exposed by any HTTP route.
   - **`--verify`**: recomputes every stored scope's fingerprint against `rules_json` (exit 1 on mismatch).
   - **Logging**: nothing secret is written to logs.
-- [ ] T036 [US2] Add `--secrets <file>`, with tests in each command's `*.test.ts`:
+- [X] T036 [US2] Add `--secrets <file>`, with tests in each command's `*.test.ts`:
   - to `contest draft`, `contest amend`, `contest preview` (scores with secrets and says so) and `contest rules` (with `--as-revealed`), in `scripts/admin/{contest,amend,preview}.ts`;
   - to `npm run contest -- validate` in `scripts/contest.ts` (runs `checkSecrets`).
 
@@ -320,7 +320,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - `npm run contest -- validate` warns `SECRETS_PATH_NOT_IGNORED` instead, since it only reads.
 
   Also test that a contest file with a rule-like key inside `secretBonuses` (for example `commitments[0].rules`) is refused by validation as an unknown property.
-- [ ] T037 [P] [US2] Extend `scripts/admin/no-private-files.node.test.ts`. It fails if git tracks any `*.secrets.json`, or any JSON containing `"format": "worked-all/secret-bonuses@1"`, outside `**/__fixtures__/**` and `packages/*/test/**`.
+- [X] T037 [P] [US2] Extend `scripts/admin/no-private-files.node.test.ts`. It fails if git tracks any `*.secrets.json`, or any JSON containing `"format": "worked-all/secret-bonuses@1"`, outside `**/__fixtures__/**` and `packages/*/test/**`.
 
 ### Web
 

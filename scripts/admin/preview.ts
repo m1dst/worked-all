@@ -4,6 +4,8 @@
  * ranking, 007's adjustments and award decisions. It only reads the database and writes nothing,
  * anywhere; a preview of a contest's current rules equals its live boards (SC-003).
  */
+import { loadSecretRows, unmatchedCommitments } from '../../apps/worker/src/contests/secrets.js';
+import { readSecretsFile, type SecretScopes } from './secrets-file.js';
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
 import {
@@ -50,6 +52,8 @@ export interface PreviewOptions {
   /** For the amendment projection: the stored rules' adjustments are applied (default true for stored previews of a registered contest). */
   adjustments?: boolean;
   progress?: (line: string) => void;
+  /** 023 (ADR-0024): secret bonuses to score with (a secrets file); otherwise a registered contest's stored ones. */
+  secrets?: SecretScopes;
 }
 
 export interface PreviewRow {
@@ -80,6 +84,8 @@ export interface Preview {
   notCounted: Record<string, number>;
   /** 011: where a Bingo contest's cards came from: its stored seed, or PREVIEW-SEED (the real cards will differ). */
   cards?: 'stored-seed' | 'preview-seed';
+  /** 023: where a contest's secret bonuses came from: a secrets file, the stored ones, or none (not applied). */
+  secretBonuses?: 'file' | 'stored' | 'none';
 }
 
 interface Entrant {
@@ -270,7 +276,15 @@ export async function preview(db: D1Database, contest: Contest, now: number, opt
     ends_at: Math.floor(Date.parse(contest.period.end) / 1000),
     uploads_close_at: loaded?.row.uploads_close_at ?? Math.floor(Date.parse(contest.period.uploadsCloseAt ?? contest.period.end) / 1000),
   } as ContestRow;
-  const sc: ScoringContest = await compiledFrom(createD1RefStore(db), row, contest, now, versions);
+  const sc: ScoringContest = await compiledFrom(createD1RefStore(db), row, contest, now, versions, opts.secrets);
+  const committed = contest.secretBonuses?.commitments.length ?? 0;
+  const secretBonuses: Preview['secretBonuses'] = !contest.secretBonuses
+    ? undefined
+    : opts.secrets
+      ? 'file'
+      : committed && unmatchedCommitments(contest, await loadSecretRows(db, contest.id)).length === 0
+        ? 'stored'
+        : 'none';
   const cc = sc.cc;
   // 011: a Bingo contest's cards, drawn in memory (nothing is written): from the stored seed of a
   // published contest, else from PREVIEW-SEED and the set as it is now.
@@ -381,6 +395,7 @@ export async function preview(db: D1Database, contest: Contest, now: number, opt
     })),
     notCounted: Object.fromEntries(Object.entries(reasons).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))),
     ...(cardSeed ? { cards: cardSeed.seed === PREVIEW_SEED ? ('preview-seed' as const) : ('stored-seed' as const) } : {}),
+    ...(secretBonuses ? { secretBonuses } : {}),
   };
 }
 
@@ -395,6 +410,9 @@ export function previewText(p: Preview, opts: { board?: string; top?: number } =
   if (p.cards === 'preview-seed')
     lines.push("Bingo cards: drawn from PREVIEW-SEED, because this contest has no seed yet. The real contest's cards will differ.");
   if (p.cards === 'stored-seed') lines.push("Bingo cards: the contest's own cards (its stored seed).");
+  if (p.secretBonuses === 'file') lines.push('Secret bonuses: applied, from the secrets file given.');
+  if (p.secretBonuses === 'stored') lines.push("Secret bonuses: applied, from the contest's stored secrets.");
+  if (p.secretBonuses === 'none') lines.push('Secret bonuses: NOT applied (give --secrets <file>); scores leave them out.');
   for (const b of p.boards) {
     if (opts.board ? b.id !== opts.board : b.hidden) continue;
     lines.push('', `${b.title} (${b.id}): ${b.rows.length} ranked`);
@@ -443,7 +461,19 @@ export async function contestPreview(c: AdminContext, argv: readonly string[]): 
   }
   if (a.has('logs') && logs.length === 0) return refused(`No .adi or .adif files in ${a.all('logs').join(', ')}.`);
   try {
-    const p = await preview(c.db, contest, c.now, { stored: a.has('stored'), logs, ...(c.progress ? { progress: c.progress } : {}) });
+    let secrets: SecretScopes | undefined;
+    const secretsPath = a.get('secrets');
+    if (secretsPath) {
+      const s = await readSecretsFile(c, secretsPath, contest);
+      if (!s.ok) return s.result;
+      secrets = s.scopes;
+    }
+    const p = await preview(c.db, contest, c.now, {
+      stored: a.has('stored'),
+      logs,
+      ...(c.progress ? { progress: c.progress } : {}),
+      ...(secrets ? { secrets } : {}),
+    });
     return { code: 0, text: previewText(p, { ...(a.get('board') ? { board: a.get('board')! } : {}), top }), json: p };
   } catch (e) {
     if (e instanceof RulesUnavailable) return refused(e.message);

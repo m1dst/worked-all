@@ -9,6 +9,8 @@ import { getContest } from '../../apps/worker/src/contests/store.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { currentVersionsFor, refDataFor } from '../../apps/worker/src/refdata/contest-policy.js';
 import { compiledFor } from '../../apps/worker/src/scoring/contest-cache.js';
+import { loadSecretRows, scopesOf } from '../../apps/worker/src/contests/secrets.js';
+import { readSecretsFile, type SecretScopes } from './secrets-file.js';
 import { runCommand as refdataCommand } from '../refdata/commands.js';
 import { ok, parseArgs, reasonOf, refused, UsageError, type CommandResult } from './args.js';
 import type { AdminContext } from './context.js';
@@ -83,19 +85,32 @@ export async function readRules(c: AdminContext, file: string): Promise<{ ok: tr
 
 /** The generated rules page: a registered contest's (with its amendments), or a file's. */
 export async function contestRules(c: AdminContext, argv: readonly string[]): Promise<CommandResult> {
-  const [target] = parseArgs(argv).positional;
-  if (!target) throw new UsageError('usage: contest rules <file or contest id>');
+  const a = parseArgs(argv, ['as-revealed']);
+  const [target] = a.positional;
+  if (!target) throw new UsageError('usage: contest rules <file or contest id> [--secrets <file>] [--as-revealed]');
+  // 023 (ADR-0024): --as-revealed shows the page as it will read once the secret bonuses are revealed:
+  // with a file's secrets (--secrets), or a registered contest's stored ones.
+  const asRevealed = a.has('as-revealed');
+  const secretsPath = a.get('secrets');
+  if (asRevealed && !secretsPath && !/^[a-z0-9-]+$/.test(target)) throw new UsageError('--as-revealed needs --secrets <file> for a rules file');
   let view: RulesView;
   try {
     const registered = /^[a-z0-9-]+$/.test(target) ? await getContest(c.db, target) : null;
     if (registered) {
       const sc = await compiledFor(createD1RefStore(c.db), c.db, target, c.now);
       if (!sc) return refused(`No contest ${target}.`);
-      view = renderRules(sc.cc, { changelog: await amendmentChangelog(c.db, target) });
+      const revealed = asRevealed ? scopesOf(await loadSecretRows(c.db, target)) : [];
+      view = renderRules(sc.cc, { changelog: await amendmentChangelog(c.db, target), revealed });
     } else {
       const r = await readRules(c, target);
       if (!r.ok) return r.result;
-      view = renderRules(await compileDocument(c.db, r.contest, c.now));
+      let revealed: SecretScopes = [];
+      if (secretsPath) {
+        const s = await readSecretsFile(c, secretsPath, r.contest);
+        if (!s.ok) return s.result;
+        if (asRevealed) revealed = s.scopes;
+      }
+      view = renderRules(await compileDocument(c.db, r.contest, c.now), { revealed });
     }
   } catch (e) {
     if (e instanceof RulesUnavailable) return refused(e.message);
@@ -112,7 +127,7 @@ function refdataContext(c: AdminContext, readFile: (p: string) => Promise<string
 export async function contestDraft(c: AdminContext, argv: readonly string[]): Promise<CommandResult> {
   const a = parseArgs(argv);
   const [file] = a.positional;
-  if (!file) throw new UsageError('usage: contest draft <file> --reason "…"');
+  if (!file) throw new UsageError('usage: contest draft <file> [--secrets <file>] --reason "…"');
   const reason = reasonOf(a);
   const r = await readRules(c, file);
   if (!r.ok) return r.result;
@@ -121,7 +136,20 @@ export async function contestDraft(c: AdminContext, argv: readonly string[]): Pr
     return refused(
       `Contest ${r.contest.id} is already ${existing.row.status}; a draft can only replace a draft. Choose a new id, or amend it (contest amend).`,
     );
-  return refdataCommand(refdataContext(c, c.readFile), ['contest', 'register', file, '--status', 'draft', '--reason', reason]);
+  // 023 (ADR-0024): a contest with secret bonuses is registered with its secrets file, which must be private.
+  const secretsPath = a.get('secrets');
+  if (secretsPath && c.files && !(await c.files.isPrivate(secretsPath)))
+    return refused(`${secretsPath} isn't in a folder git ignores; keep secrets files in data/private/contests/ so they're never committed.`);
+  return refdataCommand(refdataContext(c, c.readFile), [
+    'contest',
+    'register',
+    file,
+    '--status',
+    'draft',
+    ...(secretsPath ? ['--secrets', secretsPath] : []),
+    '--reason',
+    reason,
+  ]);
 }
 
 /** Draft → published, after a confirmation naming the contest. */

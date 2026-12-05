@@ -65,3 +65,15 @@ describe('no personal data or club data in version control', () => {
     expect(git('status', '--porcelain')).toBe('');
   });
 });
+
+describe('023: no secrets file is ever tracked (ADR-0024, FR-016)', () => {
+  it('git tracks no *.secrets.json, and no JSON file in the secret-bonuses format, outside synthetic test fixtures', async () => {
+    const { readFileSync } = await import('node:fs');
+    const tracked = execFileSync('git', ['ls-files', '-z', '--', '*.json'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+    const allowed = (f: string) => f.includes('/__fixtures__/') || /^packages\/[^/]+\/test\//.test(f);
+    const secretFormat = /"format"\s*:\s*"worked-all\/secret-bonuses@1"/;
+    const offenders = tracked.filter((f) => !allowed(f) && (/\.secrets\.json$/.test(f) || secretFormat.test(readFileSync(f, 'utf8'))));
+    expect(tracked.length).toBeGreaterThan(50);
+    expect(offenders).toEqual([]);
+  });
+});

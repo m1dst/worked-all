@@ -14,6 +14,7 @@ import {
   compileContest,
   enrichQso,
   bonusCredits,
+  checkSecrets,
   evaluateQso,
   explainQso,
   mapQso,
@@ -26,6 +27,7 @@ import {
 } from '../packages/rules-engine/src/index.js';
 import type { CandidateCredit, Contest, EngineQso, EntrantContext, RefData } from '../packages/rules-engine/src/index.js';
 import { SHIPPED_LISTS, shippedSnapshot, validateShippedList } from '@worked-all/refdata';
+import { isPrivatePath } from './admin/files.js';
 import { runIfMain } from './lib/is-main.js';
 
 const SYNTHETIC_CTY = 'contests/presets/__fixtures__/_shared/cty-test.dat';
@@ -138,9 +140,16 @@ function score(argv: string[]): void {
   }
 }
 
-/** validate <files…>: rules documents and shipped lists (003 T052); exit 1 if any file has an error (002 T033). */
-async function validate(files: string[]): Promise<void> {
-  if (files.length === 0) fail('usage: npm run contest -- validate <rules.json | list.json>…');
+/**
+ * validate <files…> [--secrets <secrets.json>]: rules documents and shipped lists (003 T052); exit 1 if
+ * any file has an error (002 T033). 023: --secrets also checks a secrets file against the contest it
+ * names, and warns if git doesn't ignore its path (FR-016). Rules are never printed.
+ */
+async function validate(argv: string[]): Promise<void> {
+  const secretsPath = arg(argv, 'secrets');
+  const files = argv.filter((x, i) => x !== '--secrets' && argv[i - 1] !== '--secrets');
+  if (files.length === 0) fail('usage: npm run contest -- validate <rules.json | list.json>… [--secrets <secrets.json>]');
+  const contests = new Map<string, Contest>();
   let failed = 0;
   for (const file of files) {
     let doc: unknown;
@@ -163,6 +172,26 @@ async function validate(files: string[]): Promise<void> {
     console.log(`${r.ok ? '✓' : '✗'} ${file}`);
     for (const i of issues) console.log(`    ${i.severity === 'error' ? 'error  ' : 'warning'} ${i.path}: ${i.message}`);
     if (!r.ok) failed++;
+    else contests.set(r.contest.id, r.contest);
+  }
+  if (secretsPath) {
+    let doc: unknown;
+    try {
+      doc = JSON.parse(readFileSync(secretsPath, 'utf8'));
+    } catch (e) {
+      fail(`${secretsPath} isn't valid JSON: ${(e as Error).message}`);
+    }
+    const contest = contests.get(String((doc as { contest?: unknown } | null)?.contest ?? '')) ?? (contests.size === 1 ? [...contests.values()][0] : undefined);
+    if (!contest) fail(`${secretsPath} names no contest among the files given.`);
+    const problems = await checkSecrets(contest, doc);
+    const errors = problems.filter((p) => p.severity === 'error');
+    console.log(`${errors.length ? '✗' : '✓'} ${secretsPath} (secret bonuses for ${contest.id})${errors.length ? '' : ': every fingerprint matches'}`);
+    if (!(await isPrivatePath(secretsPath)))
+      console.log(
+        "    warning SECRETS_PATH_NOT_IGNORED: git doesn't ignore this path; keep secrets files in data/private/contests/ so they are never committed",
+      );
+    for (const p of problems) console.log(`    ${p.severity === 'error' ? 'error  ' : 'warning'} ${p.code}${p.scope ? ` (${p.scope})` : ''}: ${p.message}`);
+    if (errors.length) failed++;
   }
   if (failed) {
     console.log(`\n${failed} of ${files.length} file${files.length === 1 ? '' : 's'} failed validation`);
