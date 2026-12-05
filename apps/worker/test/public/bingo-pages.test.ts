@@ -100,7 +100,14 @@ describe('the entrant page and the own card', () => {
     const r = await m.get(`/me/contests/${BINGO_ID}/card`);
     expect(r.status).toBe(200);
     expect(r.headers.get('cache-control')).toBe('no-store');
-    expect(r.json.card.squares[0].marked).toEqual({ band: '20m', call: `${card[0]}A1ABC`, at: expect.stringMatching(/^2027-06-01T10:00/) });
+    // The card is drawn from a random seed: when the first target also matches the January contact
+    // (PY2AAA, 40m), that earlier contact is the square's mark (seen in CI on 2026-12-05).
+    const january = 'PY2AAA'.startsWith(card[0]!);
+    expect(r.json.card.squares[0].marked).toEqual(
+      january
+        ? { band: '40m', call: 'PY2AAA', at: expect.stringMatching(/^2027-01-05T10:00/) }
+        : { band: '20m', call: `${card[0]}A1ABC`, at: expect.stringMatching(/^2027-06-01T10:00/) },
+    );
     expect((await client({ now: NOW }).get(`/me/contests/${BINGO_ID}/card`)).status).toBe(401);
     expect((await m.get('/me/contests/wae-2027/card')).status).toBe(404);
   });
