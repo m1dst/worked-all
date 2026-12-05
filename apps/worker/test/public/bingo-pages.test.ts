@@ -83,7 +83,10 @@ describe('the entrant page and the own card', () => {
     const c = r.json.card;
     expect(c.size).toBe(5);
     expect(c.squares.map((q: { target: string }) => q.target)).toEqual(card);
-    expect(c.squares.slice(0, 5).map((q: { marked: unknown }) => q.marked)).toEqual(Array(5).fill({ band: '20m' }));
+    // The card comes from a random seed: a row-1 square that the January contact (PY2AAA, 40m) also
+    // matches shows its earliest mark's band, 40m (seen in CI on 2026-12-05).
+    const expected = card.slice(0, 5).map((t) => ({ band: 'PY2AAA'.startsWith(t) ? '40m' : '20m' }));
+    expect(c.squares.slice(0, 5).map((q: { marked: unknown }) => q.marked)).toEqual(expected);
     expect(c.squares[12]).toMatchObject({ target: CARD_FREE, free: true, label: 'Free', marked: null });
     expect(c.lines).toEqual([{ kind: 'row', index: 1 }]);
     expect(c.fullHouse).toBe(false);
