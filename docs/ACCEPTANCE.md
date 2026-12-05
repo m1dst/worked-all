@@ -67,9 +67,9 @@ Last full run: 2026-12-03, on the development computer (Windows 11, Node 26).
     Members and Prefix initials, with every adjustment documented, and found and fixed a real
     radio-kit bug. It runs where `data/private/scrabble-2026/` exists, as on the development
     computer. See also `docs/TRACEABILITY.md` (002 SC-008).
-- **Owner acceptance:** pending. The owner sets `acceptedBy` and `acceptedOn` for AC2 in
-  `docs/acceptance/records.json`.
-- **Status:** gap, until the owner accepts the exception. Then: met with a stated exception.
+- **Owner acceptance:** accepted by M1DST on 2026-12-05 (`docs/acceptance/records.json`); the
+  owner doesn't want WAE 2025 re-scored.
+- **Status:** met with a stated exception.
 
 ## AC3 — A brand-new contest can be created, previewed against a real log, and opened with no code change
 
