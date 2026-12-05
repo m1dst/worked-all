@@ -1,0 +1,967 @@
+{
+  "$schema": "/schema/contest@1.schema.json",
+  "schema": "worked-all/contest@1",
+  "id": "scrabble-2026",
+  "title": "Scrabble 2026",
+  "tagline": "Every callsign you work scores like a Scrabble word; your best each month counts.",
+  "period": {
+    "start": "2026-01-01T00:00:00Z",
+    "end": "2026-12-01T00:00:00Z",
+    "uploadsCloseAt": "2026-12-01T00:00:00Z",
+    "segments": [
+      {
+        "id": "jan",
+        "title": "January",
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-02-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "weekday": {
+                    "eq": "FRI"
+                  },
+                  "hour": {
+                    "eq": 17
+                  }
+                },
+                "times": 3,
+                "label": "Friday at five"
+              },
+              {
+                "when": {
+                  "hour": {
+                    "eq": 9
+                  },
+                  "minute": {
+                    "eq": 0
+                  }
+                },
+                "times": 2,
+                "label": "Nine o’clock"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "feb",
+        "title": "February",
+        "start": "2026-02-01T00:00:00Z",
+        "end": "2026-03-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "day": {
+                    "eq": 28
+                  }
+                },
+                "times": 3,
+                "label": "The last day (the 28th)"
+              },
+              {
+                "when": {
+                  "day": {
+                    "eq": 14
+                  }
+                },
+                "times": 2,
+                "label": "Valentine’s Day"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "mar",
+        "title": "March",
+        "start": "2026-03-01T00:00:00Z",
+        "end": "2026-04-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "weekday": {
+                    "eq": "MON"
+                  },
+                  "nthWeekdayOfMonth": {
+                    "eq": 1
+                  }
+                },
+                "times": 3,
+                "label": "The first Monday"
+              },
+              {
+                "when": {
+                  "hour": {
+                    "eq": 13
+                  },
+                  "minute": {
+                    "eq": 37
+                  }
+                },
+                "times": 2,
+                "label": "13:37"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "apr",
+        "title": "April",
+        "start": "2026-04-01T00:00:00Z",
+        "end": "2026-05-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "day": {
+                    "eq": 15
+                  }
+                },
+                "times": 3,
+                "label": "The 15th"
+              },
+              {
+                "when": {
+                  "weekday": {
+                    "eq": "SUN"
+                  },
+                  "nthWeekdayOfMonth": {
+                    "eq": 1
+                  }
+                },
+                "times": 2,
+                "label": "The first Sunday"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "may",
+        "title": "May",
+        "start": "2026-05-01T00:00:00Z",
+        "end": "2026-06-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "minute": {
+                    "mod": [13, 0]
+                  }
+                },
+                "times": 3,
+                "label": "Minutes divisible by 13"
+              },
+              {
+                "when": {
+                  "minute": {
+                    "in": [3, 7, 11]
+                  }
+                },
+                "times": 2,
+                "label": "Prime minutes"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "jun",
+        "title": "June",
+        "start": "2026-06-01T00:00:00Z",
+        "end": "2026-07-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "hour": {
+                    "eq": 12
+                  },
+                  "minute": {
+                    "eq": 0
+                  }
+                },
+                "times": 3,
+                "label": "Noon"
+              },
+              {
+                "when": {
+                  "day": {
+                    "eq": 21
+                  }
+                },
+                "times": 2,
+                "label": "The longest day"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "jul",
+        "title": "July",
+        "start": "2026-07-01T00:00:00Z",
+        "end": "2026-08-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "day": {
+                    "eq": 4
+                  }
+                },
+                "times": 3,
+                "label": "Independence Day"
+              },
+              {
+                "when": {
+                  "hour": {
+                    "eq": 7
+                  },
+                  "minute": {
+                    "eq": 7
+                  }
+                },
+                "times": 2,
+                "label": "07:07"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "aug",
+        "title": "August",
+        "start": "2026-08-01T00:00:00Z",
+        "end": "2026-09-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "hour": {
+                    "eq": 8
+                  },
+                  "minute": {
+                    "eq": 8
+                  }
+                },
+                "times": 3,
+                "label": "08:08"
+              },
+              {
+                "when": {
+                  "hour": {
+                    "eq": 22
+                  },
+                  "minute": {
+                    "eq": 22
+                  }
+                },
+                "times": 2,
+                "label": "22:22"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "sep",
+        "title": "September",
+        "start": "2026-09-01T00:00:00Z",
+        "end": "2026-10-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "day": {
+                    "eq": 13
+                  },
+                  "weekday": {
+                    "eq": "FRI"
+                  }
+                },
+                "times": 3,
+                "label": "Friday the 13th"
+              },
+              {
+                "when": {
+                  "weekday": {
+                    "eq": "MON"
+                  },
+                  "hour": {
+                    "eq": 0
+                  },
+                  "minute": {
+                    "eq": 0
+                  }
+                },
+                "times": 2,
+                "label": "Midnight on Monday"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "oct",
+        "title": "October",
+        "start": "2026-10-01T00:00:00Z",
+        "end": "2026-11-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "hour": {
+                    "eq": 0
+                  },
+                  "minute": {
+                    "eq": 0
+                  }
+                },
+                "times": 3,
+                "label": "Midnight"
+              },
+              {
+                "when": {
+                  "day": {
+                    "eq": 31
+                  }
+                },
+                "times": 2,
+                "label": "Halloween"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "nov",
+        "title": "November",
+        "start": "2026-11-01T00:00:00Z",
+        "end": "2026-12-01T00:00:00Z",
+        "rules": {
+          "points": {
+            "value": {
+              "fn": "letterValues",
+              "of": "call",
+              "values": {
+                "A": 1,
+                "B": 3,
+                "C": 3,
+                "D": 2,
+                "E": 1,
+                "F": 4,
+                "G": 2,
+                "H": 4,
+                "I": 1,
+                "J": 8,
+                "K": 5,
+                "L": 1,
+                "M": 3,
+                "N": 1,
+                "O": 1,
+                "P": 3,
+                "Q": 10,
+                "R": 1,
+                "S": 1,
+                "T": 1,
+                "U": 1,
+                "V": 4,
+                "W": 4,
+                "X": 8,
+                "Y": 4,
+                "Z": 10
+              }
+            },
+            "multipliers": [
+              {
+                "when": {
+                  "day": {
+                    "eq": 30
+                  }
+                },
+                "times": 3,
+                "label": "The 30th"
+              },
+              {
+                "when": {
+                  "weekday": {
+                    "eq": "THU"
+                  },
+                  "hour": {
+                    "eq": 11
+                  },
+                  "minute": {
+                    "eq": 11
+                  }
+                },
+                "times": 2,
+                "label": "Thursday at 11:11"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "entry": {
+    "entrants": {
+      "any": [
+        {
+          "callsign": {
+            "inList": "members"
+          }
+        },
+        {
+          "callsign": {
+            "inList": "invited"
+          }
+        }
+      ]
+    },
+    "groups": {
+      "label": "Club",
+      "from": "list-group"
+    }
+  },
+  "contacts": {
+    "bands": "all",
+    "modes": "all",
+    "station": {
+      "operatorCredit": true,
+      "excludeStations": ["G8SRC"]
+    }
+  },
+  "entity": {
+    "of": "call",
+    "label": "callsign"
+  },
+  "countOncePer": ["entity", "date", "hour", "minute", "band", "mode"],
+  "points": {
+    "value": {
+      "fn": "letterValues",
+      "of": "call",
+      "values": {
+        "A": 1,
+        "B": 3,
+        "C": 3,
+        "D": 2,
+        "E": 1,
+        "F": 4,
+        "G": 2,
+        "H": 4,
+        "I": 1,
+        "J": 8,
+        "K": 5,
+        "L": 1,
+        "M": 3,
+        "N": 1,
+        "O": 1,
+        "P": 3,
+        "Q": 10,
+        "R": 1,
+        "S": 1,
+        "T": 1,
+        "U": 1,
+        "V": 4,
+        "W": 4,
+        "X": 8,
+        "Y": 4,
+        "Z": 10
+      }
+    }
+  },
+  "aggregate": {
+    "kind": "best",
+    "per": ["segment"],
+    "take": 1
+  },
+  "leaderboards": [
+    {
+      "id": "year",
+      "title": "The year",
+      "aggregate": {
+        "kind": "segments",
+        "combine": "sum"
+      }
+    },
+    {
+      "id": "jan",
+      "title": "January",
+      "segment": "jan"
+    },
+    {
+      "id": "feb",
+      "title": "February",
+      "segment": "feb"
+    },
+    {
+      "id": "mar",
+      "title": "March",
+      "segment": "mar"
+    },
+    {
+      "id": "apr",
+      "title": "April",
+      "segment": "apr"
+    },
+    {
+      "id": "may",
+      "title": "May",
+      "segment": "may"
+    },
+    {
+      "id": "jun",
+      "title": "June",
+      "segment": "jun"
+    },
+    {
+      "id": "jul",
+      "title": "July",
+      "segment": "jul"
+    },
+    {
+      "id": "aug",
+      "title": "August",
+      "segment": "aug"
+    },
+    {
+      "id": "sep",
+      "title": "September",
+      "segment": "sep"
+    },
+    {
+      "id": "oct",
+      "title": "October",
+      "segment": "oct"
+    },
+    {
+      "id": "nov",
+      "title": "November",
+      "segment": "nov"
+    }
+  ],
+  "awards": [
+    {
+      "id": "overall-winner",
+      "title": "Overall winner",
+      "leaderboard": "year",
+      "places": 1
+    },
+    {
+      "id": "jan-winner",
+      "title": "January winner",
+      "leaderboard": "jan",
+      "places": 1
+    },
+    {
+      "id": "feb-winner",
+      "title": "February winner",
+      "leaderboard": "feb",
+      "places": 1
+    },
+    {
+      "id": "mar-winner",
+      "title": "March winner",
+      "leaderboard": "mar",
+      "places": 1
+    },
+    {
+      "id": "apr-winner",
+      "title": "April winner",
+      "leaderboard": "apr",
+      "places": 1
+    },
+    {
+      "id": "may-winner",
+      "title": "May winner",
+      "leaderboard": "may",
+      "places": 1
+    },
+    {
+      "id": "jun-winner",
+      "title": "June winner",
+      "leaderboard": "jun",
+      "places": 1
+    },
+    {
+      "id": "jul-winner",
+      "title": "July winner",
+      "leaderboard": "jul",
+      "places": 1
+    },
+    {
+      "id": "aug-winner",
+      "title": "August winner",
+      "leaderboard": "aug",
+      "places": 1
+    },
+    {
+      "id": "sep-winner",
+      "title": "September winner",
+      "leaderboard": "sep",
+      "places": 1
+    },
+    {
+      "id": "oct-winner",
+      "title": "October winner",
+      "leaderboard": "oct",
+      "places": 1
+    },
+    {
+      "id": "nov-winner",
+      "title": "November winner",
+      "leaderboard": "nov",
+      "places": 1
+    }
+  ],
+  "awardPolicy": {
+    "oneAwardPerEntrant": false
+  },
+  "ranking": {
+    "tieBreak": ["score:desc"]
+  },
+  "text": {
+    "aim": "Every callsign you work scores like a Scrabble word. Your best contact each month is your score for that month, and the months add up to your year.",
+    "notes": [
+      "This is SDARC’s Scrabble 2026 as it was played, with the bonus times that were secret during the year now shown.",
+      "You must use RF at your end. Repeaters, satellites, DMR and EchoLink are all welcome.",
+      "Log under your own callsign. Contacts made as the operator of a club or contest station count when your callsign is in the OPERATOR field; the club’s shared callsign G8SRC doesn’t count.",
+      "Judges’ decisions are final. Awards are presented at the Christmas Dinner."
+    ]
+  }
+}

@@ -43,7 +43,24 @@ describe('rules text: letter values', () => {
   it('describes the last day of the month', () => {
     const c = withLetters();
     c.points.multipliers = [{ when: { dayFromMonthEnd: { eq: 1 } }, times: 2, label: 'Month end' }];
-    expect(page(c)).toMatch(/Month end: points are multiplied by 2 when the day counting back from the end of the month \(1 is the last day\) is 1\./);
+    expect(page(c)).toContain('Month end: points are multiplied by 2 when on the last day of the month.');
+    c.points.multipliers = [{ when: { dayFromMonthEnd: { eq: 3 } }, times: 2, label: 'Nearly' }];
+    expect(page(c)).toContain('Nearly: points are multiplied by 2 when 2 days before the last day of the month.');
+  });
+
+  it('reads fixed times, the nth weekday and Friday the 13th naturally', () => {
+    const c = withLetters();
+    c.points.multipliers = [
+      { when: { hour: { eq: 9 }, minute: { eq: 0 } }, times: 2, label: 'A' },
+      { when: { weekday: { eq: 'MON' }, nthWeekdayOfMonth: { eq: 1 } }, times: 3, label: 'B' },
+      { when: { weekday: { eq: 'FRI' }, day: { eq: 13 } }, times: 3, label: 'C' },
+      { when: { weekday: { eq: 'THU' }, hour: { eq: 11 }, minute: { eq: 11 } }, times: 2, label: 'D' },
+    ];
+    const md = page(c);
+    expect(md).toContain('A: points are multiplied by 2 when at 09:00 UTC.');
+    expect(md).toContain('B: points are multiplied by 3 when on the first Monday of the month.');
+    expect(md).toContain('C: points are multiplied by 3 when on a Friday the 13th.');
+    expect(md).toContain('D: points are multiplied by 2 when on a Thursday at 11:11 UTC.');
   });
 });
 

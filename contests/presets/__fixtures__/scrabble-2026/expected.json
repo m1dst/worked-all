@@ -1,0 +1,370 @@
+{
+  "boards": {
+    "year": {
+      "G0TST": {
+        "total": 295,
+        "credits": 8,
+        "entities": 7,
+        "breakdown": {
+          "apr": 54,
+          "feb": 22,
+          "jan": 39,
+          "nov": 87,
+          "oct": 93
+        },
+        "reachedAt": 1796083140
+      },
+      "G4AND": {
+        "total": 129,
+        "credits": 3,
+        "entities": 3,
+        "breakdown": {
+          "feb": 90,
+          "jan": 39
+        },
+        "reachedAt": 1772272800
+      },
+      "M0KYB": {
+        "total": 129,
+        "credits": 4,
+        "entities": 4,
+        "breakdown": {
+          "jul": 20,
+          "jun": 22,
+          "may": 87
+        },
+        "reachedAt": 1783408020
+      }
+    },
+    "jan": {
+      "G0TST": {
+        "total": 39,
+        "credits": 3,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1767978600
+      },
+      "G4AND": {
+        "total": 39,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1768584600
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "feb": {
+      "G0TST": {
+        "total": 22,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1771063200
+      },
+      "G4AND": {
+        "total": 90,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1772272800
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "mar": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "apr": {
+      "G0TST": {
+        "total": 54,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1775376000
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "may": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 87,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1778667180
+      }
+    },
+    "jun": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 22,
+        "credits": 2,
+        "entities": 2,
+        "breakdown": {},
+        "reachedAt": 1782036000
+      }
+    },
+    "jul": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 20,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1783408020
+      }
+    },
+    "aug": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "sep": {
+      "G0TST": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "oct": {
+      "G0TST": {
+        "total": 93,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1793404800
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    },
+    "nov": {
+      "G0TST": {
+        "total": 87,
+        "credits": 1,
+        "entities": 1,
+        "breakdown": {},
+        "reachedAt": 1796083140
+      },
+      "G4AND": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      },
+      "M0KYB": {
+        "total": 0,
+        "credits": 0,
+        "entities": 0,
+        "breakdown": {},
+        "reachedAt": null
+      }
+    }
+  },
+  "standings": {
+    "year": [
+      ["G0TST", 1],
+      ["G4AND", 2],
+      ["M0KYB", 2]
+    ],
+    "jan": [
+      ["G0TST", 1],
+      ["G4AND", 1],
+      ["M0KYB", 3]
+    ],
+    "feb": [
+      ["G4AND", 1],
+      ["G0TST", 2],
+      ["M0KYB", 3]
+    ],
+    "mar": [
+      ["G0TST", 1],
+      ["G4AND", 1],
+      ["M0KYB", 1]
+    ],
+    "apr": [
+      ["G0TST", 1],
+      ["G4AND", 2],
+      ["M0KYB", 2]
+    ],
+    "may": [
+      ["M0KYB", 1],
+      ["G0TST", 2],
+      ["G4AND", 2]
+    ],
+    "jun": [
+      ["M0KYB", 1],
+      ["G0TST", 2],
+      ["G4AND", 2]
+    ],
+    "jul": [
+      ["M0KYB", 1],
+      ["G0TST", 2],
+      ["G4AND", 2]
+    ],
+    "aug": [
+      ["G0TST", 1],
+      ["G4AND", 1],
+      ["M0KYB", 1]
+    ],
+    "sep": [
+      ["G0TST", 1],
+      ["G4AND", 1],
+      ["M0KYB", 1]
+    ],
+    "oct": [
+      ["G0TST", 1],
+      ["G4AND", 2],
+      ["M0KYB", 2]
+    ],
+    "nov": [
+      ["G0TST", 1],
+      ["G4AND", 2],
+      ["M0KYB", 2]
+    ]
+  },
+  "awards": [
+    ["overall-winner", 1, "G0TST"],
+    ["jan-winner", 1, "G0TST"],
+    ["jan-winner", 1, "G4AND"],
+    ["feb-winner", 1, "G4AND"],
+    ["mar-winner", 1, null],
+    ["apr-winner", 1, "G0TST"],
+    ["may-winner", 1, "M0KYB"],
+    ["jun-winner", 1, "M0KYB"],
+    ["jul-winner", 1, "M0KYB"],
+    ["aug-winner", 1, null],
+    ["sep-winner", 1, null],
+    ["oct-winner", 1, "G0TST"],
+    ["nov-winner", 1, "G0TST"]
+  ]
+}

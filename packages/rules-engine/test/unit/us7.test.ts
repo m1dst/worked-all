@@ -227,7 +227,7 @@ describe('reference data policy and reclassify (T055, FR-032)', () => {
 describe('rules text for US7 primitives (T062)', () => {
   it('describes best-of totals, counts, distinct multipliers, bonuses, distance points and the country-file policy', () => {
     const md = (c: Contest) => rulesViewToMarkdown(renderRules(compileContest(c, ref)));
-    expect(md({ ...wae, aggregate: { kind: 'best', per: ['month'], take: 1 } })).toContain('Only your best 1 credit per month counts');
+    expect(md({ ...wae, aggregate: { kind: 'best', per: ['month'], take: 1 } })).toContain('Only your best credit per month counts towards your score.');
     expect(md({ ...wae, aggregate: { kind: 'count', of: 'entity' } })).toContain('Your score is the number of different countries you work.');
     expect(md({ ...wae, aggregate: { kind: 'sum', times: { distinct: 'band' } } })).toContain('multiplied by the number of different bands');
     expect(md({ ...wae, bonuses: [{ kind: 'completeSet', points: 50, label: 'All Europe' }] })).toContain('All Europe: 50 bonus points for working every country');

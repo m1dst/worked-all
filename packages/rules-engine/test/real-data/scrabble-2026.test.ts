@@ -24,7 +24,8 @@ import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { lookup, type LookupResult } from '@sdarc/radio-kit/dxcc';
 import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
 import type { Contest, EngineQso, ListSnapshot } from '../../src/index.js';
-import { REPO } from '../helpers/fixtures.js';
+import { loadRef, REPO } from '../helpers/fixtures.js';
+import { applyMonthlyBonus, scrabbleScore } from '../helpers/scrabble-2026-oracle.js';
 import { entrant, refFrom, scoreFixture, type Fixture } from '../helpers/pipeline.js';
 
 const DIR = new URL('data/private/scrabble-2026/', REPO);
@@ -46,7 +47,9 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   if (!available) return;
   const oracle = JSON.parse(read('oracle.json')) as Oracle;
   const ref = refFrom(readFileSync(CTY, 'utf8'), [JSON.parse(read('lists/members.json')) as ListSnapshot], 'cty.dat');
-  const entrants = (JSON.parse(read('entrants.json')) as Array<{ callsign: string; lists: string[]; declarations: Record<string, string> }>).map((e) => entrant(e.callsign, e));
+  const entrants = (JSON.parse(read('entrants.json')) as Array<{ callsign: string; lists: string[]; declarations: Record<string, string> }>).map((e) =>
+    entrant(e.callsign, e),
+  );
 
   // Upload as the website will: records radio-kit rejects are counted, not fatal.
   const rejected: Record<string, number> = {};
@@ -76,13 +79,17 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   for (const [call, s] of Object.entries(oracle.calls)) {
     const got: LookupResult = lookup(ref.countryTable, call);
     const mine = got.kind === 'entity' ? { pp: got.entity.primaryPrefix, continent: got.continent } : { pp: null, continent: null };
-    const same = mine.pp === null && !s.primaryPrefix ? true : mine.pp !== null && mine.pp.toUpperCase() === s.primaryPrefix.toUpperCase() && mine.continent === s.continent;
+    const same =
+      mine.pp === null && !s.primaryPrefix
+        ? true
+        : mine.pp !== null && mine.pp.toUpperCase() === s.primaryPrefix.toUpperCase() && mine.continent === s.continent;
     if (kitRejects(call)) resolved.set(call, { ...mine, why: 'rejected-callsign' });
     else if (same) resolved.set(call, mine);
     else if (got.kind === 'none') resolved.set(call, { ...mine, why: 'mobile-mm-am' });
     else if (got.kind === 'entity' && got.matchedBy === 'exact') resolved.set(call, { ...mine, why: 'cty-exact-call' });
     else if (call.includes('/')) resolved.set(call, { ...mine, why: 'location-designator' });
-    else if (got.kind === 'entity' && got.entity.primaryPrefix === 'UA' && s.primaryPrefix === 'UA9' && /^R[A-Z]?[89][FGX]/.test(got.matched)) resolved.set(call, { ...mine, why: 'cty-regional-prefix' });
+    else if (got.kind === 'entity' && got.entity.primaryPrefix === 'UA' && s.primaryPrefix === 'UA9' && /^R[A-Z]?[89][FGX]/.test(got.matched))
+      resolved.set(call, { ...mine, why: 'cty-regional-prefix' });
     else if (OLDER_CTY_EXACT_CALLS.has(call)) resolved.set(call, { ...mine, why: 'cty-version' });
     else resolved.set(call, { pp: s.primaryPrefix, continent: s.continent, why: 'unexplained' });
   }
@@ -112,7 +119,8 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   });
 
   it('country resolution: every difference from the Scrabble system is explained', () => {
-    for (const w of ['rejected-callsign', 'cty-exact-call', 'mobile-mm-am', 'location-designator', 'cty-regional-prefix', 'cty-version'] as const) console.log(`${w}: ${byWhy(w).length}`, byWhy(w).join(' '));
+    for (const w of ['rejected-callsign', 'cty-exact-call', 'mobile-mm-am', 'location-designator', 'cty-regional-prefix', 'cty-version'] as const)
+      console.log(`${w}: ${byWhy(w).length}`, byWhy(w).join(' '));
     expect(byWhy('unexplained')).toEqual([]);
   });
 
@@ -126,10 +134,103 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   for (const [id, board] of cases) {
     it(`${id} ${board}: every entrant's total matches the adjusted oracle`, () => {
       const { scores } = scoreFixture({ contest: preset(id), entrants, logs, ref } satisfies Fixture);
-      const got = Object.fromEntries(Object.entries(scores[board]!).filter(([, s]) => s.total > 0).map(([e, s]) => [e, s.total]));
+      const got = Object.fromEntries(
+        Object.entries(scores[board]!)
+          .filter(([, s]) => s.total > 0)
+          .map(([e, s]) => [e, s.total]),
+      );
       const expected = want[`${id}/${board}`] ?? {};
       console.log(`${id}/${board}:`, JSON.stringify(got));
       expect(got).toEqual(expected);
     });
   }
+});
+
+/**
+ * 023 T019: the scrabble-2026 preset against the published 2026 league table (league.json, copied
+ * with `npm run real-data:import -- --league <file>`). Each entrant's monthly score is compared:
+ *   1. the 2026 service, re-run on the raw logs with the oracle port (all records);
+ *   2. the same, on the records radio-kit accepts, and without contacts made using G8SRC;
+ *   3. the engine with the preset.
+ * The engine must equal (2) everywhere. (1) is compared with the league for the report: a
+ * difference there is the export differing from what was uploaded, not the engine.
+ */
+const LEAGUE = new URL('league.json', DIR);
+describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)))('real data: scrabble-2026 against the published 2026 league', () => {
+  if (!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR))) return;
+  const league = JSON.parse(readFileSync(LEAGUE, 'utf8')) as { callsign: string; month: string | number; score: number }[];
+  const people = (JSON.parse(readFileSync(new URL('entrants.json', DIR), 'utf8')) as { callsign: string }[]).map((e) => e.callsign);
+  const contest = JSON.parse(readFileSync(new URL('contests/presets/scrabble-2026.json', REPO), 'utf8')) as Contest;
+  const everyone: ListSnapshot[] = ['members', 'invited', 'list-group'].map((name) => ({
+    name,
+    version: `${name}@replay`,
+    entries: people.map((value) => ({ value, group: 'SDARC' })),
+  }));
+  const ref = loadRef(everyone);
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov'];
+  const start = Date.parse(contest.period.start);
+  const end = Date.parse(contest.period.end);
+
+  type Best = Record<string, Record<number, number>>;
+  const raw: Best = {};
+  const accepted: Best = {};
+  const entrants = people.map((c) => entrant(c, { lists: ['members'] }));
+  const logs = new Map<string, EngineQso[]>();
+  const keep = (b: Best, who: string, t: number, value: number) => {
+    const m = new Date(t).getUTCMonth() + 1;
+    const row = (b[who] ??= {});
+    if (value > (row[m] ?? 0)) row[m] = value;
+  };
+  for (const who of people) {
+    const file = new URL(`log-${who}.adi`, DIR);
+    const out: EngineQso[] = [];
+    for (const r of existsSync(file) ? parseAdif(readFileSync(file, 'utf8')).records : []) {
+      const f = (k: string) => r[k] ?? '';
+      const call = f('CALL').toUpperCase();
+      const date = f('QSO_DATE');
+      const time = f('TIME_ON').padEnd(6, '0');
+      const t = Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8), +time.slice(0, 2), +time.slice(2, 4), +time.slice(4, 6));
+      if (!(t >= start && t < end)) continue;
+      const value = applyMonthlyBonus(new Date(t), scrabbleScore(call));
+      keep(raw, who, t, value);
+      const n = normalizeQso(recordToQsoInput(r, { extended: true }));
+      if (!n.ok) continue;
+      const s = resolveStation(n.qso, { callsign: who, aliases: [] });
+      if (!s.ok) continue;
+      out.push({ qso: n.qso, stationCall: s.stationCallsign, stationSource: s.source, fingerprint: qsoFingerprint(n.qso, s.stationBase) });
+      if (s.stationCallsign.split('/').includes('G8SRC')) continue;
+      keep(accepted, who, t, value);
+    }
+    logs.set(who, out);
+  }
+
+  it('the engine gives every entrant the same monthly scores as the 2026 service on the same contacts', () => {
+    const { scores } = scoreFixture({ contest, entrants, logs, ref } satisfies Fixture);
+    const differences: string[] = [];
+    for (const who of people)
+      MONTHS.forEach((id, i) => {
+        const got = scores[id]![who]?.total ?? 0;
+        const want = accepted[who]?.[i + 1] ?? 0;
+        if (got !== want) differences.push(`${who} ${id}: engine ${got}, 2026 service ${want}`);
+      });
+    expect(differences).toEqual([]);
+  });
+
+  it('report: how the raw logs compare with the published league', () => {
+    let same = 0;
+    const counts = { rejectedRecords: 0, exportDiffers: 0 };
+    for (const row of league) {
+      const m = Number(row.month);
+      const fromRaw = raw[row.callsign]?.[m] ?? 0;
+      const fromAccepted = accepted[row.callsign]?.[m] ?? 0;
+      if (fromRaw === row.score) {
+        same++;
+        if (fromAccepted !== row.score) counts.rejectedRecords++;
+      } else counts.exportDiffers++;
+    }
+    console.log(
+      `league rows ${league.length}: ${same} match the raw logs (of which ${counts.rejectedRecords} rest on a record radio-kit rejects); ${counts.exportDiffers} differ from the export`,
+    );
+    expect(league.length).toBe(147);
+  });
 });

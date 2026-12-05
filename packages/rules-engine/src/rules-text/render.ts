@@ -148,7 +148,9 @@ function aggregateSentences(cc: CompiledContest, agg: Aggregate, label: string, 
     );
   else if (agg.kind === 'best')
     out.push(
-      `Only your best ${agg.take} ${agg.take === 1 ? 'credit' : 'credits'} per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score, which is their total.`,
+      agg.take === 1
+        ? `Only your best credit per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} counts towards your score.`
+        : `Only your best ${agg.take} credits per ${joinAnd(agg.per.map((d) => dimWord(d, cc)))} count towards your score, which is their total.`,
     );
   else out.push('Your score is the total of your points.');
   if (agg.kind !== 'count' && agg.groupMultiplier) {

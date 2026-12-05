@@ -35,6 +35,8 @@ export function firstOfMembers(name: string, cc: CompiledContest): string[] | nu
   return own(cc.dimensions, name)?.firstOf ?? null;
 }
 
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth'];
+
 function timePhrase(conds: Record<string, Record<string, unknown>>): { phrase: string; used: Set<string> } {
   const used = new Set<string>();
   const eqOf = (f: string) => {
@@ -56,14 +58,28 @@ function timePhrase(conds: Record<string, Record<string, unknown>>): { phrase: s
     }
   }
   const weekday = eqOf('weekday');
+  const day = eqOf('day');
+  const nth = eqOf('nthWeekdayOfMonth');
   if (typeof weekday === 'string' && WEEKDAY_NAMES[weekday]) {
-    parts.push(`on a ${WEEKDAY_NAMES[weekday]}`);
+    // 023: "on the first Monday of the month", "on a Friday the 13th".
+    if (typeof nth === 'number' && nth >= 1 && nth <= 5) {
+      parts.push(`on the ${NTH[nth - 1]} ${WEEKDAY_NAMES[weekday]} of the month`);
+      used.add('nthWeekdayOfMonth');
+    } else if (typeof day === 'number') {
+      parts.push(`on a ${WEEKDAY_NAMES[weekday]} the ${ordinal(day)}`);
+      used.add('day');
+    } else parts.push(`on a ${WEEKDAY_NAMES[weekday]}`);
     used.add('weekday');
   }
-  const day = eqOf('day');
-  if (typeof day === 'number') {
+  if (typeof day === 'number' && !used.has('day')) {
     parts.push(`on the ${ordinal(day)}`);
     used.add('day');
+  }
+  // 023: the last day of the month (dayFromMonthEnd 1), or a day counted back from it.
+  const back = eqOf('dayFromMonthEnd');
+  if (typeof back === 'number' && back >= 1) {
+    parts.push(back === 1 ? 'on the last day of the month' : `${back - 1} ${back === 2 ? 'day' : 'days'} before the last day of the month`);
+    used.add('dayFromMonthEnd');
   }
   const hour = eqOf('hour');
   const minute = eqOf('minute');
@@ -90,7 +106,12 @@ export function describePredicate(p: unknown, cc?: CompiledContest): string {
     if (used.has(field) || !isRecord(cond)) continue;
     const subject = subjectOf(field, cc);
     // Propagation reads as how the contact was made: "directly", "via a repeater".
-    if ((field === 'propPath' || field === 'propMode') && isRecord(cond) && Object.keys(cond).length === 1 && (typeof cond.eq === 'string' || Array.isArray(cond.in))) {
+    if (
+      (field === 'propPath' || field === 'propMode') &&
+      isRecord(cond) &&
+      Object.keys(cond).length === 1 &&
+      (typeof cond.eq === 'string' || Array.isArray(cond.in))
+    ) {
       const vals = (typeof cond.eq === 'string' ? [cond.eq] : (cond.in as unknown[])).map(String);
       const ways = vals.map((v) => (v === 'DIRECT' ? 'directly' : `via ${PROPAGATION[v] ?? v}`));
       others.push(`the contact was made ${ways.length <= 1 ? (ways[0] ?? '') : `${ways.slice(0, -1).join(', ')} or ${ways[ways.length - 1]}`}`);
@@ -111,7 +132,13 @@ export function describePredicate(p: unknown, cc?: CompiledContest): string {
         continue;
       }
       // Classification values read as the rules page shows them ("Data", not "DATA").
-      const operand = isDimension ? (Array.isArray(rawOperand) ? rawOperand.map((x) => groupLabel(String(x))) : typeof rawOperand === 'string' ? groupLabel(rawOperand) : rawOperand) : rawOperand;
+      const operand = isDimension
+        ? Array.isArray(rawOperand)
+          ? rawOperand.map((x) => groupLabel(String(x)))
+          : typeof rawOperand === 'string'
+            ? groupLabel(rawOperand)
+            : rawOperand
+        : rawOperand;
       const op = own(OPERATORS, opName);
       others.push(op ? op.describe(subject, operand) : `${subject} ${opName} ${String(operand)}`);
     }
@@ -125,8 +152,13 @@ export function describeEntrantPredicate(p: unknown, cc?: CompiledContest): stri
   if (Array.isArray(p.all)) return p.all.map((x) => describeEntrantPredicate(x, cc)).join(' and ');
   if (Array.isArray(p.any)) {
     // "your callsign is on the members or invited list" instead of repeating the subject.
-    const lists = p.any.map((x) => (isRecord(x) && Object.keys(x).length === 1 && isRecord(x.callsign) && Object.keys(x.callsign).length === 1 && typeof x.callsign.inList === 'string' ? x.callsign.inList : null));
-    if (lists.length > 1 && lists.every((l) => l !== null)) return `your callsign is on the ${lists.slice(0, -1).join(', ')} or ${lists[lists.length - 1]} list`;
+    const lists = p.any.map((x) =>
+      isRecord(x) && Object.keys(x).length === 1 && isRecord(x.callsign) && Object.keys(x.callsign).length === 1 && typeof x.callsign.inList === 'string'
+        ? x.callsign.inList
+        : null,
+    );
+    if (lists.length > 1 && lists.every((l) => l !== null))
+      return `your callsign is on the ${lists.slice(0, -1).join(', ')} or ${lists[lists.length - 1]} list`;
     return p.any.map((x) => describeEntrantPredicate(x, cc)).join(' or ');
   }
   if (isRecord(p.not)) return `it is not the case that ${describeEntrantPredicate(p.not, cc)}`;

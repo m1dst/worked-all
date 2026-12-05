@@ -141,12 +141,12 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 **Independent test**: the minute sweep, the callsign corpus and the golden fixture all match the 2026 behaviour.
 
-- [ ] T015 [P] [US4] Write the test-only oracle `packages/rules-engine/test/helpers/scrabble-2026-oracle.ts`. It is a line-by-line port of the C# at commit `ebfab189…`:
+- [X] T015 [P] [US4] Write the test-only oracle `packages/rules-engine/test/helpers/scrabble-2026-oracle.ts`. It is a line-by-line port of the C# at commit `ebfab189…`:
   - `isTripleBonus(utc: Date)`, `isDoubleBonus(utc)`, `applyMonthlyBonus(utc, base)` (triple first);
   - `scrabbleScore(call)`, using the letter switch, `char.IsLetter` limited to A–Z with other letters scoring 0, and digits `c - '0'`.
 
   Each branch gets a comment with the C# line it transcribes. It must not import from `src/`.
-- [ ] T016 [US4] Write `contests/presets/scrabble-2026.json`:
+- [X] T016 [US4] Write `contests/presets/scrabble-2026.json`:
   - **Contest**: `id` `scrabble-2026`, title "Scrabble 2026", tagline as on the club page.
   - **Period**: `2026-01-01T00:00:00Z` to `2026-12-01T00:00:00Z`, `uploadsCloseAt` `2026-12-01T00:00:00Z`.
   - **Entry**: members and invited clubs, as `wae-2027` does.
@@ -176,7 +176,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   | nov | `day 30` | `weekday Thursday ∧ hour 11 ∧ minute 11` |
 
   Check the `mod` operand shape against `packages/rules-engine/src/registry/operators.ts`. It must validate with no warnings, and `MULTIPLIER_FIELD_OUTSIDE_SLOT` must stay silent: every field used is in the slot through date, hour and minute. If the validator can't see that `weekday`, `day` and `nthWeekdayOfMonth` derive from `date`, teach it that derivation (date-derived fields count as in the slot) with a T013 test case.
-- [ ] T017 [US4] Write `packages/rules-engine/test/golden/scrabble-2026-oracle.test.ts`:
+- [X] T017 [US4] Write `packages/rules-engine/test/golden/scrabble-2026-oracle.test.ts`:
   - **(a) Bonus sweep**: for every minute from 2026-01-01T00:00Z (inclusive) to 2026-12-01T00:00Z (exclusive), the compiled preset's multiplier for a synthetic contact equals the oracle's. Assert `480960` minutes checked and 0 differences.
   - **(b) Callsign corpus**: generate ≥1,000 synthetic calls deterministically, covering:
     - 1×1 to 2×3 calls in every ITU prefix style;
@@ -187,7 +187,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
     Each call's `letterValue` must equal `scrabbleScore`, with 0 differences.
 
   Done when T016 and T017 are green.
-- [ ] T018 [US4] Create `contests/presets/__fixtures__/scrabble-2026/`, with a `README.md` explaining every case, plus `entrants.json`, `log-G0TST.adi`, `log-G4AND.adi`, `log-M0KYB.adi` (synthetic entrants used by other fixtures) and synthetic worked calls only. The logs must cover:
+- [X] T018 [US4] Create `contests/presets/__fixtures__/scrabble-2026/`, with a `README.md` explaining every case, plus `entrants.json`, `log-G0TST.adi`, `log-G4AND.adi`, `log-M0KYB.adi` (synthetic entrants used by other fixtures) and synthetic worked calls only. The logs must cover:
   - a plain contact;
   - a ×2 and a ×3;
   - a contact matching both (×3 wins, for example 2026-10-31 00:00);
@@ -199,12 +199,17 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - two entrants tied on the year.
 
   Work out `expected.json` (monthly bests, year sums, places) and `rules.expected.md` by hand, showing the arithmetic in the README. The existing `test/golden/presets.test.ts` then covers it. Done when it is green.
-- [ ] T019 [US4] Add a real-data check, skipped unless the private data is present:
+- [X] T019 [US4] Add a real-data check, skipped unless the private data is present:
   - **(a) Importer**: extend `scripts/real-data/import-scrabble.ts` with `--league <path>`. It copies the club site's published league table (`website/astro/src/data/scrabble-2026.json`: `[{callsign, month, score}]`, 147 rows, 21 callsigns) into `data/private/scrabble-2026/league.json`. The data stays private (history-archive decision).
   - **(b) Test**: in `packages/rules-engine/test/real-data/scrabble-2026.test.ts`, add a describe block that scores each private log with `contests/presets/scrabble-2026.json` and compares each entrant's monthly score with `league.json`.
     - Differences are counted under named reasons: callsigns radio-kit rejects, records rejected for an invalid mode, and contacts outside the period.
     - The block fails only on unexplained differences. It prints a per-month summary with no callsigns in failure messages beyond the entrant's own.
-  - **(c) Results**: run it locally and record the summary (counts only) in `checklists/requirements.md`.
+  - **(c) Results**: run it locally and record the summary (counts only) here.
+
+  **Run 2026-12-05**: the engine matches the 2026 service on the same contacts for all 21 entrants and every month (0 differences). Of the 147 published league rows, 118 match the committed 2026 code run on the raw logs, and 29 don't (March 11, July 10, August 8; all published higher). Each of the 29 is explained by some contact being doubled (July also has some ×3 candidates).
+  - **Not summer time**: shifting the export's times by an hour either way makes it worse (34–35).
+  - **Not a code change**: the calculator has a single commit (2025-12-20).
+  - **Likely cause**: the deployed function's March, July and August rules differed from the repository. That is a question for the owner; the preset reproduces the committed code.
 
 **Checkpoint**: the historical game is proved by the minute sweep, the corpus, the golden fixture and, locally, the real data.
 
