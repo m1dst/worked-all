@@ -394,9 +394,53 @@ a:hover {
   margin: -1.5rem calc(50% - 50vw) 1.75rem;
   padding: clamp(2.5rem, 7vw, 4.5rem) 1rem;
   background-color: var(--wa-navy);
-  background-image: linear-gradient(135deg, var(--wa-navy), var(--wa-navy-deep));
+  /* A faint locator grid over the navy gradient. */
+  background-image:
+    repeating-linear-gradient(0deg, var(--wa-hero-grid) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(90deg, var(--wa-hero-grid) 0 1px, transparent 1px 48px),
+    linear-gradient(135deg, var(--wa-navy), var(--wa-navy-deep));
   color: var(--wa-on-navy);
   text-align: center;
+  overflow: hidden;
+}
+.hero__inner {
+  position: relative;
+  z-index: 1;
+}
+/* 021: the banner's line drawing (HeroArt), faint, to the right; further back on narrow screens. */
+.hero-art {
+  position: absolute;
+  top: 50%;
+  right: max(2vw, 1rem);
+  width: min(42vw, 460px);
+  height: auto;
+  transform: translateY(-50%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.hero-art__line,
+.hero-art__thin {
+  fill: none;
+  stroke: var(--wa-hero-art);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-art__line {
+  stroke-width: 2.5;
+}
+.hero-art__thin {
+  stroke-width: 1.4;
+  opacity: 0.75;
+}
+.hero-art__dot {
+  fill: var(--wa-hero-art);
+}
+@media (max-width: 900px) {
+  .hero-art {
+    right: 0;
+    width: min(75vw, 360px);
+    opacity: 0.2;
+  }
 }
 .hero__inner {
   max-width: 48rem;
@@ -861,12 +905,13 @@ input[type='radio'] {
 
 /* 005: the upload page. */
 .dropzone {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   margin: 1.25rem 0;
-  padding: 2rem 1.25rem;
+  padding: 2.25rem 1.25rem 2rem;
   border: 2px dashed var(--wa-control);
   border-radius: var(--wa-radius);
   background: var(--wa-white);
@@ -876,64 +921,73 @@ input[type='radio'] {
     background-color 0.2s ease;
 }
 .dropzone:hover,
-.dropzone:focus-within {
+.dropzone--active {
   border-color: var(--wa-blue);
+  background: var(--wa-sky);
 }
 .dropzone--active {
   border-style: solid;
-  border-color: var(--wa-blue);
-  background: var(--wa-sky);
+}
+/* The invisible file input covers the box, so the ring goes on the box. */
+.dropzone:focus-within {
+  outline: 3px solid var(--wa-focus);
+  outline-offset: 2px;
 }
 .dropzone__icon {
   fill: var(--wa-blue);
 }
 .dropzone__label {
   font-family: var(--wa-font-heading);
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
+  color: var(--wa-ink);
 }
-.dropzone .field__hint {
+.dropzone__lead,
+.dropzone__hint {
   margin: 0;
+  color: var(--wa-muted);
 }
-/* 021: the file input itself stays (keyboard and screen readers use it as is); its button takes the site's style. */
-.dropzone input[type='file'] {
-  display: block;
+.dropzone__hint {
+  font-size: 0.9rem;
+  max-width: 28rem;
+}
+.dropzone__button {
+  margin: 0.25rem 0;
+  pointer-events: none;
+}
+.dropzone__input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
-  max-width: 24rem;
-  overflow: hidden;
+  height: 100%;
   min-height: 0;
+  margin: 0;
   padding: 0;
   border: 0;
-  background: none;
-  color: var(--wa-muted);
-  font-size: 0.95rem;
+  opacity: 0;
   cursor: pointer;
 }
-.dropzone input[type='file']::file-selector-button {
-  margin-right: 0.75rem;
-  min-height: 44px;
-  padding: 0.55rem 1.15rem;
-  border: 2px solid var(--wa-blue);
-  border-radius: 8px;
-  background: var(--wa-blue);
-  color: var(--wa-on-blue);
-  font: inherit;
-  font-weight: 600;
+.dropzone__input::file-selector-button {
   cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
 }
-.dropzone input[type='file']:hover::file-selector-button {
-  border-color: var(--wa-blue-hover);
-  background: var(--wa-blue-hover);
+.dropzone--disabled {
+  border-style: dashed;
+  border-color: var(--wa-line);
+  background: var(--wa-page);
 }
-.dropzone input[type='file']:disabled {
+.dropzone--disabled:hover {
+  border-color: var(--wa-line);
+  background: var(--wa-page);
+}
+.dropzone--disabled .dropzone__icon {
+  fill: var(--wa-control);
+}
+.dropzone--disabled .dropzone__button {
+  display: none;
+}
+.dropzone--disabled .dropzone__input {
   cursor: not-allowed;
-}
-.dropzone input[type='file']:disabled::file-selector-button {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 .howto {
   margin: 1rem 0;
@@ -954,8 +1008,16 @@ input[type='radio'] {
 .howto h2.h3 {
   margin: 1rem 0 0.25rem;
 }
-.howto h2::after {
+/* The section-heading bar is for page sections, not the logger names inside this panel. */
+.page .howto h2::after,
+.page .howto section > h2::after {
   display: none;
+}
+.howto section + section {
+  margin-top: 0.25rem;
+}
+.howto section p {
+  margin: 0.25rem 0 0.5rem;
 }
 .howto ol {
   margin: 0.25rem 0 0.5rem;

@@ -69,6 +69,8 @@
   --wa-backdrop: rgb(11 42 74 / 55%);
   --wa-pill: #2a4a6b;
   --wa-pill-line: #5a7898;
+  --wa-hero-grid: rgb(255 255 255 / 5%);
+  --wa-hero-art: #8fb3d9;
 
   --wa-radius: 12px;
   --wa-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;

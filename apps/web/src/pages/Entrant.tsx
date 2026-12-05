@@ -67,7 +67,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   if (!view)
     return (
       <>
-        <PageBanner pill="Entrant" title={callsign.toUpperCase()} />
+        <PageBanner art="antenna" pill="Entrant" title={callsign.toUpperCase()} />
         {error ? <p>{error.includes('Not entered') ? 'Not entered in this contest.' : error}</p> : <p>Loading…</p>}
         <ErrorSummary message={error && !error.includes('Not entered') ? error : null} />
       </>
@@ -76,7 +76,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   const base = `/contests/${encodeURIComponent(view.contest.id)}`;
   return (
     <>
-      <PageBanner pill={view.contest.title} title={view.callsign}>
+      <PageBanner art="antenna" pill={view.contest.title} title={view.callsign}>
         <p className="crumbs hero__crumbs">
           <Link to={base}>← {view.contest.title}</Link>
           {' · '}

@@ -10,7 +10,10 @@ export interface LoggerHowTo {
   note?: string;
 }
 
-export const LOGGERS: readonly LoggerHowTo[] = [
+/** Keeps each menu arrow with the word before it, so a line never starts with "→". */
+const nb = (steps: string) => steps.replace(/ → /g, ' → ');
+
+const LIST: LoggerHowTo[] = [
   { id: 'log4om', name: 'Log4OM', steps: 'File → Export → ADIF export. Choose all QSOs (or a date range) and save the .adi file.' },
   { id: 'n1mm', name: 'N1MM Logger+', steps: 'File → Export → Export ADIF to file. Export each contest database you used.' },
   {
@@ -35,3 +38,5 @@ export const LOGGERS: readonly LoggerHowTo[] = [
     note: "Club Log's download is a cut-down copy (date, time, band, callsign and QSL status, without comments, names or locators). Use it only if your own logger's file isn't available, and check the preview.",
   },
 ];
+
+export const LOGGERS: readonly LoggerHowTo[] = LIST.map((l) => ({ ...l, steps: nb(l.steps) }));

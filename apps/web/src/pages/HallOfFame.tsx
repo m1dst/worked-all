@@ -62,11 +62,12 @@ export function HallOfFame() {
   return (
     <>
       <PageBanner
+        art="trophy"
         pill="Club competitions"
         title="Hall of Fame"
         subtitle={
           data && data.years.length > 0
-            ? `${data.years.length} years of Worked All schemes, with their winners`
+            ? `${data.years.length} ${data.years.length === 1 ? 'year' : 'years'} of Worked All schemes, with their winners`
             : 'Every Worked All scheme by year, with its winners'
         }
       />
@@ -116,14 +117,14 @@ export function ArchivedScheme({ id }: { id: string }) {
   if (!s)
     return (
       <>
-        <PageBanner pill="Hall of Fame" title="Hall of Fame" />
+        <PageBanner art="trophy" pill="Hall of Fame" title="Hall of Fame" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
     );
   return (
     <>
-      <PageBanner pill="Hall of Fame" title={s.title} subtitle={`${s.year} · shown as published at the time`}>
+      <PageBanner art="trophy" pill="Hall of Fame" title={s.title} subtitle={`${s.year} · shown as published at the time`}>
         <p className="crumbs hero__crumbs">
           <Link to="/hall-of-fame">← All years</Link>
         </p>

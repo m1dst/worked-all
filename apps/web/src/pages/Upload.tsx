@@ -350,31 +350,44 @@ export function Upload() {
       )}
       {boot && open.length === 0 && <Notice>There are no contests taking uploads at the moment.</Notice>}
 
-      <div
-        className={`dropzone${dragging ? ' dropzone--active' : ''}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-      >
-        <svg className="dropzone__icon" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false">
-          <path d="M12 3 6.5 8.5l1.4 1.4L11 6.8V16h2V6.8l3.1 3.1 1.4-1.4L12 3ZM5 18v2h14v-2H5Z" />
-        </svg>
-        <label htmlFor="log-file" className="field__label dropzone__label">
-          Log file (ADIF)
-        </label>
-        <input
-          ref={input}
-          id="log-file"
-          type="file"
-          accept=".adi,.adif,text/plain"
-          disabled={!boot || open.length === 0 || phase === 'previewing' || phase === 'sending'}
-          onChange={(e) => void choose(e.target.files?.[0])}
-        />
-        <p className="field__hint">Choose a .adi file, or drop it here.</p>
-      </div>
+      {(() => {
+        const disabled = !boot || open.length === 0 || phase === 'previewing' || phase === 'sending';
+        return (
+          <div
+            className={`dropzone${dragging ? ' dropzone--active' : ''}${disabled ? ' dropzone--disabled' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!disabled) setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+          >
+            <svg className="dropzone__icon" viewBox="0 0 24 24" width="44" height="44" aria-hidden="true" focusable="false">
+              <path d="M12 3 6.5 8.5l1.4 1.4L11 6.8V16h2V6.8l3.1 3.1 1.4-1.4L12 3ZM5 18v2h14v-2H5Z" />
+            </svg>
+            <label htmlFor="log-file" className="dropzone__label">
+              Log file (ADIF)
+            </label>
+            <p className="dropzone__lead" aria-hidden="true">
+              {disabled && boot && open.length === 0 ? 'Uploads open when a contest is taking logs.' : 'Drop it here, or'}
+            </p>
+            {/* The real file input covers the whole box (invisible), so a click anywhere chooses a file and keyboard users get the box's focus ring. */}
+            <span className="btn btn--primary dropzone__button" aria-hidden="true">
+              Choose a file
+            </span>
+            <input
+              ref={input}
+              id="log-file"
+              className="dropzone__input"
+              type="file"
+              accept=".adi,.adif,text/plain"
+              disabled={disabled}
+              onChange={(e) => void choose(e.target.files?.[0])}
+            />
+            <p className="dropzone__hint">An .adi or .adif file from any logger. It's read on this device first.</p>
+          </div>
+        );
+      })()}
 
       <p role="status" aria-live="polite" className="upload-status">
         {status}
