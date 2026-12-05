@@ -141,7 +141,6 @@ describe('the footer (US4)', () => {
     expect(f.getByRole('link', { name: 'Worked All' }).getAttribute('href')).toBe('https://git.example.org/worked-all');
     expect((await f.findByRole('link', { name: 'abc1234' })).getAttribute('href')).toBe('https://git.example.org/worked-all/commit/abc1234');
     expect(f.getByText(/Version 0\.1\.113/).textContent).toMatch(/built 5 Dec 2026, 10:00 UTC/);
-    expect(f.getByLabelText('Colours')).toBeTruthy();
   });
 
   it('without the settings: no links to the club, source or build, no invitation; a failed version leaves the rest', async () => {

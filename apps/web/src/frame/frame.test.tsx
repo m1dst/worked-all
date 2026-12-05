@@ -2,10 +2,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { CONFIG, fakeApi } from '../test-api.js';
+import { applyThemeChoice } from './theme-choice.js';
 
 beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
@@ -36,14 +36,13 @@ describe('the frame', () => {
     expect(document.getElementById('main')?.tagName).toBe('MAIN');
   });
 
-  it('the colour choice persists as wa:theme and sets data-theme; "match my device" clears both', async () => {
-    const user = userEvent.setup();
+  it('has no colour switch: the site follows the device, and a choice the old switch saved is cleared (021)', async () => {
+    window.localStorage.setItem('wa:theme', 'dark');
+    document.documentElement.dataset.theme = 'dark';
+    applyThemeChoice('system'); // what main.tsx does on start
     render(<App />);
-    const select = screen.getByLabelText('Colours');
-    await user.selectOptions(select, 'dark');
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(window.localStorage.getItem('wa:theme')).toBe('dark');
-    await user.selectOptions(select, 'system');
+    expect(await screen.findByRole('contentinfo')).toBeTruthy();
+    expect(screen.queryByLabelText('Colours')).toBeNull();
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(window.localStorage.getItem('wa:theme')).toBeNull();
   });

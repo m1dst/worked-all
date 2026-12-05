@@ -158,7 +158,7 @@ export function NewContact() {
       <p>For a contact that isn't in an ADIF log. It counts in every open contest it qualifies for, like an uploaded one.</p>
       <ErrorSummary message={error} />
       {result && <Notice tone="ok">{result}</Notice>}
-      <form onSubmit={(e) => void submit(e)} noValidate>
+      <form onSubmit={(e) => void submit(e)} noValidate className="form">
         {field(
           'call',
           'Callsign worked',

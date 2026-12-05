@@ -7,28 +7,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { useApp } from '../lib/app-state.js';
 import { api, formatUtc, type SiteConfig } from '../lib/site.js';
-import { applyThemeChoice, loadThemeChoice, type ThemeChoice } from './theme-choice.js';
-
-function ThemeSwitch() {
-  const [choice, setChoice] = useState<ThemeChoice>(loadThemeChoice);
-  return (
-    <label className="theme-switch">
-      <span>Colours</span>
-      <select
-        value={choice}
-        onChange={(e) => {
-          const c = e.target.value as ThemeChoice;
-          setChoice(c);
-          applyThemeChoice(c);
-        }}
-      >
-        <option value="system">Match my device</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
-  );
-}
 
 /** 021 (US2, FR-020): the club's logo on a light plate, linked to its website; the name when there's no logo or it fails. */
 export function BrandLogo({ config }: { config: SiteConfig | null }) {
@@ -199,7 +177,6 @@ function Footer() {
               <Link to="/playground">Rules playground</Link>
             </li>
           </ul>
-          <ThemeSwitch />
         </section>
         <section aria-labelledby="footer-about">
           <h2 id="footer-about" className="site-footer__title">

@@ -329,6 +329,31 @@ export function Upload() {
         Choose your log as an ADIF file (.adi). It's read on this device first, so you can see what it adds before anything is sent. No log file?{' '}
         <Link to="/contacts/new">Add a contact by hand</Link>.
       </p>
+      <details className="howto">
+        <summary>How to get an ADIF file from your logger</summary>
+        <p>Export from the program you log in where you can: it keeps every detail, such as locators and references, that some contests score.</p>
+        <h2 className="h3">DXLog.net</h2>
+        <ol>
+          <li>Open the contest log.</li>
+          <li>
+            Choose <strong>File › Export › ADIF</strong> and save the file. It ends in <code>.adi</code>.
+          </li>
+          <li>Leave the option that puts dupe and multiplier notes in the comments switched off: it replaces your own comments.</li>
+        </ol>
+        <h2 className="h3">Club Log</h2>
+        <ol>
+          <li>
+            Sign in at clublog.org and open your <strong>Settings</strong>.
+          </li>
+          <li>Download your log as ADIF (one file per callsign).</li>
+        </ol>
+        <p className="field__hint">
+          Club Log's download is a cut-down copy: date, time, band, callsign and QSL status, without comments, names or locators. Use it only if your own
+          logger's file isn't available, and check the preview shows what you expect.
+        </p>
+        <h2 className="h3">Other loggers</h2>
+        <p>Most loggers have an export to ADIF (often under File › Export). Any standard ADIF file works.</p>
+      </details>
       <ErrorSummary message={error} />
       {boot && !boot.uploadsOpen && (
         <Notice tone="warn">The club's free daily allowance for uploads has been used up. Uploads open again at {boot.resumesAt ?? '00:00 UTC'}.</Notice>
@@ -344,7 +369,10 @@ export function Upload() {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <label htmlFor="log-file" className="field__label">
+        <svg className="dropzone__icon" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false">
+          <path d="M12 3 6.5 8.5l1.4 1.4L11 6.8V16h2V6.8l3.1 3.1 1.4-1.4L12 3ZM5 18v2h14v-2H5Z" />
+        </svg>
+        <label htmlFor="log-file" className="field__label dropzone__label">
           Log file (ADIF)
         </label>
         <input
@@ -355,7 +383,7 @@ export function Upload() {
           disabled={!boot || open.length === 0 || phase === 'previewing' || phase === 'sending'}
           onChange={(e) => void choose(e.target.files?.[0])}
         />
-        <p className="field__hint">Or drop the file here.</p>
+        <p className="field__hint">Choose a .adi file, or drop it here.</p>
       </div>
 
       <p role="status" aria-live="polite" className="upload-status">

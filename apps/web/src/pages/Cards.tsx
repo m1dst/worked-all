@@ -117,7 +117,7 @@ export default function Cards({ contestId }: { contestId: string }) {
                     : '✗ The seed does not match the published fingerprint. Please tell the organisers.'}
                 </p>
               )}
-              <form onSubmit={(e) => void show(e)} noValidate>
+              <form onSubmit={(e) => void show(e)} noValidate className="form">
                 <h2>Show a card</h2>
                 <div className="field">
                   <label htmlFor="card-call">Callsign</label>

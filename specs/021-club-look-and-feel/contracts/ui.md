@@ -38,7 +38,7 @@ The status, medal, focus, shadow and backdrop tokens stay, re-tuned to pass in b
 | `PageBanner` | `<section class="banner">` holding `.banner__pill` (text), the `<h1 tabIndex={-1}>` (keeps the existing focus-on-navigate) and an optional `<p class="banner__sub">`. The pages that use it don't render their own h1. |
 | `Winner` | An inline SVG cup (`aria-hidden`) plus visible text: "Overall winner", or the place as "1st", "2nd" or "3rd" with the medal token. |
 | `QrzLink` | Props `{ callsign, label?, compact? }`. Renders nothing if `baseCallsign` is null. `href="https://www.qrz.com/db/{BASE}"`, `target="_blank"`, `rel="noopener noreferrer"`. Accessible name: "{BASE} on QRZ.com (opens in a new tab)". With `compact`, the visible text is "QRZ" and the accessible name is the same. |
-| `Footer` | Dark, with three columns that stack on a phone. **Club**: the name (linked to `clubUrl`), and the invitation line when `clubInvite` is set. **Site**: Help, Hall of Fame, Rules playground, and the theme choice. **About**: the open-source credit (linked to `sourceUrl`), "Times in UTC", and the version line (`Version {v} ({build sha}) · built {date} UTC`, with the sha linked to `{sourceUrl}/commit/{sha}` only when `sourceUrl` is set). If `/version` fails, the version line is left out. |
+| `Footer` | Dark, with three columns that stack on a phone. **Club**: the name (linked to `clubUrl`), and the invitation line when `clubInvite` is set. **Site**: Help, Hall of Fame and Rules playground (the colour switch was removed on 2026-12-05; the site follows the device). **About**: the open-source credit (linked to `sourceUrl`), "Times in UTC", and the version line (`Version {v} ({build sha}) · built {date} UTC`, with the sha linked to `{sourceUrl}/commit/{sha}` only when `sourceUrl` is set). If `/version` fails, the version line is left out. |
 
 ## Where things go
 
@@ -54,3 +54,19 @@ The status, medal, focus, shadow and backdrop tokens stay, re-tuned to pass in b
 | Others (help, sign-in, register, account, upload, playground) | none; a plain h1 | — |
 
 Certificates keep their print layout. The header and footer are hidden in `@media print`.
+
+## League tables (owner, 2026-12-05)
+
+Leaderboards and past-results tables use the club website's league style (`table--league`):
+
+- **The grid:** a boxed grid, a grey heading row, and the place and callsign columns bold on a tint.
+- **Top in column:** the top score in each numeric column is yellow, outlined in red, with hidden
+  words "(top in column)".
+- **The winner:** the overall winner's total is solid red. A cup and the hidden words "overall
+  winner" go beside the callsign; for category tables, the words are "winner".
+- **The key:** a legend above the table names both marks.
+- **Both themes:** the table keeps its light colours in dark mode, as on the club's site, which has
+  no dark theme.
+- **The red:** `#d7372a`, not the club's `#e8311a`, which is 4.3:1 with white text, under the 4.5:1
+  needed.
+

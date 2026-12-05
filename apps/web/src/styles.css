@@ -548,6 +548,12 @@ a:hover {
   max-width: 32rem;
   margin: 1rem 0 1.5rem;
 }
+.form > .btn {
+  justify-self: start;
+}
+.form > .row {
+  margin-top: 0.4rem;
+}
 .form--inline {
   max-width: 40rem;
   align-items: end;
@@ -803,19 +809,102 @@ input[type='radio'] {
 
 /* 005: the upload page. */
 .dropzone {
-  border: 2px dashed var(--wa-line);
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin: 1.25rem 0;
+  padding: 2rem 1.25rem;
+  border: 2px dashed var(--wa-control);
   border-radius: var(--wa-radius);
-  padding: 1rem 1.1rem;
-  margin: 1rem 0;
+  background: var(--wa-white);
+  text-align: center;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+.dropzone:hover,
+.dropzone:focus-within {
+  border-color: var(--wa-blue);
 }
 .dropzone--active {
   border-style: solid;
+  border-color: var(--wa-blue);
   background: var(--wa-sky);
 }
+.dropzone__icon {
+  fill: var(--wa-blue);
+}
+.dropzone__label {
+  font-family: var(--wa-font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.dropzone .field__hint {
+  margin: 0;
+}
+/* 021: the file input itself stays (keyboard and screen readers use it as is); its button takes the site's style. */
 .dropzone input[type='file'] {
   display: block;
   max-width: 100%;
-  margin: 0.5rem 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wa-muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.dropzone input[type='file']::file-selector-button {
+  margin-right: 0.75rem;
+  min-height: 44px;
+  padding: 0.55rem 1.15rem;
+  border: 2px solid var(--wa-blue);
+  border-radius: 8px;
+  background: var(--wa-blue);
+  color: var(--wa-on-blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.dropzone input[type='file']:hover::file-selector-button {
+  border-color: var(--wa-blue-hover);
+  background: var(--wa-blue-hover);
+}
+.dropzone input[type='file']:disabled {
+  cursor: not-allowed;
+}
+.dropzone input[type='file']:disabled::file-selector-button {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.howto {
+  margin: 1rem 0;
+  padding: 0.75rem 1.1rem;
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+  background: var(--wa-white);
+}
+.howto summary {
+  min-height: 24px;
+  font-weight: 600;
+  color: var(--wa-blue);
+  cursor: pointer;
+}
+.howto[open] summary {
+  margin-bottom: 0.5rem;
+}
+.howto h2.h3 {
+  margin: 1rem 0 0.25rem;
+}
+.howto h2::after {
+  display: none;
+}
+.howto ol {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.4rem;
 }
 .upload-status:empty {
   display: none;
@@ -865,6 +954,115 @@ section > .card {
 }
 .table input {
   min-width: 9rem;
+}
+
+/*
+ * 021: league tables in the club website's style: a boxed grid, grey heading row, bold callsign
+ * column, the top score in each column yellow outlined in red, the overall winner's total solid red
+ * with a cup by the callsign. Light in both themes, like the club's site. Words carry the meaning too.
+ */
+.league-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+.chip {
+  display: inline-block;
+  min-width: 8rem;
+  padding: 0.3rem 0.9rem;
+  border: 2px solid var(--wa-league-line);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--wa-league-ink);
+  background: var(--wa-league-cell);
+}
+.chip--top {
+  background: var(--wa-league-top);
+  border-color: var(--wa-league-top-line);
+}
+.chip--overall {
+  background: var(--wa-league-overall);
+  border-color: var(--wa-league-overall);
+  color: var(--wa-on-league-overall);
+}
+.table-wrap:has(> .table--league) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.table--league {
+  width: auto;
+  min-width: 50%;
+  font-size: 0.9rem;
+  border: 1px solid var(--wa-league-line);
+  color: var(--wa-league-ink);
+}
+.table--league th,
+.table--league td {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--wa-league-line);
+  background: var(--wa-league-cell);
+  color: var(--wa-league-ink);
+  white-space: nowrap;
+}
+.table--league thead th {
+  background: var(--wa-league-head);
+  color: var(--wa-league-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: bottom;
+}
+.table--league thead th :focus-visible {
+  outline-color: var(--wa-focus);
+}
+.table--league tbody tr:nth-child(even) > * {
+  background: var(--wa-league-cell);
+}
+.table--league tbody tr:last-child > * {
+  border-bottom: 1px solid var(--wa-league-line);
+}
+.table--league .league__call,
+.table--league .league__place {
+  background: var(--wa-league-label);
+  font-weight: 700;
+}
+.table--league tbody tr:nth-child(even) > .league__call,
+.table--league tbody tr:nth-child(even) > .league__place {
+  background: var(--wa-league-label);
+}
+.table--league a {
+  color: var(--wa-league-link);
+}
+.table--league .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.table--league td.league__top,
+.table--league tbody tr:nth-child(even) > td.league__top {
+  background: var(--wa-league-top);
+  border: 2px solid var(--wa-league-top-line);
+  font-weight: 800;
+}
+.table--league td.league__overall,
+.table--league tbody tr:nth-child(even) > td.league__overall {
+  background: var(--wa-league-overall);
+  border: 2px solid var(--wa-league-overall);
+  color: var(--wa-on-league-overall);
+  font-weight: 800;
+}
+.table--league .field__hint {
+  color: var(--wa-league-ink);
+}
+.table--league caption:not(.visually-hidden) {
+  padding: 0 0 0.5rem;
+  /* The caption sits on the page, not the light table: the page's text colour (both themes). */
+  color: var(--wa-ink);
 }
 .visually-hidden {
   position: absolute;

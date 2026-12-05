@@ -7,7 +7,8 @@ import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
-import { Cup, Winner } from '../frame/Winner.js';
+import { Cup } from '../frame/Winner.js';
+import { columnTops, LeagueLegend, numberOf, OverallMark, TopMark } from '../frame/League.js';
 import { api } from '../lib/site.js';
 
 type Scheme =
@@ -139,40 +140,65 @@ export function ArchivedScheme({ id }: { id: string }) {
           </>
         )}
       </p>
-      {s.tables.map((t, i) => (
-        <div key={i} className="table-wrap" role="region" aria-label={t.title} tabIndex={0}>
-          <table className="table">
-            <caption>{t.title}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Place</th>
-                <th scope="col">Callsign</th>
-                <th scope="col">Score</th>
-                {t.columns.map((c) => (
-                  <th key={c} scope="col">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {t.rows.map((r) => (
-                <tr key={r.callsign}>
-                  <td>{r.place}</td>
-                  <td>
-                    <QrzLink callsign={r.callsign} />
-                    {r.place === 1 && <Winner label="Winner" />}
-                  </td>
-                  <td>{r.score}</td>
-                  {r.extra.map((x, j) => (
-                    <td key={j}>{x}</td>
+      {s.tables.length > 0 && (
+        <LeagueLegend
+          top={s.tables.some((t) =>
+            columnTops(
+              t.rows.map((r) => r.extra.map(numberOf)),
+              t.columns.length,
+            ).some((v) => v !== null),
+          )}
+          winner={s.tables.length > 1 ? 'Winner' : 'Overall winner'}
+        />
+      )}
+      {s.tables.map((t, i) => {
+        // 021: the top published figure in each extra column, when the column is numeric.
+        const tops = columnTops(
+          t.rows.map((r) => r.extra.map(numberOf)),
+          t.columns.length,
+        );
+        const winner = s.tables.length > 1 ? 'winner' : 'overall winner';
+        return (
+          <div key={i} className="table-wrap" role="region" aria-label={t.title} tabIndex={0}>
+            <table className="table table--league">
+              <caption>{t.title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Place</th>
+                  <th scope="col">Callsign</th>
+                  <th scope="col">Score</th>
+                  {t.columns.map((c) => (
+                    <th key={c} scope="col">
+                      {c}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
+              </thead>
+              <tbody>
+                {t.rows.map((r) => (
+                  <tr key={r.callsign}>
+                    <td className="league__place">{r.place}</td>
+                    <td className="league__call">
+                      <QrzLink callsign={r.callsign} />
+                      {r.place === 1 && <OverallMark label={winner} />}
+                    </td>
+                    <td className={r.place === 1 ? 'num league__overall' : 'num'}>{r.score}</td>
+                    {r.extra.map((x, j) => {
+                      const top = tops[j] !== null && numberOf(x) === tops[j];
+                      return (
+                        <td key={j} className={numberOf(x) === null ? undefined : top ? 'num league__top' : 'num'}>
+                          {x}
+                          {top && <TopMark />}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
     </>
   );
 }

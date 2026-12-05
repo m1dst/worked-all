@@ -59,7 +59,8 @@ describe('Hall of Fame', () => {
     // 021: the banner gives the year; each callsign links to QRZ.com; first place carries the cup and "Winner".
     expect(screen.getByText('2015 · shown as published at the time')).toBeTruthy();
     expect(within(t).getAllByRole('link', { name: /on QRZ\.com/ }).length).toBeGreaterThan(0);
-    expect(within(t).getAllByText('Winner').length).toBeGreaterThan(0);
+    expect(within(t).getAllByText(/winner/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/^(Overall winner|Winner)$/, { selector: '.chip' })).toBeTruthy(); // 021: the league key
   });
 });
 

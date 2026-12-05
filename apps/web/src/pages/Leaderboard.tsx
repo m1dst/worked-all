@@ -9,6 +9,7 @@ import { ErrorSummary } from '../frame/forms.js';
 import { api } from '../lib/site.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
+import { columnTops, LeagueLegend, OverallMark, TopMark } from '../frame/League.js';
 
 interface Row {
   rank: number;
@@ -59,6 +60,17 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
 
   // 007: the adjustment column appears only when a judge has adjusted someone on this board.
   const adjusted = !!view?.rows.some((r) => (r.adjustment ?? 0) !== 0);
+  // 021: the top score in each breakdown column, over the whole board (a search never changes it).
+  const tops = useMemo(
+    () =>
+      view
+        ? columnTops(
+            view.rows.map((r) => view.board.breakdown.map((b) => r.breakdown[b.key] ?? 0)),
+            view.board.breakdown.length,
+          )
+        : [],
+    [view],
+  );
   const shown = useMemo(() => {
     if (!view) return [];
     const q = query.trim().toUpperCase();
@@ -128,69 +140,80 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
       ) : shown.length === 0 ? (
         <p>No callsign matches "{query.trim()}".</p>
       ) : (
-        <div className="table-wrap" role="region" aria-label="Leaderboard table" tabIndex={0}>
-          <table className="table">
-            <caption>
-              {view.contest.title}: {view.board.title}
-            </caption>
-            <thead>
-              <tr>
-                {header('rank', 'Rank')}
-                {view.snapshotWeek && <th scope="col">Since last week</th>}
-                {header('callsign', 'Callsign')}
-                {view.contest.groupLabel && <th scope="col">{view.contest.groupLabel}</th>}
-                <th scope="col">Total</th>
-                {adjusted && <th scope="col">Adjustment</th>}
-                {view.board.breakdown.map((b) => (
-                  <th key={b.key} scope="col" aria-sort={sort.key === `b:${b.key}` ? sort.dir : undefined}>
-                    <button type="button" className="sort" onClick={() => sortBy(`b:${b.key}`)}>
-                      {b.label}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.callsign}>
-                  <td>
-                    {r.rank <= 3 ? (
-                      <span className={`medal medal--${r.rank}`}>
-                        <span aria-hidden="true">● </span>
-                        {PLACES[r.rank - 1]}
-                      </span>
-                    ) : (
-                      r.rank
-                    )}
-                  </td>
-                  {view.snapshotWeek && (
-                    <td>
-                      {r.movement && (
-                        <>
-                          <span aria-hidden="true">{ARROWS[r.movement.kind]} </span>
-                          <span className="movement">{movementText(r.movement)}</span>
-                        </>
-                      )}
-                    </td>
-                  )}
-                  <td>
-                    <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>{r.callsign}</Link>
-                    <QrzLink callsign={r.callsign} compact />
-                  </td>
-                  {view.contest.groupLabel && <td>{r.group ?? ''}</td>}
-                  <td>
-                    {r.total}
-                    {r.bonuses.length > 0 && <span className="field__hint"> (includes {r.bonuses.map((b) => `${b.label} +${b.points}`).join(', ')})</span>}
-                  </td>
-                  {adjusted && <td>{signed(r.adjustment ?? 0)}</td>}
+        <>
+          <LeagueLegend top={view.board.breakdown.length > 0} />
+          <div className="table-wrap" role="region" aria-label="Leaderboard table" tabIndex={0}>
+            <table className="table table--league">
+              <caption>
+                {view.contest.title}: {view.board.title}
+              </caption>
+              <thead>
+                <tr>
+                  {header('rank', 'Rank')}
+                  {view.snapshotWeek && <th scope="col">Since last week</th>}
+                  {header('callsign', 'Callsign')}
+                  {view.contest.groupLabel && <th scope="col">{view.contest.groupLabel}</th>}
+                  <th scope="col">Total</th>
+                  {adjusted && <th scope="col">Adjustment</th>}
                   {view.board.breakdown.map((b) => (
-                    <td key={b.key}>{r.breakdown[b.key] ?? 0}</td>
+                    <th key={b.key} scope="col" aria-sort={sort.key === `b:${b.key}` ? sort.dir : undefined}>
+                      <button type="button" className="sort" onClick={() => sortBy(`b:${b.key}`)}>
+                        {b.label}
+                      </button>
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.callsign}>
+                    <td className="league__place">
+                      {r.rank <= 3 ? (
+                        <span className={`medal medal--${r.rank}`}>
+                          <span aria-hidden="true">● </span>
+                          {PLACES[r.rank - 1]}
+                        </span>
+                      ) : (
+                        r.rank
+                      )}
+                    </td>
+                    {view.snapshotWeek && (
+                      <td>
+                        {r.movement && (
+                          <>
+                            <span aria-hidden="true">{ARROWS[r.movement.kind]} </span>
+                            <span className="movement">{movementText(r.movement)}</span>
+                          </>
+                        )}
+                      </td>
+                    )}
+                    <td className="league__call">
+                      <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>{r.callsign}</Link>
+                      {r.rank === 1 && <OverallMark />}
+                      <QrzLink callsign={r.callsign} compact />
+                    </td>
+                    {view.contest.groupLabel && <td>{r.group ?? ''}</td>}
+                    <td className={r.rank === 1 ? 'num league__overall' : 'num'}>
+                      {r.total}
+                      {r.bonuses.length > 0 && <span className="field__hint"> (includes {r.bonuses.map((b) => `${b.label} +${b.points}`).join(', ')})</span>}
+                    </td>
+                    {adjusted && <td className="num">{signed(r.adjustment ?? 0)}</td>}
+                    {view.board.breakdown.map((b, i) => {
+                      const v = r.breakdown[b.key] ?? 0;
+                      const top = tops[i] !== null && v === tops[i];
+                      return (
+                        <td key={b.key} className={top ? 'num league__top' : 'num'}>
+                          {v}
+                          {top && <TopMark />}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </>
   );

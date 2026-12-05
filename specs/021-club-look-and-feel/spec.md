@@ -44,6 +44,10 @@ there.
   https://www.sdarc.net, set on the live site after deployment.
 - Q: The footer's invitation for other clubs? → A: the owner's email address, as War Machines'
   footer shows it; held only in the installation's settings, not in the repository.
+- Q: Leaderboard style? → A: like the club website's league tables (owner, after the first
+  deploy): a boxed grid, yellow-and-red top scores, a solid red winner's total with a cup.
+- Q: The colour switch? → A: removed (owner): the site follows the device's light or dark setting.
+  This changes FR-010's "the visitor's light / dark / device choice".
 - Q: Should the source links appear while the repository is private? → A: yes, link to
   https://github.com/m1dst/worked-all anyway (the owner's choice); only people with access can
   open it.
