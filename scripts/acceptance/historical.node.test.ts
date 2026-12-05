@@ -57,8 +57,8 @@ describe('AC1: the twelve historical schemes', () => {
 });
 
 describe('AC6: every preset has approved rules text', () => {
-  it('there are 26 presets', () => {
-    expect(presets).toHaveLength(26); // 023: scrabble-2026
+  it('there are 27 presets', () => {
+    expect(presets).toHaveLength(27); // 023: scrabble-2026, scrabble-template
   });
 
   it.each(presets)('%s: rules.expected.md', (id) => {

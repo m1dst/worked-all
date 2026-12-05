@@ -48,6 +48,6 @@ describe.each(presets.map((c) => [c.id, c] as const))('%s', (_id, contest) => {
   });
 });
 
-it('covers all 26 presets', () => {
-  expect(presets).toHaveLength(26); // 023: scrabble-2026
+it('covers all 27 presets', () => {
+  expect(presets).toHaveLength(27); // 023: scrabble-2026, scrabble-template
 });

@@ -45,7 +45,7 @@ function fixture(name: string) {
 describe(`all presets and fixtures, in this runtime`, () => {
   it('finds every fixture (bundled at build time)', () => {
     expect(fixtureNames.length).toBeGreaterThanOrEqual(15);
-    expect(Object.keys(presets)).toHaveLength(26); // 023: scrabble-2026
+    expect(Object.keys(presets)).toHaveLength(27); // 023: scrabble-2026, scrabble-template
   });
   for (const name of fixtureNames) {
     it(`${name}: validates, scores to the hand-computed results, and renders the approved rules text`, () => {

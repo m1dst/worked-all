@@ -411,13 +411,13 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
 
 **Independent test**: Create a 2027 contest from the template, draw its bonuses, validate it with secrets and preview it, all following quickstart §2.
 
-- [ ] T050 [US4] Write `contests/presets/scrabble-template.json`. It is the same game as `scrabble-2026` (T016) dated 2027:
+- [X] T050 [US4] Write `contests/presets/scrabble-template.json`. It is the same game as `scrabble-2026` (T016) dated 2027:
   - each month's `rules.points` has `letterValues` and no multipliers;
   - `secretBonuses: { multipliers: [2, 3], stack: false, commitments: [] }`;
   - one `uploadsCloseAt` for the contest (Q2), with no per-segment closes.
 
   It validates with no warnings, so the existing preset test passes (no fixture needed). `contest check` reports `SECRETS_NOT_DRAWN`.
-- [ ] T051 [US4] Write `scripts/admin/scrabble-workflow.test.ts`, an end-to-end test of the admin flow in a temp dir:
+- [X] T051 [US4] Write `scripts/admin/scrabble-workflow.test.ts`, an end-to-end test of the admin flow in a temp dir:
   1. `contest new --from scrabble-template --id scrabble-test --year 2027`;
   2. `bonuses draw --spec 3x1,2x1 --seed demo`;
   3. `npm run contest -- validate … --secrets …` is valid with fingerprints ✓;

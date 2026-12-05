@@ -8,7 +8,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('presets', () => {
   it('lists every shipped preset by title and year, newest first', () => {
     const list = presets();
-    expect(list.length).toBe(26); // 023: scrabble-2026
+    expect(list.length).toBe(27); // 023: scrabble-2026, scrabble-template
     // The twelve 2028 presets (011, 012, 016) come first, then WAE 2027.
     const ids2028 = [
       'alphabet',
