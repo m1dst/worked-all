@@ -444,7 +444,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - **Styling**: token colours added to `apps/web/src/theme.css` (tile face and value) with styles in `apps/web/src/styles.css`. Light and dark contrast are checked in `apps/web/src/contrast.test.ts`.
 
   Use it in `apps/web/src/pages/Leaderboard.tsx` when the board has `tiles`. (`frame/League.tsx` draws only the legend and marks; callsigns are rendered by the leaderboard page.) Turn `callsignTiles` on in `scrabble-2026.json` and `scrabble-template.json`, then re-check T018's golden files (board JSON only; rules text unchanged).
-- [ ] T055 [US5] Write `tests/e2e/callsign-tiles.spec.ts`: tiles show values, the accessible name of the callsign link is the callsign once, there is no horizontal scroll at 360 px, and axe is clean in light and dark. Add the page to `tests/e2e/a11y-checklist.ts` / `tests/acceptance/a11y-checklist.spec.ts`.
+- [X] T055 [US5] Write `tests/e2e/callsign-tiles.spec.ts`: tiles show values, the accessible name of the callsign link is the callsign once, there is no horizontal scroll at 360 px, and axe is clean in light and dark. Add the page to `tests/e2e/a11y-checklist.ts` / `tests/acceptance/a11y-checklist.spec.ts`.
 
 ---
 
@@ -468,7 +468,7 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   Delete the quickstart's test files in `data/private/contests/`.
 
   **Run 2026-12-05**: §2 through the real CLI took 10 s of commands. `contest new` from the template, `bonuses draw --seed demo` (11 periods, one ×3 and one ×2 each), the same seed redrawing the same rules, and `validate --secrets` with every fingerprint matching. §1 and §3 to §5 are covered by the automated suites listed in TRACEABILITY.md, including both e2e specs on desktop and phone. SC-003: met (well under 15 minutes). SC-007: the rules page's table and worked example let K1ABC (13), QZ1X (29), G4ABC/P (16) and W1AW (10) be worked out by hand, matching the fixture README. The test files were deleted.
-- [ ] T061 Run the full gate: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run bench` (the upload bench is unchanged within noise) and the a11y checklist (019). Every historical preset's golden results must be unchanged (SC-006).
+- [X] T061 Run the full gate: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run bench` (the upload bench is unchanged within noise) and the a11y checklist (019). Every historical preset's golden results must be unchanged (SC-006).
 
   **Run 2026-12-05**:
   - `npm test`: 258 files and 1,970 tests passed; 1 skipped, the private real-data file, which skips without the local data and passed with it in T019.
@@ -476,7 +476,13 @@ US2 (secret bonuses) → US3 (pool and draw) → US4b (template) → US5 (tiles)
   - `npm run build` passes, including the bundle check and the Worker dry-run.
   - `npm run bench`: every budget met when run alone (4 of 4). "map 500 QSOs × 3 contests < 4 ms" missed twice only while the a11y sweep's server and browsers ran at the same time. The only per-contact change is one field on the multiplier record.
   - Every historical preset's golden results are unchanged.
-- [ ] T062 Mark the spec's status as Implemented in `specs/023-scrabble-callsign-scoring/spec.md`, tick this file, and run `/speckit-converge` to check nothing is left. Remind the owner that deploying is their decision (`main` auto-deploys).
+
+  **Rerun after the rebase onto 024 (2026-12-05)**:
+  - `npm test`: 264 files and 2,004 tests passed; 1 skipped.
+  - Typecheck, lint and build are clean.
+  - The a11y checklist passed on a quiet machine: 15 passed, 7 skipped as designed.
+  - `npm run bench`: on a quiet machine, "map 500 QSOs" and the members-sync plan each miss now and then. They miss just as often on `main` (1 of 3 runs on the branch, 2 of 3 on `main`), so this is noise on this machine, not something 023 changed.
+- [X] T062 Mark the spec's status as Implemented in `specs/023-scrabble-callsign-scoring/spec.md`, tick this file, and run `/speckit-converge` to check nothing is left. Remind the owner that deploying is their decision (`main` auto-deploys).
 
 ---
 
