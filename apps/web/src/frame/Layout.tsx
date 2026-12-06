@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { useApp } from '../lib/app-state.js';
-import { BrandMark } from './BrandMark.js';
 import { api, formatUtc, type SiteConfig } from '../lib/site.js';
 
 /** 021 (US2, FR-020): the club's logo on a light plate, linked to its website; the name when there's no logo or it fails. */
@@ -44,7 +43,6 @@ function Header() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
-  const hasLogo = Boolean(config?.clubLogoUrl);
   return (
     <header className="site-header">
       {/* First in the header, so the sticky header never covers it (WCAG 2.4.11; 021). */}
@@ -54,11 +52,6 @@ function Header() {
       <div className="site-header__inner">
         <div className="brand">
           <BrandLogo config={config} />
-          <Link to="/" className="brand__name">
-            <BrandMark />
-            {hasLogo ? <span className="visually-hidden">{config?.clubName} </span> : null}
-            Worked All
-          </Link>
         </div>
         <button
           ref={button}
