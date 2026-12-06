@@ -1744,7 +1744,7 @@ input[type='file']:hover::file-selector-button {
   gap: 0.35rem;
 }
 .organiser-rules-input > label,
-.organiser-upload > label {
+.upload-row > label {
   font-weight: 600;
 }
 .organiser-rules-text {
@@ -1762,14 +1762,14 @@ input[type='file']:hover::file-selector-button {
   box-sizing: border-box;
   resize: vertical;
 }
-.organiser-upload {
+.upload-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.9rem;
   margin-top: 0.5rem;
 }
-.organiser-upload input[type='file'] {
+.upload-row input[type='file'] {
   min-height: 0;
   padding: 0;
   border: 0;
@@ -1913,6 +1913,24 @@ input[type='file']:hover::file-selector-button {
 .organiser-rules-form > *,
 .playground__draft {
   min-width: 0;
+}
+/* The draft's source: where it starts from, evenly spaced above the editor. */
+.playground-source {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.playground-source > p {
+  margin: 0;
+}
+.playground-source .upload-row {
+  margin-top: 0;
+}
+.playground__draft .field__hint {
+  margin-bottom: 0.5rem;
+}
+.playground__draft > .row {
+  margin-top: 1rem;
 }
 .code-editor .cm-editor {
   width: 100%;

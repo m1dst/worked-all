@@ -88,7 +88,7 @@ function RulesInput({
         Tab, to move on.
       </p>
       <CodeEditor ref={editor} value={text} onChange={setText} labelledBy="rules-text-label" describedBy="rules-text-hint" problems={problems} />
-      <div className="organiser-upload">
+      <div className="upload-row">
         <label htmlFor="rules-file">Or upload a .json file</label>
         <input id="rules-file" type="file" accept=".json,application/json" onChange={(e) => void onFile(e)} />
       </div>

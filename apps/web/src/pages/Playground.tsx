@@ -408,49 +408,51 @@ export default function Playground() {
       <div className="playground">
         <section aria-labelledby="playground-draft" className="playground__draft">
           <h2 id="playground-draft">Draft</h2>
-          <div className="field">
-            <label htmlFor="playground-start">Start from</label>
-            <select
-              id="playground-start"
-              value=""
-              onChange={(e) => {
-                void startFrom(e.target.value);
-              }}
-            >
-              <option value="">Choose…</option>
-              <optgroup label="Presets">
-                {presets().map((p) => (
-                  <option key={p.id} value={`preset:${p.id}`}>
-                    {p.title}
-                  </option>
-                ))}
-              </optgroup>
-              {ref && ref.contests.length > 0 && (
-                <optgroup label="This site’s contests">
-                  {ref.contests.map((c) => (
-                    <option key={c.id} value={`contest:${c.id}`}>
-                      {c.title}
+          <div className="playground-source">
+            <div className="field">
+              <label htmlFor="playground-start">Start from</label>
+              <select
+                id="playground-start"
+                value=""
+                onChange={(e) => {
+                  void startFrom(e.target.value);
+                }}
+              >
+                <option value="">Choose…</option>
+                <optgroup label="Presets">
+                  {presets().map((p) => (
+                    <option key={p.id} value={`preset:${p.id}`}>
+                      {p.title}
                     </option>
                   ))}
                 </optgroup>
-              )}
-              {drafts && drafts.length > 0 && (
-                <optgroup label="Drafts on this computer">
-                  {drafts.map((d) => (
-                    <option key={d.name} value={`local:${d.name}`}>
-                      {d.title ? `${d.title} (${d.name})` : d.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              <option value="blank">Blank</option>
-            </select>
+                {ref && ref.contests.length > 0 && (
+                  <optgroup label="This site’s contests">
+                    {ref.contests.map((c) => (
+                      <option key={c.id} value={`contest:${c.id}`}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {drafts && drafts.length > 0 && (
+                  <optgroup label="Drafts on this computer">
+                    {drafts.map((d) => (
+                      <option key={d.name} value={`local:${d.name}`}>
+                        {d.title ? `${d.title} (${d.name})` : d.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <option value="blank">Blank</option>
+              </select>
+            </div>
+            <div className="upload-row">
+              <label htmlFor="playground-open">Or open a file</label>
+              <input id="playground-open" type="file" accept=".json,application/json" onChange={(e) => void openFile(e.target.files?.[0])} />
+            </div>
+            <p className="muted">Started from {sourceText(source)}.</p>
           </div>
-          <div className="field">
-            <label htmlFor="playground-open">Or open a file</label>
-            <input id="playground-open" type="file" accept=".json,application/json" onChange={(e) => void openFile(e.target.files?.[0])} />
-          </div>
-          <p>Started from {sourceText(source)}.</p>
           <p id="playground-document-label" className="editor-label">
             Rules document (JSON)
           </p>
