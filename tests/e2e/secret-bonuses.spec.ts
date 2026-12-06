@@ -8,6 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setEditorText } from './editor.js';
 import { expect, test, type Page } from '@playwright/test';
 import { cli, registerViaUi, secretFingerprint, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
 
@@ -127,7 +128,7 @@ test('scores with the secret bonus, keeps it secret until uploads close, then ch
 
 test('the playground checks a pasted secrets file against the rules', async ({ page }) => {
   await page.goto('/playground');
-  await page.getByLabel('Rules document (JSON)').fill(JSON.stringify(contest, null, 2));
+  await setEditorText(page.getByLabel('Rules document (JSON)'), JSON.stringify(contest, null, 2));
   await page.getByLabel('Secret bonuses file (optional)').fill(JSON.stringify(SECRETS));
   await expect(page.getByText('✓ The whole contest: matches its fingerprint')).toBeVisible();
   await page.getByLabel('Secret bonuses file (optional)').fill(JSON.stringify({ ...SECRETS, scopes: [{ ...SCOPE, salt: 'f'.repeat(32) }] }));

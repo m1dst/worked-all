@@ -15,6 +15,13 @@ export function locateIssues(text: string, issues: readonly Issue[]): Located[] 
   });
 }
 
+/** The located issues as the editor's underlines (024: the rules editor). */
+export function problemsOf(issues: readonly Located[]): { from: number; to: number; severity: 'error' | 'warning'; message: string }[] {
+  return issues
+    .filter((i) => i.start !== null)
+    .map((i) => ({ from: i.start!, to: i.end ?? i.start!, severity: i.severity === 'error' ? ('error' as const) : ('warning' as const), message: i.message }));
+}
+
 export function Issues({ issues, onJump }: { issues: Located[]; onJump: (start: number, end: number) => void }) {
   if (!issues.length) return null;
   return (

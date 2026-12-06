@@ -1366,43 +1366,6 @@ th[aria-sort='descending'] button.sort::after {
     grid-column: 1 / -1;
   }
 }
-.playground-editor {
-  display: flex;
-  border: 1px solid var(--wa-control);
-  border-radius: var(--wa-radius);
-  background: var(--wa-white);
-  height: 28rem;
-  overflow: hidden;
-}
-.playground-editor__gutter {
-  font-family: var(--wa-mono);
-  font-size: 0.85rem;
-  line-height: 1.25rem;
-  padding: 0.5rem 0.4rem;
-  text-align: right;
-  color: var(--wa-muted);
-  background: var(--wa-sky);
-  overflow: hidden;
-  user-select: none;
-  min-width: 3ch;
-}
-.playground-editor textarea {
-  flex: 1;
-  font-family: var(--wa-mono);
-  font-size: 0.85rem;
-  line-height: 1.25rem;
-  padding: 0.5rem;
-  border: 0;
-  resize: none;
-  color: var(--wa-ink);
-  background: var(--wa-white);
-  white-space: pre;
-  tab-size: 2;
-}
-.playground-editor textarea:focus {
-  outline: 3px solid var(--wa-focus);
-  outline-offset: -3px;
-}
 .playground-status {
   font-weight: 600;
 }
@@ -1707,6 +1670,7 @@ input[type='file']:hover::file-selector-button {
 }
 .organiser-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   margin: 1.5rem 0 2rem;
 }
@@ -1768,6 +1732,7 @@ input[type='file']:hover::file-selector-button {
 }
 .organiser-rules-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
 }
 .organiser-rules-form > .row {
@@ -1775,6 +1740,7 @@ input[type='file']:hover::file-selector-button {
 }
 .organiser-rules-input {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
 }
 .organiser-rules-input > label,
@@ -1917,4 +1883,109 @@ input[type='file']:hover::file-selector-button {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* 024: the rules editor (editor/CodeEditor.tsx; CodeMirror 6), in the theme's tokens. */
+.editor-label {
+  margin: 0;
+  font-weight: 600;
+}
+.code-editor {
+  border: 2px solid var(--wa-control);
+  border-radius: 8px;
+  background: var(--wa-white);
+  overflow: hidden;
+}
+.code-editor {
+  min-width: 0;
+  max-width: 100%;
+}
+/* The focus ring on the editable area itself (inside the box), as on every other control. */
+.code-editor .cm-content:focus,
+.code-editor .cm-content:focus-visible {
+  outline: 3px solid var(--wa-focus);
+  outline-offset: -3px;
+}
+/* Long lines scroll inside the editor; the page never scrolls sideways (320 px reflow). */
+.organiser-page > *,
+.organiser-rules-form,
+.organiser-rules-input,
+.organiser-rules-form > *,
+.playground__draft {
+  min-width: 0;
+}
+.code-editor .cm-editor {
+  width: 100%;
+  height: 28rem;
+  max-height: 70vh;
+  font-size: 0.85rem;
+}
+.code-editor .cm-editor.cm-focused {
+  outline: none;
+}
+.code-editor .cm-scroller {
+  font-family: var(--wa-mono);
+  line-height: 1.5;
+}
+.code-editor .cm-content {
+  color: var(--wa-ink);
+  caret-color: var(--wa-ink);
+}
+.code-editor .cm-gutters {
+  background: var(--wa-zebra);
+  color: var(--wa-muted);
+  border-right: 1px solid var(--wa-line);
+}
+.code-editor .cm-activeLine,
+.code-editor .cm-activeLineGutter {
+  background: var(--wa-code-active);
+}
+.code-editor .cm-selectionBackground,
+.code-editor .cm-focused .cm-selectionBackground {
+  background: var(--wa-sky) !important;
+}
+.code-editor .cm-matchingBracket {
+  outline: 1px solid var(--wa-blue);
+  background: none;
+}
+.code-editor .cm-tooltip {
+  border: 1px solid var(--wa-line);
+  border-radius: 8px;
+  background: var(--wa-white);
+  color: var(--wa-ink);
+  box-shadow: 0 6px 18px var(--wa-shadow);
+}
+.code-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--wa-blue);
+  color: var(--wa-on-blue);
+}
+.code-editor .cm-completionInfo {
+  max-width: 22rem;
+  padding: 0.5rem 0.7rem;
+}
+.code-editor__hover {
+  max-width: 22rem;
+  padding: 0.5rem 0.7rem;
+  font-family: var(--wa-font);
+  font-size: 0.9rem;
+}
+.code-editor__hover p {
+  margin: 0.3rem 0 0;
+}
+.code-editor .cm-diagnostic-error {
+  border-left-color: var(--wa-danger);
+}
+.code-editor .cm-diagnostic-warning {
+  border-left-color: var(--wa-warn);
+}
+.link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wa-blue);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }

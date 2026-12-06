@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setEditorText } from './editor.js';
 import { expect, test } from '@playwright/test';
 import { cli, mainNav, ownAddress, registerViaUi, setRegistrationMode, uniqueCallsign } from './helpers.js';
 
@@ -51,7 +52,7 @@ test('an organiser approves an alias, makes an organiser and publishes a contest
   const id = `e2e-${org.toLowerCase()}`;
   const doc = { ...JSON.parse(readFileSync(resolve('contests/presets/monthly-2028.json'), 'utf8')), id, title: `E2E ${org}` };
   await page.getByRole('link', { name: 'New contest' }).click();
-  await page.getByLabel('Rules file (JSON)').fill(JSON.stringify(doc, null, 2));
+  await setEditorText(page.getByLabel('Rules file (JSON)'), JSON.stringify(doc, null, 2));
   await expect(page.getByText(`Valid: E2E ${org} (${id}).`)).toBeVisible();
   await page.getByRole('button', { name: 'Save as draft' }).click();
   const draft = page.getByRole('dialog', { name: `Save ${id} as a draft?` });

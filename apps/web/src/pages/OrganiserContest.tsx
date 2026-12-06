@@ -5,7 +5,7 @@
  * adjust during judging. Finalising stays on the command line (constitution I): the page shows what
  * blocks it and the command. Loaded as its own chunk (the engine comes with it).
  */
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { ApiClientError, Link, useRouter } from '@sdarc/radio-kit/web';
 import { validateContest, type Issue } from '@worked-all/rules-engine';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
@@ -14,7 +14,9 @@ import { PageBanner } from '../frame/PageBanner.js';
 import { Tick } from '../frame/Tick.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
+import { CodeEditor, type CodeEditorHandle } from '../editor/CodeEditor.js';
 import { ConfirmDialog } from '../organiser/ConfirmDialog.js';
+import { locateIssues, problemsOf, type Located } from '../playground/Issues.js';
 import { useRulesPreview } from '../organiser/preview.js';
 import { RulesView, type RulesViewData } from '../public/rules-view.js';
 
@@ -56,8 +58,19 @@ function parse(text: string): Parsed {
     : { kind: 'checked', doc, ok: false, issues: [...v.errors, ...v.warnings] };
 }
 
-function RulesInput({ text, setText }: { text: string; setText: (t: string) => void }) {
+function RulesInput({
+  text,
+  setText,
+  editor,
+  located,
+}: {
+  text: string;
+  setText: (t: string) => void;
+  editor: RefObject<CodeEditorHandle | null>;
+  located: readonly Located[];
+}) {
   const [fileError, setFileError] = useState<string | null>(null);
+  const problems = useMemo(() => problemsOf(located), [located]);
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -67,19 +80,14 @@ function RulesInput({ text, setText }: { text: string; setText: (t: string) => v
   };
   return (
     <div className="organiser-rules-input">
-      <label htmlFor="rules-text">Rules file (JSON)</label>
-      <p id="rules-text-hint" className="field__hint">
-        Paste the file here, or upload it below. It's checked as you type.
+      <p id="rules-text-label" className="editor-label">
+        Rules file (JSON)
       </p>
-      <textarea
-        id="rules-text"
-        className="organiser-rules-text"
-        aria-describedby="rules-text-hint"
-        rows={14}
-        spellCheck={false}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
+      <p id="rules-text-hint" className="field__hint">
+        Paste the file here, or upload it below. It's checked as you type, with suggestions and help from the rules reference. Tab indents; press Escape, then
+        Tab, to move on.
+      </p>
+      <CodeEditor ref={editor} value={text} onChange={setText} labelledBy="rules-text-label" describedBy="rules-text-hint" problems={problems} />
       <div className="organiser-upload">
         <label htmlFor="rules-file">Or upload a .json file</label>
         <input id="rules-file" type="file" accept=".json,application/json" onChange={(e) => void onFile(e)} />
@@ -89,7 +97,7 @@ function RulesInput({ text, setText }: { text: string; setText: (t: string) => v
   );
 }
 
-function Problems({ parsed }: { parsed: Parsed }) {
+function Problems({ parsed, located, onJump }: { parsed: Parsed; located: readonly Located[]; onJump: (from: number, to: number) => void }) {
   if (parsed.kind === 'empty') return null;
   if (parsed.kind === 'not-json') return <ErrorSummary title="The rules aren't valid JSON" message={parsed.message} />;
   return (
@@ -104,10 +112,15 @@ function Problems({ parsed }: { parsed: Parsed }) {
           <strong>The rules have errors; fix them before saving.</strong>
         )}
       </p>
-      {parsed.issues.length > 0 && (
+      {located.length > 0 && (
         <ul className="organiser-issues" aria-label="Problems in the document">
-          {parsed.issues.map((i, n) => (
+          {located.map((i, n) => (
             <li key={n}>
+              {i.start !== null ? (
+                <button type="button" className="link-button" onClick={() => onJump(i.start!, i.end ?? i.start!)}>
+                  {i.line !== null ? `Line ${i.line}` : 'Go to it'}
+                </button>
+              ) : null}{' '}
               <code>{i.path || '/'}</code> {i.message} <span className="muted">({i.code})</span>
             </li>
           ))}
@@ -305,6 +318,8 @@ export default function OrganiserContest({ contestId }: { contestId: string | nu
     if (!redirecting) load();
   }, [load, redirecting]);
   const parsed = useMemo(() => parse(text), [text]);
+  const editor = useRef<CodeEditorHandle>(null);
+  const located = useMemo(() => (parsed.kind === 'checked' ? locateIssues(text, parsed.issues) : []), [parsed, text]);
   const valid = parsed.kind === 'checked' && parsed.ok;
   if (redirecting) return null;
 
@@ -333,8 +348,8 @@ export default function OrganiserContest({ contestId }: { contestId: string | nu
               </p>
             )}
             <div className="organiser-rules-form">
-              <RulesInput text={text} setText={setText} />
-              <Problems parsed={parsed} />
+              <RulesInput text={text} setText={setText} editor={editor} located={located} />
+              <Problems parsed={parsed} located={located} onJump={(from, to) => editor.current?.select(from, to)} />
               {stored && amendable && changed && <Diff before={stored.rules} after={parsed.doc} />}
               <div className="row">
                 {(!stored || stored.status === 'draft') && (

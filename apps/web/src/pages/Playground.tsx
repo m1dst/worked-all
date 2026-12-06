@@ -13,10 +13,9 @@ import { RulesView, type RulesViewData } from '../public/rules-view.js';
 import { compare, rulesDiff, type Comparison } from '../playground/compare.js';
 import { CompareView } from '../playground/CompareView.js';
 import { checkDraft, downloadFile, statusOf } from '../playground/draft.js';
-import { Editor } from '../playground/Editor.js';
-import { Issues, locateIssues } from '../playground/Issues.js';
+import { CodeEditor, type CodeEditorHandle } from '../editor/CodeEditor.js';
+import { Issues, locateIssues, problemsOf } from '../playground/Issues.js';
 import { DRAFT_NAME, localDrafts, readLocalDraft, saveLocalDraft, type LocalDraft } from '../playground/local.js';
-import { lineColumn } from '../playground/locate.js';
 import { callsignProblem, logRow, Logs, TypedMembers, type LogRow } from '../playground/Logs.js';
 import { loadRefData, typedList, type SiteRefData } from '../playground/refdata.js';
 import { Results } from '../playground/Results.js';
@@ -75,7 +74,7 @@ export default function Playground() {
   const [comparison, setComparison] = useState<{ c: Comparison; diff: DiffLine[]; name: string } | null>(null);
   const [shareLink, setShareLink] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<LocalDraft[] | null>(null);
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<CodeEditorHandle>(null);
   const runRef = useRef<PlaygroundRun | null>(null);
   const lastValidView = useRef<{ view: EngineRulesView; hash: string } | null>(null);
   const stored = useRef(storageAvailable());
@@ -127,6 +126,7 @@ export default function Playground() {
           : [],
     [checked, debouncedText],
   );
+  const problems = useMemo(() => problemsOf(issues), [issues]);
   const contest = checked.kind === 'valid' ? checked.contest : null;
 
   const countryTable = useMemo<CountryTable | null>(() => (ref?.countryTable ? loadCompiledTable(ref.countryTable) : null), [ref]);
@@ -173,7 +173,15 @@ export default function Playground() {
             countryTable: ref.countryTable,
             countryVersion: ref.countryVersion ?? 'none',
             lists,
-            logs: rows.map((r) => ({ id: r.id, name: r.name, callsign: r.callsign, adif: r.adif, aliases: r.aliases, group: r.group, declarations: r.declarations })),
+            logs: rows.map((r) => ({
+              id: r.id,
+              name: r.name,
+              callsign: r.callsign,
+              adif: r.adif,
+              aliases: r.aliases,
+              group: r.group,
+              declarations: r.declarations,
+            })),
             custom,
             fitDates,
             ...(secrets.kind === 'ok' ? { secrets: secrets.scopes } : {}),
@@ -270,12 +278,7 @@ export default function Playground() {
   }
 
   function jump(startAt: number, end: number) {
-    const t = editor.current;
-    if (!t) return;
-    t.focus();
-    t.setSelectionRange(startAt, end);
-    const { line } = lineColumn(text, startAt);
-    t.scrollTop = Math.max(0, (line - 3) * 20);
+    editor.current?.select(startAt, end);
   }
 
   async function addFiles(files: FileList | null) {
@@ -448,11 +451,20 @@ export default function Playground() {
             <input id="playground-open" type="file" accept=".json,application/json" onChange={(e) => void openFile(e.target.files?.[0])} />
           </div>
           <p>Started from {sourceText(source)}.</p>
-          <label htmlFor="playground-document">Rules document (JSON)</label>
+          <p id="playground-document-label" className="editor-label">
+            Rules document (JSON)
+          </p>
           <p className="field__hint" id="playground-document-hint">
             Tab inserts two spaces; press Escape, then Tab, to move on.
           </p>
-          <Editor ref={editor} value={text} onChange={setText} describedBy="playground-document-hint playground-status" />
+          <CodeEditor
+            ref={editor}
+            value={text}
+            onChange={setText}
+            labelledBy="playground-document-label"
+            describedBy="playground-document-hint playground-status"
+            problems={problems}
+          />
           <p
             id="playground-status"
             className={`playground-status playground-status--${status.symbol === '✓' ? 'ok' : status.symbol === '!' ? 'warn' : 'error'}`}

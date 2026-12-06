@@ -57,6 +57,12 @@
   --wa-danger: #a4161a;
   --wa-danger-surface: #fdecec;
   --wa-ok: #1c6b37;
+  /* 024: the rules editor's JSON colours (each 4.5:1 or better on white and on the active line). */
+  --wa-code-key: #17457e;
+  --wa-code-string: #1f5f2c;
+  --wa-code-number: #7a3d00;
+  --wa-code-keyword: #6d2580;
+  --wa-code-active: #f1f5fb;
   --wa-ok-surface: #e7f5ec;
   --wa-warn: #7a4b00;
   --wa-warn-surface: #fff4e0;

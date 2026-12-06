@@ -156,10 +156,24 @@ async function focusedStop(page: Page): Promise<Stop | null> {
     }
     // Where the element starts: a link that wraps onto a second line starts on its first line.
     const first = el.getClientRects()[0] ?? r;
+    // 024: only the part a reader can see. An editor's text runs on inside its scrolling box, out
+    // of sight, and must not count as sitting beside the controls below the box.
+    let top = first.top;
+    let bottom = first.bottom;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowY;
+      if (o === 'auto' || o === 'scroll' || o === 'hidden') {
+        const box = a.getBoundingClientRect();
+        top = Math.max(top, box.top);
+        bottom = Math.min(bottom, box.bottom);
+        break;
+      }
+    }
+    if (bottom < top) bottom = top;
     return {
       index: Number(el.getAttribute('data-a11y-stop')),
-      top: first.top + scrollY,
-      bottom: first.bottom + scrollY,
+      top: top + scrollY,
+      bottom: bottom + scrollY,
       left: first.left + scrollX,
       right: first.right + scrollX,
       changed,

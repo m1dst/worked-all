@@ -9,6 +9,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { editorSelection, editorText, setEditorText } from './editor.js';
 import { cli } from './helpers.js';
 
 test.beforeAll(() => {
@@ -42,18 +43,18 @@ test('from a preset to scored sample logs, an explanation and a comparison; noth
   await expect(page.getByRole('heading', { name: /Who can enter/i })).toBeVisible();
 
   // A mistake: an award on a leaderboard that doesn't exist; its issue jumps to the place; then fixed.
-  const doc = JSON.parse(await editor(page).inputValue()) as { awards: { leaderboard: string }[] };
+  const doc = JSON.parse(await editorText(editor(page))) as { awards: { leaderboard: string }[] };
   const good = JSON.stringify(doc, null, 2);
   doc.awards[0]!.leaderboard = 'nope';
   const started = Date.now();
-  await editor(page).fill(JSON.stringify(doc, null, 2));
+  await setEditorText(editor(page), JSON.stringify(doc, null, 2));
   await expect(status(page)).toContainText('1 error');
   expect(Date.now() - started, 'validation within a second (SC-003)').toBeLessThan(1500);
   await page.getByRole('button', { name: /Error · Line \d+ · \/awards\/0\/leaderboard/ }).click();
   await expect(editor(page)).toBeFocused();
-  expect(await editor(page).evaluate((t: HTMLTextAreaElement) => t.value.slice(t.selectionStart, t.selectionEnd))).toBe('"nope"');
+  expect(await editorSelection(editor(page))).toBe('"nope"');
   await expect(page.getByText('This is the last valid version; the document now has errors.')).toBeVisible();
-  await editor(page).fill(good);
+  await setEditorText(editor(page), good);
   await expect(status(page)).toContainText('Valid');
 
   // Sample logs.
@@ -70,7 +71,7 @@ test('from a preset to scored sample logs, an explanation and a comparison; noth
   const changed = JSON.parse(good) as Record<string, unknown>;
   changed.title = 'Worked All Europe 2027 (draft)';
   changed.countOncePer = ['entity'];
-  await editor(page).fill(JSON.stringify(changed, null, 2));
+  await setEditorText(editor(page), JSON.stringify(changed, null, 2));
   await expect(
     page.getByRole('heading', { level: 1, name: 'Worked All Europe 2027 (draft)' }).or(page.getByText('Worked All Europe 2027 (draft)').first()),
   ).toBeVisible();
@@ -99,7 +100,7 @@ test('a share link opens the same draft; the download passes contest check uncha
   await other.evaluate(() => localStorage.clear()).catch(() => undefined);
   await other.goto(link);
   await expect(other.getByText('Started from a shared link.')).toBeVisible();
-  expect(JSON.parse(await editor(other).inputValue())).toEqual(JSON.parse(await editor(page).inputValue()));
+  expect(JSON.parse(await editorText(editor(other)))).toEqual(JSON.parse(await editorText(editor(page))));
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download' }).click();
@@ -116,11 +117,11 @@ test('keyboard: Tab indents in the editor, Escape then Tab moves on; an issue is
   await editor(page).focus();
   await page.keyboard.press('Control+Home');
   await page.keyboard.press('Tab');
-  expect((await editor(page).inputValue()).startsWith('  ')).toBe(true);
+  expect((await editorText(editor(page))).startsWith('  ')).toBe(true);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Tab');
   await expect(editor(page)).not.toBeFocused();
-  await editor(page).fill('{ "a": 1 ');
+  await setEditorText(editor(page), '{ "a": 1 ');
   await expect(status(page)).toContainText('Not JSON');
 });
 
@@ -133,3 +134,21 @@ for (const scheme of ['light', 'dark'] as const) {
     await axe(page, `${scheme} playground`);
   });
 }
+
+test('024: the editor suggests settings from the schema and explains them', async ({ page }) => {
+  await openPreset(page);
+  await setEditorText(editor(page), '{\n  \n}');
+  await editor(page).focus();
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  await page.keyboard.type('"tag');
+  const list = page.getByRole('listbox');
+  await expect(list.getByRole('option', { name: /tagline/ })).toBeVisible();
+  await page.keyboard.type('l');
+  await expect(list.getByRole('option', { name: /tagline/, selected: true })).toBeVisible();
+  // CodeMirror ignores Enter for 75 ms after the list changes (so fast typing doesn't accept by accident).
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Enter');
+  expect(await editorText(editor(page))).toContain('"tagline": ');
+});

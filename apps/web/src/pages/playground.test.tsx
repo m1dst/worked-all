@@ -134,7 +134,7 @@ describe('the draft (US1)', () => {
     for (const [file, src] of Object.entries(sources)) expect(src, file).not.toMatch(/\beval\s*\(|new Function\b|dangerouslySetInnerHTML/);
   });
 
-  it('replacing a changed draft asks first; Tab inserts two spaces; Escape then Tab leaves', async () => {
+  it('replacing a changed draft asks first (Tab and Escape belong to the editor: see tests/e2e/playground.spec.ts)', async () => {
     api();
     await open();
     await startFromPreset();
@@ -144,14 +144,6 @@ describe('the draft (US1)', () => {
     fireEvent.change(select, { target: { value: 'blank' } });
     expect(confirm).toHaveBeenCalledWith('Replace the draft you have changed?');
     expect(editor().value).toContain('"schema"');
-    const t = editor();
-    t.focus();
-    t.setSelectionRange(0, 0);
-    fireEvent.keyDown(t, { key: 'Tab' });
-    expect(t.value.startsWith('  ')).toBe(true);
-    fireEvent.keyDown(t, { key: 'Escape' });
-    const tab = fireEvent.keyDown(t, { key: 'Tab' });
-    expect(tab).toBe(true); // not prevented: focus moves on
   });
 
   it('starts from a contest on this site', async () => {
