@@ -34,6 +34,9 @@ test.beforeAll(() => {
   setRegistrationMode('lists');
 });
 
+// Other specs share this database: an extra open contest would change their home page and uploads.
+test.afterAll(() => sql(`UPDATE contests SET status = 'draft' WHERE id = '${ID}'`));
+
 test('the year board shows callsigns as tiles, read once by a screen reader, without sideways scrolling', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const call = uniqueCallsign('G');

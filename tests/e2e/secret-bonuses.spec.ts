@@ -69,6 +69,9 @@ test.beforeAll(() => {
   setRegistrationMode('lists');
 });
 
+// Other specs share this database: an extra open contest would change their home page and uploads.
+test.afterAll(() => sql(`UPDATE contests SET status = 'draft' WHERE id = '${ID}'`));
+
 async function axe(page: Page, label: string) {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
