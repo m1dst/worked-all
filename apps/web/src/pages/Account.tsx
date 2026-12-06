@@ -206,12 +206,12 @@ export function Account() {
         <h2 id="acc-aliases">Your other callsigns</h2>
         <p>If you've changed callsign (M7ABC to M0ABC, say) or hold another one you operate alone, the organiser can link it so its contacts count for you.</p>
         {me.aliases.filter((a) => a.status === 'approved').length > 0 ? (
-          <ul>
+          <ul className="callsign-list">
             {me.aliases
               .filter((a) => a.status === 'approved')
               .map((a) => (
                 <li key={a.callsign}>
-                  {a.callsign}{' '}
+                  <strong>{a.callsign}</strong>
                   <span className="with-tick">
                     <Tick />
                     linked
@@ -223,7 +223,7 @@ export function Account() {
           <p>No other callsigns are linked.</p>
         )}
         {pending.length > 0 && (
-          <ul>
+          <ul className="callsign-list">
             {pending.map((r) => (
               <li key={r.id}>
                 {r.callsign}:{' '}
