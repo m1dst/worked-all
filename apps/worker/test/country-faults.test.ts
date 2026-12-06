@@ -1,4 +1,5 @@
 /** 003 T028 (SC-002): a bad file never replaces the version in force; every refusal is recorded. */
+import { env } from 'cloudflare:test';
 import { fakeFetch } from '@sdarc/radio-kit/testing';
 import { describe, expect, it } from 'vitest';
 import { newerText, olderText, runUntilIdle, store, withVersion } from './country-helpers.js';
@@ -23,7 +24,6 @@ const FAULTS: { name: string; response: Parameters<typeof fakeFetch>[0][number];
   },
   { name: 'unparsable', response: ok(withVersion(newerText, 'VER20270115').replace('EU:   51.00', 'XX:   51.00')), reason: 'parse-error', seen: 'VER20270115' },
   { name: 'older version', response: ok(withVersion(olderText, 'VER20260101')), reason: 'not-newer', seen: 'VER20260101' },
-  { name: 'same version', response: ok(olderText), reason: 'not-newer', seen: 'VER20261130' },
   {
     name: 'too few prefixes',
     response: ok(newerText.replace(/DA,DB,DC,DD,DE,DF,DG,DH,DI,DJ,DK,DL,DM,DN,DO,DP,DQ,DR,\n\s*Y2,Y3,Y4,Y5,Y6,Y7,Y8,Y9;/, 'DL;')),
@@ -52,6 +52,20 @@ describe('country-file faults keep the version in force', () => {
       expect(refusals[0]!.detail).not.toMatch(/Germany|DA,DB|Kosovo/);
     });
   }
+
+  it('the same version again is up to date: no refusal, not a failure (season watch)', async () => {
+    await runUntilIdle(JAN_15, fakeFetch([ok(olderText)]));
+    await runUntilIdle(JAN_15 + 6 * HOUR, fakeFetch([ok(olderText)]));
+    const s = store();
+    expect((await s.latestVersion())?.id).toBe('2026-11-30');
+    expect(await s.listRefusals()).toEqual([]);
+    expect(await s.getStaging()).toBeNull();
+    const state = await env.DB.prepare("SELECT last_status, failures FROM job_state WHERE job = 'country-check'").first<{
+      last_status: string;
+      failures: number;
+    }>();
+    expect(state).toEqual({ last_status: 'unchanged', failures: 0 });
+  });
 
   it('collapsed entity count with an intact file structure', async () => {
     await runUntilIdle(JAN_15, fakeFetch([ok(olderText)]));

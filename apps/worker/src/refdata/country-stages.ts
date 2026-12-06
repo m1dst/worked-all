@@ -97,7 +97,10 @@ export async function checkStage(input: {
     return result('refused', {}, cursor);
   }
   const current = await store.latestVersion();
-  if (current && id <= current.id) {
+  // The file published is the version already in force: the usual answer when the server doesn't
+  // honour If-None-Match. Up to date, not a failure (the season watch counts failures).
+  if (current && id === current.id) return result('unchanged', {}, cursor);
+  if (current && id < current.id) {
     await store.batch([refuse(store, now, 'not-newer', marker, `${id} is not newer than ${current.id}`)]);
     return result('refused', {}, cursor);
   }

@@ -224,6 +224,8 @@ async function countryRun(
     return ok(`Accepted country file ${latest!.id}.\n${summary ? describeDiff(summary) : ''}`.trim(), { outcome, version: latest!.id, summary });
   }
   if (outcome === 'not-modified') return ok('The published file hasn’t changed since the last check.', { outcome });
+  if (outcome === 'unchanged')
+    return ok(`Up to date: the published file is ${latest?.id ?? 'the version'} already in force.`, { outcome, version: latest?.id ?? null });
   const [r] = await c.store.listRefusals(1);
   return refused(`Refused: ${r?.reason ?? outcome}${r?.detail ? ` (${r.detail})` : ''}. The version in force is still ${latest?.id ?? 'none'}.`, {
     outcome,
@@ -449,7 +451,8 @@ async function list(c: CommandContext, cmd: string | undefined, a: Args): Promis
 async function registerFromFile(c: CommandContext, a: Args): Promise<CommandResult> {
   const [file] = a.positional;
   const status = flag(a, 'status') as ContestStatus | undefined;
-  if (!file || !status) throw new UsageError('usage: contest register <rules.json> --status <draft|published|open|closed> [--secrets <secrets.json>] --reason "<why>"');
+  if (!file || !status)
+    throw new UsageError('usage: contest register <rules.json> --status <draft|published|open|closed> [--secrets <secrets.json>] --reason "<why>"');
   if (!REGISTER_STATUSES.includes(status))
     throw new UsageError(`--status must be one of ${REGISTER_STATUSES.join(', ')} (later stages belong to feature 007).`);
   const reason = reasonOf(a);
