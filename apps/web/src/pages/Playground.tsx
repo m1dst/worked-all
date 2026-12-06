@@ -504,14 +504,14 @@ export default function Playground() {
 
         <section aria-labelledby="playground-logs" className="playground__logs">
           <h2 id="playground-logs">Logs and results</h2>
-          <div className="row">
-            <div className="field">
-              <label htmlFor="playground-add">Add ADIF logs</label>
+          <div className="field">
+            <label htmlFor="playground-add">Add ADIF logs</label>
+            <div className="row row--stretch">
               <input id="playground-add" type="file" multiple accept=".adi,.adif,.txt" onChange={(e) => void addFiles(e.target.files)} />
+              <button type="button" className="btn" onClick={() => void addSamples()}>
+                Add sample logs
+              </button>
             </div>
-            <button type="button" className="btn" onClick={() => void addSamples()}>
-              Add sample logs
-            </button>
           </div>
           {(rows.length > SEASON_LOGS || totalContacts > SEASON_CONTACTS) && (
             <p className="notice notice--warn">

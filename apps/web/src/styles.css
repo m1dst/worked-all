@@ -572,6 +572,10 @@ a:hover {
   gap: 0.75rem;
   align-items: center;
 }
+/* A control and its button side by side: the same height, so their tops and bottoms line up. */
+.row--stretch {
+  align-items: stretch;
+}
 
 /* Buttons --------------------------------------------------------------------------------------- */
 .btn {
