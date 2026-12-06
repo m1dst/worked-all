@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
 import { YourCertificates } from './Certificate.js';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
+import { Tick } from '../frame/Tick.js';
 import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
@@ -32,7 +33,7 @@ interface Me {
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
 const REQUEST_STATUS: Record<string, string> = {
   requested: 'Waiting for the organiser',
-  approved: 'Approved ✓',
+  approved: 'Approved',
   rejected: 'Not approved',
   withdrawn: 'Withdrawn',
   revoked: 'Removed',
@@ -209,7 +210,13 @@ export function Account() {
             {me.aliases
               .filter((a) => a.status === 'approved')
               .map((a) => (
-                <li key={a.callsign}>{a.callsign} (linked ✓)</li>
+                <li key={a.callsign}>
+                  {a.callsign}{' '}
+                  <span className="with-tick">
+                    <Tick />
+                    linked
+                  </span>
+                </li>
               ))}
           </ul>
         ) : (
@@ -219,7 +226,15 @@ export function Account() {
           <ul>
             {pending.map((r) => (
               <li key={r.id}>
-                {r.callsign}: {REQUEST_STATUS[r.status] ?? r.status}
+                {r.callsign}:{' '}
+                {r.status === 'approved' ? (
+                  <span className="with-tick">
+                    <Tick />
+                    Approved
+                  </span>
+                ) : (
+                  (REQUEST_STATUS[r.status] ?? r.status)
+                )}
                 {r.reason ? ` (${r.reason})` : ''}{' '}
                 {r.status === 'requested' && (
                   <button type="button" className="btn btn--small" onClick={() => void withdrawAlias(r.id)}>

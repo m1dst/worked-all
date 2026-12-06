@@ -58,7 +58,7 @@ describe('Account', () => {
     fakeApi(routes());
     render(<App />);
     expect(await screen.findByRole('heading', { level: 2, name: 'G4OED' })).toBeTruthy();
-    expect(screen.getByText('M7OED (linked ✓)')).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === 'LI' && /^M7OED\s*linked$/.test(el.textContent ?? ''))).toBeTruthy();
     expect(screen.getByText(/GB2OED: Waiting for the organiser/)).toBeTruthy();
     expect(screen.getByText('Worked All Europe 2027')).toBeTruthy();
     expect(screen.getByText('Club: ANDOVER')).toBeTruthy();

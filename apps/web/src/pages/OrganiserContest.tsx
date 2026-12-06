@@ -11,6 +11,7 @@ import { validateContest, type Issue } from '@worked-all/rules-engine';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
 import { Explained } from '../frame/InfoTip.js';
 import { PageBanner } from '../frame/PageBanner.js';
+import { Tick } from '../frame/Tick.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
 import { ConfirmDialog } from '../organiser/ConfirmDialog.js';
@@ -66,15 +67,22 @@ function RulesInput({ text, setText }: { text: string; setText: (t: string) => v
   };
   return (
     <div className="organiser-rules-input">
-      <label htmlFor="rules-text" className="label">
-        Rules file (JSON)
-      </label>
-      <textarea id="rules-text" className="input organiser-rules-text" rows={14} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />
-      <div className="field">
-        <label htmlFor="rules-file" className="label">
-          Or upload a .json file
-        </label>
-        <input id="rules-file" type="file" accept=".json,application/json" className="input" onChange={(e) => void onFile(e)} />
+      <label htmlFor="rules-text">Rules file (JSON)</label>
+      <p id="rules-text-hint" className="field__hint">
+        Paste the file here, or upload it below. It's checked as you type.
+      </p>
+      <textarea
+        id="rules-text"
+        className="organiser-rules-text"
+        aria-describedby="rules-text-hint"
+        rows={14}
+        spellCheck={false}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="organiser-upload">
+        <label htmlFor="rules-file">Or upload a .json file</label>
+        <input id="rules-file" type="file" accept=".json,application/json" onChange={(e) => void onFile(e)} />
       </div>
       <ErrorSummary message={fileError} />
     </div>
@@ -85,13 +93,19 @@ function Problems({ parsed }: { parsed: Parsed }) {
   if (parsed.kind === 'empty') return null;
   if (parsed.kind === 'not-json') return <ErrorSummary title="The rules aren't valid JSON" message={parsed.message} />;
   return (
-    <section aria-labelledby="org-check">
-      <h2 id="org-check" className="h3">
-        Check
-      </h2>
-      <p role="status">{parsed.ok ? `Valid: ${parsed.title} (${parsed.id}).` : 'The rules have errors; fix them before saving.'}</p>
+    <div className={`notice notice--${parsed.ok ? 'ok' : 'warn'} organiser-check`} role="status">
+      <p>
+        {parsed.ok ? (
+          <strong className="with-tick">
+            <Tick />
+            Valid: {parsed.title} ({parsed.id}).
+          </strong>
+        ) : (
+          <strong>The rules have errors; fix them before saving.</strong>
+        )}
+      </p>
       {parsed.issues.length > 0 && (
-        <ul className="playground-issues" aria-label="Problems in the document">
+        <ul className="organiser-issues" aria-label="Problems in the document">
           {parsed.issues.map((i, n) => (
             <li key={n}>
               <code>{i.path || '/'}</code> {i.message} <span className="muted">({i.code})</span>
@@ -99,7 +113,7 @@ function Problems({ parsed }: { parsed: Parsed }) {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -107,7 +121,7 @@ function Preview({ doc }: { doc: unknown }) {
   const p = useRulesPreview();
   const r = useMemo(() => p.viewOf(doc), [p, doc]);
   return (
-    <details className="card organiser-section">
+    <details className="organiser-preview">
       <summary>Preview the rules page</summary>
       {p.error ? <Notice tone="warn">{p.error}</Notice> : !p.ready ? <p role="status">Loading…</p> : null}
       {r.error && <Notice tone="warn">{r.error}</Notice>}
@@ -318,64 +332,66 @@ export default function OrganiserContest({ contestId }: { contestId: string | nu
                 first, use <code>npm run admin -- contest amend</code>.
               </p>
             )}
-            <RulesInput text={text} setText={setText} />
-            <Problems parsed={parsed} />
-            {stored && amendable && changed && <Diff before={stored.rules} after={parsed.doc} />}
-            <div className="row">
-              {(!stored || stored.status === 'draft') && (
-                <ConfirmDialog
-                  label="Save as draft"
-                  title={`Save ${parsed.kind === 'checked' && parsed.id ? parsed.id : 'this contest'} as a draft?`}
-                  disabled={!valid}
-                  onConfirm={async ({ reason }) => {
-                    const r = await api.post<{ id: string }>('/organiser/contests/draft', { rules: text, reason });
-                    setDone(`Saved ${r.id} as a draft. Only organisers can see it.`);
-                    if (!stored) navigate(`/organiser/contests/${r.id}`);
-                    else load();
-                  }}
-                >
-                  <p>Drafts aren't shown on the site until they're published.</p>
-                </ConfirmDialog>
-              )}
-              {stored?.status === 'draft' && (
-                <ConfirmDialog
-                  label="Publish…"
-                  confirmLabel="Publish"
-                  title={`Publish ${stored.title}?`}
-                  typed={stored.id}
-                  onConfirm={async ({ reason, confirm }) => {
-                    await api.post(`/organiser/contests/${stored.id}/publish`, { reason, confirm });
-                    setDone(`${stored.title} is published.`);
-                    load();
-                  }}
-                >
-                  <p>The stored draft is published as it is. Its rules are then fixed: changing them needs an audited amendment.</p>
-                </ConfirmDialog>
-              )}
-              {amendable && (
-                <ConfirmDialog
-                  label="Amend…"
-                  confirmLabel="Amend the rules"
-                  title={`Amend ${stored!.title}?`}
-                  typed={stored!.id}
-                  disabled={!changed}
-                  onConfirm={async ({ reason, confirm }) => {
-                    const r = await api.post<{ summary: string; queued: number }>(`/organiser/contests/${stored!.id}/amend`, {
-                      rules: text,
-                      reason,
-                      confirm,
-                      fromHash: stored!.rulesHash,
-                    });
-                    setDone(`Amended: ${r.summary}. ${r.queued} entries are re-scored over the next few minutes.`);
-                    setText('');
-                    load();
-                  }}
-                >
-                  <p>Every entry is re-scored under the amended rules, and the changelog says what changed.</p>
-                </ConfirmDialog>
-              )}
+            <div className="organiser-rules-form">
+              <RulesInput text={text} setText={setText} />
+              <Problems parsed={parsed} />
+              {stored && amendable && changed && <Diff before={stored.rules} after={parsed.doc} />}
+              <div className="row">
+                {(!stored || stored.status === 'draft') && (
+                  <ConfirmDialog
+                    label="Save as draft"
+                    title={`Save ${parsed.kind === 'checked' && parsed.id ? parsed.id : 'this contest'} as a draft?`}
+                    disabled={!valid}
+                    onConfirm={async ({ reason }) => {
+                      const r = await api.post<{ id: string }>('/organiser/contests/draft', { rules: text, reason });
+                      setDone(`Saved ${r.id} as a draft. Only organisers can see it.`);
+                      if (!stored) navigate(`/organiser/contests/${r.id}`);
+                      else load();
+                    }}
+                  >
+                    <p>Drafts aren't shown on the site until they're published.</p>
+                  </ConfirmDialog>
+                )}
+                {stored?.status === 'draft' && (
+                  <ConfirmDialog
+                    label="Publish…"
+                    confirmLabel="Publish"
+                    title={`Publish ${stored.title}?`}
+                    typed={stored.id}
+                    onConfirm={async ({ reason, confirm }) => {
+                      await api.post(`/organiser/contests/${stored.id}/publish`, { reason, confirm });
+                      setDone(`${stored.title} is published.`);
+                      load();
+                    }}
+                  >
+                    <p>The stored draft is published as it is. Its rules are then fixed: changing them needs an audited amendment.</p>
+                  </ConfirmDialog>
+                )}
+                {amendable && (
+                  <ConfirmDialog
+                    label="Amend…"
+                    confirmLabel="Amend the rules"
+                    title={`Amend ${stored!.title}?`}
+                    typed={stored!.id}
+                    disabled={!changed}
+                    onConfirm={async ({ reason, confirm }) => {
+                      const r = await api.post<{ summary: string; queued: number }>(`/organiser/contests/${stored!.id}/amend`, {
+                        rules: text,
+                        reason,
+                        confirm,
+                        fromHash: stored!.rulesHash,
+                      });
+                      setDone(`Amended: ${r.summary}. ${r.queued} entries are re-scored over the next few minutes.`);
+                      setText('');
+                      load();
+                    }}
+                  >
+                    <p>Every entry is re-scored under the amended rules, and the changelog says what changed.</p>
+                  </ConfirmDialog>
+                )}
+              </div>
+              {valid && <Preview doc={(parsed as { doc: unknown }).doc} />}
             </div>
-            {valid && <Preview doc={(parsed as { doc: unknown }).doc} />}
           </section>
         )}
         {stored && stored.due.length > 0 && (
