@@ -15,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('scheduled jobs and the platform fetch', () => {
   it('the country check reaches the server when fetch insists on its own `this`', async () => {
-    vi.stubGlobal('fetch', function (this: unknown, _input: RequestInfo | URL) {
+    vi.stubGlobal('fetch', function (this: unknown) {
       if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation: function called with incorrect `this` reference.');
       return Promise.resolve(new Response(olderText, { status: 200 }));
     });
