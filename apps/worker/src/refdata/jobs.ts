@@ -87,6 +87,9 @@ export function scrub(message: string): string {
     .slice(0, 300);
 }
 
+/** The platform's fetch, safe to call as a method of any object. */
+const platformFetch: typeof fetch = (input, init) => fetch(input, init);
+
 export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?: typeof fetch; jobs?: JobHandlers } = {}): Promise<JobSummary> {
   const started = performance.now();
   const store = createD1RefStore(env.DB);
@@ -115,7 +118,9 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   } else {
     const state = states.get(pick.job);
     try {
-      const r = await jobs[pick.job]({ store, env, now, fetch: deps.fetch ?? fetch, cursor: state?.cursor ?? null });
+      // Workers throw "Illegal invocation" when fetch runs with another `this`, and the country
+      // check calls it as `opts.fetch(...)`: always hand jobs a plain function.
+      const r = await jobs[pick.job]({ store, env, now, fetch: deps.fetch ?? platformFetch, cursor: state?.cursor ?? null });
       const cursor = r.cursor === undefined ? (state?.cursor ?? null) : r.cursor;
       await store.batch([
         store.jobStateStmt({
