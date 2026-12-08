@@ -119,6 +119,12 @@ export async function switchKit(argv: readonly string[], d: SwitchDeps): Promise
     const tail = scrub(`${inst.stderr}${inst.stdout}`).trim().split('\n').slice(-15);
     for (const l of tail) d.out(`    ${l}`);
     d.out('Nothing kept: restored package.json, package-lock.json and .npmrc (run npm ci to restore node_modules).');
+    if (/EALLOWGIT/.test(`${inst.stderr}${inst.stdout}`)) {
+      // npm 12.2 refuses the locked git+ssh URL of a root dependency as "non-root" (seen 2026-12-08).
+      d.out('Hint: this npm refused the kit as a "non-root" git dependency, although package.json names it.');
+      d.out('  Either use the Node version in .nvmrc (as CI does), or, if you accept it for this one install, run');
+      d.out(`  npm_config_allow_git=all npm run kit:switch -- --tag ${tag}`);
+    }
     return 1;
   }
   d.out('✓ npm install updated package-lock.json');

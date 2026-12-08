@@ -44,7 +44,10 @@ describe('scoring jobs', () => {
       .run();
     const job = await createJob(env.DB, { contestId: 'wae-2027', playerId: pid, cause: 'organiser', now: NOW });
     const first = await stepJob(env.DB, store(), job, NOW, { maxContacts: 300 });
-    expect(first).toMatchObject({ status: 'running', contactsMapped: 300, rowsWritten: 1 });
+    // At most 300; the CPU guard may stop the step sooner under load (STEP_CPU_MS).
+    expect(first).toMatchObject({ status: 'running', rowsWritten: 1 });
+    expect(first.contactsMapped).toBeGreaterThan(0);
+    expect(first.contactsMapped).toBeLessThanOrEqual(300);
     const mid = (await getJob(env.DB, job.id))!;
     expect(mid.state_json!.length).toBeGreaterThan(100);
     expect(mid.cursor).toBeTruthy();
