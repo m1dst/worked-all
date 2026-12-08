@@ -39,6 +39,8 @@ describe('renderConfig', () => {
     expect(raw.name).toBe('test-club');
     expect(raw.account_id).toBe('0123456789abcdef0123456789abcdef');
     expect(raw.routes).toEqual([{ pattern: 'awards.example.org', custom_domain: true }]);
+    expect(raw.workers_dev).toBe(false);
+    expect(raw.preview_urls).toBe(false);
     expect(raw.d1_databases).toEqual([
       { binding: 'DB', database_name: 'test-club-db', database_id: '11111111-2222-4333-8444-555555555555', migrations_dir: 'migrations' },
     ]);
@@ -65,6 +67,8 @@ describe('renderConfig', () => {
     });
     expect(raw.account_id).toBeUndefined();
     expect(raw.routes).toBeUndefined();
+    expect(raw.workers_dev).toBe(true);
+    expect(raw.preview_urls).toBe(false);
     expect(raw.d1_databases[0].database_id).toBe(LOCAL_DB_ID);
     expect(raw.d1_databases[0].database_name).toBe('worked-all-dev-db');
     expect(raw.vars).toMatchObject({ ENVIRONMENT: 'development', IP_HASH_SALT: 'local-only-salt', DEV_ALLOWED_ORIGINS: 'http://localhost:5173' });
