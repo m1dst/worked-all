@@ -77,14 +77,17 @@ export async function registerAs(callsign: string, opts: Parameters<typeof clien
 }
 
 export async function setSetting(key: 'registration.mode' | 'club.name' | 'turnstile.siteKey', value: unknown): Promise<void> {
-  await env.DB.prepare('INSERT INTO settings (key, value_json, updated_at) VALUES (?1, ?2, 0) ON CONFLICT (key) DO UPDATE SET value_json = ?2').bind(key, JSON.stringify(value)).run();
+  await env.DB.prepare('INSERT INTO settings (key, value_json, updated_at) VALUES (?1, ?2, 0) ON CONFLICT (key) DO UPDATE SET value_json = ?2')
+    .bind(key, JSON.stringify(value))
+    .run();
 }
 
 /** Loads the 003 lists: members as plain callsigns, invited as `{ value, group }`. */
 export async function loadLists(lists: { members?: string[]; invited?: { value: string; group: string }[] }, at = T0 - 30 * DAY): Promise<void> {
   const store = createD1RefStore(env.DB);
   for (const m of lists.members ?? []) await addOverride(store, { list: 'members', call: m, from: at, reason: 'test', author: 'test', now: at });
-  for (const i of lists.invited ?? []) await addOverride(store, { list: 'invited', call: i.value, group: i.group, from: at, reason: 'test', author: 'test', now: at });
+  for (const i of lists.invited ?? [])
+    await addOverride(store, { list: 'invited', call: i.value, group: i.group, from: at, reason: 'test', author: 'test', now: at });
 }
 
 /** Registers a rules document in the contest registry through the organiser command (004 T046). */

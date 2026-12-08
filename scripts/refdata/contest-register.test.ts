@@ -54,7 +54,10 @@ describe('contest register', () => {
     expect((await run(['contest', 'register', 'wae-2027.json', '--status', 'open', '--reason', 'x'])).code).toBe(0);
     expect(await env.DB.prepare('SELECT status FROM contest_refdata').first()).toEqual({ status: 'open' });
     expect((await run(['contest', 'register', 'wae-2027.json', '--status', 'closed', '--reason', 'x'])).code).toBe(0);
-    expect(await env.DB.prepare('SELECT c.status AS a, r.status AS b FROM contests c JOIN contest_refdata r ON r.contest_id = c.id').first()).toEqual({ a: 'closed', b: 'closed' });
+    expect(await env.DB.prepare('SELECT c.status AS a, r.status AS b FROM contests c JOIN contest_refdata r ON r.contest_id = c.id').first()).toEqual({
+      a: 'closed',
+      b: 'closed',
+    });
   });
 
   it('refuses an invalid document with the engine’s errors, and a listener document with D12', async () => {

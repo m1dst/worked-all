@@ -87,9 +87,7 @@ export function Certificate({ certRef }: { certRef: string }) {
           Results published {day(c.publishedAt)}
           {c.revision > 1 ? ` (revision ${c.revision})` : ''}
         </p>
-        <p className="certificate__verify">
-          Verify at {verifyAt}
-        </p>
+        <p className="certificate__verify">Verify at {verifyAt}</p>
       </article>
     </>
   );
@@ -144,8 +142,12 @@ export function Verify({ certRef }: { certRef?: string }) {
         {data && data.valid && (
           <div className="card">
             <p>
-              Valid: {data.kind === 'award' ? 'certificate of achievement' : 'certificate of participation'} for <strong>{data.callsign}</strong> in {data.contest}
-              {data.kind === 'award' && data.place !== null ? `: ${data.award}, ${ordinal(data.place)}${data.score !== null ? ` (${data.score} points)` : ''}` : ''}.
+              Valid: {data.kind === 'award' ? 'certificate of achievement' : 'certificate of participation'} for <strong>{data.callsign}</strong> in{' '}
+              {data.contest}
+              {data.kind === 'award' && data.place !== null
+                ? `: ${data.award}, ${ordinal(data.place)}${data.score !== null ? ` (${data.score} points)` : ''}`
+                : ''}
+              .
             </p>
             {data.boards && (
               <ul>
@@ -183,7 +185,9 @@ export function YourCertificates({ contestId, title }: { contestId: string; titl
       <ul>
         {list.map((c) => (
           <li key={c.ref}>
-            <Link to={`/certificates/${c.ref}`}>{c.kind === 'award' ? `${c.award ?? 'Award'}${c.place !== null ? `, ${ordinal(c.place)}` : ''}` : 'Certificate of participation'}</Link>
+            <Link to={`/certificates/${c.ref}`}>
+              {c.kind === 'award' ? `${c.award ?? 'Award'}${c.place !== null ? `, ${ordinal(c.place)}` : ''}` : 'Certificate of participation'}
+            </Link>
           </li>
         ))}
       </ul>

@@ -18,7 +18,12 @@ const a = (over: Partial<AdjustmentRow>): AdjustmentRow => ({
 describe('adjust', () => {
   it('adds each board’s points as a separate figure, never below zero', () => {
     const rows = [row(1, 10), row(2, 4)];
-    const out = adjust('overall', rows, [a({ amount: 5 }), a({ id: 2, amount: -3 }), a({ id: 3, player_id: 2, amount: -10 }), a({ id: 4, board: 'cw', amount: 100 })]);
+    const out = adjust('overall', rows, [
+      a({ amount: 5 }),
+      a({ id: 2, amount: -3 }),
+      a({ id: 3, player_id: 2, amount: -10 }),
+      a({ id: 4, board: 'cw', amount: 100 }),
+    ]);
     expect(out).toEqual([
       { player_id: 1, total: 12, callsign: 'G1', adjustment: 2 },
       { player_id: 2, total: 0, callsign: 'G2', adjustment: -10 },
@@ -27,7 +32,11 @@ describe('adjust', () => {
 
   it('drops entrants disqualified from the board or from the contest', () => {
     const rows = [row(1, 10), row(2, 8), row(3, 6)];
-    const out = adjust('overall', rows, [a({ kind: 'disqualify', amount: null, board: 'overall' }), a({ id: 2, player_id: 2, kind: 'disqualify', amount: null, board: null }), a({ id: 3, player_id: 3, kind: 'disqualify', amount: null, board: 'cw' })]);
+    const out = adjust('overall', rows, [
+      a({ kind: 'disqualify', amount: null, board: 'overall' }),
+      a({ id: 2, player_id: 2, kind: 'disqualify', amount: null, board: null }),
+      a({ id: 3, player_id: 3, kind: 'disqualify', amount: null, board: 'cw' }),
+    ]);
     expect(out.map((r) => r.player_id)).toEqual([3]);
     expect(out[0]!.adjustment).toBe(0);
   });
@@ -36,7 +45,11 @@ describe('adjust', () => {
     expect(isActive(a({ undone_at: 5 }))).toBe(false);
     expect(isActive(a({ phase: 'correction' }))).toBe(false);
     expect(isActive(a({ phase: 'correction', published_in: 2 }))).toBe(true);
-    const out = adjust('overall', [row(1, 10)], [a({ undone_at: 5 }), a({ id: 2, phase: 'correction' }), a({ id: 3, phase: 'correction', published_in: 2, amount: 1 })]);
+    const out = adjust(
+      'overall',
+      [row(1, 10)],
+      [a({ undone_at: 5 }), a({ id: 2, phase: 'correction' }), a({ id: 3, phase: 'correction', published_in: 2, amount: 1 })],
+    );
     expect(out[0]).toMatchObject({ total: 11, adjustment: 1 });
   });
 

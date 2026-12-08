@@ -47,6 +47,7 @@ jobs:
         run: git config --global url."https://x-access-token:${RADIO_KIT_TOKEN}@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
       - run: npm ci
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

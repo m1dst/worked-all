@@ -10,7 +10,11 @@ const POWERS = ['10W', '50W', '100W', '400W'];
 const DIRECT_ONLY = { exclude: ['RPT', 'SAT', 'INTERNET', 'ECH', 'IRL'] };
 const ASSISTED = ['RPT', 'SAT', 'INTERNET', 'ECH', 'IRL'];
 const MEMBERS_ONLY = { callsign: { inList: 'members' } };
-const write = (doc: Record<string, unknown>) => writeFileSync(`contests/presets/${doc.id}.json`, JSON.stringify({ $schema: '../schema/contest@1.schema.json', schema: 'worked-all/contest@1', ...doc }, null, 2) + '\n');
+const write = (doc: Record<string, unknown>) =>
+  writeFileSync(
+    `contests/presets/${doc.id}.json`,
+    JSON.stringify({ $schema: '../schema/contest@1.schema.json', schema: 'worked-all/contest@1', ...doc }, null, 2) + '\n',
+  );
 
 /** Power category × (whole year + each period), one award each, nobody winning twice (2015, 2016, 2017). */
 function powerPeriods(o: {
@@ -52,7 +56,18 @@ function powerPeriods(o: {
 }
 
 /** CW/Phone (by power), MGM and optionally Assisted award families (2019, 2020, 2021). */
-function awardFamilies(o: { id: string; title: string; tagline: string; start: string; end: string; entity: Record<string, unknown>; assisted: boolean; aim: string; notes: string[]; interpretations: string[] }) {
+function awardFamilies(o: {
+  id: string;
+  title: string;
+  tagline: string;
+  start: string;
+  end: string;
+  entity: Record<string, unknown>;
+  assisted: boolean;
+  aim: string;
+  notes: string[];
+  interpretations: string[];
+}) {
   const rf = o.assisted ? { propagation: { exclude: ASSISTED } } : {};
   const boards = [
     ...POWERS.map((pw) => ({
@@ -70,7 +85,12 @@ function awardFamilies(o: { id: string; title: string; tagline: string; start: s
     tagline: o.tagline,
     period: { start: o.start, end: o.end, uploadsCloseAt: o.end.replace(/-01T/, '-05T') },
     entry: { entrants: MEMBERS_ONLY, declarations: [{ id: 'power', label: 'CW/Phone power category', options: POWERS, lock: 'on-first-upload' }] },
-    contacts: { bands: 'all', modes: 'all', ...(o.assisted ? {} : { propagation: { exclude: ['RPT', 'SAT', 'INTERNET', 'ECH', 'IRL'] } }), station: { operatorCredit: true } },
+    contacts: {
+      bands: 'all',
+      modes: 'all',
+      ...(o.assisted ? {} : { propagation: { exclude: ['RPT', 'SAT', 'INTERNET', 'ECH', 'IRL'] } }),
+      station: { operatorCredit: true },
+    },
     entity: o.entity,
     countOncePer: ['entity'],
     points: { value: 1 },
@@ -99,7 +119,12 @@ powerPeriods({
   entity: { of: 'custom.county', label: 'county', labelPlural: 'counties', validSet: { list: 'uk-counties-2015' } },
   operatorCredit: true,
   aim: 'Work as many UK counties as you can in each of three periods, from home or within 25 miles of it.',
-  notes: ['Any band from 135 kHz to light, any mode.', 'Operate from anywhere within 25 miles of your licensed address.', 'Judges may ask for confirmation of contacts.', 'Source: https://sdarc.net/workedallcounties'],
+  notes: [
+    'Any band from 135 kHz to light, any mode.',
+    'Operate from anywhere within 25 miles of your licensed address.',
+    'Judges may ask for confirmation of contacts.',
+    'Source: https://sdarc.net/workedallcounties',
+  ],
   interpretations: [
     'Only the 88 counties on the 2015 progress form count; English unitary authorities (such as Swindon) do not.',
     'The county is given by the entrant for each contact, as the 2015 web form asked.',
@@ -124,7 +149,12 @@ powerPeriods({
   entity: { of: 'custom.postcode', label: 'postcode area', labelPlural: 'postcode areas', validSet: { list: 'uk-postcode-areas' } },
   operatorCredit: false,
   aim: 'Work as many UK postcode areas as you can in each of three periods.',
-  notes: ['Any band from 135 kHz to light, any mode.', 'Use your own callsign only; short contest callsigns are not accepted.', 'Operate from within 25 miles of your licensed address.', 'Source: https://sdarc.net/worked-all-postcodes/'],
+  notes: [
+    'Any band from 135 kHz to light, any mode.',
+    'Use your own callsign only; short contest callsigns are not accepted.',
+    'Operate from within 25 miles of your licensed address.',
+    'Source: https://sdarc.net/worked-all-postcodes/',
+  ],
   interpretations: [
     'Postcode areas are the letters at the start of a postcode (SN, OX, B…), for England, Wales, Scotland and Northern Ireland only.',
     'The postcode area is given by the entrant for each contact, as the 2017 web form asked.',
@@ -148,7 +178,11 @@ powerPeriods({
   entity: { of: 'grid4', label: 'square', labelPlural: 'squares', validSet: { list: 'uk-ei-squares' } },
   operatorCredit: true,
   aim: 'Work as many UK and Irish Maidenhead squares as you can in each of three periods.',
-  notes: ['Any band from 135 kHz to light, any mode.', 'Operate from anywhere within 25 miles of your licensed address.', 'Source: https://sdarc.net/worked-all-ukei-locators/'],
+  notes: [
+    'Any band from 135 kHz to light, any mode.',
+    'Operate from anywhere within 25 miles of your licensed address.',
+    'Source: https://sdarc.net/worked-all-ukei-locators/',
+  ],
   interpretations: [
     'All UK and Irish squares count, including the Channel Islands (GJ, GU).',
     'The 2016 page also mentions declaring a running total of counties, apparently left over from the 2015 scheme; it is ignored.',
@@ -166,7 +200,11 @@ awardFamilies({
   entity: { of: 'prefixInitial', label: 'prefix initial', labelPlural: 'prefix initials', validSet: { builtin: 'prefixInitials' } },
   assisted: false,
   aim: 'Work stations whose prefixes start with as many different letters and digits as possible.',
-  notes: ['Direct contacts only: no repeaters, EchoLink or active satellites. EME, rain scatter and meteor scatter are fine; clusters may be used to find stations.', 'Operate from home or within 25 miles of it.', 'Source: https://sdarc.net/worked-all-prefixes-2019/'],
+  notes: [
+    'Direct contacts only: no repeaters, EchoLink or active satellites. EME, rain scatter and meteor scatter are fine; clusters may be used to find stations.',
+    'Operate from home or within 25 miles of it.',
+    'Source: https://sdarc.net/worked-all-prefixes-2019/',
+  ],
   interpretations: ['The CW/Phone power category is chosen once; MGM entries may use any power.', 'One member may win both a CW/Phone and the MGM award.'],
 });
 
@@ -214,9 +252,30 @@ write({
     end: '2018-12-01T00:00:00Z',
     uploadsCloseAt: '2018-12-05T00:00:00Z',
     segments: [
-      { id: 'p1', title: 'Period 1 (LF)', start: '2018-02-01T00:00:00Z', end: '2018-05-01T00:00:00Z', uploadsCloseAt: '2018-05-07T00:00:00Z', contacts: { bands: ['160m', '80m', '40m', '30m'] } },
-      { id: 'p2', title: 'Period 2 (VHF)', start: '2018-05-01T00:00:00Z', end: '2018-09-01T00:00:00Z', uploadsCloseAt: '2018-09-07T00:00:00Z', contacts: { bands: ['6m', '4m', '2m', '70cm', '23cm', '13cm'] } },
-      { id: 'p3', title: 'Period 3 (HF)', start: '2018-09-01T00:00:00Z', end: '2018-12-01T00:00:00Z', uploadsCloseAt: '2018-12-05T00:00:00Z', contacts: { bands: ['20m', '17m', '15m', '12m', '10m'] } },
+      {
+        id: 'p1',
+        title: 'Period 1 (LF)',
+        start: '2018-02-01T00:00:00Z',
+        end: '2018-05-01T00:00:00Z',
+        uploadsCloseAt: '2018-05-07T00:00:00Z',
+        contacts: { bands: ['160m', '80m', '40m', '30m'] },
+      },
+      {
+        id: 'p2',
+        title: 'Period 2 (VHF)',
+        start: '2018-05-01T00:00:00Z',
+        end: '2018-09-01T00:00:00Z',
+        uploadsCloseAt: '2018-09-07T00:00:00Z',
+        contacts: { bands: ['6m', '4m', '2m', '70cm', '23cm', '13cm'] },
+      },
+      {
+        id: 'p3',
+        title: 'Period 3 (HF)',
+        start: '2018-09-01T00:00:00Z',
+        end: '2018-12-01T00:00:00Z',
+        uploadsCloseAt: '2018-12-05T00:00:00Z',
+        contacts: { bands: ['20m', '17m', '15m', '12m', '10m'] },
+      },
     ],
   },
   entry: { entrants: MEMBERS_ONLY },
@@ -237,8 +296,15 @@ write({
   ],
   text: {
     aim: 'Work as many UK and Irish Maidenhead squares as you can on each period’s bands.',
-    notes: ['Direct contacts only: no repeaters, satellites, EchoLink or internet.', 'Operate from within 25 miles of your licensed address. Power is set by your licence.', 'Source: https://sdarc.net/worked-all-uk-ei-locators-2018/'],
-    interpretations: ['There is no whole-year table in 2018: each period has its own three winners.', 'Period 2 includes the centimetre bands (70cm, 23cm, 13cm).'],
+    notes: [
+      'Direct contacts only: no repeaters, satellites, EchoLink or internet.',
+      'Operate from within 25 miles of your licensed address. Power is set by your licence.',
+      'Source: https://sdarc.net/worked-all-uk-ei-locators-2018/',
+    ],
+    interpretations: [
+      'There is no whole-year table in 2018: each period has its own three winners.',
+      'Period 2 includes the centimetre bands (70cm, 23cm, 13cm).',
+    ],
   },
 });
 
@@ -273,7 +339,11 @@ write({
   awardPolicy: { oneAwardPerEntrant: true },
   text: {
     aim: 'Get members on the air together over the summer, on the VHF and UHF bands.',
-    notes: ['Operate from anywhere in the UK, including your holiday location.', 'Use your own callsign (no short contest calls). Skeds with G8SRC are not accepted.', 'Source: https://sdarc.net/worked-all-members-award-2016/'],
+    notes: [
+      'Operate from anywhere in the UK, including your holiday location.',
+      'Use your own callsign (no short contest calls). Skeds with G8SRC are not accepted.',
+      'Source: https://sdarc.net/worked-all-members-award-2016/',
+    ],
     interpretations: [
       'Each member counts once in each category: phone simplex, phone via repeater or EchoLink, CW, and data.',
       'Contacts with the club station G8SRC count double.',
@@ -307,7 +377,11 @@ write({
   leaderboards: [{ id: 'overall', title: 'Overall' }],
   text: {
     aim: 'Get on the air from, and work stations in, the parishes around Swindon.',
-    notes: ['Any mode. Keep a real log showing who, where and when.', 'Parish activations are announced on Groups.io and at the Thursday meeting.', 'Source: https://sdarc.net/worked-all-parishes-2023/'],
+    notes: [
+      'Any mode. Keep a real log showing who, where and when.',
+      'Parish activations are announced on Groups.io and at the Thursday meeting.',
+      'Source: https://sdarc.net/worked-all-parishes-2023/',
+    ],
     interpretations: [
       'Points per contact: 1 via a repeater, 3 direct, and 10 during an announced parish activation (the highest applies).',
       'The same callsign scores once per parish per month.',

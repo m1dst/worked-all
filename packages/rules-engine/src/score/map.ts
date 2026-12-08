@@ -74,7 +74,15 @@ function pushBonusCredits(cc: CompiledContest, board: CompiledBoard, eq: Enriche
   for (const e of r.rules.eachValue) {
     const value = v[e.of];
     if (value === undefined) continue;
-    out.push({ board: board.id, key: `#${e.index}|${encodeURIComponent(String(value))}`, qsoAt: eq.qsoAt, fingerprint: eq.fingerprint, call: eq.source.qso.workedCallsign, points: 0, dims: { [e.of]: value } });
+    out.push({
+      board: board.id,
+      key: `#${e.index}|${encodeURIComponent(String(value))}`,
+      qsoAt: eq.qsoAt,
+      fingerprint: eq.fingerprint,
+      call: eq.source.qso.workedCallsign,
+      points: 0,
+      dims: { [e.of]: value },
+    });
   }
 }
 
@@ -208,7 +216,8 @@ function contactChecks(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
 
   // 2. Period (start inclusive, end exclusive), and the board's segment.
   if (t < cc.period.start || t >= cc.period.end) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD' });
-  if (board.segment && (t < board.segment.start || t >= board.segment.end)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment' });
+  if (board.segment && (t < board.segment.start || t >= board.segment.end))
+    return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment' });
   if (shared.segClosed) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'OUTSIDE_PERIOD', reason: 'segment-uploads-closed' });
 
   // The rules this board counts this contact with (011): a `segments` board uses the contact's segment's.
@@ -224,7 +233,11 @@ function contactChecks(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   shared.filters = filters;
 
   // 3–6. Bands, modes, propagation, station.
-  const early = firstFailure(shared, filters, 'band', eq) ?? firstFailure(shared, filters, 'mode', eq) ?? firstFailure(shared, filters, 'prop', eq) ?? firstFailure(shared, filters, 'station', eq);
+  const early =
+    firstFailure(shared, filters, 'band', eq) ??
+    firstFailure(shared, filters, 'mode', eq) ??
+    firstFailure(shared, filters, 'prop', eq) ??
+    firstFailure(shared, filters, 'station', eq);
   if (early) return failure(id, early, quiet);
 
   // 7. Required custom fields.
@@ -253,8 +266,12 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   const filters = shared.filters!;
 
   // 8. Key dimensions present; the entity known.
-  for (const d of r.keyDims) if (dimValue(r, v, d) === undefined && !countryBased(r, d)) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'FIELD_MISSING', field: d === 'entity' ? r.rules.entityOf : d });
-  for (const d of r.keyDims) if (dimValue(r, v, d) === undefined) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_UNKNOWN', field: d === 'entity' ? r.rules.entityOf : d });
+  for (const d of r.keyDims)
+    if (dimValue(r, v, d) === undefined && !countryBased(r, d))
+      return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'FIELD_MISSING', field: d === 'entity' ? r.rules.entityOf : d });
+  for (const d of r.keyDims)
+    if (dimValue(r, v, d) === undefined)
+      return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_UNKNOWN', field: d === 'entity' ? r.rules.entityOf : d });
 
   // 9. Conditions.
   const unmet = firstFailure(shared, filters, 'where', eq);
@@ -265,10 +282,12 @@ function evaluateBoard(cc: CompiledContest, board: CompiledBoard, eq: EnrichedQs
   if (cc.bingo) {
     const card = entrant.card;
     const target = v[r.rules.entityOf];
-    if (!card || target === undefined || !card.includes(String(target))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'NOT_ON_CARD', ...(card ? {} : { reason: 'no-card' }) });
+    if (!card || target === undefined || !card.includes(String(target)))
+      return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'NOT_ON_CARD', ...(card ? {} : { reason: 'no-card' }) });
   } else {
     const ri = r.rules.index;
-    if (!(shared.validSetOk[ri] ??= !r.rules.validSet || r.rules.validSet.test(v))) return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_NOT_IN_SET' });
+    if (!(shared.validSetOk[ri] ??= !r.rules.validSet || r.rules.validSet.test(v)))
+      return quiet ? QUIET_FAIL : failWith(id, quiet, { code: 'ENTITY_NOT_IN_SET' });
   }
 
   const dims: Record<string, Scalar> = { entity: v[r.rules.entityOf] as Scalar };

@@ -43,7 +43,14 @@ export async function resultsState(db: D1Database, contestId: string): Promise<R
 }
 
 /** A revision's results (the current one by default), or null when there's no such revision. */
-export async function resultsView(db: D1Database, contestId: string, contest: Contest, title: string, status: string, revision?: number): Promise<ResultsView | null> {
+export async function resultsView(
+  db: D1Database,
+  contestId: string,
+  contest: Contest,
+  title: string,
+  status: string,
+  revision?: number,
+): Promise<ResultsView | null> {
   const revisions = (
     await db
       .prepare('SELECT revision, kind, published_at, note FROM result_revisions WHERE contest_id = ?1 ORDER BY revision')
@@ -55,7 +62,9 @@ export async function resultsView(db: D1Database, contestId: string, contest: Co
   if (!current) return null;
   const [awards, certs, counts, adjs] = await db.batch([
     db
-      .prepare('SELECT award_id, title, board, segment, place, seq, player_id, callsign, score FROM award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY place, seq')
+      .prepare(
+        'SELECT award_id, title, board, segment, place, seq, player_id, callsign, score FROM award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY place, seq',
+      )
       .bind(contestId, n),
     db.prepare(`SELECT ref, player_id, award_id, place FROM certificates WHERE kind = 'award' AND ${CERTS_IN}`).bind(contestId, n),
     db.prepare('SELECT board, COUNT(*) AS n FROM result_rows WHERE contest_id = ?1 AND revision = ?2 GROUP BY board').bind(contestId, n),
@@ -66,9 +75,21 @@ export async function resultsView(db: D1Database, contestId: string, contest: Co
       )
       .bind(contestId, n),
   ]);
-  type AwardRow = { award_id: string; title: string; board: string; segment: string | null; place: number; seq: number; player_id: number | null; callsign: string | null; score: number | null };
+  type AwardRow = {
+    award_id: string;
+    title: string;
+    board: string;
+    segment: string | null;
+    place: number;
+    seq: number;
+    player_id: number | null;
+    callsign: string | null;
+    score: number | null;
+  };
   const aw = awards!.results as AwardRow[];
-  const ref = new Map((certs!.results as { ref: string; player_id: number; award_id: string; place: number }[]).map((c) => [`${c.award_id}|${c.place}|${c.player_id}`, c.ref]));
+  const ref = new Map(
+    (certs!.results as { ref: string; player_id: number; award_id: string; place: number }[]).map((c) => [`${c.award_id}|${c.place}|${c.player_id}`, c.ref]),
+  );
   const order = (contest.awards ?? []).map((a) => a.id);
   const view: ResultsView['awards'] = order
     .map((id) => aw.filter((a) => a.award_id === id))
@@ -88,7 +109,9 @@ export async function resultsView(db: D1Database, contestId: string, contest: Co
   const segments = (contest.period.segments ?? []).map((s) => ({
     id: s.id,
     title: s.title,
-    winners: view.filter((a) => a.segment === s.id).flatMap((a) => (a.places[0]?.place === 1 ? a.places[0].winners.map((w) => ({ award: a.title, callsign: w.callsign })) : [])),
+    winners: view
+      .filter((a) => a.segment === s.id)
+      .flatMap((a) => (a.places[0]?.place === 1 ? a.places[0].winners.map((w) => ({ award: a.title, callsign: w.callsign })) : [])),
   }));
   return {
     contest: { id: contestId, title, status },
@@ -97,30 +120,62 @@ export async function resultsView(db: D1Database, contestId: string, contest: Co
     awards: view,
     boards: visible.map((b) => ({ id: b.id, title: b.title, segment: b.segment ?? null, entrants: n4.get(b.id) ?? 0 })),
     segments,
-    adjustments: (adjs!.results as { callsign: string; kind: 'disallow' | 'points' | 'disqualify'; board: string | null; amount: number | null; public_reason: string; published_in: number }[]).map(
-      (a) => ({ callsign: a.callsign, board: a.board, kind: a.kind, effect: effectText(a, boardTitle), reason: a.public_reason, revision: a.published_in }),
-    ),
+    adjustments: (
+      adjs!.results as {
+        callsign: string;
+        kind: 'disallow' | 'points' | 'disqualify';
+        board: string | null;
+        amount: number | null;
+        public_reason: string;
+        published_in: number;
+      }[]
+    ).map((a) => ({
+      callsign: a.callsign,
+      board: a.board,
+      kind: a.kind,
+      effect: effectText(a, boardTitle),
+      reason: a.public_reason,
+      revision: a.published_in,
+    })),
   };
 }
 
 export interface ResultsBoardView {
   board: { id: string; title: string; breakdown: { key: string; label: string }[] };
   revision: number;
-  rows: { rank: number; callsign: string; group: string | null; total: number; breakdown: Record<string, number>; adjustment: number; bonuses: { label: string; points: number }[] }[];
+  rows: {
+    rank: number;
+    callsign: string;
+    group: string | null;
+    total: number;
+    breakdown: Record<string, number>;
+    adjustment: number;
+    bonuses: { label: string; points: number }[];
+  }[];
 }
 
 /** One visible board's final table in a revision (the current one by default), or null. */
-export async function resultsBoardView(db: D1Database, contestId: string, contest: Contest, boardId: string, revision?: number): Promise<ResultsBoardView | null> {
+export async function resultsBoardView(
+  db: D1Database,
+  contestId: string,
+  contest: Contest,
+  boardId: string,
+  revision?: number,
+): Promise<ResultsBoardView | null> {
   const board = contest.leaderboards.find((b) => b.id === boardId && !b.hidden);
   if (!board) return null;
   const n =
-    revision ?? (await db.prepare('SELECT MAX(revision) AS r FROM result_revisions WHERE contest_id = ?1').bind(contestId).first<{ r: number | null }>())?.r ?? null;
+    revision ??
+    (await db.prepare('SELECT MAX(revision) AS r FROM result_revisions WHERE contest_id = ?1').bind(contestId).first<{ r: number | null }>())?.r ??
+    null;
   if (n === null) return null;
   const exists = await db.prepare('SELECT 1 AS x FROM result_revisions WHERE contest_id = ?1 AND revision = ?2').bind(contestId, n).first();
   if (!exists) return null;
   const rows = (
     await db
-      .prepare('SELECT rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json FROM result_rows WHERE contest_id = ?1 AND revision = ?2 AND board = ?3 ORDER BY rank, callsign')
+      .prepare(
+        'SELECT rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json FROM result_rows WHERE contest_id = ?1 AND revision = ?2 AND board = ?3 ORDER BY rank, callsign',
+      )
       .bind(contestId, n, boardId)
       .all<{ rank: number; callsign: string; grp: string | null; total: number; adjustment: number; breakdown_json: string; bonuses_json: string }>()
   ).results;

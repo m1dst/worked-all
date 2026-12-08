@@ -9,11 +9,15 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
     db.prepare('SELECT created_at FROM players WHERE id = ?1').bind(playerId).first<{ created_at: number }>(),
     db.prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign').bind(playerId).all<{ callsign: string; status: string }>(),
     db
-      .prepare('SELECT id, callsign, status, requested_at, decided_at, reason FROM alias_requests WHERE player_id = ?1 ORDER BY requested_at DESC, id DESC LIMIT 50')
+      .prepare(
+        'SELECT id, callsign, status, requested_at, decided_at, reason FROM alias_requests WHERE player_id = ?1 ORDER BY requested_at DESC, id DESC LIMIT 50',
+      )
       .bind(playerId)
       .all<{ id: number; callsign: string; status: string; requested_at: number; decided_at: number | null; reason: string | null }>(),
     db
-      .prepare('SELECT id, created_at, last_seen_at, expires_at FROM sessions WHERE player_id = ?1 AND revoked_at IS NULL AND expires_at > ?2 ORDER BY created_at')
+      .prepare(
+        'SELECT id, created_at, last_seen_at, expires_at FROM sessions WHERE player_id = ?1 AND revoked_at IS NULL AND expires_at > ?2 ORDER BY created_at',
+      )
       .bind(playerId, now)
       .all<{ id: number; created_at: number; last_seen_at: number; expires_at: number }>(),
     entrySummaries(db, playerId, now),
@@ -30,6 +34,11 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
       ...(r.reason !== null ? { reason: r.reason } : {}),
     })),
     entries,
-    sessions: sessions.results.map((s) => ({ current: s.id === currentSessionId, createdAt: iso(s.created_at), lastSeenAt: iso(s.last_seen_at), expiresAt: iso(s.expires_at) })),
+    sessions: sessions.results.map((s) => ({
+      current: s.id === currentSessionId,
+      createdAt: iso(s.created_at),
+      lastSeenAt: iso(s.last_seen_at),
+      expiresAt: iso(s.expires_at),
+    })),
   };
 }

@@ -107,11 +107,13 @@ export async function makeAdjustment(db: D1Database, input: AdjustInput): Promis
   let amount: number | null = null;
   if (input.kind === 'points' || (input.kind === 'disqualify' && input.board)) {
     board = input.board ?? null;
-    if (!board || !visible.has(board)) throw fail('VALIDATION_FAILED', `${row.title} has no leaderboard "${input.board ?? ''}". Boards: ${[...visible].join(', ')}.`);
+    if (!board || !visible.has(board))
+      throw fail('VALIDATION_FAILED', `${row.title} has no leaderboard "${input.board ?? ''}". Boards: ${[...visible].join(', ')}.`);
   }
   if (input.kind === 'points') {
     amount = input.amount ?? NaN;
-    if (!Number.isInteger(amount) || amount === 0 || amount < -100000 || amount > 100000) throw fail('VALIDATION_FAILED', 'Points must be a whole number from −100000 to 100000, not 0.');
+    if (!Number.isInteger(amount) || amount === 0 || amount < -100000 || amount > 100000)
+      throw fail('VALIDATION_FAILED', 'Points must be a whole number from −100000 to 100000, not 0.');
   }
   if (input.kind === 'disallow') {
     fingerprint = (input.fingerprint ?? '').trim();
@@ -144,14 +146,24 @@ export async function makeAdjustment(db: D1Database, input: AdjustInput): Promis
     stmts.push(
       // Right after the adjustment's insert, so last_insert_rowid() is its id.
       db
-        .prepare('INSERT INTO contact_exclusions (player_id, contest_id, fingerprint, created_at, import_id, adjustment_id) VALUES (?1, ?2, ?3, ?4, NULL, last_insert_rowid())')
+        .prepare(
+          'INSERT INTO contact_exclusions (player_id, contest_id, fingerprint, created_at, import_id, adjustment_id) VALUES (?1, ?2, ?3, ?4, NULL, last_insert_rowid())',
+        )
         .bind(player.id, row.id, fingerprint, input.now),
     );
-  if (fingerprint !== null && phase === 'judging') stmts.push(...createJobsStmts(db, { contestId: row.id, playerIds: [player.id], cause: 'organiser', requestId: null, now: input.now }));
+  if (fingerprint !== null && phase === 'judging')
+    stmts.push(...createJobsStmts(db, { contestId: row.id, playerIds: [player.id], cause: 'organiser', requestId: null, now: input.now }));
   stmts.push(
     db
       .prepare('INSERT INTO audit_log (at, actor, action, target, reason, detail_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
-      .bind(input.now, `organiser:${input.actor}`, 'results.adjust', `${row.id}:${call}`, input.reason, JSON.stringify({ kind: input.kind, board, amount, fingerprint, phase })),
+      .bind(
+        input.now,
+        `organiser:${input.actor}`,
+        'results.adjust',
+        `${row.id}:${call}`,
+        input.reason,
+        JSON.stringify({ kind: input.kind, board, amount, fingerprint, phase }),
+      ),
   );
   if (phase === 'judging') stmts.push(bumpScoresStmt(db, row.id, input.now));
   const res = await db.batch(stmts);
@@ -160,7 +172,10 @@ export async function makeAdjustment(db: D1Database, input: AdjustInput): Promis
 }
 
 /** Undoes an adjustment that hasn't been published in a results revision. */
-export async function undoAdjustment(db: D1Database, input: { contestId: string; id: number; actor: string; reason: string; now: number }): Promise<Adjustment> {
+export async function undoAdjustment(
+  db: D1Database,
+  input: { contestId: string; id: number; actor: string; reason: string; now: number },
+): Promise<Adjustment> {
   const { row, phase } = await contestFor(db, input.contestId);
   const a = await getAdjustment(db, row.id, input.id);
   if (!a) throw fail('NOT_FOUND', `${row.title} has no adjustment ${input.id}.`);
@@ -174,7 +189,8 @@ export async function undoAdjustment(db: D1Database, input: { contestId: string;
   ];
   if (a.kind === 'disallow') {
     stmts.push(db.prepare('DELETE FROM contact_exclusions WHERE adjustment_id = ?1').bind(a.id));
-    if (phase === 'judging') stmts.push(...createJobsStmts(db, { contestId: row.id, playerIds: [a.playerId], cause: 'organiser', requestId: null, now: input.now }));
+    if (phase === 'judging')
+      stmts.push(...createJobsStmts(db, { contestId: row.id, playerIds: [a.playerId], cause: 'organiser', requestId: null, now: input.now }));
   }
   stmts.push(
     db

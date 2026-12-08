@@ -15,7 +15,8 @@ import { deleteAccount } from '../../src/entrants/deletion.js';
 const LATER = JUDGING_NOW + 3600;
 const anon = () => client({ now: LATER });
 type Cert = { ref: string; kind: string; callsign: string; player_id: number; award_id: string | null; place: number | null };
-const certs = async () => (await env.DB.prepare('SELECT ref, kind, callsign, player_id, award_id, place FROM certificates ORDER BY kind, callsign').all<Cert>()).results;
+const certs = async () =>
+  (await env.DB.prepare('SELECT ref, kind, callsign, player_id, award_id, place FROM certificates ORDER BY kind, callsign').all<Cert>()).results;
 
 describe('certificates', () => {
   let clients: Awaited<ReturnType<typeof seasonInJudging>>;
@@ -70,14 +71,33 @@ describe('certificates', () => {
     const all = await certs();
     const winner = all.find((c) => c.kind === 'award' && c.award_id === 'winner')!;
     const v = await anon().get(`/verify/${winner.ref}`);
-    expect(v.json).toMatchObject({ valid: true, kind: 'award', contest: 'Worked All Europe 2027', callsign: winner.callsign, award: 'Overall Winner', place: 1, revision: 1, current: { revision: 1, same: true } });
+    expect(v.json).toMatchObject({
+      valid: true,
+      kind: 'award',
+      contest: 'Worked All Europe 2027',
+      callsign: winner.callsign,
+      award: 'Overall Winner',
+      place: 1,
+      revision: 1,
+      current: { revision: 1, same: true },
+    });
     const unknown = await anon().get('/verify/0000000000ZZ');
     expect(unknown.status).toBe(200);
     expect(unknown.json).toEqual({ ref: '0000000000ZZ', valid: false });
 
     // A correction takes the overall award to someone else.
     const other = ['G4OED', 'M1DST', 'G4XYZ'].find((c) => c !== winner.callsign)!;
-    await makeAdjustment(env.DB, { contestId: 'wae-2027', callsign: other, kind: 'points', board: 'overall', amount: 100_000, publicReason: 'Appeal', actor: 'j', reason: 'r', now: LATER });
+    await makeAdjustment(env.DB, {
+      contestId: 'wae-2027',
+      callsign: other,
+      kind: 'points',
+      board: 'overall',
+      amount: 100_000,
+      publicReason: 'Appeal',
+      actor: 'j',
+      reason: 'r',
+      now: LATER,
+    });
     await correct(env.DB, createD1RefStore(env.DB), { contestId: 'wae-2027', actor: 'j', reason: 'r', note: 'Overall winner corrected.', now: LATER });
     const after = await anon().get(`/verify/${winner.ref}`);
     expect(after.json).toMatchObject({ valid: true, revision: 1, current: { revision: 2, same: false } });

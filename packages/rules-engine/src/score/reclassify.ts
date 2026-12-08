@@ -11,6 +11,9 @@ import type { EngineQso, EntrantContext } from '../types.js';
 import { mapQso } from './map.js';
 
 export function reclassify(before: CompiledContest, after: CompiledContest, eq: EngineQso, entrant: EntrantContext): boolean {
-  const view = (cc: CompiledContest) => canonicalJson(mapQso(cc, enrichQso(cc, eq), entrant).map((c) => ({ board: c.board, key: c.key, points: c.points, dims: c.dims, bucket: c.bucket ?? null })));
+  const view = (cc: CompiledContest) =>
+    canonicalJson(
+      mapQso(cc, enrichQso(cc, eq), entrant).map((c) => ({ board: c.board, key: c.key, points: c.points, dims: c.dims, bucket: c.bucket ?? null })),
+    );
   return view(before) !== view(after);
 }

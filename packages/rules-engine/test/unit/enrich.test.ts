@@ -17,7 +17,14 @@ const v = (eq: Parameters<typeof enrichQso>[1]) => enrichQso(all, eq).values;
 
 describe('enrichQso: worked station fields', () => {
   it('country, continent, zones and WAE-only flag from the country file', () => {
-    expect(v(q('IT9ABC', '2027-03-07 14:02', '20m', 'CW'))).toMatchObject({ country: 'IT9', countryName: 'Sicily', continent: 'EU', cqZone: 15, ituZone: 28, waeOnly: true });
+    expect(v(q('IT9ABC', '2027-03-07 14:02', '20m', 'CW'))).toMatchObject({
+      country: 'IT9',
+      countryName: 'Sicily',
+      continent: 'EU',
+      cqZone: 15,
+      ituZone: 28,
+      waeOnly: true,
+    });
     expect(v(q('UA9ABC', '2027-03-07 14:02', '20m', 'CW'))).toMatchObject({ country: 'UA9', continent: 'AS' });
     expect(v(q('UA0XYZ', '2027-03-07 14:02', '20m', 'CW'))).toMatchObject({ cqZone: 19, ituZone: 34 });
     expect(v(q('GM3ZET', '2027-03-07 14:02', '20m', 'CW'))).toMatchObject({ country: 'GM/s', waeOnly: true });
@@ -63,7 +70,10 @@ describe('enrichQso: location, references, radio, own station', () => {
     });
   });
   it('own station fields', () => {
-    expect(v(q('DL1ABC', '2027-03-07 14:02', '20m', 'CW', { operator: 'G0TST' }, 'G0TST'))).toMatchObject({ stationCall: 'G0TST', stationSource: 'station_callsign' });
+    expect(v(q('DL1ABC', '2027-03-07 14:02', '20m', 'CW', { operator: 'G0TST' }, 'G0TST'))).toMatchObject({
+      stationCall: 'G0TST',
+      stationSource: 'station_callsign',
+    });
   });
 });
 
@@ -111,7 +121,16 @@ describe("enrichQso: the entrant's own references and reference lists (016)", ()
     expect(v(q('G4AND', '2027-03-07 14:02', '40m', 'SSB')).myPotaRef).toBeUndefined();
   });
   it('the six reference fields give the first item of a comma-separated list, trimmed', () => {
-    const e = v(q('G4AND', '2027-03-07 14:02', '40m', 'SSB', { potaRef: 'GB-0001, GB-0002', sotaRef: 'G/LD-001', wwffRef: ',', myPotaRef: ' GB-0010 ,GB-0011', mySotaRef: 'G/SP-004,', myWwffRef: 'GFF-0010' }));
+    const e = v(
+      q('G4AND', '2027-03-07 14:02', '40m', 'SSB', {
+        potaRef: 'GB-0001, GB-0002',
+        sotaRef: 'G/LD-001',
+        wwffRef: ',',
+        myPotaRef: ' GB-0010 ,GB-0011',
+        mySotaRef: 'G/SP-004,',
+        myWwffRef: 'GFF-0010',
+      }),
+    );
     expect(e).toMatchObject({ potaRef: 'GB-0001', sotaRef: 'G/LD-001', myPotaRef: 'GB-0010', mySotaRef: 'G/SP-004', myWwffRef: 'GFF-0010' });
     expect(e.wwffRef).toBeUndefined();
   });

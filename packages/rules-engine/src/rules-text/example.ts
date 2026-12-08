@@ -33,7 +33,9 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
       }
       return out;
     }
-    return ordered.slice(0, 2).map((x) => ({ display: x.name, value: x.primaryPrefix, calls: [`${x.primaryPrefix}1ABC`, `${x.primaryPrefix}2XY`, `${x.primaryPrefix}5MN`] }));
+    return ordered
+      .slice(0, 2)
+      .map((x) => ({ display: x.name, value: x.primaryPrefix, calls: [`${x.primaryPrefix}1ABC`, `${x.primaryPrefix}2XY`, `${x.primaryPrefix}5MN`] }));
   }
   const by: Record<string, Array<{ display: string; value: string; calls: string[] }>> = {
     grid4: [
@@ -90,8 +92,7 @@ function samples(cc: CompiledContest): Array<{ display: string; calls: string[];
   // 012: callsigns restricted by a named pattern (special-event stations) use that pattern's examples.
   if (e.of === 'call' || e.of === 'baseCall') {
     const examples = patternExamples(cc.contest.contacts.where);
-    if (examples.length >= 2)
-      return examples.slice(0, 2).map((c, i) => ({ display: c, value: c, calls: i === 0 ? [c, c, c] : [c] }));
+    if (examples.length >= 2) return examples.slice(0, 2).map((c, i) => ({ display: c, value: c, calls: i === 0 ? [c, c, c] : [c] }));
   }
   // Callsign entities (e.g. members): the station worked *is* the thing collected.
   if (e.of === 'call' || e.of === 'baseCall')
@@ -130,7 +131,14 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
   const bands = f.bands === 'all' ? ['20m', '40m', '2m', '80m', '6m', '70cm'] : f.bands;
   const modes = f.modes === 'all' ? ['CW', 'FT8', 'SSB', 'FM', 'RTTY'] : f.modes;
   const preferred = <T extends string>(prefs: T[], allowed: string[]) => prefs.find((x) => allowed.includes(x)) ?? allowed[0]!;
-  const base: Row = { call: first.calls[0]!, band: preferred(['20m', '2m'], bands), mode: preferred(['CW', 'SSB', 'FM'], modes), day: 1, entity: first.display, value: first.value };
+  const base: Row = {
+    call: first.calls[0]!,
+    band: preferred(['20m', '2m'], bands),
+    mode: preferred(['CW', 'SSB', 'FM'], modes),
+    day: 1,
+    entity: first.display,
+    value: first.value,
+  };
   const group = (dim: 'modeGroup' | 'bandGroup', v: string) => classify(cc.dimensions[dim]!, v);
   const otherMode = modes.find((m) => group('modeGroup', m) !== group('modeGroup', base.mode));
   const otherModeSameGroup = modes.find((m) => m !== base.mode);
@@ -166,7 +174,16 @@ export function workedExample(cc: CompiledContest): Extract<Block, { kind: 'exam
     const grid = cc.entityOf.startsWith('grid');
     const custom = cc.entityOf.startsWith('custom.') ? { [cc.entityOf.slice('custom.'.length)]: r.value } : undefined;
     return {
-      qso: { workedCallsign: r.call, stationCallsign: null, operator: null, qsoAt, band: r.band, mode: r.mode, locator: grid ? r.value : null, locatorStatus: grid ? 'valid' : 'missing' },
+      qso: {
+        workedCallsign: r.call,
+        stationCallsign: null,
+        operator: null,
+        qsoAt,
+        band: r.band,
+        mode: r.mode,
+        locator: grid ? r.value : null,
+        locatorStatus: grid ? 'valid' : 'missing',
+      },
       stationCall: 'G0TST',
       stationSource: 'assumed',
       fingerprint: `${r.call}|${qsoAt}|${r.band}|${r.mode}`,

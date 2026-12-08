@@ -16,7 +16,9 @@ const TOTALS = [30, 30, 20, 12, 0, 99, 98];
 async function score(call: string, total: number, status: 'active' | 'withdrawn' = 'active', breakdown: Record<string, number> = { VOICE: total }) {
   const pid = await playerId(call);
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at, grp) VALUES ('wae-2027', ?1, ?2, 0, 'entrant', 0, 'SWINDON')").bind(pid, status),
+    env.DB.prepare(
+      "INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at, grp) VALUES ('wae-2027', ?1, ?2, 0, 'entrant', 0, 'SWINDON')",
+    ).bind(pid, status),
     env.DB.prepare(
       `INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at)
        VALUES ('wae-2027', 'overall', ?1, ?2, ?2, ?2, ?3, NULL, ?4, '[]', '{}', 'x', 'h', 0)`,
@@ -95,12 +97,27 @@ describe('leaderboards equal the engine ranking of a full rebuild (SC-002)', () 
     for (const board of ['overall', 'swindon', 'andover']) {
       const rows = rebuilt.entrants
         .filter((e) => active.has(e.playerId))
-        .flatMap((e) => e.scores.filter((s) => s.board === board).map((s) => ({
-          player_id: e.playerId, callsign: e.callsign, grp: null, first_upload_at: firstUpload.get(e.playerId) ?? null, total: s.total, entities: s.entities, credits: s.credits,
-          reached_at: s.reachedAt, completed_at: s.completedAt, breakdown_json: s.breakdown, bonuses_json: s.bonuses,
-        })));
+        .flatMap((e) =>
+          e.scores
+            .filter((s) => s.board === board)
+            .map((s) => ({
+              player_id: e.playerId,
+              callsign: e.callsign,
+              grp: null,
+              first_upload_at: firstUpload.get(e.playerId) ?? null,
+              total: s.total,
+              entities: s.entities,
+              credits: s.credits,
+              reached_at: s.reachedAt,
+              completed_at: s.completedAt,
+              breakdown_json: s.breakdown,
+              bonuses_json: s.bonuses,
+            })),
+        );
       const want = rankScores(contest, board, rows).map((r) => [r.rank, r.callsign, r.score.total]);
-      const got = (await client({ now: SEASON_END }).get(`/contests/wae-2027/boards/${board}`)).json.rows.map((r: { rank: number; callsign: string; total: number }) => [r.rank, r.callsign, r.total]);
+      const got = (await client({ now: SEASON_END }).get(`/contests/wae-2027/boards/${board}`)).json.rows.map(
+        (r: { rank: number; callsign: string; total: number }) => [r.rank, r.callsign, r.total],
+      );
       expect(got, board).toEqual(want);
     }
   });

@@ -9,7 +9,15 @@ const me = entrant('G0TST');
 const credits = (...qsos: ReturnType<typeof q>[]) => qsos.flatMap((eq) => mapQso(cc, enrichQso(cc, eq), me));
 
 describe('merge (research R2)', () => {
-  const c = (qsoAt: number, fingerprint: string): CandidateCredit => ({ board: 'overall', key: 'DL|20m|CW', qsoAt, fingerprint, call: 'DL1ABC', points: 1, dims: {} });
+  const c = (qsoAt: number, fingerprint: string): CandidateCredit => ({
+    board: 'overall',
+    key: 'DL|20m|CW',
+    qsoAt,
+    fingerprint,
+    call: 'DL1ABC',
+    points: 1,
+    dims: {},
+  });
   it('compareCredits orders by time, then fingerprint', () => {
     expect(compareCredits(c(1, 'b'), c(2, 'a'))).toBeLessThan(0);
     expect(compareCredits(c(2, 'a'), c(2, 'b'))).toBeLessThan(0);
@@ -38,7 +46,14 @@ describe('reduceBoard: sum (research R4)', () => {
     expect(w.get('overall|DL|20m|CW')!.qsoAt).toBe(Date.UTC(2027, 2, 4, 14, 2) / 1000);
   });
   it('counts distinct entities and each CQ/WAE-only entity separately', () => {
-    const w = winnersOf(credits(q('IT9ABC', '2027-03-04 14:02', '20m', 'CW'), q('I1ABC', '2027-03-04 14:05', '20m', 'CW'), q('GM3ZET', '2027-03-04 14:10', '20m', 'CW'), q('GM4ABC', '2027-03-04 14:20', '20m', 'CW')));
+    const w = winnersOf(
+      credits(
+        q('IT9ABC', '2027-03-04 14:02', '20m', 'CW'),
+        q('I1ABC', '2027-03-04 14:05', '20m', 'CW'),
+        q('GM3ZET', '2027-03-04 14:10', '20m', 'CW'),
+        q('GM4ABC', '2027-03-04 14:20', '20m', 'CW'),
+      ),
+    );
     expect(reduceBoard(cc, 'overall', w.values(), me)).toMatchObject({ total: 4, entities: 4 });
   });
   it('an entrant with no credits scores zero with no reachedAt', () => {

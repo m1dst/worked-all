@@ -6,7 +6,16 @@ import { loadFixture, loadRef } from '../helpers/fixtures.js';
 
 const wae = loadFixture('wae-core').contest;
 const ref = loadRef();
-const s = (entrantId: string, total: number, reachedAt: number | null, entities = total, board = 'overall'): Score => ({ entrantId, board, total, breakdown: {}, entities, bonuses: [], reachedAt, credits: total });
+const s = (entrantId: string, total: number, reachedAt: number | null, entities = total, board = 'overall'): Score => ({
+  entrantId,
+  board,
+  total,
+  breakdown: {},
+  entities,
+  bonuses: [],
+  reachedAt,
+  credits: total,
+});
 const ranks = (st: Standing[]) => st.map((x) => [x.entrantId, x.rank]);
 
 describe('rankBoard', () => {

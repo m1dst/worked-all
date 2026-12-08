@@ -11,7 +11,11 @@ import { withdraw } from '../../src/entries/service.js';
 
 let g: Client;
 let m: Client;
-const squares = { ...was2023, id: 'was-test', period: { ...was2023.period, start: '2027-01-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' } };
+const squares = {
+  ...was2023,
+  id: 'was-test',
+  period: { ...was2023.period, start: '2027-01-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' },
+};
 
 beforeEach(async () => {
   await resetDb();
@@ -54,13 +58,20 @@ describe('GET /contests/:id/entrants/:callsign', () => {
 
   it('shows no contact data, and is not found for the withdrawn or the unknown', async () => {
     const body = JSON.stringify((await client({ now: NOW }).get('/contests/wae-2027/entrants/G4OED')).json);
-    const contacts = (await env.DB.prepare('SELECT worked_call, qso_at, fingerprint FROM contacts').all<{ worked_call: string; qso_at: number; fingerprint: string }>()).results;
+    const contacts = (
+      await env.DB.prepare('SELECT worked_call, qso_at, fingerprint FROM contacts').all<{ worked_call: string; qso_at: number; fingerprint: string }>()
+    ).results;
     for (const k of contacts.slice(0, 300)) {
       expect(body).not.toContain(`"${k.worked_call}"`);
       expect(body).not.toContain(k.fingerprint);
       expect(body).not.toContain(new Date(k.qso_at * 1000).toISOString().slice(0, 16));
     }
-    await withdraw(env.DB, { contestId: 'wae-2027', entrant: { playerId: await playerId('M1DST'), callsign: 'M1DST' }, actor: { kind: 'entrant', playerId: await playerId('M1DST') }, now: NOW });
+    await withdraw(env.DB, {
+      contestId: 'wae-2027',
+      entrant: { playerId: await playerId('M1DST'), callsign: 'M1DST' },
+      actor: { kind: 'entrant', playerId: await playerId('M1DST') },
+      now: NOW,
+    });
     expect((await client({ now: NOW }).get('/contests/wae-2027/entrants/M1DST')).status).toBe(404);
     expect((await client({ now: NOW }).get('/contests/wae-2027/entrants/G0NONE')).status).toBe(404);
   });
@@ -93,7 +104,9 @@ describe('GET /contests/:id/me/next', () => {
     expect(r.json.items.length).toBeLessThanOrEqual(20);
     const holders = r.json.items.map((i: { holders: number }) => i.holders);
     expect(holders).toEqual([...holders].sort((a, b) => b - a));
-    const mine = (await g.get('/contests/wae-2027/entrants/G4OED')).json.grid.entities.filter((e: { done: boolean }) => e.done).map((e: { label: string }) => e.label);
+    const mine = (await g.get('/contests/wae-2027/entrants/G4OED')).json.grid.entities
+      .filter((e: { done: boolean }) => e.done)
+      .map((e: { label: string }) => e.label);
     for (const i of r.json.items) expect(mine).not.toContain(i.label);
     expect((await client({ now: NOW }).get('/contests/wae-2027/me/next')).status).toBe(401);
   });

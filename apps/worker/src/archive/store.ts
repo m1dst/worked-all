@@ -13,7 +13,11 @@ function auditStmt(db: D1Database, at: number, actor: string, action: string, ta
 }
 
 /** Stores (or replaces) a validated scheme in one batch. */
-export async function importArchive(db: D1Database, a: Archive, input: { actor: string; reason: string; now: number }): Promise<{ replaced: boolean; tables: number; rows: number }> {
+export async function importArchive(
+  db: D1Database,
+  a: Archive,
+  input: { actor: string; reason: string; now: number },
+): Promise<{ replaced: boolean; tables: number; rows: number }> {
   const replaced = !!(await db.prepare('SELECT 1 AS x FROM archive_schemes WHERE id = ?1').bind(a.id).first());
   const rows = a.tables.flatMap((t, ti) => t.rows.map((r, ri) => ({ t: ti, i: ri, p: r.place, c: r.callsign, s: r.score, x: JSON.stringify(r.extra) })));
   await db.batch([
@@ -46,9 +50,14 @@ export async function importArchive(db: D1Database, a: Archive, input: { actor: 
 }
 
 /** Removes one person's row from a table (FR-028); the others keep their places as published. */
-export async function removeArchiveRow(db: D1Database, input: { id: string; table: number; callsign: string; actor: string; reason: string; now: number }): Promise<boolean> {
+export async function removeArchiveRow(
+  db: D1Database,
+  input: { id: string; table: number; callsign: string; actor: string; reason: string; now: number },
+): Promise<boolean> {
   const r = await db.batch([
-    db.prepare('DELETE FROM archive_rows WHERE scheme_id = ?1 AND table_position = ?2 AND callsign = ?3').bind(input.id, input.table, input.callsign.toUpperCase()),
+    db
+      .prepare('DELETE FROM archive_rows WHERE scheme_id = ?1 AND table_position = ?2 AND callsign = ?3')
+      .bind(input.id, input.table, input.callsign.toUpperCase()),
     auditStmt(db, input.now, input.actor, 'archive.remove-row', `${input.id}:${input.table}`, input.reason),
     bumpSiteStmt(db, 'hall-of-fame', input.now),
   ]);
@@ -79,7 +88,9 @@ export interface StoredScheme {
   tables: { position: number; title: string; columns: string[]; rows: { place: number; callsign: string; score: string; extra: string[] }[] }[];
 }
 
-export async function listArchive(db: D1Database): Promise<{ id: string; title: string; year: number; tables: number; rows: number; importedAt: number; importedBy: string }[]> {
+export async function listArchive(
+  db: D1Database,
+): Promise<{ id: string; title: string; year: number; tables: number; rows: number; importedAt: number; importedBy: string }[]> {
   return (
     await db
       .prepare(

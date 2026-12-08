@@ -132,7 +132,10 @@ export function MyContacts({ contestId }: { contestId: string }) {
                 <th scope="col">Time (UTC)</th>
                 <th scope="col">Band</th>
                 <th scope="col">Mode</th>
-                <ColumnHeader label="Result" info="Whether the contact counts in this contest and, if not, why (for example outside the dates, a band that does not count, or worked already)." />
+                <ColumnHeader
+                  label="Result"
+                  info="Whether the contact counts in this contest and, if not, why (for example outside the dates, a band that does not count, or worked already)."
+                />
               </tr>
             </thead>
             <tbody>

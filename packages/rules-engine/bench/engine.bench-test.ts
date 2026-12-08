@@ -25,9 +25,16 @@ const BUDGET = { mapMs: 4, reduceMs: 1, compileMs: 5 };
 const REGRESSION = 1.2;
 
 const presets = import.meta.glob('../../../contests/presets/{wae-2027,was-2023,wam-2022}.json', { eager: true, import: 'default' }) as Record<string, Contest>;
-const lists = import.meta.glob('../../../contests/presets/__fixtures__/{wae-2027,wam-2022}/lists/*.json', { eager: true, import: 'default' }) as Record<string, ListSnapshot>;
+const lists = import.meta.glob('../../../contests/presets/__fixtures__/{wae-2027,wam-2022}/lists/*.json', { eager: true, import: 'default' }) as Record<
+  string,
+  ListSnapshot
+>;
 const realCty = import.meta.glob('../../../.cache/cty.dat', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
-const syntheticCty = import.meta.glob('../../../contests/presets/__fixtures__/_shared/cty-test.dat', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const syntheticCty = import.meta.glob('../../../contests/presets/__fixtures__/_shared/cty-test.dat', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>;
 const baselines = import.meta.glob('./baseline.json', { eager: true, import: 'default' }) as Record<string, Record<string, Record<string, number>>>;
 
 const ctyText = Object.values(realCty)[0] ?? Object.values(syntheticCty)[0]!;
@@ -37,14 +44,50 @@ const key = `${runtime}/${dataSource}`;
 const enforceBudget = runtime === 'workerd';
 
 // Every contest re-dated to 2027 so all 500 QSOs are evaluated in full.
-const redate = (c: Contest): Contest => ({ ...c, period: { start: '2027-01-01T00:00:00Z', end: '2028-01-01T00:00:00Z', uploadsCloseAt: '2028-01-05T00:00:00Z' } });
+const redate = (c: Contest): Contest => ({
+  ...c,
+  period: { start: '2027-01-01T00:00:00Z', end: '2028-01-01T00:00:00Z', uploadsCloseAt: '2028-01-05T00:00:00Z' },
+});
 const contests = Object.values(presets).map(redate);
 const memberLists = Object.values(lists).filter((l, i, all) => all.findIndex((x) => x.name === l.name) === i);
 const ref = refFrom(ctyText, memberLists);
 
 /** Deterministic, realistic log: varied countries, bands, modes, locators and times through 2027. */
 function workload(n: number): EngineQso[] {
-  const calls = ['DL1', 'F5', 'G4', 'M0', 'EA3', 'I2', 'OK1', 'SP2', 'UA3', 'UA9', 'JA1', 'K1', 'VE3', 'PY2', 'ZS6', 'VK2', '9A2', 'OH2', 'SM5', 'LA1', 'ON4', 'PA0', 'HB9', 'OE1', 'YO3', 'LZ1', 'UR5', 'GM4', 'GW4', 'EI2', 'IT9', 'M1'];
+  const calls = [
+    'DL1',
+    'F5',
+    'G4',
+    'M0',
+    'EA3',
+    'I2',
+    'OK1',
+    'SP2',
+    'UA3',
+    'UA9',
+    'JA1',
+    'K1',
+    'VE3',
+    'PY2',
+    'ZS6',
+    'VK2',
+    '9A2',
+    'OH2',
+    'SM5',
+    'LA1',
+    'ON4',
+    'PA0',
+    'HB9',
+    'OE1',
+    'YO3',
+    'LZ1',
+    'UR5',
+    'GM4',
+    'GW4',
+    'EI2',
+    'IT9',
+    'M1',
+  ];
   const bands = ['160m', '80m', '40m', '30m', '20m', '17m', '15m', '12m', '10m', '6m', '2m', '70cm'];
   const modes = ['CW', 'SSB', 'FT8', 'FT4', 'FM', 'RTTY', 'DIGITALVOICE'];
   const grids = ['JO62', 'JN18', 'IO91', 'IO92', 'JN45', 'JO70', 'KO85', 'PM95', 'FN31', 'IN88', 'KN04', ''];
@@ -55,7 +98,15 @@ function workload(n: number): EngineQso[] {
     const call = `${calls[rnd(calls.length)]}${String.fromCharCode(65 + rnd(26), 65 + rnd(26), 65 + rnd(26))}`;
     const iso = t.toISOString();
     return toEngineQso(
-      { call, date: iso.slice(0, 10).replaceAll('-', ''), time: `${iso.slice(11, 13)}${iso.slice(14, 16)}${String(i % 60).padStart(2, '0')}`, band: bands[rnd(bands.length)]!, mode: modes[rnd(modes.length)]!, grid: grids[rnd(grids.length)] || undefined, station: 'G0TST' },
+      {
+        call,
+        date: iso.slice(0, 10).replaceAll('-', ''),
+        time: `${iso.slice(11, 13)}${iso.slice(14, 16)}${String(i % 60).padStart(2, '0')}`,
+        band: bands[rnd(bands.length)]!,
+        mode: modes[rnd(modes.length)]!,
+        grid: grids[rnd(grids.length)] || undefined,
+        station: 'G0TST',
+      },
       { callsign: 'G0TST', aliases: [] },
     );
   });
@@ -139,6 +190,7 @@ describe(`engine benchmarks (${key})`, () => {
     }
     const base = Object.values(baselines)[0]?.[key] as Record<string, number> | undefined;
     if (!base) return; // no baseline yet for this runtime and data source
-    for (const [k, v] of Object.entries(results)) if (base[k] !== undefined) expect(v, `${k} vs baseline ${base[k]}`).toBeLessThan(Math.max(base[k]! * REGRESSION, base[k]! + 0.05));
+    for (const [k, v] of Object.entries(results))
+      if (base[k] !== undefined) expect(v, `${k} vs baseline ${base[k]}`).toBeLessThan(Math.max(base[k]! * REGRESSION, base[k]! + 0.05));
   });
 });

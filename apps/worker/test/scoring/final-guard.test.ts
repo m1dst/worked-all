@@ -34,7 +34,13 @@ describe('scoring jobs and final contests', () => {
     const pid = await playerId('G4OED');
     const job = await createJob(env.DB, { contestId: 'wae-2027', playerId: pid, cause: 'organiser', now: JUDGING_NOW });
     let r = await stepJob(env.DB, createD1RefStore(env.DB), job, JUDGING_NOW);
-    for (let i = 0; i < 20 && r.status !== 'done'; i++) r = await stepJob(env.DB, createD1RefStore(env.DB), (await env.DB.prepare('SELECT * FROM scoring_jobs WHERE id = ?1').bind(job.id).first())!, JUDGING_NOW);
+    for (let i = 0; i < 20 && r.status !== 'done'; i++)
+      r = await stepJob(
+        env.DB,
+        createD1RefStore(env.DB),
+        (await env.DB.prepare('SELECT * FROM scoring_jobs WHERE id = ?1').bind(job.id).first())!,
+        JUDGING_NOW,
+      );
     expect(r.status).toBe('done');
     expect(r.contactsMapped).toBeGreaterThan(0);
   });

@@ -28,7 +28,6 @@ export interface ScoreRow {
 
 type StoredRow = Omit<ScoreRow, 'adjustment'>;
 
-
 /**
  * The board's scores for active entries of non-deleted players, with the judges' points and
  * disqualifications applied (007 research R5).
@@ -52,7 +51,11 @@ export async function scoreRows(db: D1Database, contestId: string, boardId: stri
  * and its active entrants read once each (two queries), so a page that ranks many boards (an
  * entrant on 17 boards, the weekly snapshot) doesn't re-read entries and players per board.
  */
-export async function scoreRowsByBoard(db: D1Database, contestId: string, opts: { adjustments?: readonly AdjustmentRow[] } = {}): Promise<Map<string, ScoreRow[]>> {
+export async function scoreRowsByBoard(
+  db: D1Database,
+  contestId: string,
+  opts: { adjustments?: readonly AdjustmentRow[] } = {},
+): Promise<Map<string, ScoreRow[]>> {
   const [scores, people, adjs] = await db.batch([
     db
       .prepare(`SELECT board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json FROM scores WHERE contest_id = ?1`)

@@ -11,7 +11,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect } from 'vitest';
 
 export function expectGoldenJson(actual: unknown, file: URL): void {
-  if (!existsSync(file)) throw new Error(`Missing hand-computed expectations ${file.pathname}. Write them by hand; they are never generated from engine output.`);
+  if (!existsSync(file))
+    throw new Error(`Missing hand-computed expectations ${file.pathname}. Write them by hand; they are never generated from engine output.`);
   expect(JSON.parse(JSON.stringify(actual))).toEqual(JSON.parse(readFileSync(file, 'utf8')));
 }
 

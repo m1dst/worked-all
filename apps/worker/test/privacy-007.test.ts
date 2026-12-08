@@ -22,26 +22,64 @@ describe('public results hold no contact-level or hidden data (SC-008)', () => {
     // G4XYZ withdraws before judging.
     await setStatus('wae-2027', 'open');
     const x = await playerId('G4XYZ');
-    await withdraw(env.DB, { contestId: 'wae-2027', entrant: { playerId: x, callsign: 'G4XYZ' }, actor: { kind: 'entrant', playerId: x }, now: JUDGING_NOW - 86_400 * 3 });
+    await withdraw(env.DB, {
+      contestId: 'wae-2027',
+      entrant: { playerId: x, callsign: 'G4XYZ' },
+      actor: { kind: 'entrant', playerId: x },
+      now: JUDGING_NOW - 86_400 * 3,
+    });
     await setStatus('wae-2027', 'judging');
 
     const pid = await playerId('G4OED');
-    const worked = (await env.DB.prepare('SELECT worked_call, fingerprint FROM contacts WHERE player_id = ?1 LIMIT 1').bind(pid).first<{ worked_call: string; fingerprint: string }>())!;
+    const worked = (await env.DB.prepare('SELECT worked_call, fingerprint FROM contacts WHERE player_id = ?1 LIMIT 1')
+      .bind(pid)
+      .first<{ worked_call: string; fingerprint: string }>())!;
     const note = `PRIVATE ${worked.worked_call} confirmed no contact`;
     const base = { contestId: 'wae-2027', actor: 'judge', reason: 'r', now: JUDGING_NOW };
-    await makeAdjustment(env.DB, { ...base, callsign: 'G4OED', kind: 'disallow', fingerprint: worked.fingerprint, publicReason: 'Not in the other station’s log', privateNote: note });
+    await makeAdjustment(env.DB, {
+      ...base,
+      callsign: 'G4OED',
+      kind: 'disallow',
+      fingerprint: worked.fingerprint,
+      publicReason: 'Not in the other station’s log',
+      privateNote: note,
+    });
     await runEntrantJobs(env.DB, createD1RefStore(env.DB), 'wae-2027', pid, JUDGING_NOW);
     await makeAdjustment(env.DB, { ...base, callsign: 'M1DST', kind: 'points', board: 'overall', amount: -2, publicReason: 'Duplicates', privateNote: note });
-    await makeAdjustment(env.DB, { ...base, callsign: 'M1DST', kind: 'disqualify', board: 'swindon', publicReason: 'Not a member that year', privateNote: note });
+    await makeAdjustment(env.DB, {
+      ...base,
+      callsign: 'M1DST',
+      kind: 'disqualify',
+      board: 'swindon',
+      publicReason: 'Not a member that year',
+      privateNote: note,
+    });
     await finalise(env.DB, { ...base });
     const later = JUDGING_NOW + 86_400;
-    await makeAdjustment(env.DB, { ...base, now: later, callsign: 'G4OED', kind: 'points', board: 'overall', amount: 1, publicReason: 'Appeal', privateNote: note });
+    await makeAdjustment(env.DB, {
+      ...base,
+      now: later,
+      callsign: 'G4OED',
+      kind: 'points',
+      board: 'overall',
+      amount: 1,
+      publicReason: 'Appeal',
+      privateNote: note,
+    });
     await correct(env.DB, createD1RefStore(env.DB), { ...base, now: later, note: 'Appeal upheld.' });
 
     const c = client({ now: later });
     const bodies: string[] = [];
     const get = async (path: string, who = c) => bodies.push(JSON.stringify((await who.get(path)).json));
-    for (const p of ['/home', '/hall-of-fame', '/contests/wae-2027', '/contests/wae-2027/changelog', '/contests/wae-2027/activity', '/contests/wae-2027/results', '/contests/wae-2027/results/revisions/1'])
+    for (const p of [
+      '/home',
+      '/hall-of-fame',
+      '/contests/wae-2027',
+      '/contests/wae-2027/changelog',
+      '/contests/wae-2027/activity',
+      '/contests/wae-2027/results',
+      '/contests/wae-2027/results/revisions/1',
+    ])
       await get(p);
     for (const b of ['overall', 'swindon', 'andover']) {
       await get(`/contests/wae-2027/boards/${b}`);
@@ -61,7 +99,9 @@ describe('public results hold no contact-level or hidden data (SC-008)', () => {
     expect(all).not.toContain('PRIVATE');
     expect(all).not.toContain('G4XYZ');
     const rules = (await env.DB.prepare("SELECT rules_json AS r FROM contests WHERE id = 'wae-2027'").first<{ r: string }>())!.r;
-    const contacts = (await env.DB.prepare('SELECT worked_call, qso_at, fingerprint FROM contacts').all<{ worked_call: string; qso_at: number; fingerprint: string }>()).results;
+    const contacts = (
+      await env.DB.prepare('SELECT worked_call, qso_at, fingerprint FROM contacts').all<{ worked_call: string; qso_at: number; fingerprint: string }>()
+    ).results;
     const entrants = new Set(['G4OED', 'M1DST', 'G4XYZ']);
     for (const k of contacts) {
       if (!entrants.has(k.worked_call) && !rules.includes(k.worked_call))

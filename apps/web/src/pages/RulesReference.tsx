@@ -100,7 +100,12 @@ export function RulesReference() {
 
   return (
     <>
-      <PageBanner art="book" pill="Contest rules" title="Rules reference" subtitle="Every setting a Worked All contest file can hold, with examples from real schemes" />
+      <PageBanner
+        art="book"
+        pill="Contest rules"
+        title="Rules reference"
+        subtitle="Every setting a Worked All contest file can hold, with examples from real schemes"
+      />
       <ErrorSummary message={error} />
       {!model && !error && <p role="status">Loading the reference…</p>}
       {model && vocab && (

@@ -213,7 +213,9 @@ async function snapshot(c: CommandContext, a: Args): Promise<CommandResult> {
     if (!r.again) break;
     cursor = r.cursor ?? null;
   }
-  return ok(done.length ? `Weekly snapshot taken for ${done.length} contest(s) (${done.join(', ')}).` : 'No contest needed a snapshot.', { contests: done.length });
+  return ok(done.length ? `Weekly snapshot taken for ${done.length} contest(s) (${done.join(', ')}).` : 'No contest needed a snapshot.', {
+    contests: done.length,
+  });
 }
 
 export async function runCommand(c: CommandContext, argv: readonly string[]): Promise<CommandResult> {

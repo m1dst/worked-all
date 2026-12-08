@@ -23,9 +23,13 @@ const LATER = JUDGING_NOW + 86_400;
 
 async function published() {
   const c = client({ now: LATER });
-  const api = await Promise.all(['/contests/wae-2027/boards/overall', '/contests/wae-2027/boards/swindon', '/hall-of-fame'].map(async (p) => JSON.stringify((await c.get(p)).json)));
+  const api = await Promise.all(
+    ['/contests/wae-2027/boards/overall', '/contests/wae-2027/boards/swindon', '/hall-of-fame'].map(async (p) => JSON.stringify((await c.get(p)).json)),
+  );
   const tables = await Promise.all(
-    ['result_revisions', 'result_rows', 'award_results', 'certificates'].map(async (t) => JSON.stringify((await env.DB.prepare(`SELECT * FROM ${t} ORDER BY 1, 2, 3`).all()).results)),
+    ['result_revisions', 'result_rows', 'award_results', 'certificates'].map(async (t) =>
+      JSON.stringify((await env.DB.prepare(`SELECT * FROM ${t} ORDER BY 1, 2, 3`).all()).results),
+    ),
   );
   return [...api, ...tables].join('\n');
 }
@@ -51,7 +55,7 @@ describe('final results are frozen', () => {
     expect(await published()).toBe(before);
   });
 
-  it("an entrant deleting their account leaves the published results unchanged (FR-020)", async () => {
+  it('an entrant deleting their account leaves the published results unchanged (FR-020)', async () => {
     const before = await published();
     await deleteAccount(env.DB, { playerId: await playerId('M1DST'), callsign: 'M1DST', actor: 'entrant', reason: 'asked', now: LATER });
     await runScoringUntilIdle(LATER);
@@ -64,7 +68,17 @@ describe('final results are frozen', () => {
     await expect(finalise(env.DB, { contestId: 'wae-2027', actor: 'o', reason: 'again', now: LATER })).rejects.toMatchObject({ code: 'CANNOT_FINALISE' });
     expect(await env.DB.prepare("SELECT status FROM contests WHERE id = 'wae-2027'").first()).toEqual({ status: 'final' });
     const before = await published();
-    const a = await makeAdjustment(env.DB, { contestId: 'wae-2027', callsign: 'G4OED', kind: 'points', board: 'overall', amount: 5, publicReason: 'Appeal', actor: 'o', reason: 'r', now: LATER });
+    const a = await makeAdjustment(env.DB, {
+      contestId: 'wae-2027',
+      callsign: 'G4OED',
+      kind: 'points',
+      board: 'overall',
+      amount: 5,
+      publicReason: 'Appeal',
+      actor: 'o',
+      reason: 'r',
+      now: LATER,
+    });
     expect(a.phase).toBe('correction');
     expect(await published()).toBe(before);
   });

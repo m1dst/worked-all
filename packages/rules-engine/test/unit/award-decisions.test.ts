@@ -10,7 +10,16 @@ import { loadFixture, loadRef } from '../helpers/fixtures.js';
 
 const wae = loadFixture('wae-core').contest;
 const ref = loadRef();
-const s = (entrantId: string, total: number, board = 'overall'): Score => ({ entrantId, board, total, breakdown: {}, entities: total, bonuses: [], reachedAt: 100, credits: total });
+const s = (entrantId: string, total: number, board = 'overall'): Score => ({
+  entrantId,
+  board,
+  total,
+  breakdown: {},
+  entities: total,
+  bonuses: [],
+  reachedAt: 100,
+  credits: total,
+});
 
 const doc: Contest = {
   ...wae,

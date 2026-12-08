@@ -39,7 +39,14 @@ describe('certificate page', () => {
     window.print = print;
     render(<App />);
     const cert = await screen.findByRole('article', { name: 'Certificate of achievement for G4OED' });
-    for (const text of ['Test Radio Club', 'Certificate of achievement', 'Worked All Europe 2027', 'G4OED', 'Overall Winner: 1st with 214 points', 'Results published 19 December 2027'])
+    for (const text of [
+      'Test Radio Club',
+      'Certificate of achievement',
+      'Worked All Europe 2027',
+      'G4OED',
+      'Overall Winner: 1st with 214 points',
+      'Results published 19 December 2027',
+    ])
       expect(within(cert).getByText(text)).toBeTruthy();
     expect(within(cert).getByText(/^Verify at .*\/verify\/ABCDEFGHJKMN$/)).toBeTruthy();
     expect(screen.getByText('To keep a copy, choose Save as PDF in the print dialog.')).toBeTruthy();
@@ -52,7 +59,15 @@ describe('certificate page', () => {
     fakeApi({
       ...signedOut,
       'GET /certificates/BCDEFGHJKMNP': () => ({
-        json: { ...AWARD, ref: 'BCDEFGHJKMNP', kind: 'participation', award: null, place: null, boards: [{ title: 'Overall', rank: 2, total: 180 }], supersededIn: 2 },
+        json: {
+          ...AWARD,
+          ref: 'BCDEFGHJKMNP',
+          kind: 'participation',
+          award: null,
+          place: null,
+          boards: [{ title: 'Overall', rank: 2, total: 180 }],
+          supersededIn: 2,
+        },
       }),
     });
     render(<App />);
@@ -75,7 +90,19 @@ describe('verify page', () => {
     fakeApi({
       ...signedOut,
       'GET /verify/ABCDEFGHJKMN': () => ({
-        json: { ref: 'ABCDEFGHJKMN', valid: true, kind: 'award', contest: 'Worked All Europe 2027', callsign: 'G4OED', award: 'Overall Winner', place: 1, score: 214, boards: null, revision: 1, current: { revision: 2, same: false, result: 'G4OED no longer holds this award.' } },
+        json: {
+          ref: 'ABCDEFGHJKMN',
+          valid: true,
+          kind: 'award',
+          contest: 'Worked All Europe 2027',
+          callsign: 'G4OED',
+          award: 'Overall Winner',
+          place: 1,
+          score: 214,
+          boards: null,
+          revision: 1,
+          current: { revision: 2, same: false, result: 'G4OED no longer holds this award.' },
+        },
       }),
       'GET /verify/0000000000ZZ': () => ({ json: { ref: '0000000000ZZ', valid: false } }),
     });
@@ -103,7 +130,17 @@ describe('account page', () => {
           principal: PRINCIPAL,
           aliases: [],
           aliasRequests: [],
-          entries: [{ contestId: 'wae-2027', title: 'Worked All Europe 2027', status: 'active', group: null, declarations: {}, enteredAt: '2027-01-02T00:00:00Z', firstUploadAt: '2027-02-01T00:00:00Z' }],
+          entries: [
+            {
+              contestId: 'wae-2027',
+              title: 'Worked All Europe 2027',
+              status: 'active',
+              group: null,
+              declarations: {},
+              enteredAt: '2027-01-02T00:00:00Z',
+              firstUploadAt: '2027-02-01T00:00:00Z',
+            },
+          ],
           sessions: [],
         },
       }),

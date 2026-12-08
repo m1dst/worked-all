@@ -27,7 +27,22 @@ const RESULTS = {
   revision: rev(2, 'correction', 'Appeal upheld for G4XYZ.'),
   revisions: [rev(1, 'final', null), rev(2, 'correction', 'Appeal upheld for G4XYZ.')],
   awards: [
-    { id: 'winner', title: 'Overall Winner', board: 'overall', segment: null, places: [{ place: 1, shared: true, winners: [{ callsign: 'G4OED', score: 214, certificate: 'ABCDEFGHJKMN' }, { callsign: 'M1DST', score: 214, certificate: 'BCDEFGHJKMNP' }] }] },
+    {
+      id: 'winner',
+      title: 'Overall Winner',
+      board: 'overall',
+      segment: null,
+      places: [
+        {
+          place: 1,
+          shared: true,
+          winners: [
+            { callsign: 'G4OED', score: 214, certificate: 'ABCDEFGHJKMN' },
+            { callsign: 'M1DST', score: 214, certificate: 'BCDEFGHJKMNP' },
+          ],
+        },
+      ],
+    },
     { id: 'andover-winner', title: 'Andover Club Winner', board: 'andover', segment: null, places: [{ place: 1, shared: false, winners: [] }] },
   ],
   boards: [
@@ -101,7 +116,8 @@ describe('Results tab', () => {
     fakeApi({
       ...routes,
       'GET /contests/wae-2027': () => ({ json: { ...OVERVIEW, status: 'judging' } }),
-      'GET /contests/wae-2027/results': () => apiError(404, 'RESULTS_NOT_PUBLISHED', 'Not yet.', { status: 'judging', uploadsCloseAt: '2027-12-05T00:00:00.000Z' }),
+      'GET /contests/wae-2027/results': () =>
+        apiError(404, 'RESULTS_NOT_PUBLISHED', 'Not yet.', { status: 'judging', uploadsCloseAt: '2027-12-05T00:00:00.000Z' }),
     });
     const { unmount } = render(<App />);
     expect(await screen.findByText('Uploads have closed and the results are being prepared.')).toBeTruthy();
@@ -109,7 +125,8 @@ describe('Results tab', () => {
     fakeApi({
       ...routes,
       'GET /contests/wae-2027': () => ({ json: { ...OVERVIEW, status: 'open' } }),
-      'GET /contests/wae-2027/results': () => apiError(404, 'RESULTS_NOT_PUBLISHED', 'Not yet.', { status: 'open', uploadsCloseAt: '2027-12-05T00:00:00.000Z' }),
+      'GET /contests/wae-2027/results': () =>
+        apiError(404, 'RESULTS_NOT_PUBLISHED', 'Not yet.', { status: 'open', uploadsCloseAt: '2027-12-05T00:00:00.000Z' }),
     });
     render(<App />);
     expect(await screen.findByText('Uploads close on 5 December 2027. The results are published after judging.')).toBeTruthy();
@@ -123,7 +140,22 @@ describe('winners elsewhere', () => {
     fakeApi({
       ...signedOut,
       'GET /hall-of-fame': () => ({
-        json: { years: [{ year: 2027, schemes: [{ kind: 'site', id: 'wae-2027', title: 'Worked All Europe 2027', status: 'Final', winners: [{ table: 'Overall Winner', callsigns: ['G4OED'] }] }] }] },
+        json: {
+          years: [
+            {
+              year: 2027,
+              schemes: [
+                {
+                  kind: 'site',
+                  id: 'wae-2027',
+                  title: 'Worked All Europe 2027',
+                  status: 'Final',
+                  winners: [{ table: 'Overall Winner', callsigns: ['G4OED'] }],
+                },
+              ],
+            },
+          ],
+        },
       }),
     });
     render(<App />);
@@ -137,7 +169,18 @@ describe('winners elsewhere', () => {
     fakeApi({
       ...signedOut,
       'GET /home': () => ({
-        json: { contests: [], activity: [], winners: [{ id: 'wae-2027', title: 'Worked All Europe 2027', publishedAt: '2027-12-19T19:00:00Z', awards: [{ title: 'Overall Winner', callsigns: ['G4OED', 'M1DST'] }] }] },
+        json: {
+          contests: [],
+          activity: [],
+          winners: [
+            {
+              id: 'wae-2027',
+              title: 'Worked All Europe 2027',
+              publishedAt: '2027-12-19T19:00:00Z',
+              awards: [{ title: 'Overall Winner', callsigns: ['G4OED', 'M1DST'] }],
+            },
+          ],
+        },
       }),
     });
     render(<App />);

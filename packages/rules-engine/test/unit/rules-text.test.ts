@@ -13,7 +13,15 @@ const text = (blocks: Block[] | undefined) => JSON.stringify(blocks ?? []);
 describe('renderRules: structure', () => {
   it('has the fixed sections in order, omitting empty ones', () => {
     const withText: Contest = { ...wae, text: { aim: 'Work Europe.', notes: ["Judges' decisions are final."] } };
-    expect(render(withText).sections.map((s) => s.id)).toEqual(['at-a-glance', 'who-can-enter', 'when', 'what-counts', 'how-you-score', 'leaderboards-and-awards', 'aim-and-notes']);
+    expect(render(withText).sections.map((s) => s.id)).toEqual([
+      'at-a-glance',
+      'who-can-enter',
+      'when',
+      'what-counts',
+      'how-you-score',
+      'leaderboards-and-awards',
+      'aim-and-notes',
+    ]);
     expect(render(wae).sections.map((s) => s.id)).not.toContain('aim-and-notes');
   });
   it('carries the title and tagline', () => {
@@ -88,9 +96,30 @@ describe('periods and changes', () => {
         end: '2018-12-01T00:00:00Z',
         uploadsCloseAt: '2018-12-05T00:00:00Z',
         segments: [
-          { id: 'p1', title: 'Period 1', start: '2018-02-01T00:00:00Z', end: '2018-05-01T00:00:00Z', uploadsCloseAt: '2018-05-07T00:00:00Z', contacts: { bands: ['160m', '80m', '40m', '30m'] } },
-          { id: 'p2', title: 'Period 2', start: '2018-05-01T00:00:00Z', end: '2018-09-01T00:00:00Z', uploadsCloseAt: '2018-09-07T00:00:00Z', contacts: { bands: ['6m', '4m', '2m', '70cm'] } },
-          { id: 'p3', title: 'Period 3', start: '2018-09-01T00:00:00Z', end: '2018-12-01T00:00:00Z', uploadsCloseAt: '2018-12-05T00:00:00Z', contacts: { bands: ['20m', '17m', '15m', '12m', '10m'] } },
+          {
+            id: 'p1',
+            title: 'Period 1',
+            start: '2018-02-01T00:00:00Z',
+            end: '2018-05-01T00:00:00Z',
+            uploadsCloseAt: '2018-05-07T00:00:00Z',
+            contacts: { bands: ['160m', '80m', '40m', '30m'] },
+          },
+          {
+            id: 'p2',
+            title: 'Period 2',
+            start: '2018-05-01T00:00:00Z',
+            end: '2018-09-01T00:00:00Z',
+            uploadsCloseAt: '2018-09-07T00:00:00Z',
+            contacts: { bands: ['6m', '4m', '2m', '70cm'] },
+          },
+          {
+            id: 'p3',
+            title: 'Period 3',
+            start: '2018-09-01T00:00:00Z',
+            end: '2018-12-01T00:00:00Z',
+            uploadsCloseAt: '2018-12-05T00:00:00Z',
+            contacts: { bands: ['20m', '17m', '15m', '12m', '10m'] },
+          },
         ],
       },
     };

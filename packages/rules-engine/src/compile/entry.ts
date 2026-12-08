@@ -20,7 +20,9 @@ export function checkEntry(contest: Contest, entrant: EntrantContext, lists: Ref
   if (rule === 'anyone') return { eligible: true };
   // Entrant predicates read only the lists; the country table is never touched.
   const ref = { lists, countryVersion: '', countryTable: undefined as never } satisfies RefData;
-  return compileEntrantPredicate(rule, ref)(entrant) ? { eligible: true } : { eligible: false, rule: describeEntrantPredicate(rule, { contest } as CompiledContest) };
+  return compileEntrantPredicate(rule, ref)(entrant)
+    ? { eligible: true }
+    : { eligible: false, rule: describeEntrantPredicate(rule, { contest } as CompiledContest) };
 }
 
 /**
@@ -34,12 +36,22 @@ export function checkDeclarationChange(c: Contest | CompiledContest, entrant: En
     const value = proposed[d.id]!;
     const path = `/declarations/${d.id}`;
     if (!d.options.includes(value)) {
-      issues.push({ severity: 'error', code: 'DECLARATION_UNKNOWN_OPTION', path, message: `"${value}" isn't one of the ${lowerFirst(d.label)} options: ${d.options.join(', ')}` });
+      issues.push({
+        severity: 'error',
+        code: 'DECLARATION_UNKNOWN_OPTION',
+        path,
+        message: `"${value}" isn't one of the ${lowerFirst(d.label)} options: ${d.options.join(', ')}`,
+      });
       continue;
     }
     const current = entrant.declarations[d.id];
     if (d.lock === 'on-first-upload' && entrant.firstUploadAt !== null && current !== undefined && current !== value)
-      issues.push({ severity: 'error', code: 'DECLARATION_LOCKED', path, message: `Your ${lowerFirst(d.label)} was fixed as ${current} when you first uploaded, and can't be changed` });
+      issues.push({
+        severity: 'error',
+        code: 'DECLARATION_LOCKED',
+        path,
+        message: `Your ${lowerFirst(d.label)} was fixed as ${current} when you first uploaded, and can't be changed`,
+      });
   }
   return issues;
 }

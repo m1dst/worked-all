@@ -4,7 +4,13 @@ import type { Block, RulesView } from './view.js';
 const cell = (s: string) => s.replaceAll('|', '\\|');
 
 function table(caption: string, head: string[], rows: string[][]): string {
-  return [`**${caption}**`, '', `| ${head.map(cell).join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
+  return [
+    `**${caption}**`,
+    '',
+    `| ${head.map(cell).join(' | ')} |`,
+    `|${head.map(() => '---').join('|')}|`,
+    ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`),
+  ].join('\n');
 }
 
 function block(b: Block): string {

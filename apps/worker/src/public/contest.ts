@@ -60,7 +60,9 @@ async function recentWinners(db: D1Database, now: number): Promise<HomeView['win
   ).results;
   const out = new Map<string, HomeView['winners'][number] & { byAward: Map<string, { title: string; callsigns: string[] }> }>();
   for (const r of rows) {
-    const c = out.get(r.id) ?? out.set(r.id, { id: r.id, title: r.title, publishedAt: new Date(r.published_at * 1000).toISOString(), awards: [], byAward: new Map() }).get(r.id)!;
+    const c =
+      out.get(r.id) ??
+      out.set(r.id, { id: r.id, title: r.title, publishedAt: new Date(r.published_at * 1000).toISOString(), awards: [], byAward: new Map() }).get(r.id)!;
     const a = c.byAward.get(r.award_id) ?? c.byAward.set(r.award_id, { title: r.award, callsigns: [] }).get(r.award_id)!;
     a.callsigns.push(r.callsign);
   }

@@ -19,7 +19,15 @@ const pub = () => client({ now: NOW });
 beforeEach(async () => {
   await resetDb();
   await setupWae([]);
-  await registerContest({ ...wae2027, id: 'wae-2026', title: 'Worked All Europe 2026', period: { start: '2026-01-01T00:00:00Z', end: '2026-12-01T00:00:00Z', uploadsCloseAt: '2026-12-05T00:00:00Z' } }, 'closed');
+  await registerContest(
+    {
+      ...wae2027,
+      id: 'wae-2026',
+      title: 'Worked All Europe 2026',
+      period: { start: '2026-01-01T00:00:00Z', end: '2026-12-01T00:00:00Z', uploadsCloseAt: '2026-12-05T00:00:00Z' },
+    },
+    'closed',
+  );
   await load(wac2015);
   await load(wam2016);
 });
@@ -45,8 +53,15 @@ describe('GET /hall-of-fame', () => {
 
   it('an archived scheme equals its file row for row, and the cache follows changes', async () => {
     const r = await pub().get('/hall-of-fame/wac-2015');
-    expect(r.json).toMatchObject({ id: 'wac-2015', year: 2015, sourceUrl: 'https://example.test/results/wac-2015', note: 'Synthetic test data, not real results.' });
-    expect(r.json.tables.map((t: { rows: unknown[] }) => t.rows)).toEqual(wac2015.tables.map((t) => t.rows.map((x) => ({ ...x, extra: (x as { extra?: string[] }).extra ?? [] }))));
+    expect(r.json).toMatchObject({
+      id: 'wac-2015',
+      year: 2015,
+      sourceUrl: 'https://example.test/results/wac-2015',
+      note: 'Synthetic test data, not real results.',
+    });
+    expect(r.json.tables.map((t: { rows: unknown[] }) => t.rows)).toEqual(
+      wac2015.tables.map((t) => t.rows.map((x) => ({ ...x, extra: (x as { extra?: string[] }).extra ?? [] }))),
+    );
     expect(JSON.stringify(r.json)).not.toContain('organiser:');
     await removeArchiveRow(env.DB, { id: 'wac-2015', table: 0, callsign: 'G0ZAA', actor: 'organiser:t', reason: 'asked', now: NOW });
     expect(JSON.stringify((await pub().get('/hall-of-fame/wac-2015')).json)).not.toContain('G0ZAA');

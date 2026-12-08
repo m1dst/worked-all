@@ -28,7 +28,18 @@ describe('results endpoints', () => {
   });
 
   it('podiums with certificates, boards, adjustments without private notes; cached; earlier revisions', async () => {
-    await makeAdjustment(env.DB, { contestId: 'wae-2027', callsign: 'M1DST', kind: 'points', board: 'overall', amount: -2, publicReason: 'Duplicate contacts', privateNote: 'SECRET-NOTE', actor: 'j', reason: 'r', now: JUDGING_NOW });
+    await makeAdjustment(env.DB, {
+      contestId: 'wae-2027',
+      callsign: 'M1DST',
+      kind: 'points',
+      board: 'overall',
+      amount: -2,
+      publicReason: 'Duplicate contacts',
+      privateNote: 'SECRET-NOTE',
+      actor: 'j',
+      reason: 'r',
+      now: JUDGING_NOW,
+    });
     await finalise(env.DB, { contestId: 'wae-2027', actor: 'j', reason: 'r', now: JUDGING_NOW + 60 });
     const r = await get('/contests/wae-2027/results');
     expect(r.status).toBe(200);
@@ -36,13 +47,19 @@ describe('results endpoints', () => {
     expect(r.json.revision).toMatchObject({ number: 1, kind: 'final', note: null });
     const overall = r.json.awards.find((a: { id: string }) => a.id === 'winner');
     expect(overall.places[0]).toMatchObject({ place: 1, shared: false });
-    expect(overall.places[0].winners[0]).toMatchObject({ callsign: expect.any(String), score: expect.any(Number), certificate: expect.stringMatching(/^[0-9A-Z]{12}$/) });
+    expect(overall.places[0].winners[0]).toMatchObject({
+      callsign: expect.any(String),
+      score: expect.any(Number),
+      certificate: expect.stringMatching(/^[0-9A-Z]{12}$/),
+    });
     expect(r.json.boards.map((b: { id: string; entrants: number }) => [b.id, b.entrants > 0])).toEqual([
       ['overall', true],
       ['swindon', true],
       ['andover', expect.any(Boolean)],
     ]);
-    expect(r.json.adjustments).toEqual([{ callsign: 'M1DST', board: 'overall', kind: 'points', effect: '−2 points', reason: 'Duplicate contacts', revision: 1 }]);
+    expect(r.json.adjustments).toEqual([
+      { callsign: 'M1DST', board: 'overall', kind: 'points', effect: '−2 points', reason: 'Duplicate contacts', revision: 1 },
+    ]);
     expect(JSON.stringify(r.json)).not.toContain('SECRET-NOTE');
 
     const t = await get('/contests/wae-2027/results/boards/overall');
@@ -61,7 +78,17 @@ describe('results endpoints', () => {
     expect(counted.queries()).toBeLessThanOrEqual(3);
 
     // A correction: revision 2 is current; revision 1 stays available.
-    await makeAdjustment(env.DB, { contestId: 'wae-2027', callsign: 'G4XYZ', kind: 'points', board: 'overall', amount: 9, publicReason: 'Appeal', actor: 'j', reason: 'r', now: LATER });
+    await makeAdjustment(env.DB, {
+      contestId: 'wae-2027',
+      callsign: 'G4XYZ',
+      kind: 'points',
+      board: 'overall',
+      amount: 9,
+      publicReason: 'Appeal',
+      actor: 'j',
+      reason: 'r',
+      now: LATER,
+    });
     await correct(env.DB, createD1RefStore(env.DB), { contestId: 'wae-2027', actor: 'j', reason: 'r', note: 'Appeal upheld.', now: LATER });
     const r2 = await get('/contests/wae-2027/results');
     expect(r2.json.revision).toMatchObject({ number: 2, kind: 'correction', note: 'Appeal upheld.' });
@@ -87,7 +114,9 @@ describe('results endpoints', () => {
     await registerContest(segmentedRules, 'open');
     const pid = await playerId('G4OED');
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at) VALUES ('seg-2027', ?1, 'active', 0, 'entrant', 0)").bind(pid),
+      env.DB.prepare(
+        "INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at) VALUES ('seg-2027', ?1, 'active', 0, 'entrant', 0)",
+      ).bind(pid),
       env.DB.prepare(
         "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', 'p1', ?1, 5, 5, 5, 1, NULL, '{}', '[]', '{}', 'x', 'h', 0)",
       ).bind(pid),

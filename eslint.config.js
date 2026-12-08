@@ -4,7 +4,19 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'coverage/**', '**/*.generated.*', '.cache/**', '**/.wrangler/**', 'data/private/**', 'apps/web/dist/**', 'playwright-report/**', 'test-results/**'] },
+  {
+    ignores: [
+      'node_modules/**',
+      'coverage/**',
+      '**/*.generated.*',
+      '.cache/**',
+      '**/.wrangler/**',
+      'data/private/**',
+      'apps/web/dist/**',
+      'playwright-report/**',
+      'test-results/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: { ...globals.node } } },

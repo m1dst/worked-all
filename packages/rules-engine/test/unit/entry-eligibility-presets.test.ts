@@ -10,7 +10,11 @@ import { entrant, loadRef, shippedLists } from '../helpers/fixtures.js';
 
 const SHIPPED = shippedLists().map((t) => {
   const l = JSON.parse(t) as { name: string; version: number; entries: { value: string; group?: string }[] };
-  return { name: l.name, version: `${l.name}@${l.version}`, entries: l.entries.map((e) => (e.group ? { value: e.value, group: e.group } : { value: e.value })) };
+  return {
+    name: l.name,
+    version: `${l.name}@${l.version}`,
+    entries: l.entries.map((e) => (e.group ? { value: e.value, group: e.group } : { value: e.value })),
+  };
 });
 
 const DIR = new URL('../../../../contests/presets/', import.meta.url);

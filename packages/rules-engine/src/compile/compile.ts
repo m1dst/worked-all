@@ -11,7 +11,19 @@ import type { DimensionDescriptor, OperatorEnv } from '../registry/registry.js';
 import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { contentKey, quickHash } from '../schema/hash.js';
 import { ENGINE_VERSION } from '../version.js';
-import { isFirstOf, type Aggregate, type Bonus, type ContactFilterOverride, type Contest, type EntitySpec, type Leaderboard, type Points, type Predicate, type Scalar, type ValidSet } from '../schema/types.js';
+import {
+  isFirstOf,
+  type Aggregate,
+  type Bonus,
+  type ContactFilterOverride,
+  type Contest,
+  type EntitySpec,
+  type Leaderboard,
+  type Points,
+  type Predicate,
+  type Scalar,
+  type ValidSet,
+} from '../schema/types.js';
 import type { EnrichedQso, EntrantContext, Epoch, RefData } from '../types.js';
 
 export type QsoTest = (eq: EnrichedQso) => boolean;
@@ -242,7 +254,14 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
 
   // Entity, valid set and points: the contest's own rules, then each segment's (011, ADR-0017).
   let rulesCount = 0;
-  const compileRules = (segmentId: string | null, entity: EntitySpec, countOncePer: string[], points: Points, aggregate: Aggregate, bonuses: Bonus[]): CompiledRules => {
+  const compileRules = (
+    segmentId: string | null,
+    entity: EntitySpec,
+    countOncePer: string[],
+    points: Points,
+    aggregate: Aggregate,
+    bonuses: Bonus[],
+  ): CompiledRules => {
     const entityOf = entity.of;
     need(entityOf);
     const validSet = entity.validSet ? compileValidSet(entity.validSet, entityOf, ref, need) : null;
@@ -276,7 +295,11 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
       if (stack) {
         const label = hits.map(nameOf).join(' + ');
         const ref = refOf(hits);
-        return { points: hits.reduce((p, m) => p * m.times, base), multiplierLabel: label[0]!.toUpperCase() + label.slice(1), ...(ref ? { secretRef: ref } : {}) };
+        return {
+          points: hits.reduce((p, m) => p * m.times, base),
+          multiplierLabel: label[0]!.toUpperCase() + label.slice(1),
+          ...(ref ? { secretRef: ref } : {}),
+        };
       }
       // The first of the largest wins; public rules come first, so a tie never points at a secret.
       const best = hits.reduce((a, b) => (b.times > a.times ? b : a));
@@ -287,7 +310,20 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     for (const b of bonuses) if (b.kind === 'workedList' && !ref.lists[b.list]) throw new RefDataError(`List "${b.list}" is not loaded`);
     const eachValue = bonuses.flatMap((b, index) => (b.kind === 'eachValue' ? [{ index, of: b.of }] : []));
     for (const e of eachValue) need(e.of);
-    return { index: rulesCount++, segmentId, entity, entityOf, entityIsCountry: COUNTRY_FIELDS.has(entityOf), validSet, pointsOf, points, countOncePer, aggregate, bonuses, eachValue };
+    return {
+      index: rulesCount++,
+      segmentId,
+      entity,
+      entityOf,
+      entityIsCountry: COUNTRY_FIELDS.has(entityOf),
+      validSet,
+      pointsOf,
+      points,
+      countOncePer,
+      aggregate,
+      bonuses,
+      eachValue,
+    };
   };
   const rules = compileRules(null, contest.entity, contest.countOncePer, contest.points, contest.aggregate, contest.bonuses ?? []);
   const segmentRules: Record<string, CompiledRules> = {};
@@ -309,9 +345,12 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
   if (contest.bingo) {
     const b = contest.bingo;
     const needed = b.size * b.size - (b.freeCentre ? 1 : 0);
-    if (!validSet?.members) throw new RefDataError('A Bingo card needs an enumerable entity.validSet (a list, a country-file filter, prefix initials or values).');
+    if (!validSet?.members)
+      throw new RefDataError('A Bingo card needs an enumerable entity.validSet (a list, a country-file filter, prefix initials or values).');
     if (validSet.members.size < needed)
-      throw new RefDataError(`BINGO_SET_TOO_SMALL: a ${b.size}×${b.size} card needs ${needed} targets, but the set has ${validSet.members.size} (${needed - validSet.members.size} short).`);
+      throw new RefDataError(
+        `BINGO_SET_TOO_SMALL: a ${b.size}×${b.size} card needs ${needed} targets, but the set has ${validSet.members.size} (${needed - validSet.members.size} short).`,
+      );
     bingo = bingoDefinition(contest);
   }
 
@@ -353,7 +392,14 @@ export function compileContest(contest: Contest, ref: RefData): CompiledContest 
     bingo,
     hasEachValue: rules.eachValue.length > 0 || Object.values(segmentRules).some((r) => r.eachValue.length > 0),
     customFields,
-    versions: { country: ref.countryVersion, lists: Object.fromEntries(Object.values(ref.lists).map((l) => [l.name, l.version]).sort(([a], [b]) => (a! < b! ? -1 : 1))) },
+    versions: {
+      country: ref.countryVersion,
+      lists: Object.fromEntries(
+        Object.values(ref.lists)
+          .map((l) => [l.name, l.version])
+          .sort(([a], [b]) => (a! < b! ? -1 : 1)),
+      ),
+    },
     needs: [...needs].sort(),
   };
 }
@@ -418,7 +464,8 @@ function compileBoard(
 
   // A leaderboard's own countOncePer and aggregate beat its segment's (011 precedence).
   const boardRules = (r: CompiledRules, extraKeyDims: string[] = []): BoardRules => {
-    const aggregate = lb.aggregate && lb.aggregate.kind !== 'segments' ? lb.aggregate : r.aggregate.kind === 'segments' ? withinPeriod(r.aggregate) : r.aggregate;
+    const aggregate =
+      lb.aggregate && lb.aggregate.kind !== 'segments' ? lb.aggregate : r.aggregate.kind === 'segments' ? withinPeriod(r.aggregate) : r.aggregate;
     const keyDims = [...extraKeyDims, ...(lb.countOncePer ?? r.countOncePer).map(asKey)];
     const extraDims = extraDimsOf(aggregate, r.bonuses);
     for (const d of [...keyDims, ...extraDims]) need(d);
@@ -495,7 +542,13 @@ export function compileEntrantPredicate(p: Predicate, ref: RefData): EntrantTest
   const tests: EntrantTest[] = [];
   for (const [fieldName, condition] of Object.entries(p as Record<string, Record<string, unknown>>)) {
     const get = (e: EntrantContext): Scalar | undefined =>
-      fieldName === 'callsign' ? e.callsign : fieldName === 'group' ? (e.group ?? undefined)  : fieldName.startsWith('declaration.') ? e.declarations[fieldName.slice(12)] : undefined;
+      fieldName === 'callsign'
+        ? e.callsign
+        : fieldName === 'group'
+          ? (e.group ?? undefined)
+          : fieldName.startsWith('declaration.')
+            ? e.declarations[fieldName.slice(12)]
+            : undefined;
     for (const [opName, operand] of Object.entries(condition)) {
       if (opName === 'inList' || opName === 'notInList') {
         const name = operand as string;
@@ -514,13 +567,16 @@ export function compileEntrantPredicate(p: Predicate, ref: RefData): EntrantTest
 
 export function compileValidSet(vs: ValidSet, entityOf: string, ref: RefData, need: (name: string) => void): CompiledValidSet {
   if ('countryFile' in vs) {
-    const conts = vs.countryFile.continent === undefined ? null : new Set(Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent]);
+    const conts =
+      vs.countryFile.continent === undefined ? null : new Set(Array.isArray(vs.countryFile.continent) ? vs.countryFile.continent : [vs.countryFile.continent]);
     const includeWae = vs.countryFile.includeWaeOnly !== false;
     need('continent');
     need('waeOnly');
     const size = ref.countryTable.entities.filter((e) => (!conts || conts.has(e.continent)) && (includeWae || !e.waeOnly)).length;
     // Membership uses the QSO's continent after overrides (decision D9), not the entity header's.
-    const members = new Set<Scalar>(ref.countryTable.entities.filter((e) => (!conts || conts.has(e.continent)) && (includeWae || !e.waeOnly)).map((e) => e.primaryPrefix));
+    const members = new Set<Scalar>(
+      ref.countryTable.entities.filter((e) => (!conts || conts.has(e.continent)) && (includeWae || !e.waeOnly)).map((e) => e.primaryPrefix),
+    );
     return { size, members, test: (v) => (!conts || conts.has(v.continent as string)) && (includeWae || v.waeOnly !== true) };
   }
   let members: Set<Scalar>;

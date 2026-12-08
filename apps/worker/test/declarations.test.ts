@@ -12,7 +12,11 @@ const declaredGroup = {
   ...wae2027,
   id: 'clubs',
   title: 'Clubs (test)',
-  entry: { ...wae2027.entry, groups: { label: 'Team', from: 'declaration:team' }, declarations: [{ id: 'team', label: 'Team', options: ['Red', 'Blue'], lock: 'never' }] },
+  entry: {
+    ...wae2027.entry,
+    groups: { label: 'Team', from: 'declaration:team' },
+    declarations: [{ id: 'team', label: 'Team', options: ['Red', 'Blue'], lock: 'never' }],
+  },
 };
 const UPLOADS_CLOSE = Date.UTC(2027, 11, 5) / 1000;
 

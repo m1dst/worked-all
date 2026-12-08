@@ -15,7 +15,12 @@ describe('public pages hold no contact-level or hidden data (SC-005)', () => {
   it('crawls every public endpoint after a season', async () => {
     await resetDb();
     await scriptedSeason();
-    await withdraw(env.DB, { contestId: 'wae-2027', entrant: { playerId: await playerId('M1DST'), callsign: 'M1DST' }, actor: { kind: 'entrant', playerId: await playerId('M1DST') }, now: SEASON_END });
+    await withdraw(env.DB, {
+      contestId: 'wae-2027',
+      entrant: { playerId: await playerId('M1DST'), callsign: 'M1DST' },
+      actor: { kind: 'entrant', playerId: await playerId('M1DST') },
+      now: SEASON_END,
+    });
     const c = client({ now: SEASON_END });
     const bodies: string[] = [];
     const get = async (path: string) => {
@@ -38,10 +43,13 @@ describe('public pages hold no contact-level or hidden data (SC-005)', () => {
 
     const entrants = new Set((await env.DB.prepare('SELECT callsign FROM players').all<{ callsign: string }>()).results.map((p) => p.callsign));
     const rules = contests.map((k) => k.rules_json).join('\n');
-    const contacts = (await env.DB.prepare('SELECT worked_call, qso_at, fingerprint FROM contacts').all<{ worked_call: string; qso_at: number; fingerprint: string }>()).results;
+    const contacts = (
+      await env.DB.prepare('SELECT worked_call, qso_at, fingerprint FROM contacts').all<{ worked_call: string; qso_at: number; fingerprint: string }>()
+    ).results;
     expect(contacts.length).toBeGreaterThan(100);
     for (const k of contacts) {
-      if (!entrants.has(k.worked_call) && !rules.includes(k.worked_call)) expect(all, k.worked_call).not.toMatch(new RegExp(`(^|[^A-Z0-9/])${k.worked_call.replace(/\//g, '\\/')}([^A-Z0-9/]|$)`));
+      if (!entrants.has(k.worked_call) && !rules.includes(k.worked_call))
+        expect(all, k.worked_call).not.toMatch(new RegExp(`(^|[^A-Z0-9/])${k.worked_call.replace(/\//g, '\\/')}([^A-Z0-9/]|$)`));
       expect(all).not.toContain(k.fingerprint);
       expect(all).not.toContain(new Date(k.qso_at * 1000).toISOString().slice(0, 16));
     }

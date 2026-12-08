@@ -75,11 +75,20 @@ export async function activeEntries(db: D1Database, contestId: string) {
     )
     .bind(contestId)
     .all<{ player_id: number; callsign: string; grp: string | null; declarations_json: string; first_upload_at: number | null }>();
-  return r.results.map((x) => ({ playerId: x.player_id, callsign: x.callsign, group: x.grp, declarations: JSON.parse(x.declarations_json) as Record<string, string>, firstUploadAt: x.first_upload_at }));
+  return r.results.map((x) => ({
+    playerId: x.player_id,
+    callsign: x.callsign,
+    group: x.grp,
+    declarations: JSON.parse(x.declarations_json) as Record<string, string>,
+    firstUploadAt: x.first_upload_at,
+  }));
 }
 
 /** Approved aliases of a player. */
 export async function aliasesOf(db: D1Database, playerId: number): Promise<string[]> {
-  const r = await db.prepare("SELECT callsign FROM player_aliases WHERE player_id = ?1 AND status = 'approved' ORDER BY callsign").bind(playerId).all<{ callsign: string }>();
+  const r = await db
+    .prepare("SELECT callsign FROM player_aliases WHERE player_id = ?1 AND status = 'approved' ORDER BY callsign")
+    .bind(playerId)
+    .all<{ callsign: string }>();
   return r.results.map((x) => x.callsign);
 }

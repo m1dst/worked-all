@@ -43,7 +43,10 @@ describe('results status and advance (US1)', () => {
     expect(r.code).toBe(0);
     expect(r.text).toBe('wae-2027: published → open.');
     expect(await status()).toBe('open');
-    expect(await env.DB.prepare("SELECT actor, reason FROM audit_log WHERE action = 'contest.transition'").first()).toEqual({ actor: 'organiser:tester', reason: 'site was down at New Year' });
+    expect(await env.DB.prepare("SELECT actor, reason FROM audit_log WHERE action = 'contest.transition'").first()).toEqual({
+      actor: 'organiser:tester',
+      reason: 'site was down at New Year',
+    });
     const again = await run('advance', 'wae-2027', '--reason', 'x');
     expect(again.code).toBe(1);
     expect(again.text).toBe('Nothing is due: wae-2027 becomes closed on 1 December 2027 at 00:00 UTC.');
@@ -64,8 +67,22 @@ describe('results adjust, adjustments and undo (US2)', () => {
 
   it('a disallowance re-scores the entrant before returning; points and disqualifications; the list shows notes', async () => {
     const pid = await playerId('G4OED');
-    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND player_id = ?1 LIMIT 1").bind(pid).first<{ fingerprint: string }>())!.fingerprint;
-    const d = await run('adjust', 'wae-2027', 'disallow', 'G4OED', fp, '--public', 'Not in the other log', '--note', 'checked with the other station', '--reason', 'judging');
+    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND player_id = ?1 LIMIT 1")
+      .bind(pid)
+      .first<{ fingerprint: string }>())!.fingerprint;
+    const d = await run(
+      'adjust',
+      'wae-2027',
+      'disallow',
+      'G4OED',
+      fp,
+      '--public',
+      'Not in the other log',
+      '--note',
+      'checked with the other station',
+      '--reason',
+      'judging',
+    );
     expect(d.code).toBe(0);
     expect(d.text).toMatch(/^Adjustment \d+ made: G4OED, Contact disallowed\. G4OED has been re-scored\.$/);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE status IN ('pending', 'running')").first()).toEqual({ n: 0 });
@@ -166,6 +183,12 @@ describe('a whole contest life with the command alone (US6)', () => {
     const usage = await run();
     expect(usage.code).toBe(2);
     for (const cmd of ['status', 'advance', 'adjust', 'adjustments', 'undo', 'awards', 'finalise', 'correct']) expect(usage.text).toContain(`  ${cmd} `);
-    for (const write of [['advance', 'wae-2027'], ['undo', 'wae-2027', '1'], ['finalise', 'wae-2027'], ['correct', 'wae-2027', '--note', 'n']]) expect((await run(...write)).code, write.join(' ')).toBe(2);
+    for (const write of [
+      ['advance', 'wae-2027'],
+      ['undo', 'wae-2027', '1'],
+      ['finalise', 'wae-2027'],
+      ['correct', 'wae-2027', '--note', 'n'],
+    ])
+      expect((await run(...write)).code, write.join(' ')).toBe(2);
   });
 });

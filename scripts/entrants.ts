@@ -41,7 +41,13 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
   const envName = takeOption(argv, 'env') ?? 'local';
   if (envName !== 'local' && envName !== 'remote') throw new UsageError('--env must be local or remote');
   const actor = takeOption(argv, 'as') ?? process.env.WA_ORGANISER ?? 'organiser';
-  const configPath = takeOption(argv, 'config') ?? (existsSync('wrangler.jsonc') ? 'wrangler.jsonc' : existsSync('wrangler.dev.generated.jsonc') ? 'wrangler.dev.generated.jsonc' : 'apps/worker/wrangler.test.jsonc');
+  const configPath =
+    takeOption(argv, 'config') ??
+    (existsSync('wrangler.jsonc')
+      ? 'wrangler.jsonc'
+      : existsSync('wrangler.dev.generated.jsonc')
+        ? 'wrangler.dev.generated.jsonc'
+        : 'apps/worker/wrangler.test.jsonc');
   const persistArg = takeOption(argv, 'persist-to');
   const json = argv.includes('--json');
   const yes = argv.includes('--yes');
@@ -57,7 +63,9 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
   const { db, dispose } = await openD1({ configPath, binding: 'DB', remote, ...(persistArg ? { persistTo: join(persistArg, 'v3') } : {}) });
   try {
     if (!(await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'players'").first())) {
-      console.error(`The ${envName} database has no entrant tables yet. Apply the migrations first:\n  npx wrangler d1 migrations apply DB ${remote ? '--remote' : '--local'} --config ${configPath}`);
+      console.error(
+        `The ${envName} database has no entrant tables yet. Apply the migrations first:\n  npx wrangler d1 migrations apply DB ${remote ? '--remote' : '--local'} --config ${configPath}`,
+      );
       return 1;
     }
     const result = await runCommand(

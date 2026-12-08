@@ -54,7 +54,9 @@ describe('GET /me/export', () => {
     expect(text).not.toMatch(/sha256:|[0-9a-f]{64}/);
     expect(text).not.toContain(key.slice(3));
     expect(text).not.toContain('G4OED');
-    const ipHashes = (await env.DB.prepare("SELECT bucket FROM rate_limits WHERE bucket LIKE '%-ip:%'").all<{ bucket: string }>()).results.map((b) => b.bucket.split(':')[1]!);
+    const ipHashes = (await env.DB.prepare("SELECT bucket FROM rate_limits WHERE bucket LIKE '%-ip:%'").all<{ bucket: string }>()).results.map(
+      (b) => b.bucket.split(':')[1]!,
+    );
     expect(ipHashes.length).toBeGreaterThan(0);
     for (const h of ipHashes) expect(text).not.toContain(h);
   });

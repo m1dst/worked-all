@@ -23,7 +23,13 @@ export interface ResultsData {
   contest: { id: string; title: string; status: string };
   revision: Revision;
   revisions: Revision[];
-  awards: { id: string; title: string; board: string; segment: string | null; places: { place: number; shared: boolean; winners: { callsign: string; score: number; certificate: string | null }[] }[] }[];
+  awards: {
+    id: string;
+    title: string;
+    board: string;
+    segment: string | null;
+    places: { place: number; shared: boolean; winners: { callsign: string; score: number; certificate: string | null }[] }[];
+  }[];
   boards: { id: string; title: string; segment: string | null; entrants: number }[];
   segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
   adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
@@ -62,7 +68,9 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
     if (!board) return;
     setTable(null);
     setError(null);
-    api.get<BoardData>(`/contests/${encodeURIComponent(contestId)}/results/boards/${encodeURIComponent(board)}?revision=${revision}`).then(setTable, (e) => setError(api.errorText(e)));
+    api
+      .get<BoardData>(`/contests/${encodeURIComponent(contestId)}/results/boards/${encodeURIComponent(board)}?revision=${revision}`)
+      .then(setTable, (e) => setError(api.errorText(e)));
   }, [contestId, board, revision]);
   const adjusted = !!table?.rows.some((r) => r.adjustment !== 0);
   const groups = !!table?.rows.some((r) => r.group);
@@ -94,7 +102,9 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
                 <ColumnHeader label="Callsign" info="The entrant. The callsign opens their QRZ.com page in a new tab." />
                 {groups && <ColumnHeader label="Club" info="The club or group the entrant belongs to." />}
                 <ColumnHeader label="Total" info="The final score: points from counting contacts, plus bonuses and judges' adjustments." />
-                {adjusted && <ColumnHeader label="Adjustment" info="Points the judges added or removed; already in the total. The reasons are listed under Adjustments." />}
+                {adjusted && (
+                  <ColumnHeader label="Adjustment" info="Points the judges added or removed; already in the total. The reasons are listed under Adjustments." />
+                )}
                 {table.board.breakdown.map((b) => (
                   <th key={b.key} scope="col">
                     {b.label}

@@ -24,8 +24,17 @@ describe('entrants see adjustments', () => {
 
   it('a disallowed contact explains itself with the public reason only', async () => {
     const pid = await playerId('G4OED');
-    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND player_id = ?1 LIMIT 1").bind(pid).first<{ fingerprint: string }>())!.fingerprint;
-    await makeAdjustment(env.DB, { ...base, callsign: 'G4OED', kind: 'disallow', fingerprint: fp, publicReason: 'Not in the other station’s log', privateNote: 'DL7SECRET checked his log' });
+    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND player_id = ?1 LIMIT 1")
+      .bind(pid)
+      .first<{ fingerprint: string }>())!.fingerprint;
+    await makeAdjustment(env.DB, {
+      ...base,
+      callsign: 'G4OED',
+      kind: 'disallow',
+      fingerprint: fp,
+      publicReason: 'Not in the other station’s log',
+      privateNote: 'DL7SECRET checked his log',
+    });
     await runEntrantJobs(env.DB, createD1RefStore(env.DB), 'wae-2027', pid, JUDGING_NOW);
     const all = [];
     let after = '';
@@ -43,18 +52,30 @@ describe('entrants see adjustments', () => {
 
   it("re-uploading the contact doesn't clear the organiser's exclusion", async () => {
     const pid = await playerId('G4OED');
-    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND player_id = ?1 LIMIT 1").bind(pid).first<{ fingerprint: string }>())!.fingerprint;
+    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND player_id = ?1 LIMIT 1")
+      .bind(pid)
+      .first<{ fingerprint: string }>())!.fingerprint;
     const a = await makeAdjustment(env.DB, { ...base, callsign: 'G4OED', kind: 'disallow', fingerprint: fp, publicReason: 'Duplicate' });
     // Re-open briefly so an upload stores contacts for the contest again (the exclusion-clearing path).
     await setStatus('wae-2027', 'open');
     clients.g.now = NOW;
     await upload(clients.g, recordsOf(g4oed1200));
     await setStatus('wae-2027', 'judging');
-    expect(await env.DB.prepare('SELECT adjustment_id FROM contact_exclusions WHERE player_id = ?1 AND fingerprint = ?2').bind(pid, fp).first()).toEqual({ adjustment_id: a.id });
+    expect(await env.DB.prepare('SELECT adjustment_id FROM contact_exclusions WHERE player_id = ?1 AND fingerprint = ?2').bind(pid, fp).first()).toEqual({
+      adjustment_id: a.id,
+    });
   });
 
   it('the entrant page shows the points line and a board disqualification with its public reason', async () => {
-    await makeAdjustment(env.DB, { ...base, callsign: 'M1DST', kind: 'points', board: 'overall', amount: -4, publicReason: 'Contacts outside the rules', privateNote: 'secret' });
+    await makeAdjustment(env.DB, {
+      ...base,
+      callsign: 'M1DST',
+      kind: 'points',
+      board: 'overall',
+      amount: -4,
+      publicReason: 'Contacts outside the rules',
+      privateNote: 'secret',
+    });
     await makeAdjustment(env.DB, { ...base, callsign: 'M1DST', kind: 'disqualify', board: 'swindon', publicReason: 'Not a Swindon member in 2027' });
     const page = (await client({ now: JUDGING_NOW }).get('/contests/wae-2027/entrants/M1DST')).json;
     expect(page.boards.find((b: { id: string }) => b.id === 'overall')).toMatchObject({ adjustment: -4 });
