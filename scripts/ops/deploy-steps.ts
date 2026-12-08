@@ -11,6 +11,8 @@ import {
   CloudflareLimitError,
   databaseOwnerProblem,
   deployWorker,
+  describeRateLimit,
+  ensureApiRateLimit,
   findD1,
   runSmoke,
   secretNames,
@@ -218,6 +220,12 @@ async function runDeploy(c: OpsContext, a: Args): Promise<number> {
     if (failed.length) return failAfterBookmark(`A smoke check failed: ${failed.map((r) => r.name).join(', ')}.`);
   }
 
+  // The zone's /api/ flood guard (radio-kit ADR-0006): added when missing, never a failure.
+  const rateLimit = t.customDomain
+    ? describeRateLimit(await ensureApiRateLimit({ hostname: t.customDomain, token: c.env.CLOUDFLARE_API_TOKEN, fetchImpl: c.fetch }))
+    : null;
+  if (rateLimit) c.out(rateLimit);
+
   const at = c.now().toISOString();
   if (!ci && t.manifest)
     writeManifest(
@@ -238,6 +246,7 @@ async function runDeploy(c: OpsContext, a: Args): Promise<number> {
         `- Version: ${version} (build ${build})`,
         `- Address: ${base ?? 'unknown'}`,
         `- Rollback bookmark: ${bookmark ?? 'none recorded'}`,
+        ...(rateLimit ? [`- Rate limit: ${rateLimit.split('\n')[0]}`] : []),
         '',
       ].join('\n'),
     );

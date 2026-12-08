@@ -75,6 +75,8 @@ limited to the club's account, with:
 - Account → Account Settings: Read
 - Zone → Workers Routes: Edit (custom domain only)
 - Zone → Zone: Read (custom domain only)
+- Zone → Zone WAF: Edit (custom domain only: each deploy adds the zone's `/api/` rate-limiting
+  rule when it is missing; without it the deploy log warns and prints the dashboard steps)
 
 The token never leaves GitHub's secret store: the workflow passes it to Wrangler through the
 environment, and GitHub masks it in logs.

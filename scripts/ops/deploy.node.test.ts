@@ -81,6 +81,40 @@ describe('deploy', () => {
     expect(await deploy({ ...c, env }, ['--ci', '--skip-smoke'])).toBe(2);
   }, 300_000);
 
+  it('with a custom domain and an API token, adds the zone’s /api/ rate-limiting rule (radio-kit ADR-0006)', async () => {
+    const { f, c } = await installed();
+    const summary = join(mkdtempSync(join(f.dir, 'summary-')), 'summary.md');
+    writeFileSync(summary, '');
+    const api: string[] = [];
+    const fetchImpl = (async (u: string, init?: RequestInit) => {
+      const url = String(u);
+      if (!url.startsWith('https://api.cloudflare.com/')) return c.fetch(u, init);
+      api.push(`${init?.method ?? 'GET'} ${url.replace('https://api.cloudflare.com/client/v4', '')}`);
+      if (url.includes('/zones?name=example.org')) return Response.json({ success: true, result: [{ id: 'z1', name: 'example.org' }] });
+      if (url.includes('/zones?name=')) return Response.json({ success: true, result: [] });
+      if (url.endsWith('/entrypoint') && (init?.method ?? 'GET') === 'GET')
+        return Response.json({ success: false, errors: [{ code: 10003 }] }, { status: 404 });
+      return Response.json({ success: true, result: { id: 'rs1' } });
+    }) as typeof fetch;
+    const env = {
+      CLOUDFLARE_API_TOKEN: 'token-value',
+      CLOUDFLARE_ACCOUNT_ID: FAKE_ACCOUNT_ID,
+      WA_INSTALLATION_ID: 'test-club',
+      WA_CUSTOM_DOMAIN: 'awards.example.org',
+      GITHUB_STEP_SUMMARY: summary,
+    };
+    expect(await deploy({ ...c, env, fetch: fetchImpl }, ['--ci'])).toBe(0);
+    expect(api).toEqual([
+      'GET /zones?name=awards.example.org',
+      'GET /zones?name=example.org',
+      'GET /zones/z1/rulesets/phases/http_ratelimit/entrypoint',
+      'PUT /zones/z1/rulesets/phases/http_ratelimit/entrypoint',
+    ]);
+    expect(c.lines.join('\n')).toContain('✓ /api/ rate-limiting rule added to example.org');
+    expect(readFileSync(summary, 'utf8')).toContain('- Rate limit: ✓ /api/ rate-limiting rule added to example.org');
+    expect(c.lines.join('\n')).not.toContain('token-value');
+  }, 300_000);
+
   it('stops before any write when there is no installation or no database', async () => {
     const f = fakeAccount();
     fakes.push(f);
