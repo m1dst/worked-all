@@ -142,6 +142,20 @@ describe('kit:switch', () => {
     expect(bytes(d)).toEqual(before);
     expect(existsSync(join(d, '.npmrc'))).toBe(false);
     expect(r.lines.join('\n')).toMatch(/✗ npm install failed[\s\S]*restored package\.json, package-lock\.json and \.npmrc/);
+    expect(r.lines.join('\n')).not.toContain('Hint:');
+  }, 120_000);
+
+  it('npm refusing the kit as a non-root git dependency (EALLOWGIT) names both ways forward and changes nothing', async () => {
+    const d = project();
+    const before = bytes(d);
+    const r = deps(d, {
+      install: () => ({ code: 1, stdout: '', stderr: 'npm error code EALLOWGIT\nnpm error Fetching non-root packages of type "git" have been disabled' }),
+    });
+    expect(await switchKit(['--tag', 'v0.1.0', '--repo', bare], r.deps)).toBe(1);
+    expect(bytes(d)).toEqual(before);
+    const out = r.lines.join('\n');
+    expect(out).toContain('use the Node version in .nvmrc');
+    expect(out).toContain('npm_config_allow_git=all npm run kit:switch -- --tag v0.1.0');
   }, 120_000);
 
   it('npm 12 refuses git dependencies by default: the switch adds allow-git=root to .npmrc (keeping what is there)', async () => {
