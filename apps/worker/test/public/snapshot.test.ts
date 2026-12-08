@@ -31,7 +31,11 @@ beforeEach(async () => {
   await setupWae(CALLS);
   for (const call of CALLS) {
     await registerAs(call, { now: NOW });
-    await env.DB.prepare("INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at) VALUES ('wae-2027', ?1, 'active', 0, 'entrant', 0)").bind(await playerId(call)).run();
+    await env.DB.prepare(
+      "INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at) VALUES ('wae-2027', ?1, 'active', 0, 'entrant', 0)",
+    )
+      .bind(await playerId(call))
+      .run();
   }
   await setTotal('G4AAA', 30);
   await setTotal('G4BBB', 20);
@@ -62,21 +66,29 @@ describe('weekly snapshots', () => {
   });
 
   it('the scheduled job runs weekly before scoring, skips final contests, and the prune keeps 8 weeks', async () => {
-    await env.DB.prepare("UPDATE job_state SET next_run_at = ?1 WHERE job NOT IN ('snapshot')").bind(NOW + 30 * DAY).run();
+    await env.DB.prepare("UPDATE job_state SET next_run_at = ?1 WHERE job NOT IN ('snapshot')")
+      .bind(NOW + 30 * DAY)
+      .run();
     await env.DB.prepare("UPDATE job_state SET next_run_at = 0 WHERE job = 'snapshot'").run();
     const r = await runRefdataJobs(env, NOW, { jobs: JOBS });
     expect(r).toMatchObject({ job: 'snapshot', outcome: 'snapshot' });
-    expect((await env.DB.prepare("SELECT next_run_at FROM job_state WHERE job = 'snapshot'").first<{ next_run_at: number }>())!.next_run_at).toBe(nextMondayUtc(NOW));
+    expect((await env.DB.prepare("SELECT next_run_at FROM job_state WHERE job = 'snapshot'").first<{ next_run_at: number }>())!.next_run_at).toBe(
+      nextMondayUtc(NOW),
+    );
     expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM rank_snapshots').first()).toEqual({ n: 2 });
 
     for (let w = 1; w <= 9; w++) await snapshotContest(env.DB, 'wae-2027', NOW + w * 7 * DAY);
-    await env.DB.prepare("UPDATE job_state SET next_run_at = ?1 WHERE job <> 'prune'").bind(NOW + 900 * DAY).run();
+    await env.DB.prepare("UPDATE job_state SET next_run_at = ?1 WHERE job <> 'prune'")
+      .bind(NOW + 900 * DAY)
+      .run();
     await env.DB.prepare("UPDATE job_state SET next_run_at = 0 WHERE job = 'prune'").run();
     await runRefdataJobs(env, NOW + 70 * DAY, { jobs: JOBS });
     expect(await env.DB.prepare("SELECT COUNT(DISTINCT week) AS n FROM rank_snapshots WHERE contest_id = 'wae-2027'").first()).toEqual({ n: 8 });
 
     await env.DB.prepare("UPDATE contests SET status = 'final' WHERE id = 'wae-2027'").run();
-    await env.DB.prepare("UPDATE job_state SET next_run_at = ?1 WHERE job <> 'snapshot'").bind(NOW + 900 * DAY).run();
+    await env.DB.prepare("UPDATE job_state SET next_run_at = ?1 WHERE job <> 'snapshot'")
+      .bind(NOW + 900 * DAY)
+      .run();
     await env.DB.prepare("UPDATE job_state SET next_run_at = 0 WHERE job = 'snapshot'").run();
     expect((await runRefdataJobs(env, NOW + 80 * DAY, { jobs: JOBS })).outcome).toBe('done');
   });

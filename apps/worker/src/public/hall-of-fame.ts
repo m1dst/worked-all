@@ -42,8 +42,15 @@ export async function hallOfFameView(db: D1Database, now: number): Promise<HallO
     const status: SiteState =
       c.status === 'final' ? 'Final' : c.status === 'judging' || (c.status === 'closed' && now >= c.uploads_close_at) ? 'Results pending' : 'In progress';
     const tables = new Map<string, { table: string; callsigns: string[] }>();
-    for (const x of sw.filter((x) => x.contest_id === c.id)) (tables.get(x.award_id) ?? tables.set(x.award_id, { table: x.title, callsigns: [] }).get(x.award_id)!).callsigns.push(x.callsign);
-    add(new Date(c.starts_at * 1000).getUTCFullYear(), { kind: 'site', id: c.id, title: c.title, status, ...(c.status === 'final' ? { winners: [...tables.values()] } : {}) });
+    for (const x of sw.filter((x) => x.contest_id === c.id))
+      (tables.get(x.award_id) ?? tables.set(x.award_id, { table: x.title, callsigns: [] }).get(x.award_id)!).callsigns.push(x.callsign);
+    add(new Date(c.starts_at * 1000).getUTCFullYear(), {
+      kind: 'site',
+      id: c.id,
+      title: c.title,
+      status,
+      ...(c.status === 'final' ? { winners: [...tables.values()] } : {}),
+    });
   }
   const w = winners!.results as { scheme_id: string; position: number; title: string; callsign: string }[];
   for (const s of schemes!.results as { id: string; title: string; year: number }[]) {

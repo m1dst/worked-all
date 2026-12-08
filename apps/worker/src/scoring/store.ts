@@ -121,7 +121,13 @@ export function createScoringStore(
         const inWindow = windows.filter(({ w }) => couldCount(w, n.qso)).map(({ c }) => c.row.id);
         if (!inWindow.length) return void rejections.push({ index, code: 'OUTSIDE_OPEN_CONTESTS' });
         // Arrival is now; a stored contact keeps its first `created_at`, which later re-scoring uses (007 R3).
-        const eq: EngineQso = { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase), receivedAt: now };
+        const eq: EngineQso = {
+          qso: n.qso,
+          stationCall: st.stationCallsign,
+          stationSource: st.source,
+          fingerprint: qsoFingerprint(n.qso, st.stationBase),
+          receivedAt: now,
+        };
         if (Object.keys(custom).length) withCustomValues.push(index);
         candidates.push({ index, eq, row: contactRowOf(eq, (input as QsoInput).submode?.trim().toUpperCase() || null, custom), contests: inWindow });
       });
@@ -217,7 +223,10 @@ export function createScoringStore(
     async applyStatements(accepted, ctx) {
       if (!accepted.length) return [];
       const stmts: D1PreparedStatement[] = [upsertContactsStmt(db, ctx, accepted, opts.handEntered ? 1 : 0), clearExclusionsStmt(db, ctx.playerId, accepted)];
-      await preloadLists(refStore, open.flatMap((c) => (c.versions ? [c.versions] : [])));
+      await preloadLists(
+        refStore,
+        open.flatMap((c) => (c.versions ? [c.versions] : [])),
+      );
       for (const c of open) {
         const id = c.row.id;
         const mine = accepted.filter((a) => a.contests.includes(id));
@@ -362,10 +371,12 @@ export function customProblem(custom: Custom, fields: CustomFields): { contest: 
 }
 
 function clearExclusionsStmt(db: D1Database, playerId: number, accepted: Prepared[]): D1PreparedStatement {
-  return db
-    // An organiser's disallowance (007) stays when the entrant sends the contact again.
-    .prepare('DELETE FROM contact_exclusions WHERE player_id = ?1 AND adjustment_id IS NULL AND fingerprint IN (SELECT value FROM json_each(?2))')
-    .bind(playerId, JSON.stringify(accepted.map((a) => a.eq.fingerprint)));
+  return (
+    db
+      // An organiser's disallowance (007) stays when the entrant sends the contact again.
+      .prepare('DELETE FROM contact_exclusions WHERE player_id = ?1 AND adjustment_id IS NULL AND fingerprint IN (SELECT value FROM json_each(?2))')
+      .bind(playerId, JSON.stringify(accepted.map((a) => a.eq.fingerprint)))
+  );
 }
 
 /** `newCreditsOf` for several (contest, board) pairs in one query. */

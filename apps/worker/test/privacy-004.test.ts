@@ -17,17 +17,30 @@ const SHEET = [
   'Bob Fairweather,G4OED,bob.f@mail.example.test,01632 960001',
   'Carol Singer,M0ABC,carol@example.test,',
 ].join('\n');
-const PERSONAL = ['Alice Liddell', 'alice@wonder.example.test', '07700 900123', 'Bob Fairweather', 'bob.f@mail.example.test', 'Carol Singer', 'carol@example.test'];
+const PERSONAL = [
+  'Alice Liddell',
+  'alice@wonder.example.test',
+  '07700 900123',
+  'Bob Fairweather',
+  'bob.f@mail.example.test',
+  'Carol Singer',
+  'carol@example.test',
+];
 
 let logs: string[] = [];
 beforeEach(() => {
   logs = [];
-  for (const m of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void logs.push(a.map(String).join(' ')));
+  for (const m of ['log', 'info', 'warn', 'error', 'debug'] as const)
+    vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void logs.push(a.map(String).join(' ')));
 });
 afterEach(() => vi.restoreAllMocks());
 
 async function everyStoredValue(): Promise<string> {
-  const tables = (await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()).results;
+  const tables = (
+    await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'",
+    ).all<{ name: string }>()
+  ).results;
   return (await Promise.all(tables.map(async (t) => JSON.stringify((await env.DB.prepare(`SELECT * FROM "${t.name}"`).all()).results)))).join('\n');
 }
 const raw = (k: string) => k.replace(/^WA-/, '').replaceAll('-', '');
@@ -69,7 +82,11 @@ describe('privacy after a season (SC-003)', () => {
     for (const p of PERSONAL) expect(everything, `"${p}" leaked`).not.toContain(p);
     // What may appear: verifiers and short address hashes.
     expect(stored).toMatch(/sha256:[0-9a-f]{64}/);
-    expect((await env.DB.prepare("SELECT bucket FROM rate_limits WHERE bucket LIKE 'register-ip:%'").all<{ bucket: string }>()).results.every((r) => /^register-ip:[0-9a-f]{32}$/.test(r.bucket))).toBe(true);
+    expect(
+      (await env.DB.prepare("SELECT bucket FROM rate_limits WHERE bucket LIKE 'register-ip:%'").all<{ bucket: string }>()).results.every((r) =>
+        /^register-ip:[0-9a-f]{32}$/.test(r.bucket),
+      ),
+    ).toBe(true);
     // Players hold a callsign and status, nothing else personal.
     expect(Object.keys((await env.DB.prepare('SELECT * FROM players LIMIT 1').first())!)).toEqual(['id', 'callsign', 'status', 'created_at', 'updated_at']);
   });

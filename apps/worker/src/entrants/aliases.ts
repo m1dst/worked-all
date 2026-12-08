@@ -45,7 +45,9 @@ export async function requestAlias(db: D1Database, input: { playerId: number; ca
   const held = await holderOf(db, call);
   if (held) {
     const mine = held.playerId === input.playerId;
-    throw codes.fail('ALIAS_UNAVAILABLE', mine ? `${call} is already yours.` : `${call} is already in use. Ask the organiser if it should be yours.`, { field: 'callsign' });
+    throw codes.fail('ALIAS_UNAVAILABLE', mine ? `${call} is already yours.` : `${call} is already in use. Ask the organiser if it should be yours.`, {
+      field: 'callsign',
+    });
   }
   const open = await db
     .prepare("SELECT id, callsign, status, requested_at FROM alias_requests WHERE player_id = ?1 AND status = 'requested'")
@@ -53,9 +55,12 @@ export async function requestAlias(db: D1Database, input: { playerId: number; ca
     .all<{ id: number; callsign: string; status: string; requested_at: number }>();
   const same = open.results.find((r) => r.callsign === call);
   if (same) return { id: same.id, callsign: same.callsign, status: same.status, requestedAt: same.requested_at };
-  if (open.results.length >= MAX_OPEN_REQUESTS) throw codes.fail('ALIAS_LIMIT', `You can have at most ${MAX_OPEN_REQUESTS} requests waiting for the organiser.`);
+  if (open.results.length >= MAX_OPEN_REQUESTS)
+    throw codes.fail('ALIAS_LIMIT', `You can have at most ${MAX_OPEN_REQUESTS} requests waiting for the organiser.`);
   const [ins] = await db.batch([
-    db.prepare("INSERT INTO alias_requests (player_id, callsign, status, requested_at) VALUES (?1, ?2, 'requested', ?3) RETURNING id").bind(input.playerId, call, input.now),
+    db
+      .prepare("INSERT INTO alias_requests (player_id, callsign, status, requested_at) VALUES (?1, ?2, 'requested', ?3) RETURNING id")
+      .bind(input.playerId, call, input.now),
     audit(db, input.now, `entrant:${input.playerId}`, 'alias.request', call, null),
   ]);
   const id = (ins!.results as { id: number }[])[0]!.id;
@@ -64,7 +69,9 @@ export async function requestAlias(db: D1Database, input: { playerId: number; ca
 
 export async function withdrawAliasRequest(db: D1Database, input: { playerId: number; id: number; now: number }): Promise<void> {
   const r = await db
-    .prepare("UPDATE alias_requests SET status = 'withdrawn', decided_at = ?3, decided_by = ?4 WHERE id = ?1 AND player_id = ?2 AND status = 'requested' RETURNING callsign")
+    .prepare(
+      "UPDATE alias_requests SET status = 'withdrawn', decided_at = ?3, decided_by = ?4 WHERE id = ?1 AND player_id = ?2 AND status = 'requested' RETURNING callsign",
+    )
     .bind(input.id, input.playerId, input.now, `entrant:${input.playerId}`)
     .first<{ callsign: string }>();
   if (!r) throw codes.fail('NOT_FOUND', 'No such request waiting for the organiser.');
@@ -72,11 +79,22 @@ export async function withdrawAliasRequest(db: D1Database, input: { playerId: nu
 }
 
 /** Statements that make `callsign` an approved alias of `playerId` (dropping a revoked row for it, so it stays unique). */
-async function approveStmts(db: D1Database, playerId: number, callsign: string, organiser: string, reason: string, now: number): Promise<D1PreparedStatement[]> {
+async function approveStmts(
+  db: D1Database,
+  playerId: number,
+  callsign: string,
+  organiser: string,
+  reason: string,
+  now: number,
+): Promise<D1PreparedStatement[]> {
   const held = await holderOf(db, callsign);
   if (held) {
-    if (held.playerId === playerId && held.kind === 'alias') throw codes.fail('ALIAS_UNAVAILABLE', `${callsign} is already an approved alias of ${held.holder}.`);
-    throw codes.fail('ALIAS_UNAVAILABLE', held.kind === 'registered' ? `${callsign} is registered to ${held.holder}.` : `${callsign} is already an alias of ${held.holder}.`);
+    if (held.playerId === playerId && held.kind === 'alias')
+      throw codes.fail('ALIAS_UNAVAILABLE', `${callsign} is already an approved alias of ${held.holder}.`);
+    throw codes.fail(
+      'ALIAS_UNAVAILABLE',
+      held.kind === 'registered' ? `${callsign} is registered to ${held.holder}.` : `${callsign} is already an alias of ${held.holder}.`,
+    );
   }
   return [
     db.prepare("DELETE FROM player_aliases WHERE callsign = ?1 AND status = 'revoked'").bind(callsign),
@@ -86,8 +104,14 @@ async function approveStmts(db: D1Database, playerId: number, callsign: string, 
   ];
 }
 
-export async function approveAliasRequest(db: D1Database, input: { id: number; organiser: string; reason: string; now: number }): Promise<{ callsign: string; playerId: number }> {
-  const r = await db.prepare("SELECT player_id, callsign FROM alias_requests WHERE id = ?1 AND status = 'requested'").bind(input.id).first<{ player_id: number; callsign: string }>();
+export async function approveAliasRequest(
+  db: D1Database,
+  input: { id: number; organiser: string; reason: string; now: number },
+): Promise<{ callsign: string; playerId: number }> {
+  const r = await db
+    .prepare("SELECT player_id, callsign FROM alias_requests WHERE id = ?1 AND status = 'requested'")
+    .bind(input.id)
+    .first<{ player_id: number; callsign: string }>();
   if (!r) throw codes.fail('NOT_FOUND', `No alias request ${input.id} is waiting.`);
   await db.batch([
     ...(await approveStmts(db, r.player_id, r.callsign, input.organiser, input.reason, input.now)),
@@ -104,7 +128,9 @@ export async function addAlias(db: D1Database, input: { playerId: number; alias:
   await db.batch([
     ...(await approveStmts(db, input.playerId, call, input.organiser, input.reason, input.now)),
     db
-      .prepare("INSERT INTO alias_requests (player_id, callsign, status, requested_at, decided_at, decided_by, reason) VALUES (?1, ?2, 'approved', ?3, ?3, ?4, ?5)")
+      .prepare(
+        "INSERT INTO alias_requests (player_id, callsign, status, requested_at, decided_at, decided_by, reason) VALUES (?1, ?2, 'approved', ?3, ?3, ?4, ?5)",
+      )
       .bind(input.playerId, call, input.now, `organiser:${input.organiser}`, input.reason),
   ]);
   return call;
@@ -112,7 +138,9 @@ export async function addAlias(db: D1Database, input: { playerId: number; alias:
 
 export async function rejectAliasRequest(db: D1Database, input: { id: number; organiser: string; reason: string; now: number }): Promise<string> {
   const r = await db
-    .prepare("UPDATE alias_requests SET status = 'rejected', decided_at = ?2, decided_by = ?3, reason = ?4 WHERE id = ?1 AND status = 'requested' RETURNING callsign")
+    .prepare(
+      "UPDATE alias_requests SET status = 'rejected', decided_at = ?2, decided_by = ?3, reason = ?4 WHERE id = ?1 AND status = 'requested' RETURNING callsign",
+    )
     .bind(input.id, input.now, `organiser:${input.organiser}`, input.reason)
     .first<{ callsign: string }>();
   if (!r) throw codes.fail('NOT_FOUND', `No alias request ${input.id} is waiting.`);
@@ -120,14 +148,19 @@ export async function rejectAliasRequest(db: D1Database, input: { id: number; or
   return r.callsign;
 }
 
-export async function revokeAlias(db: D1Database, input: { alias: string; organiser: string; reason: string; now: number }): Promise<{ callsign: string; holder: string }> {
+export async function revokeAlias(
+  db: D1Database,
+  input: { alias: string; organiser: string; reason: string; now: number },
+): Promise<{ callsign: string; holder: string }> {
   const call = parse(input.alias);
   const held = await holderOf(db, call);
   if (!held || held.kind !== 'alias') throw codes.fail('NOT_FOUND', `${call} is not an approved alias.`);
   await db.batch([
     db.prepare("UPDATE player_aliases SET status = 'revoked' WHERE callsign = ?1 AND status = 'approved'").bind(call),
     db
-      .prepare("UPDATE alias_requests SET status = 'revoked', decided_at = ?2, decided_by = ?3, reason = ?4 WHERE callsign = ?1 AND player_id = ?5 AND status = 'approved'")
+      .prepare(
+        "UPDATE alias_requests SET status = 'revoked', decided_at = ?2, decided_by = ?3, reason = ?4 WHERE callsign = ?1 AND player_id = ?5 AND status = 'approved'",
+      )
       .bind(call, input.now, `organiser:${input.organiser}`, input.reason, held.playerId),
     audit(db, input.now, `organiser:${input.organiser}`, 'alias.revoke', call, input.reason, { player: held.playerId }),
     playerRescoreStmt(db, held.playerId, 'alias', input.now),

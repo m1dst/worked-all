@@ -18,7 +18,8 @@ describe('recovery issue', () => {
     expect(first.text).toContain(code);
     expect((await c.get('/auth/me')).json.authenticated).toBe(false);
     const second = await run(['recovery', 'issue', 'G4OED', '--reason', 'lost key again']);
-    const rows = (await env.DB.prepare("SELECT verifier, expires_at, revoked_at, created_by FROM credentials WHERE kind = 'recovery_code' ORDER BY id").all()).results as {
+    const rows = (await env.DB.prepare("SELECT verifier, expires_at, revoked_at, created_by FROM credentials WHERE kind = 'recovery_code' ORDER BY id").all())
+      .results as {
       verifier: string;
       expires_at: number;
       revoked_at: number | null;
@@ -53,10 +54,11 @@ describe('recovery issue', () => {
     expect(r.code).toBe(0);
     expect(r.json).toMatchObject({ restored: true });
     expect(await env.DB.prepare('SELECT status FROM players').first()).toEqual({ status: 'active' });
-    expect((await env.DB.prepare("SELECT action FROM audit_log WHERE action IN ('entrant.restore', 'recovery.issue') ORDER BY id").all()).results.map((x) => (x as { action: string }).action)).toEqual([
-      'entrant.restore',
-      'recovery.issue',
-    ]);
+    expect(
+      (await env.DB.prepare("SELECT action FROM audit_log WHERE action IN ('entrant.restore', 'recovery.issue') ORDER BY id").all()).results.map(
+        (x) => (x as { action: string }).action,
+      ),
+    ).toEqual(['entrant.restore', 'recovery.issue']);
     const redeem = await client().post('/auth/recover', { callsign: 'G4OED', recoveryCode: (r.json as { code: string }).code });
     expect(redeem.status).toBe(200);
   });

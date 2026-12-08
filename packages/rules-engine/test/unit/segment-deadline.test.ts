@@ -36,7 +36,11 @@ describe('segment upload deadlines', () => {
 
   it('a contact stored before the deadline counts as before', () => {
     const early = contact(at('2027-07-07T23:59:59Z'));
-    expect(mapQso(cc, enrichQso(cc, early), me).map((c) => c.board).sort()).toEqual([...segmented.leaderboards.map((b) => b.id)].sort());
+    expect(
+      mapQso(cc, enrichQso(cc, early), me)
+        .map((c) => c.board)
+        .sort(),
+    ).toEqual([...segmented.leaderboards.map((b) => b.id)].sort());
   });
 
   it('no arrival time, or a segment without its own deadline: unchanged', () => {

@@ -14,7 +14,11 @@ type Json = Record<string, unknown>;
 /** 022: descriptions and examples come from spec-docs.ts, by path (docs/walk.ts); a reused part keeps its first path. */
 let canonical: Map<Spec, string> | null = null;
 function canonicalPaths(): Map<Spec, string> {
-  canonical ??= new Map(walkSpec().filter((v) => v.ref === null).map((v) => [v.node, v.path]));
+  canonical ??= new Map(
+    walkSpec()
+      .filter((v) => v.ref === null)
+      .map((v) => [v.node, v.path]),
+  );
   return canonical;
 }
 

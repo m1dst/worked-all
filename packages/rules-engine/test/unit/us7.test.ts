@@ -2,7 +2,20 @@
 import { readFileSync } from 'node:fs';
 import { parseCountryFile } from '@sdarc/radio-kit/dxcc';
 import { describe, expect, it } from 'vitest';
-import { checkDeclarationChange, compileContest, enrichQso, evaluateQso, mapQso, rankBoard, reclassify, reduceBoard, RefDataError, renderRules, rulesViewToMarkdown, winnersOf } from '../../src/index.js';
+import {
+  checkDeclarationChange,
+  compileContest,
+  enrichQso,
+  evaluateQso,
+  mapQso,
+  rankBoard,
+  reclassify,
+  reduceBoard,
+  RefDataError,
+  renderRules,
+  rulesViewToMarkdown,
+  winnersOf,
+} from '../../src/index.js';
 import type { CompiledContest, Contest, EngineQso, EntrantContext, RefData, Score } from '../../src/index.js';
 import { entrant, FIXTURES, loadFixture, loadRef, q } from '../helpers/fixtures.js';
 
@@ -58,7 +71,13 @@ describe('segments (T050)', () => {
 
 describe('aggregates and points (T051, T052)', () => {
   it('best 1 per month with distance points (spec US7 AS2)', () => {
-    const doc: Contest = { ...wae, entity: { of: 'call', label: 'station' }, countOncePer: ['entity'], points: { value: { fn: 'distanceKm' } }, aggregate: { kind: 'best', per: ['month'], take: 1 } };
+    const doc: Contest = {
+      ...wae,
+      entity: { of: 'call', label: 'station' },
+      countOncePer: ['entity'],
+      points: { value: { fn: 'distanceKm' } },
+      aggregate: { kind: 'best', per: ['month'], take: 1 },
+    };
     const cc = compileContest(doc, ref);
     const log = [
       q('DL1ABC', '2027-03-01 10:00', '20m', 'CW', { grid: 'JO62', myGrid: 'IO91' }), // ≈ 962 km
@@ -79,12 +98,20 @@ describe('aggregates and points (T051, T052)', () => {
   });
   it('count of distinct entities ignores other key dimensions', () => {
     const cc = compileContest({ ...wae, aggregate: { kind: 'count', of: 'entity' } }, ref);
-    const s = score(cc, [q('DL1ABC', '2027-03-01 10:00', '20m', 'CW'), q('DL1ABC', '2027-03-01 11:00', '40m', 'CW'), q('F5ABC', '2027-03-05 10:00', '20m', 'CW')]);
+    const s = score(cc, [
+      q('DL1ABC', '2027-03-01 10:00', '20m', 'CW'),
+      q('DL1ABC', '2027-03-01 11:00', '40m', 'CW'),
+      q('F5ABC', '2027-03-05 10:00', '20m', 'CW'),
+    ]);
     expect(s).toMatchObject({ total: 2, entities: 2, credits: 3, reachedAt: t(2027, 3, 5, 10) });
   });
   it('× distinct multiplies the total by the number of distinct values', () => {
     const cc = compileContest({ ...wae, aggregate: { kind: 'sum', times: { distinct: 'band' } } }, ref);
-    const s = score(cc, [q('DL1ABC', '2027-03-01 10:00', '20m', 'CW'), q('F5ABC', '2027-03-01 11:00', '20m', 'CW'), q('I1ABC', '2027-03-02 10:00', '40m', 'CW')]);
+    const s = score(cc, [
+      q('DL1ABC', '2027-03-01 10:00', '20m', 'CW'),
+      q('F5ABC', '2027-03-01 11:00', '20m', 'CW'),
+      q('I1ABC', '2027-03-02 10:00', '40m', 'CW'),
+    ]);
     expect(s.total).toBe(3 * 2);
   });
   it('multipliers: the largest applies, or all when stacked, with labels', () => {
@@ -113,7 +140,10 @@ describe('bonuses (T053)', () => {
     expect(score(cc, [sq('IO91', '2027-03-01 10:00')]).bonuses).toEqual([]);
   });
   it('completeSet per band: once for each band completed', () => {
-    const cc = compileContest({ ...squares, countOncePer: ['entity', 'band'], bonuses: [{ kind: 'completeSet', points: 5, per: 'band', label: 'Band set' }] }, ref);
+    const cc = compileContest(
+      { ...squares, countOncePer: ['entity', 'band'], bonuses: [{ kind: 'completeSet', points: 5, per: 'band', label: 'Band set' }] },
+      ref,
+    );
     const s = score(cc, [sq('IO91', '2027-03-01 10:00'), sq('IO92', '2027-03-01 11:00'), sq('JO01', '2027-03-01 12:00'), sq('IO91', '2027-03-02 10:00', '2m')]);
     expect(s.bonuses.map((b) => [b.label, b.points])).toEqual([['Band set (20m)', 5]]);
     expect(s.total).toBe(4 + 5);
@@ -121,14 +151,51 @@ describe('bonuses (T053)', () => {
   it('a country-file set completes when every member entity is worked', () => {
     const cc = compileContest({ ...wae, countOncePer: ['entity'], bonuses: [{ kind: 'completeSet', points: 100, label: 'All Europe' }] }, ref);
     const eu = ref.countryTable.entities.filter((e) => e.continent === 'EU');
-    const calls: Record<string, string> = { G: 'G4ABC', GM: 'GM4ABC', GW: 'GW4ABC', GI: 'GI4ABC', 'GM/s': 'GM3ZET', EI: 'EI2ABC', DL: 'DL1ABC', F: 'F5ABC', I: 'I1ABC', IT9: 'IT9ABC', EA: 'EA3ABC', PA: 'PA0ABC', ON: 'ON4ABC', OE: 'OE1ABC', SP: 'SP2ABC', OK: 'OK1ABC', UA: 'UA3ABC' };
+    const calls: Record<string, string> = {
+      G: 'G4ABC',
+      GM: 'GM4ABC',
+      GW: 'GW4ABC',
+      GI: 'GI4ABC',
+      'GM/s': 'GM3ZET',
+      EI: 'EI2ABC',
+      DL: 'DL1ABC',
+      F: 'F5ABC',
+      I: 'I1ABC',
+      IT9: 'IT9ABC',
+      EA: 'EA3ABC',
+      PA: 'PA0ABC',
+      ON: 'ON4ABC',
+      OE: 'OE1ABC',
+      SP: 'SP2ABC',
+      OK: 'OK1ABC',
+      UA: 'UA3ABC',
+    };
     const log = eu.map((e, i) => q(calls[e.primaryPrefix]!, `2027-03-${String(i + 1).padStart(2, '0')} 10:00`, '20m', 'CW'));
     expect(score(cc, log).bonuses).toHaveLength(1);
     expect(score(cc, log.slice(1)).bonuses).toHaveLength(0);
   });
   it('firstToComplete goes to the earliest completer, in rank', () => {
-    const cc = compileContest({ ...squares, bonuses: [{ kind: 'completeSet', points: 10, label: 'All squares' }, { kind: 'firstToComplete', points: 50, label: 'First to finish' }] }, ref);
-    const base = (id: string, completedAt: number | undefined): Score => ({ entrantId: id, board: 'overall', total: 13, breakdown: {}, entities: 3, bonuses: [], reachedAt: completedAt ?? null, credits: 3, ...(completedAt ? { completedAt } : {}) });
+    const cc = compileContest(
+      {
+        ...squares,
+        bonuses: [
+          { kind: 'completeSet', points: 10, label: 'All squares' },
+          { kind: 'firstToComplete', points: 50, label: 'First to finish' },
+        ],
+      },
+      ref,
+    );
+    const base = (id: string, completedAt: number | undefined): Score => ({
+      entrantId: id,
+      board: 'overall',
+      total: 13,
+      breakdown: {},
+      entities: 3,
+      bonuses: [],
+      reachedAt: completedAt ?? null,
+      credits: 3,
+      ...(completedAt ? { completedAt } : {}),
+    });
     const st = rankBoard(cc, 'overall', [base('A', t(2027, 5, 1)), base('B', t(2027, 4, 1)), base('C', undefined)]);
     expect(st.map((x) => [x.entrantId, x.rank, x.score.total])).toEqual([
       ['B', 1, 63],
@@ -139,17 +206,28 @@ describe('bonuses (T053)', () => {
   });
   it('workedList: bonus for working everyone on a list, optionally per band', () => {
     const clubRef = loadRef([{ name: 'club-stations', version: '1', entries: [{ value: 'G4SDR' }, { value: 'G8SRC' }] }]);
-    const doc: Contest = { ...wae, entity: { of: 'baseCall', label: 'station' }, contacts: { ...wae.contacts, station: { operatorCredit: true } }, countOncePer: ['entity', 'band'] };
+    const doc: Contest = {
+      ...wae,
+      entity: { of: 'baseCall', label: 'station' },
+      contacts: { ...wae.contacts, station: { operatorCredit: true } },
+      countOncePer: ['entity', 'band'],
+    };
     const once = compileContest({ ...doc, bonuses: [{ kind: 'workedList', list: 'club-stations', points: 20, label: 'Club stations' }] }, clubRef);
     const log = [q('G4SDR', '2027-03-01 10:00', '20m', 'CW'), q('G8SRC/P', '2027-03-02 10:00', '20m', 'CW'), q('G4SDR', '2027-03-03 10:00', '2m', 'FM')];
     expect(score(once, log).bonuses.map((b) => [b.label, b.points, b.at])).toEqual([['Club stations', 20, t(2027, 3, 2, 10)]]);
-    const perBand = compileContest({ ...doc, bonuses: [{ kind: 'workedList', list: 'club-stations', points: 5, per: 'band', label: 'Club stations' }] }, clubRef);
+    const perBand = compileContest(
+      { ...doc, bonuses: [{ kind: 'workedList', list: 'club-stations', points: 5, per: 'band', label: 'Club stations' }] },
+      clubRef,
+    );
     expect(score(perBand, log).bonuses.map((b) => b.label)).toEqual(['Club stations (20m)']);
   });
 });
 
 describe('entry: declarations, custom fields, membership (T054)', () => {
-  const declared: Contest = { ...wae, entry: { ...wae.entry, declarations: [{ id: 'power', label: 'Power category', options: ['10W', '50W', '100W', '400W'], lock: 'on-first-upload' }] } };
+  const declared: Contest = {
+    ...wae,
+    entry: { ...wae.entry, declarations: [{ id: 'power', label: 'Power category', options: ['10W', '50W', '100W', '400W'], lock: 'on-first-upload' }] },
+  };
   it('checkDeclarationChange enforces the lock and the options (spec US7 AS3)', () => {
     const cc = compileContest(declared, ref);
     const fresh = entrant('G0TST');
@@ -164,7 +242,9 @@ describe('entry: declarations, custom fields, membership (T054)', () => {
   it('custom fields: collected, validated against their set, and required where they apply', () => {
     const counties: Contest = {
       ...wae,
-      customFields: [{ id: 'county', label: 'County', validSet: { values: ['WILTSHIRE', 'BERKSHIRE'] }, required: true, appliesWhen: { country: { in: ['G', 'GW'] } } }],
+      customFields: [
+        { id: 'county', label: 'County', validSet: { values: ['WILTSHIRE', 'BERKSHIRE'] }, required: true, appliesWhen: { country: { in: ['G', 'GW'] } } },
+      ],
       entity: { of: 'custom.county', label: 'county', validSet: { values: ['WILTSHIRE', 'BERKSHIRE'] } },
       countOncePer: ['entity'],
     };
@@ -182,8 +262,22 @@ describe('entry: declarations, custom fields, membership (T054)', () => {
     expect(code(cc, viaClubCall, entrant('G0TST'))).toBe('STATION_EXCLUDED');
   });
   it('membership is evaluated at QSO time by default, or now', () => {
-    const lists = loadRef([{ name: 'members', version: '1', entries: [{ value: 'M0NEW', validFrom: t(2027, 6, 1) }, { value: 'G3OLD', validTo: t(2027, 3, 1) }] }]);
-    const doc: Contest = { ...wae, entity: { of: 'baseCall', label: 'member' }, countOncePer: ['entity'], contacts: { ...wae.contacts, where: { isMember: { eq: true } } } };
+    const lists = loadRef([
+      {
+        name: 'members',
+        version: '1',
+        entries: [
+          { value: 'M0NEW', validFrom: t(2027, 6, 1) },
+          { value: 'G3OLD', validTo: t(2027, 3, 1) },
+        ],
+      },
+    ]);
+    const doc: Contest = {
+      ...wae,
+      entity: { of: 'baseCall', label: 'member' },
+      countOncePer: ['entity'],
+      contacts: { ...wae.contacts, where: { isMember: { eq: true } } },
+    };
     const atQso = compileContest(doc, lists);
     expect(code(atQso, q('M0NEW', '2027-02-01 10:00', '2m', 'FM'))).toBe('FILTER_NOT_MET');
     expect(code(atQso, q('G3OLD', '2027-02-01 10:00', '2m', 'FM'))).toBe('G3OLD');
@@ -205,7 +299,9 @@ describe('reference data policy and reclassify (T055, FR-032)', () => {
     return { countryTable: table, countryVersion: table.version!.date, lists: {} };
   };
   // A later file that moves R9 (European Russia overrides aside) to Europe and adds a new exact call.
-  const newer = withFile(ctyText.replace('=VER20261130', '=VER20270301').replace('R9,R0,UA9,UA0(19)[34];', 'R0,UA9,UA0(19)[34];').replace('    R,U,UA;', '    R,U,UA,R9;'));
+  const newer = withFile(
+    ctyText.replace('=VER20261130', '=VER20270301').replace('R9,R0,UA9,UA0(19)[34];', 'R0,UA9,UA0(19)[34];').replace('    R,U,UA;', '    R,U,UA,R9;'),
+  );
   it('scores state the reference data versions they used', () => {
     const cc = compileContest(wae, ref);
     expect(score(cc, []).versions).toEqual({ country: '2026-11-30', lists: {} });
@@ -230,9 +326,13 @@ describe('rules text for US7 primitives (T062)', () => {
     expect(md({ ...wae, aggregate: { kind: 'best', per: ['month'], take: 1 } })).toContain('Only your best credit per month counts towards your score.');
     expect(md({ ...wae, aggregate: { kind: 'count', of: 'entity' } })).toContain('Your score is the number of different countries you work.');
     expect(md({ ...wae, aggregate: { kind: 'sum', times: { distinct: 'band' } } })).toContain('multiplied by the number of different bands');
-    expect(md({ ...wae, bonuses: [{ kind: 'completeSet', points: 50, label: 'All Europe' }] })).toContain('All Europe: 50 bonus points for working every country');
+    expect(md({ ...wae, bonuses: [{ kind: 'completeSet', points: 50, label: 'All Europe' }] })).toContain(
+      'All Europe: 50 bonus points for working every country',
+    );
     expect(md({ ...wae, points: { value: { fn: 'distanceKm' } } })).toContain('1 point per kilometre');
     expect(md(wae)).toContain('the latest country file is used until uploads close');
-    expect(md({ ...wae, referenceData: { countryFile: 'pinned', countryFileVersion: '2026-11-30' } })).toContain('country file version 2026-11-30 is used throughout');
+    expect(md({ ...wae, referenceData: { countryFile: 'pinned', countryFileVersion: '2026-11-30' } })).toContain(
+      'country file version 2026-11-30 is used throughout',
+    );
   });
 });

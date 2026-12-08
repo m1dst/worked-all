@@ -150,7 +150,11 @@ export async function verifyView(db: D1Database, ref: string): Promise<VerifyVie
 }
 
 /** The signed-in entrant's certificates in force in a contest's current revision. */
-export async function myCertificates(db: D1Database, contestId: string, playerId: number): Promise<{ ref: string; kind: string; award: string | null; place: number | null }[]> {
+export async function myCertificates(
+  db: D1Database,
+  contestId: string,
+  playerId: number,
+): Promise<{ ref: string; kind: string; award: string | null; place: number | null }[]> {
   const n = (await db.prepare('SELECT MAX(revision) AS r FROM result_revisions WHERE contest_id = ?1').bind(contestId).first<{ r: number | null }>())?.r;
   if (!n) return [];
   return (

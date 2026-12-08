@@ -41,17 +41,30 @@ export function checkStructure(spec: Spec, v: unknown, path: string, issues: Iss
         if (!TIME_RE.test(v) || !Number.isFinite(Date.parse(v))) issues.error('BAD_TIME', path, `"${v}" is not a UTC time like 2027-01-01T00:00:00Z`);
         return;
       }
-      if (spec.enum && !spec.enum.includes(v)) return issues.error('NOT_ALLOWED', path, `"${v}" must be one of ${spec.enum.map((x) => `"${x}"`).join(', ')}${didYouMean(suggest(v, spec.enum))}`, suggest(v, spec.enum));
-      if (spec.min !== undefined && v.length < spec.min) return issues.error('TOO_SHORT', path, spec.min === 1 ? 'must not be empty' : `must be at least ${spec.min} characters`);
+      if (spec.enum && !spec.enum.includes(v))
+        return issues.error(
+          'NOT_ALLOWED',
+          path,
+          `"${v}" must be one of ${spec.enum.map((x) => `"${x}"`).join(', ')}${didYouMean(suggest(v, spec.enum))}`,
+          suggest(v, spec.enum),
+        );
+      if (spec.min !== undefined && v.length < spec.min)
+        return issues.error('TOO_SHORT', path, spec.min === 1 ? 'must not be empty' : `must be at least ${spec.min} characters`);
       if (spec.max !== undefined && v.length > spec.max) return issues.error('TOO_LONG', path, `must be at most ${spec.max} characters (it has ${v.length})`);
-      if (spec.pattern && !spec.pattern.test(v)) return issues.error('PATTERN', path, `"${v}" must use lower-case letters, digits and hyphens, starting with a letter or digit`);
+      if (spec.pattern && !spec.pattern.test(v))
+        return issues.error('PATTERN', path, `"${v}" must use lower-case letters, digits and hyphens, starting with a letter or digit`);
       return;
     }
     case 'integer':
     case 'number': {
-      if (typeof v !== 'number' || !Number.isFinite(v) || (spec.t === 'integer' && !Number.isInteger(v))) return issues.error('WRONG_TYPE', path, `must be ${spec.t === 'integer' ? 'a whole number' : 'a number'}, not ${typeName(v)}`);
+      if (typeof v !== 'number' || !Number.isFinite(v) || (spec.t === 'integer' && !Number.isInteger(v)))
+        return issues.error('WRONG_TYPE', path, `must be ${spec.t === 'integer' ? 'a whole number' : 'a number'}, not ${typeName(v)}`);
       if ((spec.min !== undefined && v < spec.min) || (spec.max !== undefined && v > spec.max))
-        issues.error('OUT_OF_RANGE', path, `must be ${spec.max === undefined ? `at least ${spec.min}` : spec.min === undefined ? `at most ${spec.max}` : `between ${spec.min} and ${spec.max}`} (it is ${v})`);
+        issues.error(
+          'OUT_OF_RANGE',
+          path,
+          `must be ${spec.max === undefined ? `at least ${spec.min}` : spec.min === undefined ? `at most ${spec.max}` : `between ${spec.min} and ${spec.max}`} (it is ${v})`,
+        );
       return;
     }
     case 'boolean':
@@ -69,7 +82,8 @@ export function checkStructure(spec: Spec, v: unknown, path: string, issues: Iss
         const code = spec.code === 'EMPTY_VALID_SET' && v.length === 0 ? 'EMPTY_VALID_SET' : 'OUT_OF_RANGE';
         return issues.error(code, path, v.length === 0 ? 'must not be empty' : `must have at least ${spec.min} entries (it has ${v.length})`);
       }
-      if (spec.max !== undefined && v.length > spec.max) return issues.error(spec.code === 'TOO_MANY' ? 'TOO_MANY' : 'OUT_OF_RANGE', path, `must have at most ${spec.max} entries (it has ${v.length})`);
+      if (spec.max !== undefined && v.length > spec.max)
+        return issues.error(spec.code === 'TOO_MANY' ? 'TOO_MANY' : 'OUT_OF_RANGE', path, `must have at most ${spec.max} entries (it has ${v.length})`);
       v.forEach((item, i) => checkStructure(spec.items, item, ptr(path, i), issues, onPredicate));
       return;
     }
@@ -115,7 +129,14 @@ export function checkStructure(spec: Spec, v: unknown, path: string, issues: Iss
       const variant = typeof tag === 'string' ? own(spec.variants, tag) : undefined;
       if (!variant) {
         const s = typeof tag === 'string' ? suggest(tag, Object.keys(spec.variants)) : undefined;
-        return issues.error('NOT_ALLOWED', ptr(path, spec.tag), `"${spec.tag}" must be one of ${Object.keys(spec.variants).map((n) => `"${n}"`).join(', ')}${didYouMean(s)}`, s);
+        return issues.error(
+          'NOT_ALLOWED',
+          ptr(path, spec.tag),
+          `"${spec.tag}" must be one of ${Object.keys(spec.variants)
+            .map((n) => `"${n}"`)
+            .join(', ')}${didYouMean(s)}`,
+          s,
+        );
       }
       return checkStructure(variant, v, path, issues, onPredicate);
     }

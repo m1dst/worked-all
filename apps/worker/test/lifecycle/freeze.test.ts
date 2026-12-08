@@ -38,9 +38,22 @@ describe('freezes from judging on', () => {
       }
       const pid = await playerId('G4OED');
       const organiser = { kind: 'organiser' as const, name: 'test' };
-      await expect(withdraw(env.DB, { contestId: 'wae-2027', entrant: { playerId: pid, callsign: 'G4OED' }, actor: organiser as never, now: JUDGING_NOW })).rejects.toMatchObject({ code });
-      await expect(enter(env.DB, { contestId: 'wae-2027', entrant: { playerId: pid, callsign: 'G4OED' }, actor: organiser as never, now: JUDGING_NOW } as never)).rejects.toMatchObject({ code });
-      await expect(setGroup(env.DB, { contestId: 'wae-2027', entrant: { playerId: pid, callsign: 'G4OED' }, organiser: 'test', group: 'ANDOVER', reason: 'x', now: JUDGING_NOW })).rejects.toMatchObject({ code });
+      await expect(
+        withdraw(env.DB, { contestId: 'wae-2027', entrant: { playerId: pid, callsign: 'G4OED' }, actor: organiser as never, now: JUDGING_NOW }),
+      ).rejects.toMatchObject({ code });
+      await expect(
+        enter(env.DB, { contestId: 'wae-2027', entrant: { playerId: pid, callsign: 'G4OED' }, actor: organiser as never, now: JUDGING_NOW } as never),
+      ).rejects.toMatchObject({ code });
+      await expect(
+        setGroup(env.DB, {
+          contestId: 'wae-2027',
+          entrant: { playerId: pid, callsign: 'G4OED' },
+          organiser: 'test',
+          group: 'ANDOVER',
+          reason: 'x',
+          now: JUDGING_NOW,
+        }),
+      ).rejects.toMatchObject({ code });
     });
   }
 

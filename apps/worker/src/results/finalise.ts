@@ -84,10 +84,16 @@ export async function currentRevision(db: D1Database, contestId: string): Promis
 /** Certificates in force in a revision: issued in it or earlier, and not superseded by then. */
 export const CERTS_IN = `contest_id = ?1 AND revision <= ?2 AND (superseded_in IS NULL OR superseded_in > ?2)`;
 
-const certKey = (c: { playerId: number; kind: string; awardId: string | null; place: number | null }) => `${c.playerId}|${c.kind}|${c.awardId ?? ''}|${c.place ?? ''}`;
+const certKey = (c: { playerId: number; kind: string; awardId: string | null; place: number | null }) =>
+  `${c.playerId}|${c.kind}|${c.awardId ?? ''}|${c.place ?? ''}`;
 
 /** Everything revision `n` will hold, computed from the stored scores and the adjustments. */
-export async function buildRevision(db: D1Database, contestId: string, n: number, opts: { adjustments?: readonly AdjustmentRow[]; newRef?: () => string } = {}): Promise<RevisionPlan> {
+export async function buildRevision(
+  db: D1Database,
+  contestId: string,
+  n: number,
+  opts: { adjustments?: readonly AdjustmentRow[]; newRef?: () => string } = {},
+): Promise<RevisionPlan> {
   const row = await contestRow(db, contestId);
   const contest = JSON.parse(row.rules_json) as Contest;
   const preview = (await awardsPreview(db, contestId, opts.adjustments ? { adjustments: opts.adjustments } : {}))!;
@@ -109,9 +115,30 @@ export async function buildRevision(db: D1Database, contestId: string, n: number
   for (const a of preview.awards) {
     for (const p of a.places)
       p.winners.forEach((w, seq) =>
-        awards.push({ awardId: a.awardId, place: p.place, seq, title: a.title, board: a.board, segment: a.segment, playerId: w.playerId, callsign: w.callsign, score: w.score }),
+        awards.push({
+          awardId: a.awardId,
+          place: p.place,
+          seq,
+          title: a.title,
+          board: a.board,
+          segment: a.segment,
+          playerId: w.playerId,
+          callsign: w.callsign,
+          score: w.score,
+        }),
       );
-    for (const x of a.notAwarded) awards.push({ awardId: a.awardId, place: x.place, seq: 0, title: a.title, board: a.board, segment: a.segment, playerId: null, callsign: null, score: null });
+    for (const x of a.notAwarded)
+      awards.push({
+        awardId: a.awardId,
+        place: x.place,
+        seq: 0,
+        title: a.title,
+        board: a.board,
+        segment: a.segment,
+        playerId: null,
+        callsign: null,
+        score: null,
+      });
   }
 
   // Certificates: one per award place won, and one participation certificate per finalist.
@@ -214,10 +241,18 @@ export async function publishRevision(db: D1Database, plan: RevisionPlan, input:
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
       )
       .bind(c, n, input.kind, input.now, `organiser:${input.actor}`, input.reason, input.note, versions, ENGINE_VERSION, row.rules_hash),
-    ...(input.kind === 'final' ? [db.prepare("UPDATE contests SET status = 'final', updated_at = ?2 WHERE id = ?1 AND status = 'judging'").bind(c, input.now)] : []),
-    db.prepare('UPDATE adjustments SET published_in = ?2 WHERE contest_id = ?1 AND id IN (SELECT value FROM json_each(?3))').bind(c, n, JSON.stringify(input.adjustments)),
-    db.prepare('UPDATE certificates SET superseded_in = ?2 WHERE contest_id = ?1 AND ref IN (SELECT value FROM json_each(?3))').bind(c, n, JSON.stringify(plan.superseded)),
-    db.prepare("INSERT INTO changelog_entries (contest_id, at, kind, text, detail_json) VALUES (?1, ?2, 'results', ?3, ?4)").bind(c, input.now, text, JSON.stringify({ revision: n })),
+    ...(input.kind === 'final'
+      ? [db.prepare("UPDATE contests SET status = 'final', updated_at = ?2 WHERE id = ?1 AND status = 'judging'").bind(c, input.now)]
+      : []),
+    db
+      .prepare('UPDATE adjustments SET published_in = ?2 WHERE contest_id = ?1 AND id IN (SELECT value FROM json_each(?3))')
+      .bind(c, n, JSON.stringify(input.adjustments)),
+    db
+      .prepare('UPDATE certificates SET superseded_in = ?2 WHERE contest_id = ?1 AND ref IN (SELECT value FROM json_each(?3))')
+      .bind(c, n, JSON.stringify(plan.superseded)),
+    db
+      .prepare("INSERT INTO changelog_entries (contest_id, at, kind, text, detail_json) VALUES (?1, ?2, 'results', ?3, ?4)")
+      .bind(c, input.now, text, JSON.stringify({ revision: n })),
     db
       .prepare('INSERT INTO audit_log (at, actor, action, target, reason, detail_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
       .bind(
@@ -238,13 +273,19 @@ export async function finaliseBlockers(db: D1Database, contestId: string): Promi
   const row = await contestRow(db, contestId);
   const out: string[] = [];
   if (row.status !== 'judging') out.push(`${row.title} is ${row.status}; only a contest in judging can be finalised.`);
-  const jobs = (await db.prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE contest_id = ?1 AND status IN ('pending', 'running')").bind(contestId).first<{ n: number }>())!.n;
+  const jobs = (await db
+    .prepare("SELECT COUNT(*) AS n FROM scoring_jobs WHERE contest_id = ?1 AND status IN ('pending', 'running')")
+    .bind(contestId)
+    .first<{ n: number }>())!.n;
   if (jobs > 0) out.push(`${jobs} re-scoring job(s) are still running; finish them first (npm run scoring -- step).`);
   return out;
 }
 
 /** Builds, writes and publishes revision 1, moving the contest from judging to final (FR-005, FR-015). */
-export async function finalise(db: D1Database, input: { contestId: string; actor: string; reason: string; now: number; newRef?: () => string }): Promise<RevisionPlan> {
+export async function finalise(
+  db: D1Database,
+  input: { contestId: string; actor: string; reason: string; now: number; newRef?: () => string },
+): Promise<RevisionPlan> {
   const blockers = await finaliseBlockers(db, input.contestId);
   if (blockers.length) throw new AdjustError('CANNOT_FINALISE', blockers.join(' '));
   const plan = await buildRevision(db, input.contestId, 1, input.newRef ? { newRef: input.newRef } : {});

@@ -66,14 +66,18 @@ describe('results within the Free plan (SC-007)', () => {
     const records = recordsOf(g4oed1200);
     const worked = [...new Set(records.map((r) => r.call.toUpperCase()))].filter((x) => x !== 'G4OED');
     await setupWae([...new Set(['G4OED', ...worked, ...Array.from({ length: ENTRANTS }, (_, i) => call(i))])]);
-    await registerContest({ ...wam2022, id: ID, period: { ...wam2022.period, start: '2027-01-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' } }, 'open');
+    await registerContest(
+      { ...wam2022, id: ID, period: { ...wam2022.period, start: '2027-01-01T00:00:00Z', end: '2027-12-01T00:00:00Z', uploadsCloseAt: '2027-12-05T00:00:00Z' } },
+      'open',
+    );
     const c = client({ now: NOW });
     expect((await c.post('/auth/register', { callsign: 'G4OED' })).status).toBe(201);
     const { importId } = await upload(c, records);
     await finishAll(c, importId);
     const g4oed = await playerId('G4OED');
     const stmts: D1PreparedStatement[] = [];
-    for (let i = 1; i < ENTRANTS; i++) stmts.push(env.DB.prepare("INSERT INTO players (callsign, status, created_at, updated_at) VALUES (?1, 'active', 0, 0)").bind(call(i)));
+    for (let i = 1; i < ENTRANTS; i++)
+      stmts.push(env.DB.prepare("INSERT INTO players (callsign, status, created_at, updated_at) VALUES (?1, 'active', 0, 0)").bind(call(i)));
     await env.DB.batch(stmts);
     await env.DB.batch([
       env.DB.prepare(
@@ -104,7 +108,17 @@ describe('results within the Free plan (SC-007)', () => {
     expect(fin.rowsWritten()).toBeLessThanOrEqual(10_000);
 
     // A correction: one entrant's points.
-    await makeAdjustment(env.DB, { contestId: ID, callsign: call(7), kind: 'points', board: plan.rows[0]!.board, amount: 3, publicReason: 'Appeal', actor: 'bench', reason: 'bench', now: AFTER });
+    await makeAdjustment(env.DB, {
+      contestId: ID,
+      callsign: call(7),
+      kind: 'points',
+      board: plan.rows[0]!.board,
+      amount: 3,
+      publicReason: 'Appeal',
+      actor: 'bench',
+      reason: 'bench',
+      now: AFTER,
+    });
     const cor = countingDb(env.DB);
     await correct(cor.db, createD1RefStore(env.DB), { contestId: ID, actor: 'bench', reason: 'bench', note: 'Appeal upheld.', now: AFTER });
     await annotate(`[bench] correction (revision 2): ${cor.rowsWritten()} rows written (${((cor.rowsWritten() / 100_000) * 100).toFixed(1)}% of 100,000)`);
@@ -119,9 +133,11 @@ describe('results within the Free plan (SC-007)', () => {
       'leaderboard (final, from the record)': `/contests/${ID}/boards/${board}`,
     }))
       for (const s of ['cold', 'stored', 'memo'] as const) results[`${name}, ${s}`] = await measure(path, s);
-    for (const [name, path] of Object.entries({ certificate: `/certificates/${award}`, verification: `/verify/${award}` })) results[name] = await measure(path, 'cold');
+    for (const [name, path] of Object.entries({ certificate: `/certificates/${award}`, verification: `/verify/${award}` }))
+      results[name] = await measure(path, 'cold');
 
-    for (const [name, m] of Object.entries(results)) await annotate(`[bench] ${name}: ${m.ms.toFixed(2)} ms CPU (median; max ${m.max.toFixed(2)}), ${m.queries} D1 queries, ${m.rowsRead} rows read`);
+    for (const [name, m] of Object.entries(results))
+      await annotate(`[bench] ${name}: ${m.ms.toFixed(2)} ms CPU (median; max ${m.max.toFixed(2)}), ${m.queries} D1 queries, ${m.rowsRead} rows read`);
     for (const [name, m] of Object.entries(results)) {
       expect(m.ms, `${name} CPU`).toBeLessThanOrEqual(8);
       expect(m.queries, `${name} queries`).toBeLessThanOrEqual(name.endsWith('stored') || name.endsWith('memo') ? 3 : 45);

@@ -62,7 +62,14 @@ function changelogText(step: Step, row: LifecycleRow): string {
  * Statements making `steps` for one contest. The audit and changelog rows are written only while
  * the contest still has the status a step leaves (checked inside the batch, before the update).
  */
-export function advanceStmts(db: D1Database, row: LifecycleRow & { id: string }, steps: Step[], actor: string, reason: string | null, now: number): D1PreparedStatement[] {
+export function advanceStmts(
+  db: D1Database,
+  row: LifecycleRow & { id: string },
+  steps: Step[],
+  actor: string,
+  reason: string | null,
+  now: number,
+): D1PreparedStatement[] {
   const out: D1PreparedStatement[] = [];
   for (const s of steps) {
     const still = '(SELECT status FROM contests WHERE id = ?1) = ?2';
@@ -82,7 +89,14 @@ export function advanceStmts(db: D1Database, row: LifecycleRow & { id: string },
 }
 
 /** Makes `steps` for one contest. Opening first records the reference-data versions in force (003), as registering it open does. */
-export async function advance(db: D1Database, row: LifecycleRow & { id: string; rules_json: string }, steps: Step[], actor: string, reason: string | null, now: number): Promise<void> {
+export async function advance(
+  db: D1Database,
+  row: LifecycleRow & { id: string; rules_json: string },
+  steps: Step[],
+  actor: string,
+  reason: string | null,
+  now: number,
+): Promise<void> {
   if (!steps.length) return;
   if (steps.some((s) => s.to === 'open')) await registerPolicy(createD1RefStore(db), { contest: JSON.parse(row.rules_json) as Contest, status: 'open', now });
   await db.batch(advanceStmts(db, row, steps, actor, reason, now));

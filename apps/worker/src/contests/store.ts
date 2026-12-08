@@ -40,7 +40,9 @@ export async function getContest(db: D1Database, id: string): Promise<LoadedCont
 /** Contests the public may see and enter: published, open, or closed with uploads still accepted. */
 export async function listPublic(db: D1Database): Promise<ContestRow[]> {
   const r = await db
-    .prepare("SELECT id, title, status, rules_json, rules_hash, starts_at, ends_at, uploads_close_at FROM contests WHERE status IN ('published', 'open', 'closed') ORDER BY starts_at, id")
+    .prepare(
+      "SELECT id, title, status, rules_json, rules_hash, starts_at, ends_at, uploads_close_at FROM contests WHERE status IN ('published', 'open', 'closed') ORDER BY starts_at, id",
+    )
     .all<ContestRow>();
   return r.results;
 }
@@ -50,7 +52,20 @@ export function entryOpen(row: Pick<ContestRow, 'status' | 'uploads_close_at'>, 
   return (row.status === 'published' || row.status === 'open' || row.status === 'closed') && now < row.uploads_close_at;
 }
 
-export function putContestStmt(db: D1Database, c: { id: string; title: string; status: ContestStatus; rulesJson: string; rulesHash: string; startsAt: number; endsAt: number; uploadsCloseAt: number; now: number }): D1PreparedStatement {
+export function putContestStmt(
+  db: D1Database,
+  c: {
+    id: string;
+    title: string;
+    status: ContestStatus;
+    rulesJson: string;
+    rulesHash: string;
+    startsAt: number;
+    endsAt: number;
+    uploadsCloseAt: number;
+    now: number;
+  },
+): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO contests (id, title, status, rules_json, rules_hash, starts_at, ends_at, uploads_close_at, created_at, updated_at)

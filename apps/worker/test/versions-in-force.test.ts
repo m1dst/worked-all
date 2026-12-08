@@ -13,7 +13,10 @@ import { csv, runSync, sheet } from './members-helpers.js';
 
 const ok = (body: string) => ({ status: 200, body });
 const idle = Object.fromEntries(
-  ['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring', 'snapshot'].map((j) => [j, async () => ({ outcome: 'ok', counts: {} })]),
+  ['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring', 'snapshot'].map((j) => [
+    j,
+    async () => ({ outcome: 'ok', counts: {} }),
+  ]),
 ) as unknown as JobHandlers;
 const BASE = ['G0AAA', 'G0BBB', 'G0CCC', 'G0DDD', 'G0EEE'];
 

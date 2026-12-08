@@ -13,14 +13,26 @@ import { countingDb } from '../test/helpers.js';
 const N = 30;
 const MEMBERS = 5_000;
 const call = (i: number) => `M${i % 10}${String.fromCharCode(65 + (i % 26), 65 + (Math.floor(i / 26) % 26), 65 + (Math.floor(i / 676) % 26))}`;
-const counties = { ...wae2027, id: 'counties', title: 'Counties', entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power', options: ['10W', '100W'], lock: 'on-first-upload' }] } };
+const counties = {
+  ...wae2027,
+  id: 'counties',
+  title: 'Counties',
+  entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power', options: ['10W', '100W'], lock: 'on-first-upload' }] },
+};
 
 async function loadMembers() {
   const stmts: D1PreparedStatement[] = [];
   for (let i = 0; i < MEMBERS; i++)
-    stmts.push(env.DB.prepare("INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', ?1, '', 0, 1, 'bench')").bind(call(i)));
+    stmts.push(
+      env.DB.prepare("INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', ?1, '', 0, 1, 'bench')").bind(call(i)),
+    );
   for (let i = 0; i < 100; i++)
-    stmts.push(env.DB.prepare("INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('invited', ?1, ?2, 0, 1, 'bench')").bind(`G${call(i).slice(1)}`, i % 2 ? 'ANDOVER' : 'SWINDON'));
+    stmts.push(
+      env.DB.prepare("INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('invited', ?1, ?2, 0, 1, 'bench')").bind(
+        `G${call(i).slice(1)}`,
+        i % 2 ? 'ANDOVER' : 'SWINDON',
+      ),
+    );
   for (let i = 0; i < stmts.length; i += 500) await env.DB.batch(stmts.slice(i, i + 500));
 }
 
@@ -96,7 +108,8 @@ describe('entrant endpoints within the Free plan (SC-009)', () => {
       return { c: s.c, path: '/contests/wae-2027/entry/withdraw', body: {} };
     });
 
-    for (const [k, v] of Object.entries(results)) await annotate(`[bench] ${k}: ${v.ms.toFixed(2)} ms CPU (mean of ${N}; wall ${v.wall.toFixed(0)} ms incl. local D1), ${v.queries} D1 queries`);
+    for (const [k, v] of Object.entries(results))
+      await annotate(`[bench] ${k}: ${v.ms.toFixed(2)} ms CPU (mean of ${N}; wall ${v.wall.toFixed(0)} ms incl. local D1), ${v.queries} D1 queries`);
     for (const [k, v] of Object.entries(results)) {
       expect(v.queries, `${k} queries`).toBeLessThanOrEqual(10);
       expect(v.ms, `${k} ms`).toBeLessThanOrEqual(5);

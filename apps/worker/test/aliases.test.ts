@@ -67,7 +67,9 @@ describe('alias requests', () => {
     const b = await registerAs('G4OED');
     const r2 = await b.c.post('/me/aliases', { callsign: 'M7ABC' });
     await approve(r2.json.request.id);
-    expect((await env.DB.prepare("SELECT p.callsign FROM player_aliases a JOIN players p ON p.id = a.player_id WHERE a.callsign = 'M7ABC'").all()).results).toEqual([{ callsign: 'G4OED' }]);
+    expect(
+      (await env.DB.prepare("SELECT p.callsign FROM player_aliases a JOIN players p ON p.id = a.player_id WHERE a.callsign = 'M7ABC'").all()).results,
+    ).toEqual([{ callsign: 'G4OED' }]);
     await revokeAlias(env.DB, { alias: 'M7ABC', organiser: 'org', reason: 'x', now: T0 });
     expect((await client().post('/auth/register', { callsign: 'M7ABC' })).status).toBe(201);
   });

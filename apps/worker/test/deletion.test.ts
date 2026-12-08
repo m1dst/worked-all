@@ -26,7 +26,9 @@ async function setUp() {
 const snapshot = async (call: string) =>
   JSON.stringify(
     (
-      await env.DB.prepare('SELECT e.contest_id, e.status, e.grp, e.declarations_json, e.entered_at, e.withdrawn_at FROM entries e JOIN players p ON p.id = e.player_id WHERE p.callsign = ?1 ORDER BY e.contest_id')
+      await env.DB.prepare(
+        'SELECT e.contest_id, e.status, e.grp, e.declarations_json, e.entered_at, e.withdrawn_at FROM entries e JOIN players p ON p.id = e.player_id WHERE p.callsign = ?1 ORDER BY e.contest_id',
+      )
         .bind(call)
         .all()
     ).results,
@@ -51,9 +53,13 @@ describe('POST /me/delete', () => {
     expect(r.headers.get('Set-Cookie')).toMatch(/^__Host-wa_session=; .*Max-Age=0/);
     const id = (await env.DB.prepare("SELECT id, status FROM players WHERE callsign = 'M1DST'").first<{ id: number; status: string }>())!;
     expect(id.status).toBe('deleted');
-    for (const t of ['credentials', 'sessions']) expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE player_id = ?1`).bind(id.id).first<{ n: number }>())!.n).toBe(0);
+    for (const t of ['credentials', 'sessions'])
+      expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE player_id = ?1`).bind(id.id).first<{ n: number }>())!.n).toBe(0);
     expect((await env.DB.prepare('SELECT status FROM alias_requests WHERE player_id = ?1').bind(id.id).all()).results).toEqual([{ status: 'withdrawn' }]);
-    expect(await env.DB.prepare("SELECT status, withdrawn_by FROM entries WHERE contest_id = 'wae-2027' AND player_id = ?1").bind(id.id).first()).toEqual({ status: 'withdrawn', withdrawn_by: 'deletion' });
+    expect(await env.DB.prepare("SELECT status, withdrawn_by FROM entries WHERE contest_id = 'wae-2027' AND player_id = ?1").bind(id.id).first()).toEqual({
+      status: 'withdrawn',
+      withdrawn_by: 'deletion',
+    });
     expect(JSON.stringify((await env.DB.prepare("SELECT * FROM entries WHERE contest_id = 'wae-2026' ORDER BY player_id").all()).results)).toBe(finalBefore);
     expect(await env.DB.prepare("SELECT contest_id, detail_json FROM rescore_requests WHERE kind = 'entrant'").all()).toMatchObject({
       results: [{ contest_id: 'wae-2027', detail_json: JSON.stringify({ player: id.id, cause: 'deletion' }) }],

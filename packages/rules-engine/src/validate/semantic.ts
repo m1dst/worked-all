@@ -44,7 +44,9 @@ export class SemanticContext {
       for (const [name, d] of Object.entries(doc.dimensions)) if (isRecord(d) && Array.isArray(d.firstOf)) this.firstOf.set(name, d.firstOf);
     this.customIds = new Set(Array.isArray(doc.customFields) ? doc.customFields.flatMap((c) => (isRecord(c) && typeof c.id === 'string' ? [c.id] : [])) : []);
     const entry = isRecord(doc.entry) ? doc.entry : {};
-    this.declarationIds = new Set(Array.isArray(entry.declarations) ? entry.declarations.flatMap((d) => (isRecord(d) && typeof d.id === 'string' ? [d.id] : [])) : []);
+    this.declarationIds = new Set(
+      Array.isArray(entry.declarations) ? entry.declarations.flatMap((d) => (isRecord(d) && typeof d.id === 'string' ? [d.id] : [])) : [],
+    );
   }
 
   /** Type of a QSO field, classification or custom field; undefined when unknown. */
@@ -96,7 +98,8 @@ export class SemanticContext {
       if (keys.length !== 1) return this.issues.error('WRONG_TYPE', path, `"${combinator}" must be the only key in its object`);
       const inner = p[combinator];
       if (combinator === 'not') return this.checkPredicate(inner, ptr(path, 'not'), context, depth + 1);
-      if (!Array.isArray(inner) || inner.length === 0) return this.issues.error('WRONG_TYPE', ptr(path, combinator), `"${combinator}" must be a non-empty list of conditions`);
+      if (!Array.isArray(inner) || inner.length === 0)
+        return this.issues.error('WRONG_TYPE', ptr(path, combinator), `"${combinator}" must be a non-empty list of conditions`);
       inner.forEach((x, i) => this.checkPredicate(x, ptr(ptr(path, combinator), i), context, depth + 1));
       return;
     }
@@ -181,7 +184,12 @@ export function checkSemantics(ctx: SemanticContext): void {
   if (close < end) issues.error('DATE_ORDER', '/period/uploadsCloseAt', 'uploads must close at or after the end of the contest');
   const segIds = new Set<string>();
   if (Array.isArray(period.segments)) {
-    const segs = period.segments.map((s, i) => ({ i, s: isRecord(s) ? s : {}, start: toTime(isRecord(s) ? s.start : undefined), end: toTime(isRecord(s) ? s.end : undefined) }));
+    const segs = period.segments.map((s, i) => ({
+      i,
+      s: isRecord(s) ? s : {},
+      start: toTime(isRecord(s) ? s.start : undefined),
+      end: toTime(isRecord(s) ? s.end : undefined),
+    }));
     for (const { i, s, start: a, end: b } of segs) {
       const path = `/period/segments/${i}`;
       if (typeof s.id === 'string') {
@@ -202,7 +210,8 @@ export function checkSemantics(ctx: SemanticContext): void {
       const prev = ordered[k - 1]!;
       const cur = ordered[k]!;
       if (cur.start < prev.end) issues.error('SEGMENT_OVERLAP', `/period/segments/${cur.i}`, `this period overlaps period ${prev.i + 1}`);
-      else if (cur.start > prev.end) issues.warn('SEGMENT_GAP', `/period/segments/${cur.i}`, `there is a gap before this period: contacts in the gap count only on whole-contest tables`);
+      else if (cur.start > prev.end)
+        issues.warn('SEGMENT_GAP', `/period/segments/${cur.i}`, `there is a gap before this period: contacts in the gap count only on whole-contest tables`);
     }
   }
 
@@ -216,7 +225,12 @@ export function checkSemantics(ctx: SemanticContext): void {
       seen.add(m);
       if (m === name || ctx.qsoFieldType(m) === undefined) {
         const s = m === name ? undefined : suggest(m, ctx.qsoFieldNames());
-        issues.error('UNKNOWN_FIELD', ptr(path, i), m === name ? `"${name}" can't be one of its own fields` : `"${m}" isn't a field rules can use${didYouMean(s)}`, s);
+        issues.error(
+          'UNKNOWN_FIELD',
+          ptr(path, i),
+          m === name ? `"${name}" can't be one of its own fields` : `"${m}" isn't a field rules can use${didYouMean(s)}`,
+          s,
+        );
       }
     });
     const reaches = (from: string, visiting: Set<string>): boolean => {
@@ -229,7 +243,9 @@ export function checkSemantics(ctx: SemanticContext): void {
     };
     if (members.some((m) => typeof m === 'string' && m !== name && ctx.firstOf.has(m) && reaches(m, new Set([m]))))
       issues.error('INVALID_VALUE', path, `"${name}" refers back to itself through another dimension`);
-    const types = new Set(members.flatMap((m) => (typeof m === 'string' && m !== name ? [ctx.qsoFieldType(m, new Set([name]))] : [])).filter((t) => t !== undefined));
+    const types = new Set(
+      members.flatMap((m) => (typeof m === 'string' && m !== name ? [ctx.qsoFieldType(m, new Set([name]))] : [])).filter((t) => t !== undefined),
+    );
     if (types.size > 1) issues.error('TYPE_MISMATCH', path, `the fields of "${name}" must all be of one type (text, numbers or true/false), not a mix`);
   }
 
@@ -237,7 +253,11 @@ export function checkSemantics(ctx: SemanticContext): void {
   const usesWholeTotals = (agg: unknown) => isRecord(agg) && (agg.kind === 'segments' || agg.kind === 'bingo');
   const wholeTotal =
     (isRecord(doc.aggregate) && usesWholeTotals(doc.aggregate) ? String(doc.aggregate.kind) : undefined) ??
-    (Array.isArray(doc.leaderboards) ? doc.leaderboards.map((lb) => (isRecord(lb) && usesWholeTotals(lb.aggregate) && isRecord(lb.aggregate) ? String(lb.aggregate.kind) : undefined)).find(Boolean) : undefined) ??
+    (Array.isArray(doc.leaderboards)
+      ? doc.leaderboards
+          .map((lb) => (isRecord(lb) && usesWholeTotals(lb.aggregate) && isRecord(lb.aggregate) ? String(lb.aggregate.kind) : undefined))
+          .find(Boolean)
+      : undefined) ??
     (isRecord(doc.bingo) ? 'bingo' : undefined);
   const checkEachValue = (b: Record<string, unknown>, path: string) => {
     if (b.kind !== 'eachValue') return;
@@ -258,13 +278,18 @@ export function checkSemantics(ctx: SemanticContext): void {
   checkValidSet(entity.validSet, '/entity/validSet');
   checkDims(doc.countOncePer, '/countOncePer');
   if (Array.isArray(doc.countOncePer) && !doc.countOncePer.includes('entity'))
-    issues.warn('COUNT_ONCE_WITHOUT_ENTITY', '/countOncePer', `"countOncePer" doesn't include "entity", so working a new ${typeof entity.label === 'string' ? entity.label : 'thing'} won't earn a new credit on its own`);
+    issues.warn(
+      'COUNT_ONCE_WITHOUT_ENTITY',
+      '/countOncePer',
+      `"countOncePer" doesn't include "entity", so working a new ${typeof entity.label === 'string' ? entity.label : 'thing'} won't earn a new credit on its own`,
+    );
   checkAggregate(doc.aggregate, '/aggregate');
   if (isRecord(doc.points)) checkLetterValues(doc.points.value, '/points/value', issues);
   if (Array.isArray(doc.bonuses))
     doc.bonuses.forEach((b, i) => {
       if (!isRecord(b)) return;
-      if (b.kind === 'completeSet' && !entity.validSet) issues.error('MISSING_VALID_SET', `/bonuses/${i}`, 'a "completeSet" bonus needs "entity.validSet" to know what the complete set is');
+      if (b.kind === 'completeSet' && !entity.validSet)
+        issues.error('MISSING_VALID_SET', `/bonuses/${i}`, 'a "completeSet" bonus needs "entity.validSet" to know what the complete set is');
       if (b.kind === 'workedList' && typeof b.list === 'string') ctx.checkList(b.list, `/bonuses/${i}/list`);
       checkDim(b.per, `/bonuses/${i}/per`);
       checkEachValue(b, `/bonuses/${i}`);
@@ -313,11 +338,16 @@ export function checkSemantics(ctx: SemanticContext): void {
   if (Array.isArray(doc.leaderboards))
     doc.leaderboards.forEach((lb, i) => {
       if (!isRecord(lb) || lb.callsignTiles !== true) return;
-      const seg = typeof lb.segment === 'string' && Array.isArray(period.segments) ? period.segments.find((s) => isRecord(s) && s.id === lb.segment) : undefined;
+      const seg =
+        typeof lb.segment === 'string' && Array.isArray(period.segments) ? period.segments.find((s) => isRecord(s) && s.id === lb.segment) : undefined;
       const segPoints = isRecord(seg) && isRecord(seg.rules) && isRecord(seg.rules.points) ? seg.rules.points : undefined;
       const points = segPoints ?? (isRecord(doc.points) ? doc.points : {});
       if (!(isRecord(points.value) && points.value.fn === 'letterValues'))
-        issues.error('TILES_NEED_LETTER_VALUES', `/leaderboards/${i}/callsignTiles`, 'callsign tiles show letter values, so this table must be scored by letter values ({"fn":"letterValues"})');
+        issues.error(
+          'TILES_NEED_LETTER_VALUES',
+          `/leaderboards/${i}/callsignTiles`,
+          'callsign tiles show letter values, so this table must be scored by letter values ({"fn":"letterValues"})',
+        );
     });
 
   // 023 (ADR-0024): secret bonuses name real periods once each, and agree with every points.stack.
@@ -329,7 +359,8 @@ export function checkSemantics(ctx: SemanticContext): void {
       sb.commitments.forEach((c, i) => {
         if (!isRecord(c) || typeof c.scope !== 'string') return;
         const path = `/secretBonuses/commitments/${i}/scope`;
-        if (c.scope !== '*' && !segIds.has(c.scope)) issues.error('SECRET_SCOPE_UNKNOWN', path, `"${c.scope}" isn't a period of this contest (use a segment id, or "*" for the whole contest)`);
+        if (c.scope !== '*' && !segIds.has(c.scope))
+          issues.error('SECRET_SCOPE_UNKNOWN', path, `"${c.scope}" isn't a period of this contest (use a segment id, or "*" for the whole contest)`);
         else if (seen.has(c.scope)) issues.error('DUPLICATE_ID', path, `"${c.scope}" already has a fingerprint`);
         seen.add(c.scope);
       });
@@ -339,7 +370,8 @@ export function checkSemantics(ctx: SemanticContext): void {
         issues.error('SECRET_STACK_CONFLICT', path, `"secretBonuses.stack" is ${stack}, so this must be too (or left out)`);
     };
     conflict(doc.points, '/points/stack');
-    if (Array.isArray(period.segments)) period.segments.forEach((s, i) => isRecord(s) && isRecord(s.rules) && conflict(s.rules.points, `/period/segments/${i}/rules/points/stack`));
+    if (Array.isArray(period.segments))
+      period.segments.forEach((s, i) => isRecord(s) && isRecord(s.rules) && conflict(s.rules.points, `/period/segments/${i}/rules/points/stack`));
   }
 
   // 011 (ADR-0017): each segment's own rules, checked like the contest's.
@@ -365,7 +397,12 @@ export function checkSemantics(ctx: SemanticContext): void {
       if (Array.isArray(r.bonuses))
         r.bonuses.forEach((b, j) => {
           if (!isRecord(b)) return;
-          if (b.kind === 'firstToComplete') issues.error('SEGMENT_FIRST_TO_COMPLETE', `${path}/bonuses/${j}`, '"firstToComplete" is contest-wide: put it in the contest\'s bonuses, not a period\'s');
+          if (b.kind === 'firstToComplete')
+            issues.error(
+              'SEGMENT_FIRST_TO_COMPLETE',
+              `${path}/bonuses/${j}`,
+              '"firstToComplete" is contest-wide: put it in the contest\'s bonuses, not a period\'s',
+            );
           if (b.kind === 'completeSet' && !(ent ? ent.validSet : entity.validSet))
             issues.error('MISSING_VALID_SET', `${path}/bonuses/${j}`, 'a "completeSet" bonus needs a valid set to know what the complete set is');
           if (b.kind === 'workedList' && typeof b.list === 'string') ctx.checkList(b.list, `${path}/bonuses/${j}/list`);
@@ -379,19 +416,34 @@ export function checkSemantics(ctx: SemanticContext): void {
   if (bingo) {
     const size = bingo.size;
     if (size !== 3 && size !== 4 && size !== 5) issues.error('BINGO_SIZE', '/bingo/size', 'a Bingo card is 3, 4 or 5 squares across');
-    if (bingo.freeCentre === true && typeof size === 'number' && size % 2 === 0) issues.error('BINGO_FREE_CENTRE_EVEN', '/bingo/freeCentre', `a ${size} × ${size} card has no centre square`);
+    if (bingo.freeCentre === true && typeof size === 'number' && size % 2 === 0)
+      issues.error('BINGO_FREE_CENTRE_EVEN', '/bingo/freeCentre', `a ${size} × ${size} card has no centre square`);
     if (segmentsWithRules.size) issues.error('BINGO_WITH_SEGMENT_RULES', '/bingo', "a Bingo contest can't also give periods their own rules");
     const vs = isRecord(entity.validSet) ? entity.validSet : null;
     if (!vs) issues.error('BINGO_SET_NOT_LISTABLE', '/entity', 'a Bingo card is drawn from "entity.validSet", which this contest doesn\'t have');
-    else if ('maidenhead' in vs) issues.error('BINGO_SET_NOT_LISTABLE', '/entity/validSet', 'a Bingo card needs a set that can be listed (a list, a country-file filter, prefix initials or values), not Maidenhead squares');
+    else if ('maidenhead' in vs)
+      issues.error(
+        'BINGO_SET_NOT_LISTABLE',
+        '/entity/validSet',
+        'a Bingo card needs a set that can be listed (a list, a country-file filter, prefix initials or values), not Maidenhead squares',
+      );
     else if (typeof size === 'number' && size >= 3 && size <= 5) {
       const needed = size * size - (bingo.freeCentre === true ? 1 : 0);
       // Sizes known without reference data; lists and country-file filters are checked when compiled.
-      const n = vs.builtin === 'prefixInitials' ? 34 : Array.isArray(vs.values) ? new Set(vs.values.map((x) => (typeof x === 'string' ? x.toUpperCase() : x))).size : null;
+      const n =
+        vs.builtin === 'prefixInitials'
+          ? 34
+          : Array.isArray(vs.values)
+            ? new Set(vs.values.map((x) => (typeof x === 'string' ? x.toUpperCase() : x))).size
+            : null;
       if (n !== null && n > 0 && n < needed)
         issues.error('BINGO_SET_TOO_SMALL', '/entity/validSet', `a ${size} × ${size} card needs ${needed} targets, but the set has ${n} (${needed - n} short)`);
       else if (n !== null && n > 0 && n < Math.ceil(needed * 1.2))
-        issues.warn('BINGO_SET_BARELY_BIGGER', '/entity/validSet', `the set (${n}) is barely bigger than a card (${needed}): every entrant's card will hold almost the same targets`);
+        issues.warn(
+          'BINGO_SET_BARELY_BIGGER',
+          '/entity/validSet',
+          `the set (${n}) is barely bigger than a card (${needed}): every entrant's card will hold almost the same targets`,
+        );
     }
   }
 
@@ -409,11 +461,22 @@ export function checkSemantics(ctx: SemanticContext): void {
       const effective = ownAgg ?? contestAgg;
       const aggPath = ownAgg ? `${path}/aggregate` : '/aggregate';
       if (ownAgg?.kind === 'bingo' && !bingo) issues.error('BINGO_AGGREGATE_WITHOUT_CARD', aggPath, 'the "bingo" total needs a "bingo" card');
-      if (bingo && effective.kind !== 'bingo') issues.error('BINGO_AGGREGATE', aggPath, 'every leaderboard of a Bingo contest is scored from the card: use the "bingo" total');
+      if (bingo && effective.kind !== 'bingo')
+        issues.error('BINGO_AGGREGATE', aggPath, 'every leaderboard of a Bingo contest is scored from the card: use the "bingo" total');
       if (effective.kind === 'segments' && (!segmentsWithRules.size || typeof lb.segment === 'string'))
-        issues.error('SEGMENTS_AGGREGATE_MISPLACED', aggPath, typeof lb.segment === 'string' ? 'a one-period leaderboard can\'t combine periods' : 'the "segments" total combines periods that have their own rules, and none do');
+        issues.error(
+          'SEGMENTS_AGGREGATE_MISPLACED',
+          aggPath,
+          typeof lb.segment === 'string'
+            ? "a one-period leaderboard can't combine periods"
+            : 'the "segments" total combines periods that have their own rules, and none do',
+        );
       else if (segmentsWithRules.size && typeof lb.segment !== 'string' && effective.kind !== 'segments')
-        issues.error('SEGMENT_RULES_NEED_SEGMENTS_AGGREGATE', path, 'some periods have their own rules, so a whole-contest leaderboard must combine them: use { "kind": "segments" }');
+        issues.error(
+          'SEGMENT_RULES_NEED_SEGMENTS_AGGREGATE',
+          path,
+          'some periods have their own rules, so a whole-contest leaderboard must combine them: use { "kind": "segments" }',
+        );
       if (typeof lb.id === 'string') {
         if (boardIds.includes(lb.id)) issues.error('DUPLICATE_ID', `${path}/id`, `another leaderboard is already called "${lb.id}"`);
         boardIds.push(lb.id);
@@ -427,14 +490,16 @@ export function checkSemantics(ctx: SemanticContext): void {
       checkAggregate(lb.aggregate, `${path}/aggregate`);
       const fp = canonicalJson(Object.fromEntries(Object.entries(lb).filter(([k]) => k !== 'id' && k !== 'title')));
       const twin = fingerprints.get(fp);
-      if (twin !== undefined) issues.warn('DUPLICATE_LEADERBOARD', path, `this leaderboard ranks exactly the same entrants and contacts as leaderboard ${twin + 1}`);
+      if (twin !== undefined)
+        issues.warn('DUPLICATE_LEADERBOARD', path, `this leaderboard ranks exactly the same entrants and contacts as leaderboard ${twin + 1}`);
       else fingerprints.set(fp, i);
     });
   }
 
   // Awards.
   const points = isRecord(doc.points) ? doc.points : {};
-  const neverScores = points.value === 0 && !(Array.isArray(points.multipliers) && points.multipliers.length) && !(Array.isArray(doc.bonuses) && doc.bonuses.length);
+  const neverScores =
+    points.value === 0 && !(Array.isArray(points.multipliers) && points.multipliers.length) && !(Array.isArray(doc.bonuses) && doc.bonuses.length);
   if (Array.isArray(doc.awards)) {
     const seen = new Set<string>();
     doc.awards.forEach((a, i) => {
@@ -446,10 +511,17 @@ export function checkSemantics(ctx: SemanticContext): void {
       }
       if (typeof a.leaderboard === 'string' && !boardIds.includes(a.leaderboard)) {
         const s = suggest(a.leaderboard, boardIds);
-        issues.error('UNKNOWN_LEADERBOARD', `${path}/leaderboard`, `award "${String(a.id)}" refers to leaderboard "${a.leaderboard}", which doesn't exist${didYouMean(s)}`, s);
-      } else if (neverScores) issues.warn('AWARD_UNWINNABLE', path, 'this award can never be won: contacts score 0 points and there are no multipliers or bonuses');
+        issues.error(
+          'UNKNOWN_LEADERBOARD',
+          `${path}/leaderboard`,
+          `award "${String(a.id)}" refers to leaderboard "${a.leaderboard}", which doesn't exist${didYouMean(s)}`,
+          s,
+        );
+      } else if (neverScores)
+        issues.warn('AWARD_UNWINNABLE', path, 'this award can never be won: contacts score 0 points and there are no multipliers or bonuses');
     });
   }
 
-  if (ctx.listRefs.size > LIMITS.listRefs) issues.error('TOO_MANY_LIST_REFS', '/', `a contest may refer to at most ${LIMITS.listRefs} lists (this one refers to ${ctx.listRefs.size})`);
+  if (ctx.listRefs.size > LIMITS.listRefs)
+    issues.error('TOO_MANY_LIST_REFS', '/', `a contest may refer to at most ${LIMITS.listRefs} lists (this one refers to ${ctx.listRefs.size})`);
 }

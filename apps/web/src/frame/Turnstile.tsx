@@ -6,7 +6,10 @@ import { useEffect, useRef } from 'react';
 
 declare global {
   interface Window {
-    turnstile?: { render(el: HTMLElement, opts: { sitekey: string; callback(token: string): void; 'expired-callback'(): void }): string; remove(id: string): void };
+    turnstile?: {
+      render(el: HTMLElement, opts: { sitekey: string; callback(token: string): void; 'expired-callback'(): void }): string;
+      remove(id: string): void;
+    };
   }
 }
 

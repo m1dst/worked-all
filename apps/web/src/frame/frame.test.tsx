@@ -15,7 +15,12 @@ beforeEach(() => {
   window.scrollTo = () => {};
   window.history.replaceState(null, '', '/');
   delete document.documentElement.dataset.theme;
-  fakeApi({ 'GET /config': () => ({ json: { ...CONFIG, clubName: 'Anytown ARC' } }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }), 'GET /contests': () => ({ json: [] }), 'GET /home': () => ({ json: { contests: [], activity: [] } }) });
+  fakeApi({
+    'GET /config': () => ({ json: { ...CONFIG, clubName: 'Anytown ARC' } }),
+    'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }),
+    'GET /contests': () => ({ json: [] }),
+    'GET /home': () => ({ json: { contests: [], activity: [] } }),
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -62,7 +67,9 @@ describe('the frame', () => {
       else files.push(p);
     }
     expect(files.length).toBeGreaterThan(20);
-    const offenders = files.filter((f) => !f.endsWith('frame.test.tsx') && /\bSDARC\b|sdarc\.net/.test(readFileSync(f, 'utf8')) /* the @sdarc/radio-kit package scope is fine */);
+    const offenders = files.filter(
+      (f) => !f.endsWith('frame.test.tsx') && /\bSDARC\b|sdarc\.net/.test(readFileSync(f, 'utf8')) /* the @sdarc/radio-kit package scope is fine */,
+    );
     expect(offenders).toEqual([]);
   });
 });

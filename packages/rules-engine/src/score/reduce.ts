@@ -165,7 +165,9 @@ function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[]
   // ADR-0006: credits in a group that reaches `minCredits` have their points multiplied.
   const gm = agg.kind !== 'count' ? agg.groupMultiplier : undefined;
   const boosted = new Set<CandidateCredit>();
-  if (gm) for (const g of groupBy(selected, (c) => gm.per.map((d) => String(dimOf(c, d))).join('|')).values()) if (g.length >= gm.minCredits) g.forEach((c) => boosted.add(c));
+  if (gm)
+    for (const g of groupBy(selected, (c) => gm.per.map((d) => String(dimOf(c, d))).join('|')).values())
+      if (g.length >= gm.minCredits) g.forEach((c) => boosted.add(c));
   const pts = (c: CandidateCredit) => (boosted.has(c) ? c.points * gm!.times : c.points);
 
   let total: number;
@@ -194,7 +196,10 @@ function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[]
   let completedAt: Epoch | undefined;
   const members = br.rules.validSet?.members ?? null;
   if (members) {
-    const at = completion(members, firstSeen(all, (c) => c.dims.entity));
+    const at = completion(
+      members,
+      firstSeen(all, (c) => c.dims.entity),
+    );
     if (at !== null) completedAt = at;
   }
   for (const b of br.rules.bonuses) {
@@ -213,7 +218,10 @@ function reduceWith(cc: CompiledContest, br: BoardRules, breakdownDims: string[]
   for (const e of br.rules.eachValue) {
     const b = br.rules.bonuses[e.index]!;
     const prefix = `#${e.index}|`;
-    const seen = firstSeen(bonusCredits.filter((c) => c.key.startsWith(prefix)), (c) => c.key);
+    const seen = firstSeen(
+      bonusCredits.filter((c) => c.key.startsWith(prefix)),
+      (c) => c.key,
+    );
     const at = maxOf(seen.values());
     if (at !== null && b.kind === 'eachValue') bonuses.push({ kind: 'eachValue', label: `${b.label}: ${seen.size}`, points: seen.size * b.points, at });
   }

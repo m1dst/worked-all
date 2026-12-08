@@ -11,7 +11,10 @@ import { JAN_15 } from './helpers.js';
 const store = () => createD1RefStore(env.DB);
 const contest = (over: Partial<Contest> = {}): Contest => ({ ...(wae2027 as unknown as Contest), ...over });
 const idle: JobHandlers = Object.fromEntries(
-  ['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring', 'snapshot'].map((j) => [j, async () => ({ outcome: 'ok', counts: {} })]),
+  ['country-stage', 'country-check', 'members-sync', 'invited-sync', 'prune', 'scoring', 'snapshot'].map((j) => [
+    j,
+    async () => ({ outcome: 'ok', counts: {} }),
+  ]),
 ) as unknown as JobHandlers;
 
 const addVersion = (id: string) => {

@@ -53,13 +53,19 @@ export function validateArchive(input: unknown): ArchiveResult {
   if (typeof x.id !== 'string' || !ID.test(x.id)) fail('id', 'id must be 3–40 lower-case letters, digits or hyphens, e.g. "wac-2015".');
   if (!str(x.title, 120)) fail('title', 'title is required (at most 120 characters).');
   if (!Number.isInteger(x.year) || (x.year as number) < 1990 || (x.year as number) > 2100) fail('year', 'year must be a whole number from 1990 to 2100.');
-  for (const k of ['startsOn', 'endsOn'] as const) if (x[k] !== undefined && x[k] !== null && (typeof x[k] !== 'string' || !DATE.test(x[k] as string))) fail(k, `${k} must be YYYY-MM-DD.`);
-  if (x.sourceUrl !== undefined && x.sourceUrl !== null && (typeof x.sourceUrl !== 'string' || !/^https?:\/\/\S+$/.test(x.sourceUrl) || x.sourceUrl.length > 500))
+  for (const k of ['startsOn', 'endsOn'] as const)
+    if (x[k] !== undefined && x[k] !== null && (typeof x[k] !== 'string' || !DATE.test(x[k] as string))) fail(k, `${k} must be YYYY-MM-DD.`);
+  if (
+    x.sourceUrl !== undefined &&
+    x.sourceUrl !== null &&
+    (typeof x.sourceUrl !== 'string' || !/^https?:\/\/\S+$/.test(x.sourceUrl) || x.sourceUrl.length > 500)
+  )
     fail('sourceUrl', 'sourceUrl must be an http(s) address of at most 500 characters.');
   if (x.note !== undefined && x.note !== null && !str(x.note, 500)) fail('note', 'note must be text of at most 500 characters.');
 
   const tables: ArchiveTable[] = [];
-  if (!Array.isArray(x.tables) || x.tables.length === 0 || x.tables.length > ARCHIVE_LIMITS.tables) fail('tables', `tables must list 1–${ARCHIVE_LIMITS.tables} tables.`);
+  if (!Array.isArray(x.tables) || x.tables.length === 0 || x.tables.length > ARCHIVE_LIMITS.tables)
+    fail('tables', `tables must list 1–${ARCHIVE_LIMITS.tables} tables.`);
   else
     x.tables.forEach((t: unknown, ti: number) => {
       const p = `tables[${ti}]`;

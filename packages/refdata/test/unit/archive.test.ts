@@ -48,7 +48,16 @@ describe('validateArchive', () => {
     };
     expect(bad1(widen(10)).ok).toBe(true); // a band-and-mode table as published (Worked All Members 2022: 9)
     expect(bad1(widen(11)).ok).toBe(false);
-    expect(bad1((x) => (x.tables[0].rows = Array.from({ length: 1001 }, (_, i) => ({ place: i + 1, callsign: `G${i % 9}Z${String.fromCharCode(65 + (i % 26), 65 + (Math.floor(i / 26) % 26))}`, score: '1' })))).ok).toBe(false);
+    expect(
+      bad1(
+        (x) =>
+          (x.tables[0].rows = Array.from({ length: 1001 }, (_, i) => ({
+            place: i + 1,
+            callsign: `G${i % 9}Z${String.fromCharCode(65 + (i % 26), 65 + (Math.floor(i / 26) % 26))}`,
+            score: '1',
+          }))),
+      ).ok,
+    ).toBe(false);
     expect(validateArchive(null).ok).toBe(false);
   });
 });

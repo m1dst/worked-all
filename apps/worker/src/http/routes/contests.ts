@@ -54,7 +54,19 @@ async function entryPage(c: RequestContext<WorkerEnv>): Promise<Response> {
   if (p) {
     const lists = await listsFor(c.env.DB, contest, p.callsign, c.now);
     const lc = listContext(contest, lists, p.callsign, c.now);
-    const verdict = checkEntry(contest, { entrantId: String(p.playerId), callsign: p.callsign, aliases: await aliasesOf(c.env.DB, p.playerId), group: lc.group, declarations: {}, lists: lc.lists, firstUploadAt: null }, lists);
+    const verdict = checkEntry(
+      contest,
+      {
+        entrantId: String(p.playerId),
+        callsign: p.callsign,
+        aliases: await aliasesOf(c.env.DB, p.playerId),
+        group: lc.group,
+        declarations: {},
+        lists: lc.lists,
+        firstUploadAt: null,
+      },
+      lists,
+    );
     const entry = await getEntry(c.env.DB, row.id, p.playerId);
     body.me = {
       eligible: verdict.eligible,
@@ -69,10 +81,12 @@ async function entryPage(c: RequestContext<WorkerEnv>): Promise<Response> {
 function declarationsOf(body: Record<string, unknown>): Record<string, string> {
   const d = body.declarations;
   if (d === undefined || d === null) return {};
-  if (typeof d !== 'object' || Array.isArray(d)) throw codes.fail('VALIDATION_FAILED', 'declarations must be an object of choice → option.', { field: 'declarations' });
+  if (typeof d !== 'object' || Array.isArray(d))
+    throw codes.fail('VALIDATION_FAILED', 'declarations must be an object of choice → option.', { field: 'declarations' });
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(d)) {
-    if (typeof v !== 'string' || v.length > 40 || k.length > 40) throw codes.fail('VALIDATION_FAILED', `The "${k}" choice must be one of its options.`, { field: `declarations.${k}` });
+    if (typeof v !== 'string' || v.length > 40 || k.length > 40)
+      throw codes.fail('VALIDATION_FAILED', `The "${k}" choice must be one of its options.`, { field: `declarations.${k}` });
     out[k] = v;
   }
   return out;
@@ -88,14 +102,26 @@ async function writer(c: RequestContext<WorkerEnv>) {
 
 async function postEntry(c: RequestContext<WorkerEnv>): Promise<Response> {
   const { p, body, entrant } = await writer(c);
-  const r = await enter(c.env.DB, { contestId: c.params.id!, entrant, actor: { kind: 'entrant', playerId: p.playerId }, declarations: declarationsOf(body), now: c.now });
+  const r = await enter(c.env.DB, {
+    contestId: c.params.id!,
+    entrant,
+    actor: { kind: 'entrant', playerId: p.playerId },
+    declarations: declarationsOf(body),
+    now: c.now,
+  });
   if (!r.ok) throw codes.fail('ENTRY_NOT_ELIGIBLE', r.rule, { rule: r.rule });
   return jsonResponse({ entry: r.entry }, { status: r.created ? 201 : 200 });
 }
 
 async function postDeclarations(c: RequestContext<WorkerEnv>): Promise<Response> {
   const { p, body, entrant } = await writer(c);
-  const r = await setDeclarations(c.env.DB, { contestId: c.params.id!, entrant, actor: { kind: 'entrant', playerId: p.playerId }, declarations: declarationsOf(body), now: c.now });
+  const r = await setDeclarations(c.env.DB, {
+    contestId: c.params.id!,
+    entrant,
+    actor: { kind: 'entrant', playerId: p.playerId },
+    declarations: declarationsOf(body),
+    now: c.now,
+  });
   return jsonResponse({ entry: r.entry });
 }
 

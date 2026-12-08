@@ -65,7 +65,11 @@ describe('home and contest pages (US2)', () => {
   });
 
   it('GET /contests/:id/changelog lists entries newest first', async () => {
-    await env.DB.prepare("INSERT INTO changelog_entries (contest_id, at, kind, text) VALUES ('wae-2027', ?1, 'country-file', 'Country file updated. 3 entrants'' totals changed.')").bind(NOW + 99).run();
+    await env.DB.prepare(
+      "INSERT INTO changelog_entries (contest_id, at, kind, text) VALUES ('wae-2027', ?1, 'country-file', 'Country file updated. 3 entrants'' totals changed.')",
+    )
+      .bind(NOW + 99)
+      .run();
     const r = await pub().get('/contests/wae-2027/changelog');
     expect(r.json[0]).toMatchObject({ kind: 'country-file', text: "Country file updated. 3 entrants' totals changed." });
   });
@@ -84,16 +88,24 @@ describe('activity (US2, research R5)', () => {
     await g.post(`/imports/${imp}/finish`, { contest: 'wae-2027' });
     expect(await activityCount()).toBe(before);
     const job = await createJob(env.DB, { contestId: 'wae-2027', playerId: await playerId('G4OED'), cause: 'organiser', now: NOW });
-    for (let j = await getJob(env.DB, job.id); j && j.status !== 'done'; j = await getJob(env.DB, job.id)) await stepJob(env.DB, createD1RefStore(env.DB), j, NOW);
+    for (let j = await getJob(env.DB, job.id); j && j.status !== 'done'; j = await getJob(env.DB, job.id))
+      await stepJob(env.DB, createD1RefStore(env.DB), j, NOW);
     expect(await activityCount()).toBe(before);
   });
 
   it('withdrawn and deleted entrants leave the public activity', async () => {
-    await withdraw(env.DB, { contestId: 'wae-2027', entrant: { playerId: await playerId('M1DST'), callsign: 'M1DST' }, actor: { kind: 'entrant', playerId: await playerId('M1DST') }, now: NOW });
+    await withdraw(env.DB, {
+      contestId: 'wae-2027',
+      entrant: { playerId: await playerId('M1DST'), callsign: 'M1DST' },
+      actor: { kind: 'entrant', playerId: await playerId('M1DST') },
+      now: NOW,
+    });
     expect(JSON.stringify((await pub().get('/contests/wae-2027/activity')).json)).not.toContain('M1DST');
     await deleteAccount(env.DB, { playerId: await playerId('G4OED'), callsign: 'G4OED', actor: 'organiser:t', reason: 'r', now: NOW });
     for (let i = 0; i < 20; i++) if (!(await scoringStep(env.DB, createD1RefStore(env.DB), NOW)).again) break;
-    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM activity a JOIN players p ON p.id = a.player_id WHERE p.callsign = 'G4OED'").first()).toEqual({ n: 0 });
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM activity a JOIN players p ON p.id = a.player_id WHERE p.callsign = 'G4OED'").first()).toEqual({
+      n: 0,
+    });
     expect(JSON.stringify((await pub().get('/home')).json)).not.toMatch(/G4OED|M1DST/);
   });
 });

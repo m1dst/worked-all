@@ -51,7 +51,8 @@ export async function mayRegister(db: D1Database, callsign: string): Promise<voi
   if (s.registrationMode === 'open') return;
   if (s.registrationMode === 'closed') throw codes.fail('REGISTRATION_CLOSED', 'Registration is closed. Please contact the organiser.');
   if (s.registrationMode === 'allowlist') {
-    if (!(await onAllowlist(db, callsign))) throw codes.fail('NOT_ALLOWLISTED', 'This callsign is not on the list of callsigns that may register. Please ask the organiser.');
+    if (!(await onAllowlist(db, callsign)))
+      throw codes.fail('NOT_ALLOWLISTED', 'This callsign is not on the list of callsigns that may register. Please ask the organiser.');
     return;
   }
   if (!(await onListsOrAllowlist(db, callsign)))

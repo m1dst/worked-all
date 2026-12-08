@@ -45,10 +45,13 @@ describe('checkEntry', () => {
 
 describe('checkDeclarationChange accepts a Contest', () => {
   it('checks options and the lock without compiling', () => {
-    const declared: Contest = { ...wae2027, entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power category', options: ['10W', '100W'], lock: 'on-first-upload' }] } };
+    const declared: Contest = {
+      ...wae2027,
+      entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power category', options: ['10W', '100W'], lock: 'on-first-upload' }] },
+    };
     expect(checkDeclarationChange(declared, entrant('G0TST'), { power: '5W' }).map((i) => i.code)).toEqual(['DECLARATION_UNKNOWN_OPTION']);
-    expect(checkDeclarationChange(declared, entrant('G0TST', { declarations: { power: '10W' }, firstUploadAt: 1 }), { power: '100W' }).map((i) => i.code)).toEqual([
-      'DECLARATION_LOCKED',
-    ]);
+    expect(
+      checkDeclarationChange(declared, entrant('G0TST', { declarations: { power: '10W' }, firstUploadAt: 1 }), { power: '100W' }).map((i) => i.code),
+    ).toEqual(['DECLARATION_LOCKED']);
   });
 });

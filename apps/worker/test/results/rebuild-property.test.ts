@@ -19,7 +19,7 @@ import type { Contest } from '@worked-all/rules-engine';
 
 function rng(seed: number) {
   let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  return () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 }
 
 const CALLS = ['G4OED', 'M1DST', 'G4XYZ'];
@@ -64,10 +64,19 @@ describe('adjustments and the rebuild (SC-002)', () => {
         const rebuilt = await rebuildContest(env.DB, store, 'wae-2027', JUDGING_NOW);
         expect(compareResults(await storedContest(env.DB, 'wae-2027'), rebuilt), `after ${op} operations`).toEqual([]);
         // The public board equals the rebuilt scores with the adjustments applied and ranked.
-        const adjs = (await env.DB.prepare("SELECT id, player_id, kind, board, amount, phase, published_in, undone_at FROM adjustments WHERE contest_id = 'wae-2027'").all<AdjustmentRow>()).results;
+        const adjs = (
+          await env.DB.prepare(
+            "SELECT id, player_id, kind, board, amount, phase, published_in, undone_at FROM adjustments WHERE contest_id = 'wae-2027'",
+          ).all<AdjustmentRow>()
+        ).results;
         const callsign = new Map(await Promise.all(CALLS.map(async (c) => [await playerId(c), c] as const)));
         const firstUpload = new Map(
-          (await env.DB.prepare("SELECT player_id, first_upload_at FROM entries WHERE contest_id = 'wae-2027'").all<{ player_id: number; first_upload_at: number | null }>()).results.map((r) => [r.player_id, r.first_upload_at]),
+          (
+            await env.DB.prepare("SELECT player_id, first_upload_at FROM entries WHERE contest_id = 'wae-2027'").all<{
+              player_id: number;
+              first_upload_at: number | null;
+            }>()
+          ).results.map((r) => [r.player_id, r.first_upload_at]),
         );
         const rows = rebuilt.entrants.flatMap((e) =>
           e.scores
@@ -87,8 +96,15 @@ describe('adjustments and the rebuild (SC-002)', () => {
             })),
         );
         const expected = rankScores(wae2027 as Contest, 'overall', adjust('overall', rows, adjs)).map((r) => [r.callsign, r.rank, r.score.total]);
-        const board = (await client({ now: JUDGING_NOW }).get('/contests/wae-2027/boards/overall')).json.rows as { callsign: string; rank: number; total: number }[];
-        expect(board.map((r) => [r.callsign, r.rank, r.total]), `board after ${op} operations`).toEqual(expected);
+        const board = (await client({ now: JUDGING_NOW }).get('/contests/wae-2027/boards/overall')).json.rows as {
+          callsign: string;
+          rank: number;
+          total: number;
+        }[];
+        expect(
+          board.map((r) => [r.callsign, r.rank, r.total]),
+          `board after ${op} operations`,
+        ).toEqual(expected);
       }
     }
     expect((await listAdjustments(env.DB, 'wae-2027')).length).toBeGreaterThan(10);

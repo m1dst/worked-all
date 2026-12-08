@@ -56,7 +56,10 @@ function distance(ctx: FieldContext): { km: number; approx: boolean } | undefine
   return km === null ? undefined : { km: Math.round(km), approx };
 }
 
-const extra = <K extends keyof NonNullable<FieldContext['eq']['qso']['extra']>>(k: K): Derive => (ctx) => ctx.eq.qso.extra?.[k];
+const extra =
+  <K extends keyof NonNullable<FieldContext['eq']['qso']['extra']>>(k: K): Derive =>
+  (ctx) =>
+    ctx.eq.qso.extra?.[k];
 
 type RefKey = 'potaRef' | 'sotaRef' | 'wwffRef' | 'myPotaRef' | 'mySotaRef' | 'myWwffRef';
 
@@ -64,14 +67,16 @@ type RefKey = 'potaRef' | 'sotaRef' | 'wwffRef' | 'myPotaRef' | 'mySotaRef' | 'm
  * 016 (ADR-0022): a reference field gives the first item of a comma-separated list, trimmed (a
  * two-fer logged as "GB-0001,GB-0002" counts its first reference); a list with no item gives none.
  */
-const firstRef = (k: RefKey): Derive => (ctx) => {
-  const raw = ctx.eq.qso.extra?.[k];
-  if (raw === undefined) return undefined;
-  const i = raw.indexOf(',');
-  if (i < 0) return raw;
-  const first = raw.slice(0, i).trim();
-  return first.length ? first : undefined;
-};
+const firstRef =
+  (k: RefKey): Derive =>
+  (ctx) => {
+    const raw = ctx.eq.qso.extra?.[k];
+    if (raw === undefined) return undefined;
+    const i = raw.indexOf(',');
+    if (i < 0) return raw;
+    const first = raw.slice(0, i).trim();
+    return first.length ? first : undefined;
+  };
 
 /** 016: what kind of place each reference field names, for explanations ("new reference GB-0001 (park)"). */
 export const REFERENCE_KINDS: Readonly<Record<string, string>> = {
@@ -141,7 +146,9 @@ const LIST: FieldDescriptor[] = [
   field('grid', 'string', 'location', "the worked station's locator", (c) => c.eq.qso.locator ?? undefined),
   field('grid2', 'string', 'location', "the worked station's Maidenhead field", (c) => c.eq.qso.locator?.slice(0, 2)),
   field('grid4', 'string', 'location', "the worked station's Maidenhead square", (c) => c.eq.qso.locator?.slice(0, 4)),
-  field('grid6', 'string', 'location', "the worked station's Maidenhead subsquare", (c) => (c.eq.qso.locator && c.eq.qso.locator.length >= 6 ? c.eq.qso.locator.slice(0, 6) : undefined)),
+  field('grid6', 'string', 'location', "the worked station's Maidenhead subsquare", (c) =>
+    c.eq.qso.locator && c.eq.qso.locator.length >= 6 ? c.eq.qso.locator.slice(0, 6) : undefined,
+  ),
   field('distanceKm', 'number', 'location', 'the distance (km)', (c) => {
     const d = distance(c);
     if (d?.approx) c.approximate('distance');

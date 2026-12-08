@@ -5,7 +5,8 @@ import { client, DAY, loadLists, setSetting, T0 } from './client.js';
 import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { removeOverride } from '../src/refdata/lists.js';
 
-const register = (callsign: string, opts: Parameters<typeof client>[0] = {}, body: Record<string, unknown> = {}) => client(opts).post('/auth/register', { callsign, ...body });
+const register = (callsign: string, opts: Parameters<typeof client>[0] = {}, body: Record<string, unknown> = {}) =>
+  client(opts).post('/auth/register', { callsign, ...body });
 
 afterEach(() => vi.unstubAllGlobals());
 

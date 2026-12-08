@@ -34,7 +34,9 @@ describe('migration 0004_public', () => {
     await db().batch([
       db().prepare("INSERT INTO archive_schemes (id, title, year, imported_at, imported_by, reason) VALUES ('wac-2015', 'T', 2015, 0, 'organiser:t', 'r')"),
       db().prepare("INSERT INTO archive_tables (scheme_id, position, title, columns_json) VALUES ('wac-2015', 0, 'Overall', '[]')"),
-      db().prepare("INSERT INTO archive_rows (scheme_id, table_position, row, place, callsign, score, extra_json) VALUES ('wac-2015', 0, 0, 1, 'G0ZAA', '10', '[]')"),
+      db().prepare(
+        "INSERT INTO archive_rows (scheme_id, table_position, row, place, callsign, score, extra_json) VALUES ('wac-2015', 0, 0, 1, 'G0ZAA', '10', '[]')",
+      ),
     ]);
     await db().prepare("DELETE FROM archive_schemes WHERE id = 'wac-2015'").run();
     expect(await db().prepare('SELECT COUNT(*) AS n FROM archive_rows').first()).toEqual({ n: 0 });
@@ -43,13 +45,19 @@ describe('migration 0004_public', () => {
 
   it("job_state accepts 'snapshot' and keeps the rows written before 0004", async () => {
     const [m1, m2, m3, m4, ...later] = env.TEST_MIGRATIONS;
-    const all = await db().prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>();
+    const all = await db()
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")
+      .all<{ name: string }>();
     await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
     for (const q of [...m1!.queries, ...m2!.queries, ...m3!.queries]) await db().prepare(q).run();
     await db().prepare("UPDATE job_state SET next_run_at = 42, last_status = 'ok' WHERE job = 'scoring'").run();
     await expect(db().prepare("INSERT INTO job_state (job) VALUES ('snapshot')").run()).rejects.toThrow(/CHECK/);
     for (const q of m4!.queries) await db().prepare(q).run();
-    expect(await db().prepare("SELECT job, next_run_at, last_status FROM job_state WHERE job = 'scoring'").first()).toEqual({ job: 'scoring', next_run_at: 42, last_status: 'ok' });
+    expect(await db().prepare("SELECT job, next_run_at, last_status FROM job_state WHERE job = 'scoring'").first()).toEqual({
+      job: 'scoring',
+      next_run_at: 42,
+      last_status: 'ok',
+    });
     expect(await db().prepare("SELECT job FROM job_state WHERE job = 'snapshot'").first()).toEqual({ job: 'snapshot' });
     // Restore the later migrations for the tests that follow.
     for (const m of later) for (const q of m.queries) await db().prepare(q).run();

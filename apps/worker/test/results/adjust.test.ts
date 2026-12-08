@@ -11,7 +11,13 @@ import { createD1RefStore } from '../../src/refdata/d1-store.js';
 import { deleteAccount } from '../../src/entrants/deletion.js';
 
 const base = { contestId: 'wae-2027', actor: 'judge', reason: 'judging', now: JUDGING_NOW, publicReason: 'Not in the other log' };
-const board = async () => (await client({ now: JUDGING_NOW }).get('/contests/wae-2027/boards/overall')).json.rows as { callsign: string; rank: number; total: number; adjustment: number }[];
+const board = async () =>
+  (await client({ now: JUDGING_NOW }).get('/contests/wae-2027/boards/overall')).json.rows as {
+    callsign: string;
+    rank: number;
+    total: number;
+    adjustment: number;
+  }[];
 const rowOf = async (call: string) => (await board()).find((r) => r.callsign === call);
 const version = async () => (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())!.v;
 const rescore = async (call: string) => runEntrantJobs(env.DB, createD1RefStore(env.DB), 'wae-2027', await playerId(call), JUDGING_NOW);
@@ -34,12 +40,19 @@ describe('adjustments', () => {
     const v0 = await version();
     const a = await makeAdjustment(env.DB, { ...base, callsign: 'g4oed', kind: 'disallow', fingerprint: pick.fingerprint, privateNote: 'DL1XYZ says no QSO' });
     expect(a).toMatchObject({ kind: 'disallow', phase: 'judging', callsign: 'G4OED', publicReason: 'Not in the other log', privateNote: 'DL1XYZ says no QSO' });
-    expect(await env.DB.prepare('SELECT adjustment_id FROM contact_exclusions WHERE fingerprint = ?1').bind(pick.fingerprint).first()).toEqual({ adjustment_id: a.id });
-    expect(await env.DB.prepare("SELECT cause, status FROM scoring_jobs WHERE player_id = ?1 AND status = 'pending'").bind(pid).first()).toEqual({ cause: 'organiser', status: 'pending' });
+    expect(await env.DB.prepare('SELECT adjustment_id FROM contact_exclusions WHERE fingerprint = ?1').bind(pick.fingerprint).first()).toEqual({
+      adjustment_id: a.id,
+    });
+    expect(await env.DB.prepare("SELECT cause, status FROM scoring_jobs WHERE player_id = ?1 AND status = 'pending'").bind(pid).first()).toEqual({
+      cause: 'organiser',
+      status: 'pending',
+    });
     expect(await version()).toBeGreaterThan(v0);
     // Promptly: the command runs the job to completion at once (FR-011).
     expect(await rescore('G4OED')).toBeGreaterThan(0);
-    const holder = await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND board = 'overall' AND player_id = ?1 AND key = ?2").bind(pid, pick.key).first<{ fingerprint: string }>();
+    const holder = await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND board = 'overall' AND player_id = ?1 AND key = ?2")
+      .bind(pid, pick.key)
+      .first<{ fingerprint: string }>();
     expect(holder?.fingerprint).not.toBe(pick.fingerprint);
     expect((await rowOf('G4OED'))!.total).toBeLessThanOrEqual(before);
     expect(await env.DB.prepare("SELECT action, actor, target, reason FROM audit_log WHERE action = 'results.adjust'").first()).toEqual({
@@ -74,12 +87,16 @@ describe('adjustments', () => {
     expect((await board()).map((r) => r.callsign)).toEqual(ranks);
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM adjustments WHERE undone_at IS NOT NULL').first<{ n: number }>())!.n).toBe(2);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'results.undo'").first<{ n: number }>())!.n).toBe(2);
-    await expect(undoAdjustment(env.DB, { contestId: 'wae-2027', id: a.id, actor: 'judge', reason: 'x', now: JUDGING_NOW })).rejects.toMatchObject({ code: 'ALREADY_UNDONE' });
+    await expect(undoAdjustment(env.DB, { contestId: 'wae-2027', id: a.id, actor: 'judge', reason: 'x', now: JUDGING_NOW })).rejects.toMatchObject({
+      code: 'ALREADY_UNDONE',
+    });
   });
 
   it('undoing a disallowance restores the contact', async () => {
     const pid = await playerId('G4XYZ');
-    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND board = 'overall' AND player_id = ?1 LIMIT 1").bind(pid).first<{ fingerprint: string }>())!.fingerprint;
+    const fp = (await env.DB.prepare("SELECT fingerprint FROM credits WHERE contest_id = 'wae-2027' AND board = 'overall' AND player_id = ?1 LIMIT 1")
+      .bind(pid)
+      .first<{ fingerprint: string }>())!.fingerprint;
     const before = (await rowOf('G4XYZ'))!.total;
     const a = await makeAdjustment(env.DB, { ...base, callsign: 'G4XYZ', kind: 'disallow', fingerprint: fp });
     await rescore('G4XYZ');
@@ -102,9 +119,16 @@ describe('adjustments', () => {
     await expect(makeAdjustment(env.DB, { ...pts, publicReason: 'x'.repeat(201) })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     await expect(makeAdjustment(env.DB, { ...base, callsign: 'G4OED', kind: 'disallow', fingerprint: 'nope' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const pid = await playerId('G4OED');
-    await env.DB.prepare('UPDATE contacts SET qso_at = 1 WHERE player_id = ?1 AND fingerprint = (SELECT fingerprint FROM contacts WHERE player_id = ?1 LIMIT 1)').bind(pid).run();
-    const outside = (await env.DB.prepare('SELECT fingerprint FROM contacts WHERE player_id = ?1 AND qso_at = 1').bind(pid).first<{ fingerprint: string }>())!.fingerprint;
-    await expect(makeAdjustment(env.DB, { ...base, callsign: 'G4OED', kind: 'disallow', fingerprint: outside })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await env.DB.prepare(
+      'UPDATE contacts SET qso_at = 1 WHERE player_id = ?1 AND fingerprint = (SELECT fingerprint FROM contacts WHERE player_id = ?1 LIMIT 1)',
+    )
+      .bind(pid)
+      .run();
+    const outside = (await env.DB.prepare('SELECT fingerprint FROM contacts WHERE player_id = ?1 AND qso_at = 1').bind(pid).first<{ fingerprint: string }>())!
+      .fingerprint;
+    await expect(makeAdjustment(env.DB, { ...base, callsign: 'G4OED', kind: 'disallow', fingerprint: outside })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
     for (let i = 0; i < MAX_ADJUSTMENTS; i++)
       await env.DB.prepare(
         "INSERT INTO adjustments (contest_id, player_id, kind, board, amount, public_reason, phase, made_by, made_at) VALUES ('wae-2027', ?1, 'points', 'overall', 1, 'r', 'judging', 'o', 0)",

@@ -13,7 +13,10 @@ describe('registration, allowlist and settings commands', () => {
     expect((await client().get('/config')).json.registrationMode).toBe('open');
     expect((await run(['registration', 'mode', 'sometimes', '--reason', 'x'])).code).toBe(2);
     expect((await run(['registration', 'mode', 'closed'])).code).toBe(2);
-    expect(await env.DB.prepare("SELECT action, reason FROM audit_log WHERE action = 'registration.mode'").first()).toEqual({ action: 'registration.mode', reason: 'season opens to all' });
+    expect(await env.DB.prepare("SELECT action, reason FROM audit_log WHERE action = 'registration.mode'").first()).toEqual({
+      action: 'registration.mode',
+      reason: 'season opens to all',
+    });
   });
 
   it('allowlist add validates each callsign and takes at most 100; remove works', async () => {

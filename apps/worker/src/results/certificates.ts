@@ -19,11 +19,7 @@ export function newRef(random: (n: number) => Uint8Array = (n) => crypto.getRand
 
 /** Normalises a typed reference: upper case, spaces and hyphens removed, I/L → 1 and O → 0. */
 export function normaliseRef(input: string): string {
-  return input
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/[IL]/g, '1')
-    .replace(/O/g, '0');
+  return input.toUpperCase().replace(/[\s-]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
 }
 
 export const REF = /^[0-9A-HJKMNP-TV-Z]{12}$/;

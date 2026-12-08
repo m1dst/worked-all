@@ -16,8 +16,10 @@ import { runScoringUntilIdle } from './season-005.js';
 const JUNE_15 = Date.UTC(2027, 5, 15, 12) / 1000;
 const records = recordsOf(g4oed1200);
 const firstHalf = records.filter((r) => r.date < '20270615');
-const p1Credits = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM credits WHERE contest_id = 'seg-2027' AND board = 'p1'").first<{ n: number }>())!.n;
-const p2Credits = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM credits WHERE contest_id = 'seg-2027' AND board = 'p2'").first<{ n: number }>())!.n;
+const p1Credits = async () =>
+  (await env.DB.prepare("SELECT COUNT(*) AS n FROM credits WHERE contest_id = 'seg-2027' AND board = 'p1'").first<{ n: number }>())!.n;
+const p2Credits = async () =>
+  (await env.DB.prepare("SELECT COUNT(*) AS n FROM credits WHERE contest_id = 'seg-2027' AND board = 'p2'").first<{ n: number }>())!.n;
 
 async function agreesWithRebuild(now: number) {
   await runScoringUntilIdle(now);

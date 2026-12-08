@@ -25,7 +25,11 @@ export function isActive(a: Pick<AdjustmentRow, 'undone_at' | 'phase' | 'publish
  * The board's rows with each entrant's points adjustments added (`adjustment`, and a total never
  * below zero) and entrants disqualified from this board or the whole contest removed.
  */
-export function adjust<T extends { player_id: number; total: number }>(board: string, rows: readonly T[], adjustments: readonly AdjustmentRow[]): (T & { adjustment: number })[] {
+export function adjust<T extends { player_id: number; total: number }>(
+  board: string,
+  rows: readonly T[],
+  adjustments: readonly AdjustmentRow[],
+): (T & { adjustment: number })[] {
   const points = new Map<number, number>();
   const out = new Set<number>();
   for (const a of adjustments) {

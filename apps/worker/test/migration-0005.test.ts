@@ -35,7 +35,15 @@ describe('migration 0005_results', () => {
   it('creates every table and index in the data model', async () => {
     const names = (await db().prepare("SELECT name FROM sqlite_master WHERE type IN ('table','index')").all<{ name: string }>()).results.map((r) => r.name);
     expect(names).toEqual(
-      expect.arrayContaining(['adjustments', 'adjustments_contest', 'result_revisions', 'result_rows', 'award_results', 'certificates', 'certificates_entrant']),
+      expect.arrayContaining([
+        'adjustments',
+        'adjustments_contest',
+        'result_revisions',
+        'result_rows',
+        'award_results',
+        'certificates',
+        'certificates_entrant',
+      ]),
     );
     expect(await cols('contact_exclusions')).toContain('adjustment_id');
     expect(await cols('adjustments')).toEqual([
@@ -100,13 +108,19 @@ describe('migration 0005_results', () => {
 
   it('keeps contact exclusions written before 0005', async () => {
     const [m1, m2, m3, m4, m5, ...later] = env.TEST_MIGRATIONS;
-    const all = await db().prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>();
+    const all = await db()
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")
+      .all<{ name: string }>();
     await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
     for (const q of [...m1!.queries, ...m2!.queries, ...m3!.queries, ...m4!.queries]) await db().prepare(q).run();
     await seed();
     await db().prepare("INSERT INTO contact_exclusions (player_id, contest_id, fingerprint, created_at, import_id) VALUES (1, 'c1', 'f1', 5, 'imp')").run();
     for (const q of m5!.queries) await db().prepare(q).run();
-    expect(await db().prepare('SELECT fingerprint, import_id, adjustment_id FROM contact_exclusions').first()).toEqual({ fingerprint: 'f1', import_id: 'imp', adjustment_id: null });
+    expect(await db().prepare('SELECT fingerprint, import_id, adjustment_id FROM contact_exclusions').first()).toEqual({
+      fingerprint: 'f1',
+      import_id: 'imp',
+      adjustment_id: null,
+    });
     for (const m of later) for (const q of m.queries) await db().prepare(q).run();
   });
 });

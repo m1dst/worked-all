@@ -4,6 +4,34 @@
     "lib": ["ES2023", "DOM"],
     "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": ["*.ts", "lib/*.ts", "real-data/*.ts", "refdata/*.ts", "entrants/*.ts", "scoring/*.ts", "archive/*.ts", "results/*.ts", "admin/*.ts", "ops/*.ts", "playground/*.ts", "acceptance/*.ts", "watch/*.ts"],
-  "exclude": ["refdata/*.test.ts", "entrants/*.test.ts", "scoring/*.test.ts", "archive/*.test.ts", "results/*.test.ts", "admin/*.test.ts", "admin/test-helpers.ts", "admin/read-only.ts", "ops/*.test.ts", "ops/fake-account.ts", "playground/*.test.ts", "acceptance/*.test.ts", "watch/*.test.ts"]
+  "include": [
+    "*.ts",
+    "lib/*.ts",
+    "real-data/*.ts",
+    "refdata/*.ts",
+    "entrants/*.ts",
+    "scoring/*.ts",
+    "archive/*.ts",
+    "results/*.ts",
+    "admin/*.ts",
+    "ops/*.ts",
+    "playground/*.ts",
+    "acceptance/*.ts",
+    "watch/*.ts"
+  ],
+  "exclude": [
+    "refdata/*.test.ts",
+    "entrants/*.test.ts",
+    "scoring/*.test.ts",
+    "archive/*.test.ts",
+    "results/*.test.ts",
+    "admin/*.test.ts",
+    "admin/test-helpers.ts",
+    "admin/read-only.ts",
+    "ops/*.test.ts",
+    "ops/fake-account.ts",
+    "playground/*.test.ts",
+    "acceptance/*.test.ts",
+    "watch/*.test.ts"
+  ]
 }

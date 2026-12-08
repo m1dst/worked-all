@@ -11,8 +11,7 @@ import { finishAll, NOW, playerId, recordsOf, setupWae, upload, wae2027 } from '
 /** WAE 2027's uploads close on 5 December 2027; this is the next day. */
 export const JUDGING_NOW = Date.UTC(2027, 11, 6, 12) / 1000;
 
-export const setStatus = (contestId: string, status: string) =>
-  env.DB.prepare('UPDATE contests SET status = ?2 WHERE id = ?1').bind(contestId, status).run();
+export const setStatus = (contestId: string, status: string) => env.DB.prepare('UPDATE contests SET status = ?2 WHERE id = ?1').bind(contestId, status).run();
 
 /**
  * Three entrants with scores in WAE 2027 (G4OED, M1DST, and G4XYZ with half of G4OED's log),
@@ -66,7 +65,9 @@ export async function tiedAwardsContest(): Promise<{ contestId: string; players:
     players[call] = pid;
     const t = totals[call]!;
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO entries (contest_id, player_id, status, grp, entered_at, entered_by, first_upload_at, updated_at) VALUES ('tied-2027', ?1, 'active', 'SWINDON', 0, 'entrant', 0, 0)").bind(pid),
+      env.DB.prepare(
+        "INSERT INTO entries (contest_id, player_id, status, grp, entered_at, entered_by, first_upload_at, updated_at) VALUES ('tied-2027', ?1, 'active', 'SWINDON', 0, 'entrant', 0, 0)",
+      ).bind(pid),
       ...['overall', 'swindon'].map((board) =>
         env.DB.prepare(
           `INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at)

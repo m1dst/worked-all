@@ -6,7 +6,9 @@ import { wae2027Entry } from '../../apps/worker/test/fixtures.js';
 import { runCommand } from './commands.js';
 
 const run = (argv: string[]) => runCommand({ db: env.DB, now: T0, actor: 'organiser@club' }, argv);
-const actions = async () => (await env.DB.prepare("SELECT action, target, reason FROM audit_log WHERE action LIKE 'alias.%' AND actor = 'organiser:organiser@club' ORDER BY id").all()).results;
+const actions = async () =>
+  (await env.DB.prepare("SELECT action, target, reason FROM audit_log WHERE action LIKE 'alias.%' AND actor = 'organiser:organiser@club' ORDER BY id").all())
+    .results;
 
 beforeEach(() => setSetting('registration.mode', 'open'));
 

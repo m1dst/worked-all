@@ -34,7 +34,9 @@ const arb = fc
   })
   .chain((input) => {
     const n = normalizeQso(input);
-    return n.ok ? fc.constant<EngineQso>({ qso: n.qso, stationCall: 'G0TST', stationSource: 'assumed', fingerprint: qsoFingerprint(n.qso, 'G0TST') }) : fc.constant(null);
+    return n.ok
+      ? fc.constant<EngineQso>({ qso: n.qso, stationCall: 'G0TST', stationSource: 'assumed', fingerprint: qsoFingerprint(n.qso, 'G0TST') })
+      : fc.constant(null);
   });
 
 describe('totality', () => {

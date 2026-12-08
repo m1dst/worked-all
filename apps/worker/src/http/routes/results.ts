@@ -33,7 +33,13 @@ async function results(c: RequestContext<WorkerEnv>): Promise<Response> {
 async function revision(c: RequestContext<WorkerEnv>): Promise<Response> {
   const { id, s } = await published(c);
   const n = revisionOf(c.params.n);
-  return serve(c, `results:${id}:r${n}`, contestVersionStmt(c.env.DB, id), () => resultsView(c.env.DB, id, s.contest, s.title, s.status, n), 'No such revision.');
+  return serve(
+    c,
+    `results:${id}:r${n}`,
+    contestVersionStmt(c.env.DB, id),
+    () => resultsView(c.env.DB, id, s.contest, s.title, s.status, n),
+    'No such revision.',
+  );
 }
 
 async function board(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -41,7 +47,13 @@ async function board(c: RequestContext<WorkerEnv>): Promise<Response> {
   const b = c.params.board!;
   if (!ID.test(b)) throw codes.fail('NOT_FOUND', 'No such leaderboard.');
   const n = revisionOf(new URL(c.request.url).searchParams.get('revision'));
-  return serve(c, `results-board:${id}:${b}:r${n ?? 'current'}`, contestVersionStmt(c.env.DB, id), () => resultsBoardView(c.env.DB, id, s.contest, b, n), 'No such leaderboard or revision.');
+  return serve(
+    c,
+    `results-board:${id}:${b}:r${n ?? 'current'}`,
+    contestVersionStmt(c.env.DB, id),
+    () => resultsBoardView(c.env.DB, id, s.contest, b, n),
+    'No such leaderboard or revision.',
+  );
 }
 
 export function registerResultsRoutes(router: Router<WorkerEnv>): void {

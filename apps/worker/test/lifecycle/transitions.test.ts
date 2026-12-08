@@ -17,12 +17,19 @@ const END = t('2027-12-01T00:00:00Z');
 const CLOSE = t('2027-12-05T00:00:00Z');
 const status = async (id = 'wae-2027') => (await env.DB.prepare('SELECT status FROM contests WHERE id = ?1').bind(id).first<{ status: string }>())!.status;
 const changelog = async (id = 'wae-2027') =>
-  (await env.DB.prepare("SELECT text FROM changelog_entries WHERE contest_id = ?1 AND kind = 'lifecycle' ORDER BY id").bind(id).all<{ text: string }>()).results.map((r) => r.text);
+  (
+    await env.DB.prepare("SELECT text FROM changelog_entries WHERE contest_id = ?1 AND kind = 'lifecycle' ORDER BY id").bind(id).all<{ text: string }>()
+  ).results.map((r) => r.text);
 const audits = async () =>
-  (await env.DB.prepare("SELECT actor, target, detail_json FROM audit_log WHERE action = 'contest.transition' ORDER BY id").all<{ actor: string; target: string; detail_json: string }>()).results.map(
-    (r) => ({ ...r, detail: JSON.parse(r.detail_json) as { from: string; to: string; dueAt: number } }),
-  );
-const version = async () => (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())?.v ?? 0;
+  (
+    await env.DB.prepare("SELECT actor, target, detail_json FROM audit_log WHERE action = 'contest.transition' ORDER BY id").all<{
+      actor: string;
+      target: string;
+      detail_json: string;
+    }>()
+  ).results.map((r) => ({ ...r, detail: JSON.parse(r.detail_json) as { from: string; to: string; dueAt: number } }));
+const version = async () =>
+  (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())?.v ?? 0;
 
 describe('dueTransitions', () => {
   const row = { status: 'published', starts_at: START, ends_at: END, uploads_close_at: CLOSE };
@@ -54,14 +61,20 @@ describe('runLifecycle', () => {
     expect(await status()).toBe('open');
     expect(await version()).toBeGreaterThan(v0);
     // Opening records the reference-data versions in force, as registering it open would.
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM contest_refdata_applied WHERE contest_id = 'wae-2027'").first<{ n: number }>())!.n).toBeGreaterThan(0);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM contest_refdata_applied WHERE contest_id = 'wae-2027'").first<{ n: number }>())!.n).toBeGreaterThan(
+      0,
+    );
     expect(await env.DB.prepare("SELECT status FROM contest_refdata WHERE contest_id = 'wae-2027'").first()).toEqual({ status: 'open' });
     await runLifecycle(env.DB, END);
     expect(await status()).toBe('closed');
     expect(await env.DB.prepare("SELECT status FROM contest_refdata WHERE contest_id = 'wae-2027'").first()).toEqual({ status: 'closed' });
     await runLifecycle(env.DB, CLOSE);
     expect(await status()).toBe('judging');
-    expect(await changelog()).toEqual(['Opened.', 'Closed: uploads are accepted until 5 December 2027 at 00:00 UTC.', 'Uploads closed: results are being prepared.']);
+    expect(await changelog()).toEqual([
+      'Opened.',
+      'Closed: uploads are accepted until 5 December 2027 at 00:00 UTC.',
+      'Uploads closed: results are being prepared.',
+    ]);
     expect((await audits()).map((a) => [a.actor, a.target, a.detail.from, a.detail.to, a.detail.dueAt])).toEqual([
       ['scheduled', 'wae-2027', 'published', 'open', START],
       ['scheduled', 'wae-2027', 'open', 'closed', END],

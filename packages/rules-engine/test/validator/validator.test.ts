@@ -48,7 +48,11 @@ describe('validateContest: structure and meaning (T027, T028)', () => {
 describe('validateContest: limits (T027)', () => {
   const board = (i: number) => ({ id: `b${i}`, title: `Board ${i}`, entrants: { callsign: { eq: `G${i}ABC` } } });
   it('more than 20 leaderboards', () => {
-    expect(summary(validateContest({ ...base, leaderboards: Array.from({ length: 21 }, (_, i) => board(i)) }))).toContainEqual(['error', 'TOO_MANY', '/leaderboards']);
+    expect(summary(validateContest({ ...base, leaderboards: Array.from({ length: 21 }, (_, i) => board(i)) }))).toContainEqual([
+      'error',
+      'TOO_MANY',
+      '/leaderboards',
+    ]);
   });
   it('more than 50 awards', () => {
     const awards = Array.from({ length: 51 }, (_, i) => ({ id: `a${i}`, title: `Award ${i}`, leaderboard: 'overall', places: 1 }));
@@ -79,7 +83,9 @@ describe('validateContest: determinism and safety (T029, spec US2 AS4)', () => {
     expect(validateContest(doc)).toEqual(validateContest(doc));
   });
   it('treats prototype names and code-like strings as plain data', () => {
-    const where: unknown = { all: [{ constructor: { eq: 'x' } }, { call: { toString: 1 } }, { call: { matches: 'toString' } }, { call: { matches: 'hasOwnProperty' } }] };
+    const where: unknown = {
+      all: [{ constructor: { eq: 'x' } }, { call: { toString: 1 } }, { call: { matches: 'toString' } }, { call: { matches: 'hasOwnProperty' } }],
+    };
     const doc = JSON.parse(JSON.stringify({ ...base, title: 'eval(alert(1))', contacts: { ...(base.contacts as object), where } }));
     const r = validateContest(doc);
     expect(summary(r).sort()).toEqual(

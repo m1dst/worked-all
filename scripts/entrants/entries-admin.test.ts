@@ -7,7 +7,12 @@ import { DAY, loadLists, registerAs, registerContest, setSetting, T0 } from '../
 import { runCommand } from './commands.js';
 
 const run = (argv: string[], now = T0) => runCommand({ db: env.DB, now, actor: 'org' }, argv);
-const counties = { ...wae2027, id: 'counties', title: 'Counties (test)', entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power', options: ['10W', '100W'], lock: 'on-first-upload' }] } };
+const counties = {
+  ...wae2027,
+  id: 'counties',
+  title: 'Counties (test)',
+  entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power', options: ['10W', '100W'], lock: 'on-first-upload' }] },
+};
 const UPLOADS_CLOSE = Date.UTC(2027, 11, 5) / 1000;
 
 beforeEach(async () => {
@@ -28,10 +33,15 @@ describe('entries commands', () => {
       kind: 'entrant-group',
       text: "An entrant's club was corrected: Moved clubs in March",
     });
-    expect(await env.DB.prepare("SELECT actor, reason FROM audit_log WHERE action = 'entry.set-group'").first()).toEqual({ actor: 'organiser:org', reason: 'Moved clubs in March' });
+    expect(await env.DB.prepare("SELECT actor, reason FROM audit_log WHERE action = 'entry.set-group'").first()).toEqual({
+      actor: 'organiser:org',
+      reason: 'Moved clubs in March',
+    });
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM rescore_requests WHERE kind = 'entrant'").first<{ n: number }>())!.n).toBe(1);
     await run(['entries', 'set-group', 'wae-2027', 'M0ANA', 'ANDOVER', '--reason', 'personal matter', '--private']);
-    expect((await env.DB.prepare("SELECT text FROM changelog_entries ORDER BY id DESC").first<{ text: string }>())!.text).toBe("An entrant's club was corrected.");
+    expect((await env.DB.prepare('SELECT text FROM changelog_entries ORDER BY id DESC').first<{ text: string }>())!.text).toBe(
+      "An entrant's club was corrected.",
+    );
   });
 
   it('set-declaration overrides a lock but not an unknown option', async () => {
@@ -57,7 +67,10 @@ describe('entries commands', () => {
     await c.post('/contests/wae-2027/entry', {});
     expect((await run(['entries', 'withdraw', 'wae-2027', 'M1DST', '--reason', 'entered by mistake'])).code).toBe(0);
     expect(await env.DB.prepare('SELECT status, withdrawn_by FROM entries').first()).toEqual({ status: 'withdrawn', withdrawn_by: 'organiser' });
-    expect(await env.DB.prepare("SELECT kind, text FROM changelog_entries").first()).toEqual({ kind: 'entrant-withdrawn', text: 'M1DST was withdrawn by the organiser: entered by mistake' });
+    expect(await env.DB.prepare('SELECT kind, text FROM changelog_entries').first()).toEqual({
+      kind: 'entrant-withdrawn',
+      text: 'M1DST was withdrawn by the organiser: entered by mistake',
+    });
     expect((await run(['entries', 'restore', 'wae-2027', 'M1DST', '--reason', 'my error'])).code).toBe(0);
     expect(await env.DB.prepare('SELECT status FROM entries').first()).toEqual({ status: 'active' });
   });

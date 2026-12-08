@@ -48,7 +48,12 @@ export function runPreview(job: Job): PreviewResult {
     totals[c.id] = reduceBoard(cc, cc.boards[0]!.id, winners.values(), me).total;
   }
   const t4 = performance.now();
-  return { records: parsed.records.length, qsos: qsos.length, totals, ms: { countryFile: t1 - t0, parse: t2 - t1, normalise: t3 - t2, score: t4 - t3, total: t4 - t0 } };
+  return {
+    records: parsed.records.length,
+    qsos: qsos.length,
+    totals,
+    ms: { countryFile: t1 - t0, parse: t2 - t1, normalise: t3 - t2, score: t4 - t3, total: t4 - t0 },
+  };
 }
 
 // In a Web Worker: answer one job.

@@ -12,7 +12,8 @@
 import type { CompiledContest } from '../compile/compile.js';
 import type { AwardResult, Standing } from '../types.js';
 
-export type AwardSkip = { entrantId: string; reason: 'holds-award'; award: string } | { entrantId: string; reason: 'below-minimum'; score: number; minimum: number };
+export type AwardSkip =
+  { entrantId: string; reason: 'holds-award'; award: string } | { entrantId: string; reason: 'below-minimum'; score: number; minimum: number };
 
 export interface AwardDecision {
   awardId: string;
@@ -39,7 +40,9 @@ function allocate(cc: CompiledContest, standings: Record<string, Standing[]>, lo
   const out: AwardResult[] = [];
   for (const award of cc.contest.awards ?? []) {
     const min = award.minimumScore ?? 1;
-    const ordered = [...(standings[award.leaderboard] ?? [])].sort((a, b) => a.rank - b.rank || (a.entrantId < b.entrantId ? -1 : a.entrantId > b.entrantId ? 1 : 0));
+    const ordered = [...(standings[award.leaderboard] ?? [])].sort(
+      (a, b) => a.rank - b.rank || (a.entrantId < b.entrantId ? -1 : a.entrantId > b.entrantId ? 1 : 0),
+    );
     const skipped: AwardSkip[] = [];
     const won: AwardResult[] = [];
     let place = 0;

@@ -54,7 +54,9 @@ export function playerRescoreStmt(db: D1Database, playerId: number, cause: strin
 }
 
 function changelogStmt(db: D1Database, contestId: string, at: number, kind: string, text: string, detail?: unknown): D1PreparedStatement {
-  return db.prepare('INSERT INTO changelog_entries (contest_id, at, kind, text, detail_json) VALUES (?1, ?2, ?3, ?4, ?5)').bind(contestId, at, kind, text, detail === undefined ? null : JSON.stringify(detail));
+  return db
+    .prepare('INSERT INTO changelog_entries (contest_id, at, kind, text, detail_json) VALUES (?1, ?2, ?3, ?4, ?5)')
+    .bind(contestId, at, kind, text, detail === undefined ? null : JSON.stringify(detail));
 }
 
 async function loadEnterable(db: D1Database, contestId: string, actor: EntryActor, now: number): Promise<LoadedContest> {
@@ -63,7 +65,8 @@ async function loadEnterable(db: D1Database, contestId: string, actor: EntryActo
   // 007 (FR-003): from judging on, nobody changes entries; judges use adjustments instead.
   if (c.row.status === 'judging') throw codes.fail('RESULTS_PENDING', `Results for ${c.row.title} are being prepared.`);
   if (c.row.status === 'final') throw codes.fail('ENTRY_CLOSED', `${c.row.title} is final: its entries can no longer change.`);
-  if (actor.kind !== 'organiser' && !entryOpen(c.row, now)) throw codes.fail('ENTRY_CLOSED', `Entry to ${c.row.title} has closed.`, { closedAt: c.row.uploads_close_at });
+  if (actor.kind !== 'organiser' && !entryOpen(c.row, now))
+    throw codes.fail('ENTRY_CLOSED', `Entry to ${c.row.title} has closed.`, { closedAt: c.row.uploads_close_at });
   return c;
 }
 
@@ -84,24 +87,44 @@ function groupFor(contest: Contest, listGroup: string | null, declarations: Reco
 }
 
 /** Checks proposed declarations: known ids, allowed options, and (unless `ignoreLocks`) the locks. */
-function checkDeclarations(contest: Contest, current: Record<string, string>, firstUploadAt: number | null, proposed: Record<string, string>, ignoreLocks: boolean): void {
+function checkDeclarations(
+  contest: Contest,
+  current: Record<string, string>,
+  firstUploadAt: number | null,
+  proposed: Record<string, string>,
+  ignoreLocks: boolean,
+): void {
   const known = new Set((contest.entry.declarations ?? []).map((d) => d.id));
-  for (const k of Object.keys(proposed)) if (!known.has(k)) throw codes.fail('VALIDATION_FAILED', `This contest has no "${k}" choice.`, { field: `declarations.${k}` });
+  for (const k of Object.keys(proposed))
+    if (!known.has(k)) throw codes.fail('VALIDATION_FAILED', `This contest has no "${k}" choice.`, { field: `declarations.${k}` });
   const ctx = { entrantId: '', callsign: '', aliases: [], group: null, declarations: current, lists: [], firstUploadAt };
   for (const issue of checkDeclarationChange(contest, ctx, proposed)) {
     if (issue.code === 'DECLARATION_LOCKED' && ignoreLocks) continue;
-    throw codes.fail(issue.code === 'DECLARATION_LOCKED' ? 'DECLARATION_LOCKED' : 'DECLARATION_UNKNOWN_OPTION', issue.message, { field: `declarations${issue.path.replaceAll('/', '.')}` });
+    throw codes.fail(issue.code === 'DECLARATION_LOCKED' ? 'DECLARATION_LOCKED' : 'DECLARATION_UNKNOWN_OPTION', issue.message, {
+      field: `declarations${issue.path.replaceAll('/', '.')}`,
+    });
   }
 }
 
 const complete = (contest: Contest, d: Record<string, string>) => (contest.entry.declarations ?? []).every((x) => typeof d[x.id] === 'string');
 
-function changeRows(db: D1Database, contestId: string, playerId: number, before: Record<string, string>, after: Record<string, string>, at: number, actor: string, reason: string | null): D1PreparedStatement[] {
+function changeRows(
+  db: D1Database,
+  contestId: string,
+  playerId: number,
+  before: Record<string, string>,
+  after: Record<string, string>,
+  at: number,
+  actor: string,
+  reason: string | null,
+): D1PreparedStatement[] {
   return Object.keys(after)
     .filter((k) => before[k] !== after[k])
     .map((k) =>
       db
-        .prepare('INSERT INTO declaration_changes (contest_id, player_id, declaration, old_value, new_value, at, actor, reason) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+        .prepare(
+          'INSERT INTO declaration_changes (contest_id, player_id, declaration, old_value, new_value, at, actor, reason) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)',
+        )
         .bind(contestId, playerId, k, before[k] ?? null, after[k]!, at, actor, reason),
     );
 }
@@ -114,7 +137,15 @@ export type EnterResult = { ok: true; created: boolean; entry: EntrySummary } | 
  */
 export async function enter(
   db: D1Database,
-  input: { contestId: string; entrant: EntrantRef; actor: EntryActor; declarations?: Record<string, string>; now: number; reason?: string | null; refuseQuietly?: boolean },
+  input: {
+    contestId: string;
+    entrant: EntrantRef;
+    actor: EntryActor;
+    declarations?: Record<string, string>;
+    now: number;
+    reason?: string | null;
+    refuseQuietly?: boolean;
+  },
 ): Promise<EnterResult> {
   const { entrant, actor, now } = input;
   const c = await loadEnterable(db, input.contestId, actor, now);
@@ -122,7 +153,8 @@ export async function enter(
   const proposed = input.declarations ?? {};
 
   if (existing && existing.status !== 'withdrawn') {
-    if (Object.keys(proposed).length) return setDeclarations(db, { contestId: c.row.id, entrant, actor, declarations: proposed, now, reason: input.reason ?? null });
+    if (Object.keys(proposed).length)
+      return setDeclarations(db, { contestId: c.row.id, entrant, actor, declarations: proposed, now, reason: input.reason ?? null });
     return { ok: true, created: false, entry: summarise(existing, c.row.title, c.contest, c.row.uploads_close_at, now) };
   }
 
@@ -130,7 +162,15 @@ export async function enter(
   const lc = listContext(c.contest, lists, entrant.callsign, now);
   if (actor.kind !== 'organiser') {
     const aliases = await aliasesOf(db, entrant.playerId);
-    const ctx = { entrantId: String(entrant.playerId), callsign: entrant.callsign, aliases, group: lc.group, declarations: {}, lists: lc.lists, firstUploadAt: null };
+    const ctx = {
+      entrantId: String(entrant.playerId),
+      callsign: entrant.callsign,
+      aliases,
+      group: lc.group,
+      declarations: {},
+      lists: lc.lists,
+      firstUploadAt: null,
+    };
     const verdict = checkEntry(c.contest, ctx, lists);
     if (!verdict.eligible) {
       if (input.refuseQuietly) return { ok: false, eligible: false, rule: ruleSentence(verdict.rule) };
@@ -154,7 +194,9 @@ export async function enter(
           )
           .bind(c.row.id, entrant.playerId, status, group, JSON.stringify(declarations), now)
       : db
-          .prepare('INSERT INTO entries (contest_id, player_id, status, grp, declarations_json, entered_at, entered_by, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6)')
+          .prepare(
+            'INSERT INTO entries (contest_id, player_id, status, grp, declarations_json, entered_at, entered_by, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?6)',
+          )
           .bind(c.row.id, entrant.playerId, status, group, JSON.stringify(declarations), now, enteredBy(actor)),
     ...changeRows(db, c.row.id, entrant.playerId, before, declarations, now, who, input.reason ?? null),
     audit(db, now, who, existing ? 'entry.restore' : 'entry.enter', `${c.row.id}:${entrant.callsign}`, input.reason ?? null, { status, group }),
@@ -187,7 +229,7 @@ export async function setDeclarations(
     const status = row.status === 'withdrawn' ? 'withdrawn' : complete(c.contest, after) ? 'active' : 'incomplete';
     const group = c.contest.entry.groups?.from?.startsWith('declaration:') ? groupFor(c.contest, null, after) : row.grp;
     const stmts = [
-    bumpScoresStmt(db, c.row.id, now),
+      bumpScoresStmt(db, c.row.id, now),
       db
         .prepare('UPDATE entries SET status = ?3, grp = ?4, declarations_json = ?5, updated_at = ?6 WHERE contest_id = ?1 AND player_id = ?2')
         .bind(c.row.id, entrant.playerId, status, group, JSON.stringify(after), now),
@@ -204,7 +246,15 @@ export async function setDeclarations(
 /** Withdraw (FR-022): entrants until uploads close; the organiser until the contest is final (with a public changelog entry). */
 export async function withdraw(
   db: D1Database,
-  input: { contestId: string; entrant: EntrantRef; actor: EntryActor; now: number; reason?: string | null; privateReason?: boolean; by?: 'entrant' | 'organiser' | 'deletion' },
+  input: {
+    contestId: string;
+    entrant: EntrantRef;
+    actor: EntryActor;
+    now: number;
+    reason?: string | null;
+    privateReason?: boolean;
+    by?: 'entrant' | 'organiser' | 'deletion';
+  },
 ): Promise<EntrySummary> {
   const { entrant, actor, now } = input;
   const c = await loadEnterable(db, input.contestId, actor, now);
@@ -213,7 +263,7 @@ export async function withdraw(
   if (row.status !== 'withdrawn') {
     const by = input.by ?? (actor.kind === 'organiser' ? 'organiser' : 'entrant');
     const stmts = [
-    bumpScoresStmt(db, c.row.id, now),
+      bumpScoresStmt(db, c.row.id, now),
       db
         .prepare("UPDATE entries SET status = 'withdrawn', withdrawn_at = ?3, withdrawn_by = ?4, updated_at = ?3 WHERE contest_id = ?1 AND player_id = ?2")
         .bind(c.row.id, entrant.playerId, now, by),
@@ -221,7 +271,15 @@ export async function withdraw(
       entrantRescoreStmt(db, c.row.id, entrant.playerId, 'withdrawal', now),
     ];
     if (actor.kind === 'organiser')
-      stmts.push(changelogStmt(db, c.row.id, now, 'entrant-withdrawn', `${entrant.callsign} was withdrawn by the organiser${input.reason && !input.privateReason ? `: ${input.reason}` : '.'}`));
+      stmts.push(
+        changelogStmt(
+          db,
+          c.row.id,
+          now,
+          'entrant-withdrawn',
+          `${entrant.callsign} was withdrawn by the organiser${input.reason && !input.privateReason ? `: ${input.reason}` : '.'}`,
+        ),
+      );
     await db.batch(stmts);
   }
   const fresh = (await getEntry(db, c.row.id, entrant.playerId))!;
@@ -241,13 +299,22 @@ export async function setGroup(
   if (group !== row.grp) {
     await db.batch([
       bumpScoresStmt(db, c.row.id, input.now),
-      db.prepare('UPDATE entries SET grp = ?3, updated_at = ?4 WHERE contest_id = ?1 AND player_id = ?2').bind(c.row.id, input.entrant.playerId, group, input.now),
+      db
+        .prepare('UPDATE entries SET grp = ?3, updated_at = ?4 WHERE contest_id = ?1 AND player_id = ?2')
+        .bind(c.row.id, input.entrant.playerId, group, input.now),
       audit(db, input.now, actorName(actor), 'entry.set-group', `${c.row.id}:${input.entrant.callsign}`, input.reason, { from: row.grp, to: group }),
-      changelogStmt(db, c.row.id, input.now, 'entrant-group', `An entrant's ${(c.contest.entry.groups?.label ?? 'group').toLowerCase()} was corrected${input.privateReason ? '.' : `: ${input.reason}`}`, {
-        callsign: input.entrant.callsign,
-        from: row.grp,
-        to: group,
-      }),
+      changelogStmt(
+        db,
+        c.row.id,
+        input.now,
+        'entrant-group',
+        `An entrant's ${(c.contest.entry.groups?.label ?? 'group').toLowerCase()} was corrected${input.privateReason ? '.' : `: ${input.reason}`}`,
+        {
+          callsign: input.entrant.callsign,
+          from: row.grp,
+          to: group,
+        },
+      ),
       entrantRescoreStmt(db, c.row.id, input.entrant.playerId, 'group', input.now),
     ]);
   }

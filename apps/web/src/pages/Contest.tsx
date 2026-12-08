@@ -157,25 +157,35 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
           {o.tagline && <p className="lead">{o.tagline}</p>}
           <dl className="facts">
             <dt>
-              <Explained label="status" info="Opens soon, Open (taking logs), Uploads closing, Results pending or Final.">Status</Explained>
+              <Explained label="status" info="Opens soon, Open (taking logs), Uploads closing, Results pending or Final.">
+                Status
+              </Explained>
             </dt>
             <dd>{STATUS[o.status] ?? o.status}</dd>
             <dt>
-              <Explained label="dates" info="Contacts made between these times (UTC) count. The end is not included.">Dates</Explained>
+              <Explained label="dates" info="Contacts made between these times (UTC) count. The end is not included.">
+                Dates
+              </Explained>
             </dt>
             <dd>
               {formatUtc(o.startsAt)} to {formatUtc(o.endsAt)}
             </dd>
             <dt>
-              <Explained label="logs by" info="The last moment you can upload a log for this contest (UTC).">Logs by</Explained>
+              <Explained label="logs by" info="The last moment you can upload a log for this contest (UTC).">
+                Logs by
+              </Explained>
             </dt>
             <dd>{formatUtc(o.uploadsCloseAt)}</dd>
             <dt>
-              <Explained label="who can enter" info="Register with your callsign, then enter the contest from its page. The rules page has the details.">Who can enter</Explained>
+              <Explained label="who can enter" info="Register with your callsign, then enter the contest from its page. The rules page has the details.">
+                Who can enter
+              </Explained>
             </dt>
             <dd>{o.rule}</dd>
             <dt>
-              <Explained label="entrants" info="Stations that have entered this contest so far.">Entrants</Explained>
+              <Explained label="entrants" info="Stations that have entered this contest so far.">
+                Entrants
+              </Explained>
             </dt>
             <dd>{o.entrants}</dd>
           </dl>

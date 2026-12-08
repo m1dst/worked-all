@@ -101,7 +101,9 @@ function failureMessage(cc: CompiledContest, r: Extract<BoardEvaluation, { ok: f
     }
     case 'STATION_EXCLUDED': {
       const call = r.values?.[0] ?? eq.source.stationCall;
-      return r.reason === 'operator' ? `Contacts made as ${call} don't count (only contacts made with your own callsign count here).` : `Contacts made as ${call} don't count.`;
+      return r.reason === 'operator'
+        ? `Contacts made as ${call} don't count (only contacts made with your own callsign count here).`
+        : `Contacts made as ${call} don't count.`;
     }
     case 'FIELD_MISSING': {
       // 016: a firstOf dimension names every field that could have supplied it.
@@ -150,7 +152,10 @@ function bonusLines(cc: CompiledContest, boardId: string, extras: CandidateCredi
     if (!bonus) continue;
     const value = String(Object.values(bc.dims)[0]);
     const w = winners?.get(winnerKey(bc));
-    text += w && w.fingerprint !== bc.fingerprint ? ` ${bonus.label}: ${value} already counted from ${at(w.qsoAt)}.` : ` Also counts towards ${bonus.label} (${value}).`;
+    text +=
+      w && w.fingerprint !== bc.fingerprint
+        ? ` ${bonus.label}: ${value} already counted from ${at(w.qsoAt)}.`
+        : ` Also counts towards ${bonus.label} (${value}).`;
   }
   return text;
 }
@@ -193,7 +198,8 @@ function letterBreakdown(cc: CompiledContest, eq: EnrichedQso, credit: { points:
   const scored = r.parts.filter((x) => x.value > 0);
   const unscored = [...new Set(r.parts.filter((x) => x.value === 0).map((x) => x.ch))];
   let text = `${scored.length ? scored.map((x) => `${x.ch} ${x.value}`).join(' + ') : '0'} = ${r.total}`;
-  if (credit.points !== r.total && r.total > 0) text += ` × ${credit.points / r.total}${credit.multiplierLabel ? ` (${credit.multiplierLabel})` : ''} = ${credit.points}`;
+  if (credit.points !== r.total && r.total > 0)
+    text += ` × ${credit.points / r.total}${credit.multiplierLabel ? ` (${credit.multiplierLabel})` : ''} = ${credit.points}`;
   if (unscored.length) text += ` (${unscored.join(' ')} not scored)`;
   return text;
 }
@@ -245,7 +251,9 @@ function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
       board: r.board,
       outcome: 'counted',
       code: 'COUNTED',
-      message: letters ? `Counts: ${label}, ${plural(r.credit.points, 'point')}: ${letters}.` : `Counts: ${label}, ${plural(r.credit.points, 'point')}${mult}${approx}.`,
+      message: letters
+        ? `Counts: ${label}, ${plural(r.credit.points, 'point')}: ${letters}.`
+        : `Counts: ${label}, ${plural(r.credit.points, 'point')}${mult}${approx}.`,
       credit: { key: r.credit.key, label, points: r.credit.points },
       ...(secret ? { secret } : {}),
     });

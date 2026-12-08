@@ -128,7 +128,15 @@ describe('Leaderboard adjustments (007 T024)', () => {
     const plain = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
     expect(within(plain).queryByRole('columnheader', { name: 'Adjustment' })).toBeNull();
     unmount();
-    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view([{ ...row(1, 'G4OED', 25), adjustment: -5 }, { ...row(2, 'M1DST', 20), adjustment: 0 }]) }) });
+    fakeApi({
+      ...signedOut,
+      'GET /contests/wae-2027/boards/overall': () => ({
+        json: view([
+          { ...row(1, 'G4OED', 25), adjustment: -5 },
+          { ...row(2, 'M1DST', 20), adjustment: 0 },
+        ]),
+      }),
+    });
     render(<App />);
     const table = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
     expect(within(table).getByRole('columnheader', { name: 'Adjustment' })).toBeTruthy();

@@ -33,7 +33,8 @@ export function listMember(list: ListSnapshot | undefined, value: string, t: Epo
   if (!list) return false;
   // Small lists are cheaper to scan than to look up; large ones (a club's members) use the index.
   const entries = list.entries.length > SCAN_UP_TO ? entriesFor(list, value) : list.entries;
-  for (const e of entries) if (e.value === value && (at === 'now' ? e.validTo === undefined : (e.validFrom ?? -Infinity) <= t && t < (e.validTo ?? Infinity))) return true;
+  for (const e of entries)
+    if (e.value === value && (at === 'now' ? e.validTo === undefined : (e.validFrom ?? -Infinity) <= t && t < (e.validTo ?? Infinity))) return true;
   return false;
 }
 const SCAN_UP_TO = 64;
@@ -138,7 +139,10 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
     name: 'between',
     operand: { type: '[low, high]', description: 'two values of the same type, low first; both ends included' },
     accepts: ['number', 'string'],
-    checkOperand: (o) => (Array.isArray(o) && o.length === 2 && typeof o[0] === typeof o[1] && (isNum(o[0]) || typeof o[0] === 'string') && o[0] <= o[1] ? null : 'must be [low, high] with low ≤ high'),
+    checkOperand: (o) =>
+      Array.isArray(o) && o.length === 2 && typeof o[0] === typeof o[1] && (isNum(o[0]) || typeof o[0] === 'string') && o[0] <= o[1]
+        ? null
+        : 'must be [low, high] with low ≤ high',
     compile: (operand) => {
       const [lo, hi] = operand as [number | string, number | string];
       return (v) => v !== undefined && typeof v === typeof lo && (v as number | string) >= lo && (v as number | string) <= hi;
@@ -150,7 +154,16 @@ export const OPERATORS: Record<string, OperatorDescriptor> = {
     name: 'mod',
     operand: { type: '[n, r]', description: 'whole numbers with n > 0 and 0 ≤ r < n; matches when the value divided by n leaves r' },
     accepts: ['number'],
-    checkOperand: (o) => (Array.isArray(o) && o.length === 2 && Number.isInteger(o[0]) && (o[0] as number) > 0 && Number.isInteger(o[1]) && (o[1] as number) >= 0 && (o[1] as number) < (o[0] as number) ? null : 'must be [n, r] with n > 0 and 0 ≤ r < n'),
+    checkOperand: (o) =>
+      Array.isArray(o) &&
+      o.length === 2 &&
+      Number.isInteger(o[0]) &&
+      (o[0] as number) > 0 &&
+      Number.isInteger(o[1]) &&
+      (o[1] as number) >= 0 &&
+      (o[1] as number) < (o[0] as number)
+        ? null
+        : 'must be [n, r] with n > 0 and 0 ≤ r < n',
     compile: (operand) => {
       const [n, r] = operand as [number, number];
       return (v) => typeof v === 'number' && Number.isInteger(v) && v % n === r;

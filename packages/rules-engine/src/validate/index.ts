@@ -20,11 +20,14 @@ export function validateContest(doc: unknown, options: ValidateOptions = {}): Va
     return { ok: false, errors: issues.errors, warnings: [] };
   }
   const bytes = new TextEncoder().encode(JSON.stringify(doc)).length;
-  if (bytes > LIMITS.bytes) issues.error('DOCUMENT_TOO_LARGE', '/', `a contest may be at most ${LIMITS.bytes / 1024} KB (this one is ${Math.ceil(bytes / 1024)} KB)`);
+  if (bytes > LIMITS.bytes)
+    issues.error('DOCUMENT_TOO_LARGE', '/', `a contest may be at most ${LIMITS.bytes / 1024} KB (this one is ${Math.ceil(bytes / 1024)} KB)`);
 
   const ctx = new SemanticContext(doc, issues, options);
   checkStructure(CONTEST_SPEC, doc, '/', issues, (p, path, context) => ctx.checkPredicate(p, path, context));
   checkSemantics(ctx);
 
-  return issues.errors.length ? { ok: false, errors: issues.errors, warnings: issues.warnings } : { ok: true, contest: doc as unknown as Contest, warnings: issues.warnings };
+  return issues.errors.length
+    ? { ok: false, errors: issues.errors, warnings: issues.warnings }
+    : { ok: true, contest: doc as unknown as Contest, warnings: issues.warnings };
 }

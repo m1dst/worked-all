@@ -60,10 +60,14 @@ export async function awardsPreview(db: D1Database, contestId: string, opts: { a
 
   const adjustments =
     opts.adjustments ??
-    (await db
-      .prepare("SELECT a.id, a.player_id, a.kind, a.board, a.amount, a.phase, a.published_in, a.undone_at FROM adjustments a WHERE a.contest_id = ?1 AND a.kind = 'disqualify'")
-      .bind(contestId)
-      .all<AdjustmentRow>()).results;
+    (
+      await db
+        .prepare(
+          "SELECT a.id, a.player_id, a.kind, a.board, a.amount, a.phase, a.published_in, a.undone_at FROM adjustments a WHERE a.contest_id = ?1 AND a.kind = 'disqualify'",
+        )
+        .bind(contestId)
+        .all<AdjustmentRow>()
+    ).results;
   const dq = adjustments.filter((a) => a.kind === 'disqualify' && isActive(a));
   const dqRows = dq.length
     ? (
@@ -109,10 +113,15 @@ export function previewText(p: AwardsPreview): string {
   const ord = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
   for (const a of p.awards) {
     lines.push('', `${a.title} (${a.boardTitle}${a.segment ? `, ${a.segment}` : ''})`);
-    for (const pl of a.places) lines.push(`  ${ord(pl.place)}${pl.shared ? ' (shared)' : ''}: ${pl.winners.map((w) => `${w.callsign} (${w.score})`).join(', ')}`);
+    for (const pl of a.places)
+      lines.push(`  ${ord(pl.place)}${pl.shared ? ' (shared)' : ''}: ${pl.winners.map((w) => `${w.callsign} (${w.score})`).join(', ')}`);
     for (const n of a.notAwarded) lines.push(`  ${ord(n.place)}: not awarded (no eligible entrant)`);
     for (const s of a.skipped)
-      lines.push(s.reason === 'holds-award' ? `  skipped ${s.callsign}: already holds ${s.award}` : `  skipped ${s.callsign}: ${s.score} is below the minimum of ${s.minimum}`);
+      lines.push(
+        s.reason === 'holds-award'
+          ? `  skipped ${s.callsign}: already holds ${s.award}`
+          : `  skipped ${s.callsign}: ${s.score} is below the minimum of ${s.minimum}`,
+      );
   }
   if (p.disqualified.length) {
     lines.push('', 'Disqualified:');

@@ -30,7 +30,9 @@ export function rankBoard(cc: CompiledContest, boardId: string, scores: Score[],
     if (!times.length) continue;
     const first = Math.min(...times);
     boardScores = boardScores.map((s) =>
-      s.completedAt === first ? { ...s, total: s.total + b.points, bonuses: [...s.bonuses, { kind: 'firstToComplete', label: b.label, points: b.points, at: first }] } : s,
+      s.completedAt === first
+        ? { ...s, total: s.total + b.points, bonuses: [...s.bonuses, { kind: 'firstToComplete', label: b.label, points: b.points, at: first }] }
+        : s,
     );
   }
   const rows: RankInput[] = boardScores.map((score) => ({ score, firstUploadAt: ctx.firstUploadAt?.[score.entrantId] ?? null }));

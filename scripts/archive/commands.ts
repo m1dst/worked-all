@@ -24,7 +24,8 @@ export interface CommandResult {
 
 const ok = (text: string, json: unknown): CommandResult => ({ code: 0, text, json });
 const refused = (text: string, json: unknown = { error: text }): CommandResult => ({ code: 1, text, json });
-const USAGE = 'usage: archive <validate <file> | import <file> --reason "…" | list | show <id> | remove-row <id> <table> <CALLSIGN> --reason "…" | delete <id> --reason "…">';
+const USAGE =
+  'usage: archive <validate <file> | import <file> --reason "…" | list | show <id> | remove-row <id> <table> <CALLSIGN> --reason "…" | delete <id> --reason "…">';
 
 /** Commands that need no database. */
 export const OFFLINE = new Set(['validate']);
@@ -61,7 +62,13 @@ async function load(c: CommandContext, file: string | undefined) {
     return { result: refused(`Can't read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`) };
   }
   const v = validateArchive(json);
-  if (!v.ok) return { result: refused([`${file} has ${v.problems.length} problem(s); nothing was stored:`, ...v.problems.map((p) => `  ${p.path || '(file)'}: ${p.message}`)].join('\n'), { problems: v.problems }) };
+  if (!v.ok)
+    return {
+      result: refused(
+        [`${file} has ${v.problems.length} problem(s); nothing was stored:`, ...v.problems.map((p) => `  ${p.path || '(file)'}: ${p.message}`)].join('\n'),
+        { problems: v.problems },
+      ),
+    };
   return { archive: v.archive };
 }
 
@@ -85,7 +92,10 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         const r = await load(c, p[1]);
         if (r.result) return r.result;
         const done = await importArchive(db(), r.archive!, { actor: `organiser:${c.actor}`, reason, now: c.now });
-        return ok(`${done.replaced ? 'Replaced' : 'Imported'} ${r.archive!.id} (${r.archive!.title}): ${done.tables} table(s), ${done.rows} row(s).`, { id: r.archive!.id, ...done });
+        return ok(`${done.replaced ? 'Replaced' : 'Imported'} ${r.archive!.id} (${r.archive!.title}): ${done.tables} table(s), ${done.rows} row(s).`, {
+          id: r.archive!.id,
+          ...done,
+        });
       }
       case 'list': {
         const rows = await listArchive(db());
@@ -117,14 +127,19 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
       case 'remove-row': {
         const reason = reasonOf(flags);
         const [, id, pos, call] = p;
-        if (!id || pos === undefined || !call || !/^\d+$/.test(pos)) throw new UsageError('usage: archive remove-row <id> <table-position> <CALLSIGN> --reason "…"');
+        if (!id || pos === undefined || !call || !/^\d+$/.test(pos))
+          throw new UsageError('usage: archive remove-row <id> <table-position> <CALLSIGN> --reason "…"');
         const removed = await removeArchiveRow(db(), { id, table: Number(pos), callsign: call, actor: `organiser:${c.actor}`, reason, now: c.now });
-        return removed ? ok(`Removed ${call.toUpperCase()} from ${id} table ${pos}.`, { removed: true }) : refused(`${call.toUpperCase()} isn't in ${id} table ${pos}.`);
+        return removed
+          ? ok(`Removed ${call.toUpperCase()} from ${id} table ${pos}.`, { removed: true })
+          : refused(`${call.toUpperCase()} isn't in ${id} table ${pos}.`);
       }
       case 'delete': {
         const reason = reasonOf(flags);
         if (!p[1]) throw new UsageError(USAGE);
-        return (await deleteArchive(db(), { id: p[1], actor: `organiser:${c.actor}`, reason, now: c.now })) ? ok(`Deleted ${p[1]}.`, { deleted: true }) : refused(`No archived scheme ${p[1]}.`);
+        return (await deleteArchive(db(), { id: p[1], actor: `organiser:${c.actor}`, reason, now: c.now }))
+          ? ok(`Deleted ${p[1]}.`, { deleted: true })
+          : refused(`No archived scheme ${p[1]}.`);
       }
       default:
         throw new UsageError(USAGE);

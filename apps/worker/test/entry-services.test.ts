@@ -8,7 +8,12 @@ import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { addOverride } from '../src/refdata/lists.js';
 import { DAY, loadLists, registerAs, registerContest, setSetting, T0 } from './client.js';
 
-const counties = { ...wae2027, id: 'counties', title: 'Counties (test)', entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power', options: ['10W', '100W'], lock: 'on-first-upload' }] } };
+const counties = {
+  ...wae2027,
+  id: 'counties',
+  title: 'Counties (test)',
+  entry: { ...wae2027.entry, declarations: [{ id: 'power', label: 'Power', options: ['10W', '100W'], lock: 'on-first-upload' }] },
+};
 
 async function entrant(call: string) {
   await registerAs(call);
@@ -17,7 +22,13 @@ async function entrant(call: string) {
 }
 
 beforeEach(async () => {
-  await loadLists({ members: ['M1DST', 'G4OED', 'M0BTH'], invited: [{ value: 'M0ANA', group: 'ANDOVER' }, { value: 'M0BTH', group: 'ANDOVER' }] });
+  await loadLists({
+    members: ['M1DST', 'G4OED', 'M0BTH'],
+    invited: [
+      { value: 'M0ANA', group: 'ANDOVER' },
+      { value: 'M0BTH', group: 'ANDOVER' },
+    ],
+  });
   await registerContest(wae2027, 'open');
   await registerContest(counties, 'open');
 });
@@ -31,7 +42,11 @@ describe('ensureEntry (automatic entry on first upload, FR-020)', () => {
     expect(await ensureEntry(env.DB, 'wae-2027', m, T0 + 1)).toMatchObject({ ok: true, created: false });
     await setSetting('registration.mode', 'open');
     const g = await entrant('G9ZZZ');
-    expect(await ensureEntry(env.DB, 'wae-2027', g, T0)).toEqual({ ok: false, eligible: false, rule: 'You can enter if your callsign is on the members or invited list.' });
+    expect(await ensureEntry(env.DB, 'wae-2027', g, T0)).toEqual({
+      ok: false,
+      eligible: false,
+      rule: 'You can enter if your callsign is on the members or invited list.',
+    });
   });
 
   it('a contest with declarations gets an incomplete entry, whose contacts are not on the boards', async () => {
@@ -58,11 +73,23 @@ describe('markFirstUpload (FR-021)', () => {
 describe('entrantContextFor (FR-023)', () => {
   it('holds exactly the callsign, aliases, group, declarations, lists and first-upload time', async () => {
     const m = await entrant('M1DST');
-    await env.DB.prepare("INSERT INTO player_aliases (player_id, callsign, status, created_at) VALUES (?1, 'M7DST', 'approved', 0), (?1, 'M3OLD', 'revoked', 0)").bind(m.playerId).run();
+    await env.DB.prepare(
+      "INSERT INTO player_aliases (player_id, callsign, status, created_at) VALUES (?1, 'M7DST', 'approved', 0), (?1, 'M3OLD', 'revoked', 0)",
+    )
+      .bind(m.playerId)
+      .run();
     await ensureEntry(env.DB, 'wae-2027', m, T0);
     await markFirstUploadStmt(env.DB, 'wae-2027', m.playerId, T0 + DAY).run();
     const ctx = await entrantContextFor(env.DB, 'wae-2027', m.playerId, T0 + DAY);
-    expect(ctx).toEqual({ entrantId: String(m.playerId), callsign: 'M1DST', aliases: ['M7DST'], group: null, declarations: {}, lists: ['members'], firstUploadAt: T0 + DAY });
+    expect(ctx).toEqual({
+      entrantId: String(m.playerId),
+      callsign: 'M1DST',
+      aliases: ['M7DST'],
+      group: null,
+      declarations: {},
+      lists: ['members'],
+      firstUploadAt: T0 + DAY,
+    });
     expect(Object.keys(ctx!).sort()).toEqual(['aliases', 'callsign', 'declarations', 'entrantId', 'firstUploadAt', 'group', 'lists']);
   });
 });
@@ -76,7 +103,15 @@ describe('groups (FR-017)', () => {
   it('a later change of the list group does not change the entry', async () => {
     const a = await entrant('M0ANA');
     await ensureEntry(env.DB, 'wae-2027', a, T0);
-    await addOverride(createD1RefStore(env.DB), { list: 'invited', call: 'M0ANA', group: 'SWINDON', from: T0 + DAY, reason: 'moved', author: 'test', now: T0 + DAY });
+    await addOverride(createD1RefStore(env.DB), {
+      list: 'invited',
+      call: 'M0ANA',
+      group: 'SWINDON',
+      from: T0 + DAY,
+      reason: 'moved',
+      author: 'test',
+      now: T0 + DAY,
+    });
     expect(await env.DB.prepare('SELECT grp FROM entries').first()).toEqual({ grp: 'ANDOVER' });
   });
 

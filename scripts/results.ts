@@ -39,11 +39,20 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
   const actor = takeOption(argv, 'as') ?? process.env.WA_ORGANISER ?? 'organiser';
   const configPath =
     takeOption(argv, 'config') ??
-    (existsSync('wrangler.jsonc') ? 'wrangler.jsonc' : existsSync('wrangler.dev.generated.jsonc') ? 'wrangler.dev.generated.jsonc' : 'apps/worker/wrangler.test.jsonc');
+    (existsSync('wrangler.jsonc')
+      ? 'wrangler.jsonc'
+      : existsSync('wrangler.dev.generated.jsonc')
+        ? 'wrangler.dev.generated.jsonc'
+        : 'apps/worker/wrangler.test.jsonc');
   const persistArg = takeOption(argv, 'persist-to');
   const a = parseArgs(argv);
   const remote = envName === 'remote';
-  if (remote && WRITES.has(a.positional[0] ?? '') && !a.yes && !/^y(es)?$/i.test(await ask(`This writes to the club's live database (${configPath}). Continue? [y/N]`))) {
+  if (
+    remote &&
+    WRITES.has(a.positional[0] ?? '') &&
+    !a.yes &&
+    !/^y(es)?$/i.test(await ask(`This writes to the club's live database (${configPath}). Continue? [y/N]`))
+  ) {
     console.log('Nothing was changed.');
     return 1;
   }

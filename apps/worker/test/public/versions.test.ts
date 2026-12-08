@@ -13,7 +13,8 @@ import { applyRebuild, rebuildContest } from '../../src/scoring/rebuild.js';
 import { scoringStep } from '../../src/scoring/scheduled.js';
 import { bumpScoresStmt } from '../../src/public/versions.js';
 
-const version = async () => (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())?.v ?? 0;
+const version = async () =>
+  (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())?.v ?? 0;
 let c: Client;
 let pid: number;
 const entrant = () => ({ playerId: pid, callsign: 'G4OED' });
@@ -33,7 +34,8 @@ describe('contest score versions', () => {
         'job',
         async () => {
           const job = await createJob(env.DB, { contestId: 'wae-2027', playerId: pid, cause: 'organiser', now: NOW });
-          for (let j = await getJob(env.DB, job.id); j && j.status !== 'done'; j = await getJob(env.DB, job.id)) await stepJob(env.DB, createD1RefStore(env.DB), j, NOW);
+          for (let j = await getJob(env.DB, job.id); j && j.status !== 'done'; j = await getJob(env.DB, job.id))
+            await stepJob(env.DB, createD1RefStore(env.DB), j, NOW);
         },
       ],
       ['rebuild', async () => applyRebuild(env.DB, await rebuildContest(env.DB, createD1RefStore(env.DB), 'wae-2027', NOW), NOW)],
