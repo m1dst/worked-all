@@ -66,6 +66,8 @@ export function renderConfig(c: ConfigInput, template = readFileSync(TEMPLATE_PA
       APP_VERSION: c.appVersion,
       BUILD_ID: c.buildId,
       MEMBERS_CSV_COLUMN: c.membersColumn ?? DEFAULT_MEMBERS_COLUMN,
+      // Explicit, not Wrangler's default: workers.dev would bypass the custom domain's zone rules.
+      WORKERS_DEV: String(!c.customDomain),
     },
     ...(c.accountId ? { accountId: c.accountId } : {}),
     ...(c.customDomain ? { customDomain: c.customDomain } : {}),

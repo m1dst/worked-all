@@ -3,12 +3,16 @@
 // wrangler.*.generated.jsonc. All rendered files are git-ignored: account ids, database ids and
 // domains never enter version control (constitution II).
 // Placeholders: __NAME__ (see scripts/ops/product.ts); the kit fills __ACCOUNT_LINE__,
-// __ROUTES_LINE__ and __EXTRA_VARS__ (radio-kit ops renderWranglerConfig).
+// __ROUTES_LINE__ and __EXTRA_VARS__ (radio-kit ops renderWranglerConfig). __WORKERS_DEV__ is false
+// with a custom domain: the domain is then the only public address, so the zone's rules (rate
+// limiting) cover every request. Preview URLs (also on workers.dev) are always off.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "__WORKER_NAME__",
   __ACCOUNT_LINE__
   __ROUTES_LINE__
+  "workers_dev": __WORKERS_DEV__,
+  "preview_urls": false,
   "main": "apps/worker/src/index.ts",
   "compatibility_date": "2026-11-20",
   "assets": {

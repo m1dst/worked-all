@@ -124,7 +124,9 @@ npm run setup -- --members-csv-url --members-column Callsign
 
 ### Custom domains
 
-The site always works on its `workers.dev` address. To use your own domain, its DNS must be
+Without a custom domain the site is served on its `workers.dev` address. With one, it is served
+**only** on your domain: `workers.dev` and preview URLs are turned off, so the zone's Cloudflare
+rules (such as a rate-limiting rule on `/api/*`) cover every request. The domain's DNS must be
 managed by the same Cloudflare account (D8). For SDARC that is `workedall.sdarc.net`:
 
 ```text
