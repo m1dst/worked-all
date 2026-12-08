@@ -137,6 +137,15 @@ If the domain isn't on the account, setup says so and the site uses its `workers
 instead; nothing fails. Move the domain's DNS to the account and run setup with
 `--custom-domain` again. Nothing in the code depends on the address.
 
+With a custom domain, each automatic deploy also makes sure the zone has a rate-limiting rule
+for `/api/` paths, a flood guard: 100 requests per 10 seconds from one address, then that
+address is blocked for 10 seconds (radio-kit ADR-0006). The Free plan allows one such rule per
+zone, so sites sharing a zone share it. The deploy needs the token's **Zone WAF: Edit**
+permission ([CI.md](CI.md#the-cloudflare-api-token)); without it, or if the zone's one rule is
+already used for something else, the deploy carries on and its log says what to do. You can
+tune the rule in the dashboard (Security → Security rules); deploys never change it. Deploys
+from your own computer with a Wrangler sign-in (no `CLOUDFLARE_API_TOKEN`) skip the check.
+
 ## Updating
 
 After pulling a new version:
