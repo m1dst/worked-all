@@ -21,7 +21,7 @@ export const IDENTITY = defineProductIdentity({
 
 export const TEST_CLOCK_HEADER = 'X-WA-Test-Now';
 
-/** Fixed-window limits (research R4; SC-008: at most 20 key attempts per callsign per hour). */
+/** Fixed-window limits (research R4; SC-008, ADR-0026: wrong keys per callsign are capped, the right key always works). */
 export const LIMITS = {
   register: { name: 'register-ip', max: 5, windowSeconds: 3600 },
   loginFailPerCallsign: { name: 'login-fail-call', max: 20, windowSeconds: 3600 },

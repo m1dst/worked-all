@@ -123,7 +123,8 @@ async function stepOwnJob(c: RequestContext<WorkerEnv>): Promise<Response> {
 async function held(c: RequestContext<WorkerEnv>): Promise<Response> {
   const p = await auth.requireSession(c);
   const contest = await getContest(c.env.DB, c.params.id!);
-  if (!contest) throw codes.fail('NOT_FOUND', 'No such contest.');
+  // A draft is 404, as everywhere an entrant can reach: its id isn't revealed.
+  if (!contest || contest.row.status === 'draft') throw codes.fail('NOT_FOUND', 'No such contest.');
   const r = await c.env.DB.prepare(
     `SELECT fingerprint FROM contacts c WHERE c.player_id = ?1 AND c.qso_at >= ?2 AND c.qso_at < ?3
        AND NOT EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint) ORDER BY fingerprint`,

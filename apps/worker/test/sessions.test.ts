@@ -20,16 +20,19 @@ describe('sign-in', () => {
     expect(wm.json.error).toMatchObject({ code: 'INVALID_CREDENTIALS', details: { wrongProduct: true } });
   });
 
-  it('the 21st failure for a callsign within an hour is refused with a retry time; a signed-in device keeps working (SC-008)', async () => {
+  it('the 21st wrong key for a callsign within an hour is refused with a retry time, but the right key still signs in (SC-008)', async () => {
     const { c, key } = await registerAs('G4OED');
-    for (let i = 0; i < 20; i++) expect((await client().post('/auth/login', { callsign: 'G4OED', accessKey: 'WA-0000-0000-0000-0000-0000-0000-00' })).status).toBe(401);
-    const blocked = await client().post('/auth/login', { callsign: 'G4OED', accessKey: key });
+    const wrong = () => client().post('/auth/login', { callsign: 'G4OED', accessKey: 'WA-0000-0000-0000-0000-0000-0000-00' });
+    for (let i = 0; i < 20; i++) expect((await wrong()).status).toBe(401);
+    const blocked = await wrong();
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
     expect(blocked.json.error.details.retryAfterSeconds).toBeGreaterThan(0);
+    // Strangers' wrong keys never lock the owner out (security review, 2026-12-08).
+    expect((await client().post('/auth/login', { callsign: 'G4OED', accessKey: key })).status).toBe(200);
     expect((await c.get('/auth/me')).json.authenticated).toBe(true);
     const later = client({ now: T0 + 3600 });
-    expect((await later.post('/auth/login', { callsign: 'G4OED', accessKey: key })).status).toBe(200);
+    expect((await later.post('/auth/login', { callsign: 'G4OED', accessKey: 'WA-0000-0000-0000-0000-0000-0000-00' })).status).toBe(401);
   });
 
   it('sessions end after 30 days', async () => {

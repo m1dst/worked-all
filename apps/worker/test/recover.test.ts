@@ -3,7 +3,7 @@ import { env } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wae2027Entry } from './fixtures.js';
 import { runCommand } from '../../../scripts/entrants/commands.js';
-import { client, DAY, HOUR, registerAs, setSetting, T0 } from './client.js';
+import { client, HOUR, registerAs, setSetting, T0 } from './client.js';
 
 async function issue(call: string, now = T0): Promise<string> {
   const r = await runCommand({ db: env.DB, now, actor: 'organiser' }, ['recovery', 'issue', call, '--reason', 'lost key']);
@@ -26,7 +26,9 @@ describe('POST /auth/recover', () => {
     expect((await client().post('/auth/login', { callsign: 'G4OED', accessKey: oldKey })).status).toBe(401);
     expect((await client().post('/auth/login', { callsign: 'G4OED', accessKey: r.json.accessKey })).status).toBe(200);
     expect(await wae2027Entry('G4OED')).toEqual(entryBefore);
-    expect((await env.DB.prepare("SELECT created_by FROM credentials WHERE kind = 'access_key' AND revoked_at IS NULL").first())).toEqual({ created_by: 'recovery' });
+    expect(await env.DB.prepare("SELECT created_by FROM credentials WHERE kind = 'access_key' AND revoked_at IS NULL").first()).toEqual({
+      created_by: 'recovery',
+    });
     expect((await env.DB.prepare("SELECT action FROM audit_log WHERE action = 'entrant.recover'").all()).results).toHaveLength(1);
   });
 
@@ -51,22 +53,23 @@ describe('POST /auth/recover', () => {
   it('requires Turnstile when configured', async () => {
     await registerAs('G4OED');
     const code = await issue('G4OED');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: false }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ success: false }))),
+    );
     const r = await client({ env: { TURNSTILE_SECRET_KEY: 'secret' } }).post('/auth/recover', { callsign: 'G4OED', recoveryCode: code, turnstileToken: 't' });
     expect(r.json.error.code).toBe('TURNSTILE_FAILED');
   });
 
-  it('limits failed attempts per callsign (20 an hour) and attempts per address (10 an hour)', async () => {
+  it('limits failed attempts per callsign (20 an hour) and attempts per address (10 an hour); a valid code still works (ADR-0026)', async () => {
     await registerAs('G4OED');
     const bad = { callsign: 'G4OED', recoveryCode: 'WA-0000-0000-0000-0000-0000-0000-00' };
     const oneAddress = client();
     for (let i = 0; i < 10; i++) expect((await oneAddress.post('/auth/recover', bad)).status).toBe(401);
     expect((await oneAddress.post('/auth/recover', bad)).status).toBe(429);
-    for (let i = 0; i < 10; i++) await client().post('/auth/recover', bad);
-    const blocked = await client().post('/auth/recover', { ...bad, recoveryCode: await issue('G4OED') });
-    expect(blocked.status).toBe(429);
-    const later = client({ now: T0 + DAY });
-    expect((await later.post('/auth/recover', { ...bad, recoveryCode: await issue('G4OED', T0 + DAY) })).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await client().post('/auth/recover', bad)).status).toBe(401);
+    expect((await client().post('/auth/recover', bad)).status).toBe(429);
+    expect((await client().post('/auth/recover', { ...bad, recoveryCode: await issue('G4OED') })).status).toBe(200);
   });
 
   it('a suspended account cannot recover', async () => {
