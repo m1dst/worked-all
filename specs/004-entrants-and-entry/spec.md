@@ -488,8 +488,10 @@ can't be registered by someone else.
   refusal for G9ZZZ, and each club leaderboard's eligible entrants are exactly that club's.
 - **SC-007**: 100% of organiser state changes produce an audit entry with actor, time, target and
   reason.
-- **SC-008**: An attacker can try at most 20 keys per callsign per hour, so guessing a key is
-  infeasible within any contest's lifetime.
+- **SC-008**: Guessing a key is infeasible within any contest's lifetime: keys have 130 random
+  bits; past 20 wrong keys for a callsign in an hour, wrong keys are refused with a retry time
+  while the right key still signs in; one address can make at most 30 attempts an hour
+  (amended 2026-12-08, ADR-0026: the old per-callsign cap let strangers lock owners out).
 - **SC-009**: Every entrant request in FR-034 measures within the Free-plan limits in the Workers
   runtime, with the measurements recorded in `docs/FREE_TIER_BUDGET.md`.
 - **SC-010**: After an account deletion, no credential, session or open entry remains for it, every

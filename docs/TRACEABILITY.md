@@ -145,7 +145,7 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | SC-005 eligibility matches the rules page | `packages/rules-engine/test/unit/entry-eligibility-presets.test.ts` | covered |
 | SC-006 WAE 2027 dress rehearsal | `tests/e2e/dress-rehearsal.spec.ts` | covered |
 | SC-007 every organiser change audited | `scripts/entrants/*.test.ts` | covered |
-| SC-008 at most 20 key attempts per callsign per hour | `sessions.test.ts` | covered |
+| SC-008 key guessing infeasible; no lockout of the owner (ADR-0026) | `sessions.test.ts`; radio-kit `src/auth/auth.test.ts` | covered |
 | SC-009 endpoints within Free-plan limits | `apps/worker/bench/endpoints.bench-test.ts` (0.4–0.7 ms CPU, ≤ 10 queries) | covered |
 | SC-010 deletion changes no one else's results | `deletion.test.ts` | covered |
 | SC-011 accessibility checks pass | `tests/e2e/a11y.spec.ts`, `keyboard.spec.ts`; `contrast.test.ts` | covered |

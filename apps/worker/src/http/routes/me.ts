@@ -2,7 +2,16 @@
  * `/me*`: the signed-in entrant's own data (004 US5, US7; FR-012, FR-029, FR-030;
  * contracts/http-api.md). Nothing here returns verifiers, tokens or other entrants' data.
  */
-import { assertSameOrigin, jsonResponse, readJson, requireObject, requireString, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import {
+  API_SECURITY_HEADERS,
+  assertSameOrigin,
+  jsonResponse,
+  readJson,
+  requireObject,
+  requireString,
+  type RequestContext,
+  type Router,
+} from '@sdarc/radio-kit/http';
 import { consumeLimit } from '@sdarc/radio-kit/auth';
 import { requestAlias, withdrawAliasRequest } from '../../entrants/aliases.js';
 import { deleteAccount } from '../../entrants/deletion.js';
@@ -26,6 +35,7 @@ async function exportData(c: RequestContext<WorkerEnv>): Promise<Response> {
   const body = await exportFor(c.env.DB, p.playerId, c.now);
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
+      ...API_SECURITY_HEADERS,
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="worked-all-${p.callsign}-data.json"`,
       'Cache-Control': 'no-store',
