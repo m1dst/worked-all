@@ -4,7 +4,7 @@
  * (forgetting the key if the server refuses it). Hooks are all called before any conditional return
  * (War Machines' profile page broke this; research R13).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiClientError } from '@sdarc/radio-kit/web';
 import { api, keyStore, type PublicPrincipal, type SiteConfig } from './site.js';
 
@@ -38,6 +38,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [sessionLost, setSessionLost] = useState(false);
   const [roles, setRoles] = useState<Roles | null>(null);
+  // Counts sign-ins and sign-outs made on this page. A session check that started before one of them
+  // (the first `/auth/me` on load, say) is stale by the time it answers, so its answer is dropped:
+  // otherwise a quick sign-in is overwritten by "signed out" and the next page sends the visitor back.
+  const principalChanges = useRef(0);
 
   const signInWithRememberedKey = useCallback(async (): Promise<PublicPrincipal | null> => {
     const remembered = keyStore.load();
@@ -53,10 +57,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     setLoading(true);
+    const changes = principalChanges.current;
     try {
       const [cfg, me] = await Promise.all([api.get<SiteConfig>('/config'), api.get<{ authenticated: boolean; principal: PublicPrincipal | null }>('/auth/me')]);
       setConfig(cfg);
-      setPrincipalState(me.principal ?? (await signInWithRememberedKey()));
+      const p = me.principal ?? (await signInWithRememberedKey());
+      if (principalChanges.current === changes) setPrincipalState(p);
       setError(null);
     } catch (e) {
       setError(api.errorText(e));
@@ -72,7 +78,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       api.onSessionLost(() => {
+        const changes = principalChanges.current;
         void signInWithRememberedKey().then((p) => {
+          if (principalChanges.current !== changes) return;
           setPrincipalState(p);
           if (!p) setSessionLost(true);
         });
@@ -102,6 +110,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [principal, refreshRoles]);
 
   const setPrincipal = useCallback((p: PublicPrincipal | null) => {
+    principalChanges.current++;
     setPrincipalState(p);
     if (p) setSessionLost(false);
   }, []);
