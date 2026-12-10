@@ -108,8 +108,8 @@ describe('docs/LAUNCH.md', () => {
     /** Each follow-up's lead words, and what its runbook step must contain. */
     const COVER: [RegExp, RegExp[]][] = [
       [/^War Machines/, [/War Machines/]],
-      [/no tagged release/, [/git -C \.\.\/radio-kit tag -a v0\.1\.0/, /npm run kit:switch -- --tag v0\.1\.0/]],
-      [/Before CI can pass/, [/git -C \.\.\/radio-kit push origin main/, /gh secret set RADIO_KIT_TOKEN/]],
+      [/tagged release is in use/, [/git -C \.\.\/radio-kit tag -a v0\.1\.0/, /npm run kit:switch -- --tag v0\.1\.0/]],
+      [/no radio-kit token/, [/gh secret delete RADIO_KIT_TOKEN/, /--visibility public/]],
       [/^Other clubs/, [/public/]],
       [/SDARC's own site/, [/npm run setup/, /gh secret set CLOUDFLARE_API_TOKEN/]],
     ];

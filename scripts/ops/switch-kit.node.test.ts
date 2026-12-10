@@ -195,14 +195,16 @@ describe('kit:switch', () => {
     expect(r.lines.join('\n')).toContain('***');
   });
 
-  it('no access: says how to give it, and changes nothing', async () => {
+  it('no access: names the guide, and changes nothing', async () => {
     const d = project();
     const before = bytes(d);
     const r = deps(d, {
       git: () => ({ code: 128, stdout: '', stderr: "remote: Repository not found.\nfatal: could not read Username for 'https://github.com'" }),
     });
     expect(await switchKit(['--tag', 'v0.1.0'], r.deps)).toBe(1);
-    expect(r.lines.join('\n')).toContain("✗ can't read https://github.com/m1dst/radio-kit.git: set RADIO_KIT_TOKEN (docs/INSTALL.md#radio-kit-access)");
+    expect(r.lines.join('\n')).toContain(
+      "✗ can't read https://github.com/m1dst/radio-kit.git: check the repository address (docs/INSTALL.md#radio-kit-access)",
+    );
     expect(bytes(d)).toEqual(before);
   });
 

@@ -70,7 +70,7 @@ function commonProblems(file: string, text: string): string[] {
   if (!/^permissions:\s*\n\s+contents:\s*read\s*$/m.test(headerOf(text))) p.push(`${file}: top-level permissions must be exactly "contents: read"`);
   if (/:\s*write\b/.test(text)) p.push(`${file}: grants a write permission`);
   if (/pull_request_target/.test(text)) p.push(`${file}: uses pull_request_target (it runs fork code with secrets)`);
-  // The kit token never appears in a run: line, and every npm ci comes after the kit steps.
+  // No secret appears in a run: line, and no job that runs npm ci asks for a kit token.
   for (const [name, job] of jobsOf(text)) {
     for (const step of stepsOf(job)) {
       if (/secrets\.\w+/.test(runScript(step))) p.push(`${file} ${name}: a secret is used directly in a run: script (pass it through env)`);
@@ -82,32 +82,10 @@ function commonProblems(file: string, text: string): string[] {
 
 export function kitStepProblems(where: string, job: string): string[] {
   const p: string[] = [];
-  const steps = stepsOf(job);
-  const ci = steps.findIndex((s) => /^ {6}- run: npm ci\s*$/m.test(s));
-  const guard = steps.findIndex((s) => /HAS_KIT_TOKEN: \$\{\{ secrets\.RADIO_KIT_TOKEN != '' \}\}/.test(s));
-  // Since the switch to the tagged kit (LAUNCH step 7): npm ci installs it; git gets the token from
-  // the runner's global settings, set by one step before npm ci. No kit checkout beside the repository.
-  const access = steps.findIndex((s) => /name: radio-kit access/.test(s));
-  const checkout = steps.findIndex((s) => /repository: m1dst\/radio-kit/.test(s));
-  if (guard < 0 || guard > ci) p.push(`${where}: no radio-kit token guard before npm ci`);
-  else if (
-    !/RADIO_KIT_TOKEN is not set: see docs\/INSTALL\.md#radio-kit-access/.test(steps[guard]!) ||
-    !/fork's pull request gets no secrets/.test(steps[guard]!)
-  )
-    p.push(`${where}: the token guard must name RADIO_KIT_TOKEN, the guide, and why forks fail`);
-  if (access < 0 || access > ci || access < guard) p.push(`${where}: no radio-kit access step between the guard and npm ci`);
-  else {
-    const s = steps[access]!;
-    if (!/RADIO_KIT_TOKEN: \$\{\{ secrets\.RADIO_KIT_TOKEN \}\}/.test(s))
-      p.push(`${where}: the radio-kit access step must take secrets.RADIO_KIT_TOKEN through env`);
-    if (
-      !/git config --global url\."https:\/\/x-access-token:\$\{RADIO_KIT_TOKEN\}@github\.com\/m1dst\/radio-kit"\.insteadOf "https:\/\/github\.com\/m1dst\/radio-kit"/.test(
-        s,
-      )
-    )
-      p.push(`${where}: the radio-kit access step must give git the token through the runner's global settings only`);
-  }
-  if (checkout >= 0) p.push(`${where}: the tagged kit is installed by npm ci; there must be no radio-kit checkout`);
+  // radio-kit is public: npm ci installs the tagged kit with no token and no kit checkout.
+  if (/RADIO_KIT_TOKEN|x-access-token/.test(job)) p.push(`${where}: radio-kit is public; no job needs a kit token`);
+  if (stepsOf(job).some((s) => /repository: m1dst\/radio-kit/.test(s)))
+    p.push(`${where}: the tagged kit is installed by npm ci; there must be no radio-kit checkout`);
   return p;
 }
 
@@ -174,7 +152,7 @@ export function workflowProblems(w: Workflows): string[] {
   if (!(ciJobs.get('e2e') ?? '').includes('npm run test:e2e')) p.push("ci.yml e2e: doesn't run npm run test:e2e");
   // 013: the WAE season rehearsal (its own local installation) after the e2e suite.
   if (!/npm run test:e2e[\s\S]*npm run rehearse/.test(ciJobs.get('e2e') ?? '')) p.push("ci.yml e2e: doesn't run npm run rehearse after npm run test:e2e");
-  for (const m of w.ci.matchAll(/secrets\.(\w+)/g)) if (m[1] !== 'RADIO_KIT_TOKEN') p.push(`ci.yml: reads secrets.${m[1]} (CI reads only RADIO_KIT_TOKEN)`);
+  for (const m of w.ci.matchAll(/secrets\.(\w+)/g)) p.push(`ci.yml: reads secrets.${m[1]} (CI reads no secrets)`);
   if (/deploy\b.*--ci|wrangler deploy/.test(w.ci)) p.push('ci.yml: must never deploy');
 
   // Deploy.

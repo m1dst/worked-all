@@ -527,11 +527,11 @@ The dated launch steps, from now to the first day, are in [LAUNCH.md](LAUNCH.md)
 - **War Machines** has its own copy of the backup and restore scripts. The shared kit
   (radio-kit) now has the same code, made product-neutral. Moving War Machines to the kit's
   version is its owner's decision; until then there are two copies.
-- **radio-kit has no tagged release yet.** Worked All uses the local kit as a recorded exception to
-  the constitution's "released with a version". When the first tag exists, pin Worked All to it.
-- **Before CI can pass**, push radio-kit (its 008 and 009 commits are local) and add the
-  `RADIO_KIT_TOKEN` secret to Worked All's GitHub repository ([CI.md](CI.md)).
-- **Other clubs** can install once radio-kit is public or published (009 FR-016a,
+- **radio-kit's tagged release is in use.** Worked All pins a release tag in `package.json`; a
+  later release is adopted with `npm run kit:switch` ([CI.md](CI.md#adopting-a-kit-release)).
+- **CI needs no radio-kit token** since radio-kit went public on 2026-12-10. The old
+  `RADIO_KIT_TOKEN` secret can be deleted from Worked All's GitHub repository (LAUNCH.md step 6).
+- **Other clubs** can install now that radio-kit is public (009 FR-016a,
   [INSTALL.md](INSTALL.md)).
 - **SDARC's own site**: run `npm run setup` against SDARC's Cloudflare account, then add the
   Deploy secrets and variables ([CI.md](CI.md#secrets-and-variables)).

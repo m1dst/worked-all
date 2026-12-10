@@ -20,7 +20,8 @@ service operated by the authors.
   configs; rendered files and the installation manifest are git-ignored.
 - **The private kit:** while it is private, a read-only token serves only the owner's repository,
   CI and SDARC's installation. Other clubs install once radio-kit is public or published: a
-  release condition (FR-016a), not an exception to constitution II.
+  release condition (FR-016a), not an exception to constitution II. *Update 2026-12-10:* radio-kit
+  is public; CI and every installation fetch it with no token.
 
 ## Alternatives rejected
 - **Vendoring the kit into Worked All**: two copies (constitution VI).

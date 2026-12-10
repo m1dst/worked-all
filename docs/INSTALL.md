@@ -22,23 +22,12 @@ creating anything.
 
 ## radio-kit access
 
-Worked All uses the tagged release of radio-kit, the shared kit (`github:m1dst/radio-kit#v0.1.0`
-in `package.json`). `npm ci` fetches it.
-
-While radio-kit is private, that needs a read-only access token: a fine-grained GitHub token with
-"Contents: read" on `m1dst/radio-kit` only. Give it to git in your own git settings, never in a file
-in the repository:
-
-```text
-git config --global url."https://x-access-token:<token>@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
-```
-
-If you're signed in to GitHub with an account that can read radio-kit (for example through the
-GitHub CLI's credential helper), git uses that instead and no token is needed.
+Worked All uses a tagged release of radio-kit, the shared kit (`github:m1dst/radio-kit#vX.Y.Z`
+in `package.json`). radio-kit is public, so `npm ci` fetches it from GitHub with no token or
+sign-in.
 
 A later release is adopted with `npm run kit:switch -- --tag vX.Y.Z`
-([CI.md](CI.md#adopting-a-kit-release)). It reads the token from `RADIO_KIT_TOKEN` for that one
-command.
+([CI.md](CI.md#adopting-a-kit-release)).
 
 If radio-kit is missing, `npm run setup`, `npm run deploy` and `npm run doctor` stop straight
 away with "radio-kit isn't installed: see docs/INSTALL.md#radio-kit-access".

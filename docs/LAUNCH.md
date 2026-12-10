@@ -70,19 +70,19 @@ that they exist, that the dates run in order, and that every outward step is mar
 ### 6. Give CI read access to radio-kit
 - **When:** by 2026-12-08
 - **Who:** owner
-- **Approval:** owner approval (sets a secret on GitHub)
-- **Command:** `gh secret set RADIO_KIT_TOKEN` (paste a fine-grained token with "Contents: read" on
-  `m1dst/radio-kit` only when asked; it is never typed on the command line)
-- **Done when:** `gh secret list` names `RADIO_KIT_TOKEN`.
-- **Undo:** `gh secret delete RADIO_KIT_TOKEN`, and revoke the token in GitHub's settings.
+- **Approval:** owner approval (removes a secret on GitHub)
+- **Command:** none to give: radio-kit went public on 2026-12-10 (step 21, done early), so CI
+  reads it with no token. The `RADIO_KIT_TOKEN` secret this step used to set is no longer read:
+  remove it with `gh secret delete RADIO_KIT_TOKEN` and revoke the token in GitHub's settings.
+- **Done when:** `gh secret list` no longer names `RADIO_KIT_TOKEN`.
+- **Undo:** nothing to undo; no workflow reads the secret.
 
 ### 7. Switch Worked All to the tagged kit
 - **When:** by 2026-12-10
 - **Who:** maintainer
 - **Approval:** owner approval (the result is pushed to GitHub)
-- **Command:** `npm run kit:switch -- --tag v0.1.0` (with `RADIO_KIT_TOKEN` set in the
-  environment for that one command), then `npm test`. Replace the kit steps in both workflows with
-  the token step ([CI.md](CI.md#radio-kit-after-the-tag)), make CI's kit-pin step strict
+- **Command:** `npm run kit:switch -- --tag v0.1.0`, then `npm test`. Remove the kit checkout
+  steps from the workflows ([CI.md](CI.md#radio-kit)), make CI's kit-pin step strict
   (`npm run check:kit-pin -- --strict`), commit `package.json`,
   `package-lock.json`, `.npmrc` and the workflows, and push.
 - **Done when:** `package.json` names `github:m1dst/radio-kit#v0.1.0`, `npm test` passes, and
@@ -246,6 +246,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Approval:** owner approval (makes the kit public)
 - **Command:** `gh repo edit m1dst/radio-kit --visibility public --accept-visibility-change-consequences`
 - **Done when:** the kit is public (or published as a package), and INSTALL.md no longer needs a
-  token for it (009 FR-016a).
+  token for it (009 FR-016a). Done on 2026-12-10, ahead of launch.
 - **Undo:** `gh repo edit m1dst/radio-kit --visibility private --accept-visibility-change-consequences`
-  (forks made while it was public remain).
+  (forks made while it was public remain). CI would then need a kit token step again (git
+  history has it) and the `RADIO_KIT_TOKEN` secret from step 6.

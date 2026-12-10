@@ -1,15 +1,15 @@
 /**
  * 009 T026, T028: the CI and Deploy workflows follow contracts/workflows.md, and each seeded
  * violation is caught (SC-004): an unpinned action, a write permission, pull_request_target, a
- * deploy reachable from a fork, Cloudflare secrets in CI, a missing check, and the private kit's
- * steps (FR-015).
+ * deploy reachable from a fork, Cloudflare secrets in CI, a missing check, and a kit token step
+ * put back now that radio-kit is public.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { main as checkWorkflows } from './check-workflows.js';
 import { REPO_ROOT } from './product.js';
-import { jobsOf, runScript, stepsOf, workflowProblems, type Workflows } from './workflow-rules.js';
+import { jobsOf, runScript, workflowProblems, type Workflows } from './workflow-rules.js';
 
 const real: Workflows = {
   ci: readFileSync(join(REPO_ROOT, '.github', 'workflows', 'ci.yml'), 'utf8'),
@@ -44,17 +44,9 @@ describe('the workflows in this repository', () => {
     expect([...jobsOf(real.watch).keys()]).toEqual(['preflight', 'watch']);
   });
 
-  it('in every job that runs npm ci, the kit steps come first (FR-015)', () => {
-    for (const [file, text] of Object.entries(real))
-      for (const [name, job] of jobsOf(text)) {
-        const steps = stepsOf(job);
-        const ci = steps.findIndex((s) => /- run: npm ci\s*$/m.test(s));
-        if (ci < 0) continue;
-        const guard = steps.findIndex((s) => s.includes('RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access'));
-        expect(guard, `${file} ${name}`).toBeGreaterThanOrEqual(0);
-        expect(guard, `${file} ${name}`).toBeLessThan(ci);
-      }
-    expect(real.ci.match(/secrets\.RADIO_KIT_TOKEN/g)?.length).toBe(4);
+  it('radio-kit is public: no workflow asks for a kit token, and CI reads no secrets', () => {
+    for (const [file, text] of Object.entries(real)) expect(text, file).not.toMatch(/RADIO_KIT_TOKEN|x-access-token/);
+    expect(real.ci).not.toMatch(/secrets\./);
   });
 });
 
@@ -121,8 +113,15 @@ describe('seeded violations fail (SC-004)', () => {
       'a secret in a run: line',
       'ci' as const,
       '      - run: npm ci\n      - run: npm run lint',
-      '      - run: npm ci\n      - run: echo ${{ secrets.RADIO_KIT_TOKEN }}\n      - run: npm run lint',
+      '      - run: npm ci\n      - run: echo ${{ secrets.EXAMPLE }}\n      - run: npm run lint',
       /used directly in a run: script/,
+    ],
+    [
+      'a secret read by CI',
+      'ci' as const,
+      '      - run: npm ci\n      - run: npm run lint',
+      '      - run: npm ci\n      - run: npm run lint\n        env:\n          X: ${{ secrets.EXAMPLE }}',
+      /ci\.yml: reads secrets\.EXAMPLE \(CI reads no secrets\)/,
     ],
     [
       'a secret in a run: script after env:',
@@ -131,15 +130,13 @@ describe('seeded violations fail (SC-004)', () => {
       '            echo "${{ secrets.CLOUDFLARE_API_TOKEN }}"',
       /preflight: a secret is used directly in a run: script/,
     ],
-    ['no kit guard', 'ci' as const, "HAS_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN != '' }}", 'HAS_KIT_TOKEN: "true"', /no radio-kit token guard before npm ci/],
-    // Since the switch to the tagged kit (LAUNCH step 7).
-    ['no kit access step', 'deploy' as const, 'name: radio-kit access', 'name: kit', /no radio-kit access step between the guard and npm ci/],
+    // radio-kit is public: a kit token step put back is a mistake.
     [
-      'a kit access step without the secret in env',
+      'a kit token step put back',
       'deploy' as const,
-      'RADIO_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN }}',
-      'RADIO_KIT_TOKEN: ${{ github.token }}',
-      /must take secrets\.RADIO_KIT_TOKEN through env/,
+      '      - run: npm ci\n',
+      '      - name: radio-kit access\n        env:\n          RADIO_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN }}\n        run: git config --global url."https://x-access-token:${RADIO_KIT_TOKEN}@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"\n      - run: npm ci\n',
+      /deploy\.yml deploy: radio-kit is public; no job needs a kit token/,
     ],
     [
       'a kit checkout left beside the tagged kit',

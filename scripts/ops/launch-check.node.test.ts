@@ -125,7 +125,7 @@ beforeAll(async () => {
   );
   backups = [{ file: 'backups/test-club-2026-12-25.wabak', createdAt: '2026-12-25T09:00:00Z', environment: 'remote', database: 'worked-all-test-club' }];
   gh = {
-    secrets: ['RADIO_KIT_TOKEN', 'CLOUDFLARE_API_TOKEN'],
+    secrets: ['CLOUDFLARE_API_TOKEN'],
     variables: ['CLOUDFLARE_ACCOUNT_ID', 'WA_INSTALLATION_ID'],
     remote: true,
     works: true,
@@ -307,10 +307,10 @@ describe('launch check', () => {
       0,
     ],
     [
-      'RADIO_KIT_TOKEN missing',
+      'CLOUDFLARE_API_TOKEN missing',
+      () => void (gh.secrets = []),
       () => void (gh.secrets = ['CLOUDFLARE_API_TOKEN']),
-      () => void (gh.secrets = ['RADIO_KIT_TOKEN', 'CLOUDFLARE_API_TOKEN']),
-      /✗ Secrets: missing: RADIO_KIT_TOKEN/,
+      /✗ Secrets: missing: CLOUDFLARE_API_TOKEN/,
       'add them in the repository settings (docs/CI.md#secrets-and-variables; owner approval)',
       1,
     ],

@@ -57,8 +57,6 @@ Set these in the repository's **Settings → Secrets and variables → Actions**
 
 | Name | Kind | Used by | What |
 |---|---|---|---|
-| `RADIO_KIT_TOKEN` | secret | every workflow | read-only token for `m1dst/radio-kit` (fine-grained, "Contents: read", that repository only) |
-| `RADIO_KIT_REF` | variable, optional | every workflow | the kit branch or commit while Worked All links the kit locally (default `main`) |
 | `CLOUDFLARE_API_TOKEN` | secret | Deploy, Season watch | the Cloudflare API token below |
 | `CLOUDFLARE_ACCOUNT_ID` | variable (or secret) | Deploy, Season watch | the account's id |
 | `WA_INSTALLATION_ID` | variable | Deploy, Season watch | the installation's name, as given to setup (for example `sdarc-wa`) |
@@ -81,41 +79,12 @@ limited to the club's account, with:
 The token never leaves GitHub's secret store: the workflow passes it to Wrangler through the
 environment, and GitHub masks it in logs.
 
-## radio-kit while it's private
+## radio-kit
 
-CI can only pass once the radio-kit commits Worked All needs are **pushed** to
-`m1dst/radio-kit`. Pushing the kit is the owner's step.
-
-Each job that installs dependencies first:
-1. fails with "RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access" if the secret is
-   missing;
-2. checks out `m1dst/radio-kit` at `RADIO_KIT_REF` with the token, without keeping the
-   credentials;
-3. moves it beside the repository (`../radio-kit`, where `package.json` links it) and installs its
-   dependencies.
-
-### Pull requests from forks
-
-GitHub gives no secrets to workflows run for a fork's pull request. While radio-kit is private,
-CI for such a pull request therefore fails at the first step, with a message saying why. To check
-a contributor's change, push it to a branch in the main repository and let CI run there. This
-ends when radio-kit is public: the kit steps then need no token.
-
-### radio-kit after the tag
-
-When the owner tags a kit release and Worked All's `package.json` switches to
-`github:m1dst/radio-kit#vX.Y.Z`, replace the three kit steps in each job with one step that
-gives git the token (in the runner's global settings, never in a file in the repository):
-
-```yaml
-- name: radio-kit access
-  env:
-    RADIO_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN }}
-  run: git config --global url."https://x-access-token:${RADIO_KIT_TOKEN}@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
-```
-
-`npm ci` then fetches the tagged kit. From then on `check:kit-link` refuses a change that switches
-back to a local link.
+radio-kit is public. `package.json` pins a release tag (`github:m1dst/radio-kit#vX.Y.Z`) and
+`npm ci` fetches it with no token, so CI reads no secrets and a pull request from a fork is checked
+like any other. `check:kit-link` refuses a change that switches back to a local folder link, and
+`npm run check:workflows` fails if a kit token step is put back.
 
 ### Adopting a kit release
 
@@ -128,15 +97,14 @@ npm run kit:switch -- --tag v0.1.0
 
 It:
 - checks that the tag exists first, and changes nothing when it doesn't ("tag v0.1.0 not found")
-  or when it can't read the private kit (set `RADIO_KIT_TOKEN` in your environment; the command
-  gives it to git through `GIT_CONFIG_*` variables only, never on a command line or in a file);
+  or when it can't read the kit;
 - sets `@sdarc/radio-kit` to `github:m1dst/radio-kit#v0.1.0`;
 - adds `allow-git=root` to `.npmrc`. npm 12 fetches no git dependency by default; `root` allows
   only the ones Worked All's own `package.json` names;
 - runs `npm install`, and puts `package.json`, `package-lock.json` and `.npmrc` back exactly as
   they were if that fails.
 
-Then run `npm test`, replace the kit steps in both workflows as above, and commit. `check:kit-link`
+Then run `npm test` and commit. `check:kit-link`
 refuses a later change back to `file:../radio-kit`. ADR-0020 records the decision.
 
 ## Rollback notes
