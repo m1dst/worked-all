@@ -69,6 +69,28 @@ describe('Register', () => {
 });
 
 describe('Sign in', () => {
+  it("stays signed in when the page's first session check answers after the sign-in", async () => {
+    at('/signin');
+    fakeApi({ ...signedOut, ...account, 'POST /auth/login': () => ({ json: { authenticated: true, principal: PRINCIPAL } }) });
+    // Hold the first /auth/me (sent on load, before signing in) until the sign-in has finished.
+    const fake = globalThis.fetch;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/auth/me')) await held;
+      return fake(input, init);
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.type(await screen.findByLabelText('Callsign'), 'g4oed');
+    await user.type(screen.getByLabelText('Access key'), KEY);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/account'));
+    release();
+    expect(await screen.findByRole('heading', { level: 2, name: 'G4OED' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/account');
+  });
+
   it('uses username/current-password autocomplete and remembers the key only when ticked', async () => {
     at('/signin');
     const api = fakeApi({ ...signedOut, ...account, 'POST /auth/login': () => ({ json: { authenticated: true, principal: PRINCIPAL } }) });
