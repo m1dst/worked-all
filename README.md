@@ -69,6 +69,7 @@ The full guide, including automatic deploys from GitHub, is [Installing and upda
 ### Guides for organisers
 
 - [Running a season](docs/OPERATIONS.md)
+- [Launching a season](docs/LAUNCH.md): the dated steps SDARC follows for its first season, WAE 2027
 - [The scheme library](docs/scheme-library.md) and [the rules reference](docs/rules-reference.md)
 - [The rules playground](docs/playground.md)
 - [Entrants](docs/entrants.md), [scoring](docs/scoring.md), [results](docs/results.md) and
