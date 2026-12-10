@@ -45,6 +45,20 @@ shared service, no licence key, no paid infrastructure. It is the sister project
 Scores are on the honour system, as in most club award schemes: there is no QSL or LoTW
 cross-checking.
 
+## Screenshots
+
+From a local rehearsal of a whole season (`npm run rehearse`), with synthetic entrants and logs.
+
+| Home | Live leaderboard |
+| --- | --- |
+| ![The home page, with the winners announced](docs/screenshots/home.png) | ![The overall leaderboard, with points by mode group](docs/screenshots/leaderboard.png) |
+| **Published results** | **An entrant's page** |
+| ![The published results and awards](docs/screenshots/results.png) | ![An entrant's score, judges' adjustment and contacts](docs/screenshots/entrant.png) |
+| **Printable certificate** | **Rules playground** |
+| ![A winner's certificate, with a link to verify it](docs/screenshots/certificate.png) | ![The rules playground: a preset's JSON beside its rules page](docs/screenshots/playground.png) |
+
+<p align="center"><img src="docs/screenshots/phone-results.png" alt="The results page on a phone" width="300"></p>
+
 ## Running it for your club
 
 You need **Node.js 22.12+**, **git**, and a **Cloudflare account** (the free plan is enough).
