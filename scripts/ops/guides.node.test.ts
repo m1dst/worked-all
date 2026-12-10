@@ -87,6 +87,7 @@ describe('the install and CI guides', () => {
   it('has the anchors the commands and workflows point to', () => {
     expect(read('docs', 'INSTALL.md')).toMatch(/^## radio-kit access$/m);
     expect(read('docs', 'CI.md')).toMatch(/^## Rollback notes$/m);
-    expect(read('docs', 'CI.md')).toMatch(/^### radio-kit after the tag$/m);
+    expect(read('docs', 'CI.md')).toMatch(/^## radio-kit$/m);
+    expect(read('docs', 'CI.md')).toMatch(/^### Adopting a kit release$/m);
   });
 });

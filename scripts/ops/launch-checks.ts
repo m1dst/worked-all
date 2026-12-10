@@ -53,7 +53,7 @@ export interface LaunchDeps {
 export const DEFAULT_CONTEST = 'wae-2027';
 export const BACKUP_RECENT_DAYS = 7;
 export const COUNTRY_RECENT_DAYS = 30;
-export const EXPECTED_SECRETS = ['RADIO_KIT_TOKEN', 'CLOUDFLARE_API_TOKEN'];
+export const EXPECTED_SECRETS = ['CLOUDFLARE_API_TOKEN'];
 /** CLOUDFLARE_ACCOUNT_ID may be a variable or a secret (docs/CI.md). */
 export const EXPECTED_VARIABLES = ['CLOUDFLARE_ACCOUNT_ID', 'WA_INSTALLATION_ID'];
 const LOCAL_CONFIG = 'wrangler.dev.generated.jsonc';

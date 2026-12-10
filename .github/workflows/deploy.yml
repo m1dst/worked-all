@@ -62,18 +62,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: radio-kit token
-        env:
-          HAS_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN != '' }}
-        run: |
-          if [ "$HAS_KIT_TOKEN" != "true" ]; then
-            echo "::error::RADIO_KIT_TOKEN is not set: see docs/INSTALL.md#radio-kit-access. A fork's pull request gets no secrets, so it can be checked only once radio-kit is public, or from a branch in the main repository."
-            exit 1
-          fi
-      - name: radio-kit access
-        env:
-          RADIO_KIT_TOKEN: ${{ secrets.RADIO_KIT_TOKEN }}
-        run: git config --global url."https://x-access-token:${RADIO_KIT_TOKEN}@github.com/m1dst/radio-kit".insteadOf "https://github.com/m1dst/radio-kit"
       - run: npm ci
       # Writes the version, address and rollback bookmark to the run summary.
       - name: Deploy

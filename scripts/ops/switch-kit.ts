@@ -5,9 +5,9 @@
  * package-lock.json in memory and writes them back if `npm install` fails. Afterwards check:kit-link
  * refuses a switch back to a folder link (009 FR-016).
  *
- * The token (RADIO_KIT_TOKEN or GITHUB_TOKEN) reaches git only through GIT_CONFIG_* environment
- * variables, as CI's URL rewrite does (docs/CI.md). It never goes on a command line or into a file,
- * and any output that echoes it shows *** instead.
+ * radio-kit is public, so no token is needed. If one is set (RADIO_KIT_TOKEN or GITHUB_TOKEN), it
+ * reaches git only through GIT_CONFIG_* environment variables. It never goes on a command line or
+ * into a file, and any output that echoes it shows *** instead.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -77,7 +77,7 @@ export async function switchKit(argv: readonly string[], d: SwitchDeps): Promise
   if (r.code !== 0) {
     const why = scrub(r.stderr.trim());
     if (/Authentication failed|could not read Username|Repository not found|403|401/i.test(why))
-      d.out(`✗ can't read ${repo}: set RADIO_KIT_TOKEN (docs/INSTALL.md#radio-kit-access)`);
+      d.out(`✗ can't read ${repo}: check the repository address (docs/INSTALL.md#radio-kit-access)`);
     else d.out(`✗ can't read ${repo}`);
     if (why) d.out(`    ${why.split('\n').join('\n    ')}`);
     d.out('Nothing was changed.');
