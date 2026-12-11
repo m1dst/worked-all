@@ -4,6 +4,7 @@
  */
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { makeAdjustment } from '../../src/results/adjust.js';
 import { finalise } from '../../src/results/finalise.js';
 import { readSource } from '../../src/rerun/source.js';
 import { runImport } from '../../src/rerun/run.js';
@@ -57,5 +58,28 @@ describe('a re-run contest in public', () => {
     expect(cert.json).toMatchObject({ ref: award!.ref, kind: 'award', contest: { id: CONTEST } });
     const results = await anon().get(`/contests/${CONTEST}/results`);
     expect(results.status).toBe(200);
+  });
+
+  it('gives an imported entrant the same public entrant page as any entrant (FR-019)', async () => {
+    await imported();
+    const r = await anon().get(`/contests/${CONTEST}/entrants/G0TST`);
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(r.json)).toContain('G0TST');
+  });
+
+  it('removes an imported entrant on request with a judging adjustment (FR-021)', async () => {
+    await imported();
+    const onBoard = async () => ((await anon().get(`/contests/${CONTEST}/boards/year`)).json.rows as { callsign: string }[]).map((x) => x.callsign);
+    expect(await onBoard()).toContain('M0KYB');
+    await makeAdjustment(env.DB, {
+      contestId: CONTEST,
+      actor: 'judge',
+      reason: 'Asked to be left out',
+      now: RERUN_NOW + 120,
+      publicReason: 'Asked to be left out',
+      callsign: 'M0KYB',
+      kind: 'disqualify',
+    });
+    expect(await onBoard()).not.toContain('M0KYB');
   });
 });

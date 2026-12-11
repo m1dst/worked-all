@@ -249,3 +249,7 @@ uploads_close_at`, so `versionsInForce` filtered those versions out and scoring 
 file. The freeze now uses the later of the close and the contest's first recorded version (its
 opening); contests opened before their close are frozen at the close as before
 (`apps/worker/test/rerun/live-order.test.ts`).
+
+The rehearsal was repeated in the live order (lists added and the contest registered on
+12 December 2026, after its close; the freeze; `results advance` to judging): the same 329,194 rows
+over five runs, 147 of 147, and finalising gives 35 certificates.

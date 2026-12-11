@@ -255,7 +255,7 @@ then `/recover` gives a key shown once; the member sees their contacts and can d
 
 ## Phase 7: End-to-end, documentation and checks
 
-- [ ] T031 [P] `tests/e2e/rerun.spec.ts` (synthetic fixture, the e2e server). It covers the
+- [X] T031 [P] `tests/e2e/rerun.spec.ts` (synthetic fixture, the e2e server). It covers the
   quickstart as one journey:
   1. register the fixture contest `--status open`, then `results advance` to judging;
   2. `contest rerun --dry-run`, then a real run;
@@ -263,7 +263,8 @@ then `/recover` gives a key shown once; the member sees their contacts and can d
   4. `recovery issue` and `/recover` for G0TST.
 
   Add the contest page with the note to the 019 accessibility checklist views
-  (`tests/acceptance/views.ts`).
+  (`tests/acceptance/views.ts`). Outcome: the views are keyed by route and the contest overview is
+  already swept; the journey runs axe on the overview with the note showing, and on the leaderboard.
 - [X] T032 [P] `docs/OPERATIONS.md`: add a section "Re-running a past contest from members' logs",
   following quickstart.md: the folder layout, the order of steps (lists, dry run before registering,
   register open, advance, import over two days, finalise), removal on request by disqualification or
@@ -278,7 +279,7 @@ then `/recover` gives a key shown once; the member sees their contacts and can d
   - the rebuild's rows.
 
   Do not run against the live site (that needs the owner's go-ahead at each step).
-- [ ] T035 [P] `docs/TRACEABILITY.md`: map 025's FR-001–FR-022 and SC-001–SC-006 to their tests.
+- [X] T035 [P] `docs/TRACEABILITY.md`: map 025's FR-001–FR-022 and SC-001–SC-006 to their tests.
   README status: add spec 025 to the "Built so far" sentence.
 - [ ] T036 Full checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`,
   `npm run build`, `npm run test:e2e`, `npm run check:migrations`, `npm run check:portability`.

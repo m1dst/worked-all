@@ -654,3 +654,32 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | SC-005 draws are reproducible and always possible | `bonus-draw.property.test.ts` (100 seeds) | covered |
 | SC-006 nothing else moved | the full suite, every preset's golden results | covered |
 | SC-007 an entrant can work out a callsign's value | the rules page's table and example (`rules-text-023.test.ts`); hand check in quickstart | covered |
+
+## 025 re-run a finished contest from members' logs
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001–FR-002 organiser only, through the front door; local or live, asking first | `scripts/admin/rerun.test.ts` (dispatch: a real run is a write, a dry run isn't); `tests/e2e/rerun.spec.ts` | covered |
+| FR-003 logs and entrant list read on the organiser's computer, hashed, never sent | `apps/worker/test/rerun/source.test.ts`; `scripts/admin/rerun.test.ts` | covered |
+| FR-004–FR-005 closed or judging contests; never final; never still taking uploads | `apps/worker/test/entries/enter-for-rerun.test.ts`; `apps/worker/test/rerun/plan.test.ts`; `live-order.test.ts` (registered after its close) | covered |
+| FR-006–FR-008 the dry run: entrants, refusals, eligibility, other contests, writes, scores; writes nothing; same checks as the import | `apps/worker/test/rerun/plan.test.ts`, `dry-run.test.ts` (table digests), `import.test.ts` (scores equal the dry run's) | covered |
+| FR-007 comparison with the published results | `apps/worker/test/rerun/compare.test.ts`; `scripts/admin/rerun.real-data.node.test.ts` (private logs) | covered |
+| FR-009–FR-010 existing accounts reused; new records have no key | `apps/worker/test/rerun/import.test.ts`; `claim.test.ts` | covered |
+| FR-011 entry with the list group, by the organiser, first contact as first upload | `enter-for-rerun.test.ts`; `import.test.ts` | covered |
+| FR-012 the upload's own checks against the contest's window; arrival at the contact | `apps/worker/test/rerun/checks.test.ts` (parity with the upload batch) | covered |
+| FR-013 scores by the site's rebuild | `import.test.ts`; `budget.test.ts` | covered |
+| FR-014 a second run changes nothing; a stopped run carries on | `import.test.ts`; `budget.test.ts` (same results as one run) | covered |
+| FR-015 one audit row per run, with file hashes | `import.test.ts`; `budget.test.ts`; `apps/worker/test/audit.test.ts` | covered |
+| FR-016 no activity | `import.test.ts` | covered |
+| FR-017 the results steps as usual; certificates verify | `apps/worker/test/rerun/public.test.ts`; `tests/e2e/rerun.spec.ts` | covered |
+| FR-018 the public re-run note on Overview and Results | `public.test.ts`; `apps/web/src/pages/contest-rerun.test.tsx`; `tests/e2e/rerun.spec.ts` (axe) | covered |
+| FR-019 the same public entrant pages | `public.test.ts` | covered |
+| FR-020 public as soon as imported | `public.test.ts`; `tests/e2e/rerun.spec.ts` (leaderboard before finalising) | covered |
+| FR-021 removal on request by a judging adjustment (or a correction once final) | `public.test.ts` (disqualify) | covered |
+| FR-022 no personal data beyond an upload's | `import.test.ts` (no credentials); the contacts go through the upload's own statement | covered |
+| SC-001 147 of 147 | `scripts/admin/rerun.real-data.node.test.ts`; research R12 (the stored scores after the rehearsal) | covered (local) |
+| SC-002 dry run = leaderboards | `import.test.ts` | covered |
+| SC-003 a second run changes nothing | `import.test.ts`; research R12 (3 rows: timestamp, version bump, audit) | covered |
+| SC-004 unclaimed records can't be signed in to | `claim.test.ts`; `tests/e2e/rerun.spec.ts` | covered |
+| SC-005 within three days | research R12: five days at the 70,000-row guard (about 330,000 rows) | **not met** (owner decision) |
+| SC-006 no uploads afterwards | `import.test.ts` | covered |

@@ -26,6 +26,8 @@ shared service, no licence key, no paid infrastructure. It is the sister project
 - **Live leaderboards and progress:** what each member has worked, and what they still need.
 - **Results:** automatic start and finish, a judging period with recorded adjustments, awards,
   published results with corrections, printable certificates, and a Hall of Fame of past schemes.
+  A scheme the club ran somewhere else can be re-run from the members' logs and published like any
+  other ([how](docs/OPERATIONS.md#a-past-contest-should-be-re-run-from-members-logs)).
 - **More than one kind of scheme:**
   - year-long "Worked All" schemes, with several running side by side if you like;
   - monthly challenges, where each month counts something different;
