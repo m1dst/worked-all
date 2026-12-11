@@ -7,7 +7,7 @@ import { CONFIG, fakeApi } from '../test-api.js';
 const signedOut = { 'GET /config': () => ({ json: CONFIG }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }) };
 const OVERVIEW = {
   id: 'scrabble-2026',
-  title: 'SDARC Scrabble 2026',
+  title: 'Scrabble 2026',
   tagline: null,
   status: 'final',
   startsAt: '2026-01-01T00:00:00Z',
@@ -32,7 +32,7 @@ const FUN = [
   },
 ];
 const RESULTS = (funAwards: unknown[]) => ({
-  contest: { id: 'scrabble-2026', title: 'SDARC Scrabble 2026', status: 'final' },
+  contest: { id: 'scrabble-2026', title: 'Scrabble 2026', status: 'final' },
   revision: rev,
   revisions: [rev],
   awards: [

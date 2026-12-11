@@ -41,4 +41,14 @@ export { MoveError, moveContest, moveDate, type Moved } from './schema/move.js';
 
 // 026 (ADR-0027): unofficial fun awards
 export { FUN_KIND_IDS, FUN_KINDS, funFigure, isFunKind, thousands, type FunFigureDetail, type FunKind, type FunKindId } from './fun/kinds.js';
-export { funAwards, funContext, measureEntrant, LUCKY_CHARM_MINIMUM, type EntrantMeasures, type FunEntrantInput, type FunKindResult, type FunMeasure, type FunWinner } from './fun/index.js';
+export {
+  funAwards,
+  funContext,
+  measureEntrant,
+  LUCKY_CHARM_MINIMUM,
+  type EntrantMeasures,
+  type FunEntrantInput,
+  type FunKindResult,
+  type FunMeasure,
+  type FunWinner,
+} from './fun/index.js';

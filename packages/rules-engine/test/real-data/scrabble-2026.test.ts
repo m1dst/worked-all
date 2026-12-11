@@ -47,8 +47,10 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   if (!available) return;
   const oracle = JSON.parse(read('oracle.json')) as Oracle;
   const ref = refFrom(readFileSync(CTY, 'utf8'), [JSON.parse(read('lists/members.json')) as ListSnapshot], 'cty.dat');
-  const entrants = (JSON.parse(read('entrants.json')) as Array<{ callsign: string; lists: string[]; declarations: Record<string, string> }>).map((e) =>
-    entrant(e.callsign, e),
+  // Scrabble 2026 had no power category, so the entrant list carries no declarations; the WAP 2019
+  // cross-check below puts everyone in its 100 W category, as the club's oracle did.
+  const entrants = (JSON.parse(read('entrants.json')) as Array<{ callsign: string; lists: string[]; declarations?: Record<string, string> }>).map((e) =>
+    entrant(e.callsign, { ...e, declarations: e.declarations ?? { power: '100W' } }),
   );
 
   // Upload as the website will: records radio-kit rejects are counted, not fatal.
