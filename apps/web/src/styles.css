@@ -2007,3 +2007,340 @@ input[type='file']:hover::file-selector-button {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* 026: unofficial fun certificates and designs that match the contest (pages/CertificateArt.tsx).
+   The artwork is decoration at the edges, never under the text; it keeps its colours in print. */
+.certificate--art,
+.certificate--fun {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.certificate--art > p,
+.certificate--art > ul {
+  position: relative;
+  z-index: 1;
+}
+.certificate__art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.certificate--fun {
+  border: 12px solid var(--wa-fun-green);
+  background: var(--wa-fun-paper);
+  padding-top: 3.25rem;
+}
+.certificate .certificate__ribbon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.35rem 1rem;
+  background: var(--wa-fun-green);
+  color: var(--wa-on-fun-green);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.95rem;
+}
+.certificate__fun-label {
+  display: inline-block;
+  padding: 0.35rem 1.1rem;
+  background: var(--wa-fun-green);
+  color: var(--wa-fun-gold);
+  font-family: var(--wa-font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border-radius: 6px;
+}
+.certificate__figure {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.certificate__joint {
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* tiles: a wooden rack round the page and under the callsign, blank tiles in the corners. */
+.certificate--tiles {
+  border: 12px solid var(--wa-rack);
+  padding-left: 4.5rem;
+  padding-right: 4.5rem;
+}
+.certificate--tiles.certificate--fun {
+  border-color: var(--wa-fun-green);
+}
+.certificate--tiles .certificate__callsign {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-size: clamp(1.8rem, 7vw, 3.4rem);
+  letter-spacing: 0;
+}
+.certificate--tiles .certificate__callsign .tiles {
+  justify-content: center;
+  gap: 0.08em;
+}
+.certificate--tiles .certificate__callsign .tile {
+  box-shadow: 0 0.06em 0 var(--wa-tile-edge);
+  min-width: 1.3em;
+  height: 1.4em;
+}
+.certificate--tiles .certificate__callsign .tile__value {
+  font-size: 0.32em;
+  right: 0.25em;
+  bottom: 0.2em;
+}
+.certificate__rack {
+  display: block;
+  height: 0.28em;
+  margin: 0.06em -0.25em 0;
+  background: var(--wa-rack);
+  border-radius: 0 0 0.12em 0.12em;
+}
+.certificate--tiles .certificate__fun-label {
+  background: none;
+  padding: 0.2rem 0;
+}
+.word-tiles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2em 0.6em;
+}
+.certificate__corner {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(2, 1.6rem);
+  gap: 3px;
+  font-size: 1rem;
+}
+.certificate__corner--tl {
+  top: 0.75rem;
+  left: 0.75rem;
+}
+.certificate__corner--tr {
+  top: 0.75rem;
+  right: 0.75rem;
+}
+.certificate__corner--bl {
+  bottom: 0.75rem;
+  left: 0.75rem;
+}
+.certificate__corner--br {
+  bottom: 0.75rem;
+  right: 0.75rem;
+}
+.certificate--fun .certificate__corner--tl,
+.certificate--fun .certificate__corner--tr {
+  top: 3rem;
+}
+.certificate__corner--tl .tile:nth-child(3),
+.certificate__corner--bl .tile:nth-child(3) {
+  grid-column: 1;
+}
+.certificate__corner--tr .tile:nth-child(3),
+.certificate__corner--br .tile:nth-child(3) {
+  grid-column: 2;
+}
+.tile--blank {
+  min-width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* bingo: a daubed card at the top left and a called ball at the top right. */
+.certificate--bingo {
+  padding-left: 7rem;
+  padding-right: 7rem;
+}
+.certificate__bingo-card,
+.certificate__bingo-ball {
+  position: absolute;
+  top: 1rem;
+}
+.certificate__bingo-card {
+  left: 1rem;
+  width: 5rem;
+}
+.certificate__bingo-ball {
+  right: 1rem;
+  width: 4.5rem;
+}
+.certificate--fun .certificate__bingo-card,
+.certificate--fun .certificate__bingo-ball {
+  top: 3.25rem;
+}
+.art-card {
+  fill: var(--wa-bingo-card);
+}
+.art-card-head {
+  fill: var(--wa-fun-green);
+  opacity: 0.35;
+}
+.art-cell {
+  fill: var(--wa-bingo-cell);
+}
+.art-daub {
+  fill: var(--wa-bingo-daub);
+  opacity: 0.85;
+}
+.art-ball {
+  fill: var(--wa-bingo-ball);
+}
+.art-ball-face {
+  fill: var(--wa-white);
+}
+.art-ball-number {
+  fill: var(--wa-on-bingo-ball);
+  font: 700 22px var(--wa-font-heading);
+}
+.art-shine {
+  fill: var(--wa-white);
+  opacity: 0.45;
+}
+
+/* outdoors: hills, trees and a flag on the summit along the foot of the page. */
+.certificate--outdoors {
+  padding-bottom: 6.5rem;
+}
+.certificate__hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5.5rem;
+}
+.art-hill-far {
+  fill: var(--wa-hill-far);
+}
+.art-hill {
+  fill: var(--wa-hill);
+}
+.art-tree {
+  fill: var(--wa-tree);
+}
+.art-trunk {
+  fill: var(--wa-trunk);
+}
+.art-pole {
+  stroke: var(--wa-ink);
+  stroke-width: 1.5;
+}
+.art-flag {
+  fill: var(--wa-flag);
+}
+
+/* distance: a great-circle arc over the top and a globe's graticule in the corner. */
+.certificate--distance {
+  padding-top: 4.5rem;
+}
+.certificate--distance.certificate--fun {
+  padding-top: 7rem;
+}
+.certificate__arc {
+  position: absolute;
+  top: 0.75rem;
+  left: 6%;
+  width: 88%;
+  height: 3.5rem;
+}
+.certificate--fun .certificate__arc {
+  top: 3rem;
+}
+.certificate__globe {
+  position: absolute;
+  right: -1.5rem;
+  bottom: -1.5rem;
+  width: 9rem;
+}
+.art-graticule {
+  fill: none;
+  stroke: var(--wa-graticule);
+  stroke-width: 1.5;
+}
+.art-arc {
+  fill: none;
+  stroke: var(--wa-arc);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 6;
+  vector-effect: non-scaling-stroke;
+}
+.art-end {
+  stroke: var(--wa-arc);
+  stroke-width: 12;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Narrow screens: the artwork shrinks and the text keeps the middle. */
+@media (max-width: 600px) {
+  .certificate--tiles,
+  .certificate--bingo {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+  .certificate__corner,
+  .certificate__bingo-card,
+  .certificate__bingo-ball {
+    display: none;
+  }
+  .certificate__globe {
+    width: 6rem;
+  }
+  .certificate .certificate__ribbon {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    padding: 0.4rem 0.5rem;
+  }
+  .certificate--fun {
+    padding-top: 2.75rem;
+  }
+  .certificate--distance.certificate--fun {
+    padding-top: 5.5rem;
+  }
+  .certificate--tiles .certificate__fun-label {
+    font-size: 1.15rem;
+  }
+}
+
+/* The print-all page: one certificate to a page. */
+.fun-certificates .certificate {
+  break-after: page;
+  page-break-after: always;
+}
+.fun-certificates .certificate:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+@media print {
+  .certificate.certificate--art,
+  .certificate.certificate--fun {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .certificate.certificate--fun {
+    border-color: var(--wa-fun-green);
+    background: var(--wa-fun-paper);
+  }
+  .certificate.certificate--tiles:not(.certificate--fun) {
+    border-color: var(--wa-rack);
+  }
+  .certificate--tiles .certificate__callsign {
+    align-self: center;
+    font-size: 40pt;
+  }
+  .certificate__fun-label {
+    align-self: center;
+  }
+  .fun-certificates .certificate {
+    margin: 0;
+  }
+}

@@ -95,6 +95,13 @@ const PAIRS: [string, string, number, string][] = [
   // 023: callsign tiles (letters and their values).
   ['--wa-on-tile', '--wa-tile-face', 7, 'letters and values on callsign tiles'],
   ['--wa-tile-edge', '--wa-league-cell', 3, 'callsign tile edges'],
+  // 026: fun awards and the themed certificates.
+  ['--wa-fun-gold', '--wa-fun-green', 4.5, 'a fun award’s gold label on its green card'],
+  ['--wa-on-fun-green', '--wa-fun-green', 7, 'text on a fun award card'],
+  ['--wa-ink', '--wa-fun-paper', 7, 'text on a fun certificate'],
+  ['--wa-on-tile', '--wa-tile-face', 7, 'tiles on a certificate'],
+  ['--wa-tile-edge', '--wa-fun-paper', 3, 'tile edges on a fun certificate'],
+  ['--wa-on-bingo-ball', '--wa-white', 7, 'the number on a bingo ball’s face'],
   ['--wa-league-ink', '--wa-league-head', 7, 'league table headings'],
   ['--wa-league-ink', '--wa-league-label', 7, 'league table callsign column'],
   ['--wa-league-link', '--wa-league-label', 4.5, 'callsign links in a league table'],

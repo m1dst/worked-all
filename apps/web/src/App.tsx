@@ -6,7 +6,7 @@ import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Account } from './pages/Account.js';
 import { Enter } from './pages/Enter.js';
 import { Home } from './pages/Home.js';
-import { Certificate, Verify } from './pages/Certificate.js';
+import { Certificate, FunCertificates, Verify } from './pages/Certificate.js';
 import { Contest, type ContestTab } from './pages/Contest.js';
 import { Leaderboard } from './pages/Leaderboard.js';
 import { Entrant } from './pages/Entrant.js';
@@ -57,6 +57,7 @@ function Routes() {
   const revision = matchPath('/contests/:id/results/revisions/:n', path);
   const cert = matchPath('/certificates/:ref', path);
   const verify = matchPath('/verify/:ref', path);
+  const funCerts = matchPath('/contests/:id/fun-certificates', path);
   const cards = matchPath('/contests/:id/cards', path);
   const orgContest = matchPath('/organiser/contests/:id', path);
   const secrets = matchPath('/contests/:id/secrets', path);
@@ -81,11 +82,13 @@ function Routes() {
                   ? 'Hall of Fame'
                   : cert
                     ? 'Certificate'
-                    : verify || path === '/verify'
-                      ? 'Verify a certificate'
-                      : revision || tabMatch
-                        ? 'Contest'
-                        : (TITLES[path] ?? 'Not found');
+                    : funCerts
+                      ? 'Fun certificates'
+                      : verify || path === '/verify'
+                        ? 'Verify a certificate'
+                        : revision || tabMatch
+                          ? 'Contest'
+                          : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
@@ -115,6 +118,7 @@ function Routes() {
   if (archived) return <ArchivedScheme id={archived.id!} />;
   if (cert) return <Certificate certRef={cert.ref!} />;
   if (verify) return <Verify certRef={verify.ref!} />;
+  if (funCerts) return <FunCertificates contestId={funCerts.id!} />;
   if (revision) return <Contest contestId={revision.id!} tab="results" revision={Number(revision.n)} />;
   if (tabMatch?.m) return <Contest contestId={tabMatch.m.id!} tab={tabMatch.t as ContestTab} />;
   switch (path) {

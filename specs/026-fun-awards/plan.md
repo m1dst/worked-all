@@ -151,7 +151,7 @@ scripts/admin/{dispatch,help}.ts  # write classification and help
 apps/web/src/
 ├── pages/Results.tsx        # Fun awards section
 ├── pages/Certificate.tsx    # fun variant
-├── pages/FunCertificates.tsx  # print-all page
+├── pages/CertificateArt.tsx   # theme artwork (print-all page in Certificate.tsx)
 ├── pages/OrganiserContest.tsx # read-only settings line
 └── styles                   # fun card styles (club look)
 packages/rules-engine/test/unit/fun/*.test.ts

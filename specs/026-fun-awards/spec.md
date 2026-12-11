@@ -130,7 +130,7 @@ line. It says plainly that these are unofficial and don't affect the results.
 **Why this priority**: Members enjoy seeing them; the certificates matter first.
 
 **Independent Test**: Open a final contest with fun awards on a phone and a desktop; check the cards,
-the unofficial note, the light and dark schemes, and an accessibility check.
+the unofficial note, and an accessibility check.
 
 **Acceptance Scenarios**:
 
@@ -288,7 +288,7 @@ accessibility check.
 - **FR-014**: Fun awards MUST be worked out the same way every time from the same contacts,
   adjustments and reference data (deterministic and rebuildable).
 - **FR-015**: The cards and certificates MUST meet the site's accessibility and responsive rules
-  (WCAG 2.2 AA, light and dark schemes, 320 pixels wide) and use the club's look (021).
+  (WCAG 2.2 AA, the site's light scheme (021), 320 pixels wide) and use the club's look (021).
 - **FR-016**: Working out fun awards MUST fit the Free plan: previewing writes nothing, and
   finalising a contest the size of Scrabble 2026 writes at most a few hundred rows for them.
 

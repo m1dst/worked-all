@@ -249,8 +249,8 @@ landscape; verify its reference; open the print-all page.
     certificates in kind order. It returns 404 before final, and an empty list when fun awards
     are off.
   - **Privacy:** participation certificates stay private.
-- [ ] T022 [P] [US3] Failing tests in `apps/web/src/pages/certificate.test.tsx` and new
-  `apps/web/src/pages/fun-certificates.test.tsx`:
+- [x] T022 [P] [US3] Failing tests in `apps/web/src/pages/certificate.test.tsx` (the print-all
+  page's tests sit there too):
   - **The certificate:** the fun variant shows the label, callsign, figure, contest, results date,
     "Unofficial" and "Joint" when shared.
   - **Printing:** the print stylesheet sets A4 landscape.
@@ -265,9 +265,9 @@ landscape; verify its reference; open the print-all page.
   (`certificateView`, `verifyView`) for `kind 'fun'` by joining `fun_award_results` for the label,
   figure and joint. Add `GET /contests/:id/fun-certificates` in
   `apps/worker/src/http/routes/certificates.ts`. Pass T021.
-- [ ] T024 [US3] Add the fun variant to `apps/web/src/pages/Certificate.tsx` (the club's look:
+- [x] T024 [US3] Add the fun variant to `apps/web/src/pages/Certificate.tsx` (the club's look:
   dark-green card, gold label, "Unofficial" ribbon), and the new
-  `apps/web/src/pages/FunCertificates.tsx` with its route. Put the styles in the web app's
+  print-all page (`FunCertificates` in the same file) with its route. Put the styles in the web app's
   stylesheet, using the existing 021 tokens. Pass T022.
 
 **Checkpoint**: fun certificates are printable and verifiable.
@@ -298,8 +298,8 @@ landscape; verify its reference; open the print-all page.
 - [ ] T027 [US4] Add `funAwards` to the revision response in `apps/worker/src/public/results.ts`,
   in the same cached read. Pass T025.
 - [ ] T028 [US4] Add the "Fun awards" section to `apps/web/src/pages/Results.tsx`, with the card
-  styles: a grid with one column below 600 px, the 021 tokens, and contrast checked in light and
-  dark. Pass T026.
+  styles: a grid with one column below 600 px, the 021 tokens, and contrast checked (the site is light only,
+  021). Pass T026.
 
 **Checkpoint**: fun awards are visible on the site.
 
@@ -339,7 +339,7 @@ one's award, participation and fun certificates show their theme and print on on
   - **Order:** a contest matching both letter values and distance gives `tiles`.
   - **Responses:** `/certificates/:ref` and the print-all list carry `theme`, and `tiles` when the
     theme is tiles. The verification page shows text only.
-- [ ] T037 [P] [US6] Failing tests in `apps/web/src/pages/certificate.test.tsx`:
+- [x] T037 [P] [US6] Failing tests in `apps/web/src/pages/certificate.test.tsx`:
   - **Classes:** each theme renders its class (`certificate--tiles` and so on).
   - **Tiles:** the theme shows the callsign through `CallsignTiles` with the values, plus the
     plain callsign for screen readers.
@@ -347,7 +347,7 @@ one's award, participation and fun certificates show their theme and print on on
   - **Classic:** unchanged for the classic theme.
 - [x] T038 [US6] Implement `apps/worker/src/public/theme.ts` and add `theme` to the certificate
   responses. Pass T036.
-- [ ] T039 [US6] Implement the five themes in `apps/web/src/pages/Certificate.tsx` and the
+- [x] T039 [US6] Implement the five themes in `apps/web/src/pages/Certificate.tsx` and the
   stylesheet, with CSS and inline SVG only and no images:
   - **tiles:** a rack border, tiles in the corners, and the fun label in tiles;
   - **bingo:** a card grid and a ball;
@@ -355,7 +355,7 @@ one's award, participation and fun certificates show their theme and print on on
   - **distance:** a graticule and an arc;
   - **classic:** as now.
 
-  Check contrast in light, dark and print, and A4 landscape fit. Pass T037. Add each theme to the
+  Check contrast on screen and in print, and A4 landscape fit. Pass T037. Add each theme to the
   e2e certificate checks in T031.
 
 **Checkpoint**: every story, including the themes, is complete.
@@ -365,7 +365,7 @@ one's award, participation and fun certificates show their theme and print on on
 - [ ] T031 [P] `tests/e2e/fun-awards.spec.ts` (Playwright, phone and desktop projects). Seed a final
   contest with fun awards through the e2e server's fixtures. Check:
   - the Results section, a fun certificate and the print-all page;
-  - axe in light and dark;
+  - axe;
   - no horizontal scroll at 320 px.
 
   Add the new pages to the 019 accessibility views (`tests/acceptance/views.ts`).

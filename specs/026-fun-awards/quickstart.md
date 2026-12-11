@@ -36,7 +36,7 @@ npm test -- apps/web/src/pages/results-fun.test.tsx # the Results section and th
    **Expected:** the summary counts the fun awards and fun certificates.
 6. Serve the site locally and check these pages:
    - **`/contests/scrabble-2026` → Results:** a "Fun awards" section with the unofficial note,
-     checked in light and dark mode, at 320 px and on a desktop.
+     checked at 320 px and on a desktop.
    - **A fun certificate:** "Unofficial" appears, and print preview fits one A4 landscape page.
    - **`/contests/scrabble-2026/fun-certificates`:** one certificate per page.
    - **`/verify/<ref>`:** "Unofficial fun award".
