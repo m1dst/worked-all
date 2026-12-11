@@ -51,7 +51,7 @@ export const GROUPS: readonly Group[] = [
       {
         name: 'amend',
         args: `<contest> <file> [--secrets <file>] ${R} [--now]`,
-        line: 'Audited rules amendment of a published, open or closed contest (secret bonuses only before their reveal)',
+        line: 'Audited rules amendment of a published, open or closed contest, or of the wording alone in any status (secret bonuses only before their reveal)',
         writes: true,
       },
       {

@@ -2,8 +2,11 @@
  * Rules amendments (008 research R6; FR-012–FR-015; constitution V): a published, open or closed
  * contest's rules replaced through one audited batch, with both hashes, the rules before, a public
  * changelog entry, and every entry queued for re-scoring under the new rules. Judging contests use
- * adjustments and final ones corrections (007), so both are refused.
+ * adjustments and final ones corrections (007), so both are refused, except for a change to the
+ * wording alone (`text`, `tagline`): nothing reads it to score, so it is allowed in any status but
+ * draft, re-scores nobody, and moves the stored scores to the new rules hash.
  */
+import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { listsUsed, RefdataError, uploadsCloseAt } from '@worked-all/refdata';
 import {
   bingoDefinition,
@@ -31,8 +34,21 @@ const AMENDABLE: readonly string[] = ['published', 'open', 'closed'];
 const toEpoch = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 const deadlines = (c: Contest) => JSON.stringify([c.period.uploadsCloseAt ?? null, ...(c.period.segments ?? []).map((s) => [s.id, s.uploadsCloseAt ?? null])]);
 
+/** True when two rules documents differ at most in their wording (`text`, `tagline`): nothing scoring, entry or dates read. */
+export function wordingOnly(a: Contest, b: Contest): boolean {
+  const rest = (c: Contest) => {
+    const others: Partial<Contest> = { ...c };
+    delete others.text;
+    delete others.tagline;
+    return canonicalJson(others);
+  };
+  return rest(a) === rest(b);
+}
+
 export interface AmendmentCheck {
   ok: boolean;
+  /** Only the wording changes: allowed in judging and final, and nobody is re-scored. */
+  wordingOnly?: boolean;
   /** Why it is refused (plain language), when not ok. */
   reason?: string;
   contest?: Contest;
@@ -57,11 +73,8 @@ export async function validateAmendment(
   secrets: AmendmentSecrets = { stored: [] },
 ): Promise<AmendmentCheck> {
   const refuse = (reason: string): AmendmentCheck => ({ ok: false, reason });
-  if (row.status === 'judging')
-    return refuse(`Contest ${row.id} is in judging; its rules can't be amended. Judges use adjustments (npm run admin -- results adjust).`);
-  if (row.status === 'final')
-    return refuse(`Contest ${row.id} is final; its rules can't be amended. Published results change only by a correction (npm run admin -- results correct).`);
-  if (!AMENDABLE.includes(row.status))
+  const late = row.status === 'judging' || row.status === 'final';
+  if (!late && !AMENDABLE.includes(row.status))
     return refuse(`Contest ${row.id} is a ${row.status}; a draft is replaced with npm run admin -- contest draft <file>, not amended.`);
   const v = validateContest(doc);
   if (!v.ok) return refuse(['The amended rules have errors:', ...v.errors.map((i) => `  ${i.path || '/'}: ${i.message}`)].join('\n'));
@@ -70,6 +83,16 @@ export async function validateAmendment(
   const fromHash = row.rules_hash;
   const toHash = await rulesHash(next);
   if (fromHash === toHash) return refuse('The rules are identical; there is nothing to amend.');
+  const prior = JSON.parse(row.rules_json) as Contest;
+  // The wording alone (text, tagline): every other check below compares parts that are unchanged.
+  if (wordingOnly(prior, next)) return { ok: true, wordingOnly: true, contest: next, fromHash, toHash };
+  const only = 'Only the wording (text, tagline) can still change.';
+  if (row.status === 'judging')
+    return refuse(`Contest ${row.id} is in judging; its rules can't be amended. ${only} Judges use adjustments (npm run admin -- results adjust).`);
+  if (row.status === 'final')
+    return refuse(
+      `Contest ${row.id} is final; its rules can't be amended. ${only} Published results change only by a correction (npm run admin -- results correct).`,
+    );
   const start = toEpoch(next.period.start);
   const end = toEpoch(next.period.end);
   if (row.starts_at <= now && start > now)
@@ -78,7 +101,6 @@ export async function validateAmendment(
     return refuse(`Contest ${row.id} is ${row.status} and ended on ${utcText(row.ends_at)}; its end can't move into the future (${utcText(end)}).`);
   if (row.status === 'open' && end <= start) return refuse(`The amended end (${utcText(end)}) is not after the start (${utcText(start)}).`);
   // 011 (ADR-0018): a published Bingo contest's cards come from its card definition and entity, frozen with the seed.
-  const prior = JSON.parse(row.rules_json) as Contest;
   if (!!prior.bingo !== !!next.bingo)
     return refuse(
       `Contest ${row.id} was published ${prior.bingo ? 'with' : 'without'} Bingo cards; adding or removing them would change every card, so it can't be amended that way.`,
@@ -269,6 +291,7 @@ export async function entryPlayerIds(db: D1Database, contestId: string): Promise
 export function amendmentStmts(db: D1Database, store: RefStore, a: AmendmentInput, playerIds: readonly number[]): D1PreparedStatement[] {
   const summary = summaryOf(a.lines);
   const c = a.contest;
+  const wording = wordingOnly(JSON.parse(a.row.rules_json) as Contest, c);
   return [
     db
       .prepare(
@@ -295,10 +318,15 @@ export function amendmentStmts(db: D1Database, store: RefStore, a: AmendmentInpu
       action: 'contest.amend',
       target: c.id,
       reason: a.reason,
-      detail: { fromHash: a.fromHash, toHash: a.toHash, changes: a.lines },
+      detail: { fromHash: a.fromHash, toHash: a.toHash, changes: a.lines, ...(wording ? { wordingOnly: true } : {}) },
     }),
-    bumpScoresStmt(db, c.id, a.now),
-    ...createJobsStmts(db, { contestId: c.id, playerIds: [...playerIds], cause: 'organiser', requestId: null, now: a.now }),
+    ...(wording
+      ? // The scores don't change, so they move to the new hash rather than look stale (staleScores).
+        [db.prepare('UPDATE scores SET rules_hash = ?3 WHERE contest_id = ?1 AND rules_hash = ?2').bind(c.id, a.fromHash, a.toHash)]
+      : [
+          bumpScoresStmt(db, c.id, a.now),
+          ...createJobsStmts(db, { contestId: c.id, playerIds: [...playerIds], cause: 'organiser', requestId: null, now: a.now }),
+        ]),
   ];
 }
 
@@ -306,11 +334,13 @@ export class AmendError extends Error {}
 
 /**
  * Applies a validated amendment: refreshes the reference-data policy (003 `registerContest`,
- * unless frozen), then the one batch. Returns the amendment's id and the entries queued.
+ * unless frozen), then the one batch. Returns the amendment's id and the entries queued. A
+ * wording-only amendment leaves the policy alone and queues nobody.
  */
 export async function applyAmendment(db: D1Database, store: RefStore, a: AmendmentInput): Promise<{ id: number; summary: string; queued: number }> {
-  const policy = await store.getPolicy(a.row.id);
-  if (policy?.frozenAt == null) {
+  const wording = wordingOnly(JSON.parse(a.row.rules_json) as Contest, a.contest);
+  const policy = wording ? null : await store.getPolicy(a.row.id);
+  if (!wording && policy?.frozenAt == null) {
     try {
       await registerContest(store, { contest: a.contest, status: refdataStatus(a.row.status as ContestStatus), now: a.now });
     } catch (e) {
@@ -318,7 +348,7 @@ export async function applyAmendment(db: D1Database, store: RefStore, a: Amendme
       throw e;
     }
   }
-  const ids = await entryPlayerIds(db, a.row.id);
+  const ids = wording ? [] : await entryPlayerIds(db, a.row.id);
   const results = await db.batch(amendmentStmts(db, store, a, ids));
   if ((results[0]!.meta.changes ?? 0) !== 1)
     throw new AmendError(`Contest ${a.row.id}'s rules changed while this amendment was being prepared; nothing was changed. Run it again.`);

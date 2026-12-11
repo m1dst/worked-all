@@ -76,6 +76,26 @@ describe('contest amend', () => {
     expect(await amendments()).toBe(0);
   });
 
+  it('in judging, a wording-only change shows the text diff, projects nothing and re-scores nobody', async () => {
+    const notes = (base.text?.notes ?? []).map((n) => n.replace(/ ?Results are announced at the Christmas Dinner\./, ''));
+    const ctx = adminContext(NOW, {
+      files: memFiles({ 'reworded.json': JSON.stringify({ ...base, text: { ...base.text, notes } }) }),
+      ask: async (q) => ((asked = q), 'wae-2027'),
+    });
+    let asked = '';
+    await setStatus('wae-2027', 'judging');
+    const r = await contestAmend(ctx, ['wae-2027', 'reworded.json', '--reason', 'Dinner line removed']);
+    expect(r.code, r.text).toBe(0);
+    expect(asked).toMatch(/Changes:\n {2}Rules text changed\n/);
+    expect(asked).toMatch(/- .*Christmas Dinner/);
+    expect(asked).toMatch(/Scores: unchanged\. Only the wording changes, so nobody is re-scored\./);
+    expect(asked).not.toMatch(/Projected standings/);
+    expect(asked).toMatch(/The rules page will show the new wording\. Type the contest id \(wae-2027\) to apply it:$/);
+    expect(r.text).toMatch(/the wording only, so nobody is re-scored\.$/);
+    expect(r.json).toMatchObject({ applied: true, wordingOnly: true, queued: 0, projection: null });
+    expect(await amendments()).toBe(1);
+  });
+
   it('lineDiff marks removed and added lines only', () => {
     expect(lineDiff(['a', 'b', 'c'], ['a', 'x', 'c', 'd'])).toEqual(['- b', '+ x', '+ d']);
     expect(lineDiff(['a'], ['a'])).toEqual([]);

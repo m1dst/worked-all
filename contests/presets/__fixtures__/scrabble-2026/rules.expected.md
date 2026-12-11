@@ -177,4 +177,4 @@ Score the callsigns you work like Scrabble words. Your best contact each month i
 - SDARC’s Scrabble 2026 as played; the bonus times, secret during the year, are shown.
 - Use RF at your end; repeaters, satellites, DMR and EchoLink are welcome.
 - Log under your own callsign; as the operator of a club or contest station, put your callsign in OPERATOR. G8SRC doesn’t count.
-- Judges’ decisions are final. Awards are presented at the Christmas Dinner.
+- Judges’ decisions are final.
