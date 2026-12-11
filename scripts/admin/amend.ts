@@ -110,24 +110,20 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
 
   // The rules text, before and after, with the same reference data.
   let textDiff: string[];
-  let current: Preview;
-  let amended: Preview;
+  let projection: Projection | null = null;
+  let entrants = 0;
   try {
     const sc = await compiledFrom(store, loaded.row, loaded.contest, c.now);
-    current = await preview(c.db, loaded.contest, c.now, { stored: true });
-    amended = await preview(c.db, next, c.now, { stored: true });
-    const scNext = await compiledFrom(
-      store,
-      { ...loaded.row, rules_hash: v.toHash!, rules_json: JSON.stringify(next) },
-      next,
-      c.now,
-      {
-        country: amended.versions.country,
-        lists: amended.versions.lists,
-        at: c.now,
-      },
-      v.secrets,
-    );
+    let pinned: { country: string; lists: Preview['versions']['lists']; at: number } | undefined;
+    // A wording-only change scores nobody differently, so there are no standings to project.
+    if (!v.wordingOnly) {
+      const current = await preview(c.db, loaded.contest, c.now, { stored: true });
+      const amended = await preview(c.db, next, c.now, { stored: true });
+      projection = project(current, amended);
+      entrants = current.entrants;
+      pinned = { country: amended.versions.country, lists: amended.versions.lists, at: c.now };
+    }
+    const scNext = await compiledFrom(store, { ...loaded.row, rules_hash: v.toHash!, rules_json: JSON.stringify(next) }, next, c.now, pinned, v.secrets);
     const md = (cc: typeof sc.cc) =>
       rulesViewToMarkdown(renderRules(cc))
         .split('\n')
@@ -137,7 +133,6 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
     if (e instanceof RulesUnavailable) return refused(e.message);
     throw e;
   }
-  const projection = project(current, amended);
   const summary = summaryOf(lines);
   const shown = [
     `Amending ${id} (${loaded.row.title}, ${loaded.row.status}) on ${c.database}:`,
@@ -151,15 +146,15 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
     ...(textDiff.length ? textDiff.slice(0, 80).map((l) => `  ${l}`) : ['  no change']),
     ...(textDiff.length > 80 ? [`  … and ${textDiff.length - 80} more lines`] : []),
     '',
-    `Projected standings (${current.entrants} entrants' stored contacts, current rules → amended):`,
-    ...projectionText(projection),
+    ...(projection
+      ? [`Projected standings (${entrants} entrants' stored contacts, current rules → amended):`, ...projectionText(projection)]
+      : ['Scores: unchanged. Only the wording changes, so nobody is re-scored.']),
   ];
-  const json = { contest: id, fromHash: v.fromHash, toHash: v.toHash, changes: lines, summary, rulesText: textDiff, projection };
+  const json = { contest: id, fromHash: v.fromHash, toHash: v.toHash, changes: lines, summary, rulesText: textDiff, wordingOnly: !!v.wordingOnly, projection };
 
   if (!a.has('yes')) {
-    const typed = c.ask
-      ? await c.ask([...shown, '', `Every entry will be re-scored under the amended rules. Type the contest id (${id}) to apply it:`].join('\n'))
-      : '';
+    const effect = v.wordingOnly ? 'The rules page will show the new wording.' : 'Every entry will be re-scored under the amended rules.';
+    const typed = c.ask ? await c.ask([...shown, '', `${effect} Type the contest id (${id}) to apply it:`].join('\n')) : '';
     if (typed.trim() !== id) return { code: 1, text: [...shown, '', 'Nothing was changed.'].join('\n'), json: { ...json, applied: false } };
   }
   let applied: Awaited<ReturnType<typeof applyAmendment>>;
@@ -179,6 +174,12 @@ export async function contestAmend(c: AdminContext, argv: readonly string[]): Pr
     if (e instanceof AmendError) return refused(e.message);
     throw e;
   }
+  if (v.wordingOnly)
+    return {
+      code: 0,
+      text: [...shown, '', `Amended ${id} (amendment ${applied.id}): the wording only, so nobody is re-scored.`].join('\n'),
+      json: { ...json, applied: true, amendment: applied.id, queued: 0 },
+    };
   const done = [`Amended ${id} (amendment ${applied.id}); ${applied.queued} entr${applied.queued === 1 ? 'y' : 'ies'} queued for re-scoring.`];
   if (a.has('now')) {
     const ids = (

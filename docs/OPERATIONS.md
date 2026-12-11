@@ -444,6 +444,12 @@ until you switch them on. They're worked out on your computer, never in a reques
 Only published, open or closed contests can be amended. In judging, use adjustments; once final,
 use corrections.
 
+The exception is the **wording** alone: the rules page's `text` (aim, notes) and `tagline`. Nothing
+reads them to score, so they can change in any status except draft, including judging and final.
+The command shows the rules-page diff and asks for the typed contest id as usual. Nobody is
+re-scored, the stored scores keep their totals, and the changelog says "Rules amended: Rules text
+changed". Any other change in the same file is refused in judging and final.
+
 1. Edit a copy of the rules: start from `contest rules` output or your file in
    `data/private/contests/`.
 2. Run the amendment. It shows:
