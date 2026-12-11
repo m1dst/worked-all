@@ -44,7 +44,7 @@ export async function planCorrection(
   if (!pending.length) throw new AdjustError('NOTHING_PENDING', `${status.title} has no pending corrections. Make one with npm run results -- adjust first.`);
   const disallowed = [...new Set(pending.filter((a) => a.kind === 'disallow').map((a) => a.player_id))];
   await rescoreEntrants(db, refStore, input.contestId, disallowed, input.now);
-  const plan = await buildRevision(db, input.contestId, n, { adjustments: all, ...(input.newRef ? { newRef: input.newRef } : {}) });
+  const plan = await buildRevision(db, input.contestId, n, { adjustments: all, now: input.now, ...(input.newRef ? { newRef: input.newRef } : {}) });
   return { ...plan, pending };
 }
 

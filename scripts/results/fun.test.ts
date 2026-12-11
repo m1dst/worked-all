@@ -67,3 +67,44 @@ describe('results fun: writes', () => {
     expect(writes('results', 'finalise', [CONTEST])).toBe(true);
   });
 });
+
+describe('results fun on|off (US2)', () => {
+  beforeEach(async () => {
+    await scrabbleIn('judging');
+    await runImport(env.DB, refStore(), { contestId: CONTEST, source: await readSource(sourceFiles()), now: RERUN_NOW, organiser: 'test', reason: 'r' });
+  });
+
+  it('switches on with kinds left out, and the preview says so', async () => {
+    const r = await run('fun', CONTEST, 'on', '--leave-out', 'night-owl,marathon', '--reason', 'For the dinner');
+    expect(r.code).toBe(0);
+    expect(r.text).toBe(`Fun awards for ${CONTEST}: on (15; left out: night-owl, marathon).`);
+    expect((await run('fun', CONTEST)).text.split('\n')[0]).toBe(`Fun awards for ${CONTEST}: on (15; left out: night-owl, marathon)`);
+    expect((await run('fun', CONTEST, 'off', '--reason', 'Not this year')).text).toBe(`Fun awards for ${CONTEST}: off.`);
+  });
+
+  it('needs --reason; an unknown kind is a usage error listing the valid ones', async () => {
+    expect((await run('fun', CONTEST, 'on')).code).toBe(2);
+    const bad = await run('fun', CONTEST, 'on', '--leave-out', 'lifetime-grinder', '--reason', 'r');
+    expect(bad.code).toBe(2);
+    expect(bad.text).toMatch(/Unknown fun award lifetime-grinder\. The kinds are: grinder, sniper/);
+    expect((await run('fun', CONTEST, 'maybe', '--reason', 'r')).code).toBe(2);
+  });
+
+  it('refuses a final contest', async () => {
+    await env.DB.prepare("UPDATE contests SET status = 'final' WHERE id = ?1").bind(CONTEST).run();
+    const r = await run('fun', CONTEST, 'on', '--reason', 'r');
+    expect(r.code).toBe(1);
+    expect(r.text).toBe('Fun awards are fixed with the results; publish a correction to recompute them.');
+  });
+
+  it('awards shows the fun preview when fun awards are on, and finalise counts them', async () => {
+    expect((await run('awards', CONTEST)).text).not.toMatch(/Fun awards/);
+    await run('fun', CONTEST, 'on', '--reason', 'r');
+    expect((await run('awards', CONTEST)).text).toMatch(/\n\nFun awards for scrabble-2026: on \(all 17\)\nTHE GRINDER/);
+    const f = await run('finalise', CONTEST, '--reason', 'r', '--yes', '--json');
+    expect(f.code).toBe(0);
+    expect(f.text).toMatch(/\d+ fun award\(s\), \d+ fun certificate\(s\)/);
+    expect(f.json).toMatchObject({ funAwards: expect.any(Number), funCertificates: expect.any(Number) });
+    expect((f.json as { funAwards: number }).funAwards).toBeGreaterThan(0);
+  });
+});

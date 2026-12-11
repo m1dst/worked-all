@@ -182,7 +182,7 @@ they never change by themselves.
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] Failing tests `apps/worker/test/fun/settings.test.ts` for
+- [X] T015 [P] [US2] Failing tests `apps/worker/test/fun/settings.test.ts` for
   `setFunAwards(db, {contestId, enabled, leftOut, actor, reason, now})`:
   - **Writes:** the settings row and one `results.fun` audit row `{enabled, leftOut, before}`.
   - **Replacing:** a second call replaces the first.
@@ -190,7 +190,7 @@ they never change by themselves.
   - **Contest state:** refused for a final contest ("Fun awards are fixed with the results;
     publish a correction to recompute them.") and for a draft. Allowed for published, open,
     closed and judging.
-- [ ] T016 [P] [US2] Failing tests `apps/worker/test/fun/finalise.test.ts`:
+- [X] T016 [P] [US2] Failing tests `apps/worker/test/fun/finalise.test.ts`:
   - **Revision 1:** with fun awards on, `finalise` stores `fun_award_results` equal to the preview
     made just before, with `figure`, `measure`, `joint` and `seq` by callsign. These rows are
     invisible until `result_revisions` is published. An interrupted attempt's rows are cleaned up.
@@ -201,7 +201,7 @@ they never change by themselves.
   - **Corrections:** `correct` writes revision 2's fun awards, recomputed after a new
     disallowance. Revision 1's rows are unchanged.
   - **Write cost:** the fixture's fun rows written are counted, and asserted under 100 (FR-016).
-- [ ] T017 [P] [US2] Failing tests in `scripts/results/fun.test.ts` for `results fun on|off`:
+- [X] T017 [P] [US2] Failing tests in `scripts/results/fun.test.ts` for `results fun on|off`:
   - `--leave-out` takes a list; an unknown id is a usage error that lists the valid ids;
   - `--reason` is required;
   - a final contest is refused with exit 1;
@@ -212,15 +212,15 @@ they never change by themselves.
 
 ### Implementation for User Story 2
 
-- [ ] T018 [US2] Implement `setFunAwards` in `apps/worker/src/results/fun.ts` to pass T015.
-- [ ] T019 [US2] Extend `buildRevision` and `writeRevision` in `apps/worker/src/results/finalise.ts`:
+- [X] T018 [US2] Implement `setFunAwards` in `apps/worker/src/results/fun.ts` to pass T015.
+- [X] T019 [US2] Extend `buildRevision` and `writeRevision` in `apps/worker/src/results/finalise.ts`:
   - `RevisionPlan.fun` holds the fun result rows, computed by `funAwards` with the revision's
     adjustments applied, only when the settings say on;
   - write them in the existing chunks, with delete-before-write for leftovers;
   - add the counts to the audit row's detail.
 
   Pass T016. Keep `apps/worker/test/results*.test.ts` green.
-- [ ] T020 [US2] Add `fun on|off` and the summaries to `scripts/results/commands.ts`, and include the
+- [X] T020 [US2] Add `fun on|off` and the summaries to `scripts/results/commands.ts`, and include the
   fun preview in `results awards` output when fun awards are on. Pass T017.
 
 **Checkpoint**: fun awards are stored with results revisions.

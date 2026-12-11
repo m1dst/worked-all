@@ -11,7 +11,8 @@ import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { awardsPreview, previewText } from '../../apps/worker/src/results/awards-preview.js';
 import { planCorrection, publishCorrection } from '../../apps/worker/src/results/correct.js';
 import { currentRevision, finalise, finaliseBlockers, type RevisionPlan } from '../../apps/worker/src/results/finalise.js';
-import { funPreview, type FunPreview } from '../../apps/worker/src/results/fun.js';
+import { FUN_KIND_IDS, isFunKind } from '@worked-all/rules-engine';
+import { funPreview, funSettings, setFunAwards, type FunPreview } from '../../apps/worker/src/results/fun.js';
 import { table, UsageError } from '../entrants/commands.js';
 
 export { UsageError };
@@ -280,13 +281,33 @@ async function undoCmd(c: CommandContext, a: Args): Promise<CommandResult> {
 async function awardsCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   const row = await contestOf(c, a.positional[1]);
   const p = (await awardsPreview(c.db, row.id))!;
-  return ok(previewText(p), { contest: p.contest, awards: p.awards, disqualified: p.disqualified, results: p.results });
+  const fun = await funBlock(c, row.id);
+  return ok(
+    previewText(p) +
+      (fun
+        ? `
+
+${funPreviewText(fun)}`
+        : ''),
+    {
+      contest: p.contest,
+      awards: p.awards,
+      disqualified: p.disqualified,
+      results: p.results,
+      ...(fun ? { fun } : {}),
+    },
+  );
 }
 
 /** 026: the fun awards preview as text, one line per kind (contracts/cli.md). */
+const funState = (s: { enabled: boolean; leftOut: readonly string[] }) =>
+  s.enabled
+    ? `on (${s.leftOut.length ? `${FUN_KIND_IDS.length - s.leftOut.length}; left out: ${s.leftOut.join(', ')}` : `all ${FUN_KIND_IDS.length}`})`
+    : 'off';
+
 export function funPreviewText(p: FunPreview): string {
   const head = p.enabled
-    ? `Fun awards for ${p.contestId}: on (${p.leftOut.length ? `${17 - p.leftOut.length}; left out: ${p.leftOut.join(', ')}` : 'all 17'})`
+    ? `Fun awards for ${p.contestId}: ${funState(p)}`
     : `Fun awards for ${p.contestId}: off (switch them on with: results fun ${p.contestId} on --reason "…")`;
   const lines = p.kinds.map((k) => {
     const label = k.label.padEnd(18);
@@ -300,9 +321,28 @@ export function funPreviewText(p: FunPreview): string {
 
 async function funCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   const row = await contestOf(c, a.positional[1]);
+  const action = a.positional[2];
+  if (action !== undefined) {
+    if (action !== 'on' && action !== 'off') throw new UsageError(USAGE);
+    const reason = reasonOf(a);
+    const leftOut = (a.flags.get('leave-out') ?? '')
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+    const unknown = leftOut.filter((k) => !isFunKind(k));
+    if (unknown.length) throw new UsageError(`Unknown fun award ${unknown.join(', ')}. The kinds are: ${FUN_KIND_IDS.join(', ')}.`);
+    const s = await setFunAwards(c.db, { contestId: row.id, enabled: action === 'on', leftOut, actor: c.actor, reason, now: c.now });
+    return ok(`Fun awards for ${row.id}: ${funState(s)}.`, s);
+  }
   const p = (await funPreview(c.db, createD1RefStore(c.db), row.id, c.now))!;
   if (p.entrants === 0) return refused(`${row.id} has no entrants with scores yet.`);
   return ok(funPreviewText(p), p);
+}
+
+/** 026: the fun preview, when the contest's fun awards are on (shown with the award preview). */
+async function funBlock(c: CommandContext, contestId: string): Promise<FunPreview | null> {
+  if (!(await funSettings(c.db, contestId)).enabled) return null;
+  return funPreview(c.db, createD1RefStore(c.db), contestId, c.now);
 }
 
 /** Finalise and correct need the contest id typed back, unless --yes. */
@@ -312,15 +352,25 @@ async function typed(c: CommandContext, a: Args, id: string, text: string): Prom
   return (await c.ask(`${text}\n\nType ${id} to publish these results:`)).trim() === id;
 }
 
+const funCertificates = (p: RevisionPlan) => p.certificates.filter((x) => (x.kind as string) === 'fun').length;
+
 const planSummary = (p: RevisionPlan) =>
-  `${p.rows.length} table row(s), ${p.awards.filter((x) => x.playerId !== null).length} award place(s), ${p.certificates.length} certificate(s)`;
+  `${p.rows.length} table row(s), ${p.awards.filter((x) => x.playerId !== null).length} award place(s), ${p.certificates.length} certificate(s)` +
+  (p.fun.length ? `; ${p.fun.length} fun award(s), ${funCertificates(p)} fun certificate(s)` : '');
 
 async function finaliseCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   const reason = reasonOf(a);
   const row = await contestOf(c, a.positional[1]);
   const blockers = await finaliseBlockers(c.db, row.id);
   if (blockers.length) return refused(`Can't finalise ${row.id}: ${blockers.join(' ')}`, { error: 'CANNOT_FINALISE', reasons: blockers });
-  const preview = previewText((await awardsPreview(c.db, row.id))!);
+  const fun = await funBlock(c, row.id);
+  const preview =
+    previewText((await awardsPreview(c.db, row.id))!) +
+    (fun
+      ? `
+
+${funPreviewText(fun)}`
+      : '');
   if (!(await typed(c, a, row.id, preview))) return refused('Nothing was changed.');
   const plan = await finalise(c.db, { contestId: row.id, actor: c.actor, reason, now: c.now });
   return ok(`${preview}\n\nPublished ${row.id} results, revision 1: ${planSummary(plan)}. ${row.id} is final.`, {
@@ -328,6 +378,8 @@ async function finaliseCmd(c: CommandContext, a: Args): Promise<CommandResult> {
     rows: plan.rows.length,
     awards: plan.awards.length,
     certificates: plan.certificates.length,
+    funAwards: plan.fun.length,
+    funCertificates: funCertificates(plan),
   });
 }
 
@@ -371,6 +423,8 @@ async function correctCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   return ok(`${text}\n\nPublished ${row.id} results, revision ${plan.revision}: ${planSummary(plan)}.`, {
     revision: plan.revision,
     superseded: plan.superseded.length,
+    funAwards: plan.fun.length,
+    funCertificates: funCertificates(plan),
   });
 }
 
