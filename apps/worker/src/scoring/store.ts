@@ -8,7 +8,6 @@
  *   sent again, merges the winning credits of every complete entry, and records the first upload.
  * - **afterApply** records the rows written for the daily guard.
  */
-import { isQsoInputShape, normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
 import type { ImportStore, StoreContext } from '@sdarc/radio-kit/imports';
 import { isOnBoard, type CompiledContest, type Contest, type EngineQso, type EntrantContext, type Scalar } from '@worked-all/rules-engine';
 import type { ContestRow } from '../contests/store.js';
@@ -18,18 +17,14 @@ import { preloadLists, type VersionsInForce } from '../refdata/contest-policy.js
 import { ensureEntry, markFirstUploadStmt } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFrom } from './contest-cache.js';
-import { contactRowOf, EXTRA_COLUMNS, keepStored, type ContactRow } from './contacts.js';
-import { mapForContest, windowOf, couldCount } from './map-batch.js';
+import { checkRecords, type Custom } from './checks.js';
+import { EXTRA_COLUMNS, keepStored, type ContactRow } from './contacts.js';
+import { mapForContest, windowOf } from './map-batch.js';
 import { recordWrites } from './usage.js';
 import { upsertWinnersStmt } from './winners.js';
 
 /** Entries whose contacts earn credits. A withdrawn entry keeps scoring; leaderboards (006) hide it. */
 export const scores = (status: string | null | undefined) => status === 'active' || status === 'withdrawn';
-
-/** How far ahead of the server clock a contact may be (clock skew). */
-const FUTURE_SLACK = 3600;
-const MAX_CUSTOM_FIELDS = 10;
-const MAX_CUSTOM_VALUE = 40;
 
 export interface Prepared {
   eq: EngineQso;
@@ -46,25 +41,7 @@ export interface ContestOutcome {
   rule?: string;
 }
 
-export type Custom = Record<string, Record<string, string>>;
-
-function customOf(v: unknown): Custom | null {
-  if (v === undefined) return {};
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
-  const out: Custom = {};
-  for (const [contest, fields] of Object.entries(v)) {
-    if (typeof fields !== 'object' || fields === null || Array.isArray(fields) || contest.length > 64) return null;
-    const entries = Object.entries(fields);
-    if (entries.length > MAX_CUSTOM_FIELDS) return null;
-    const f: Record<string, string> = {};
-    for (const [k, val] of entries) {
-      if (typeof val !== 'string' || val.length > MAX_CUSTOM_VALUE || k.length > 40) return null;
-      f[k] = val.trim().toUpperCase();
-    }
-    out[contest] = f;
-  }
-  return out;
-}
+export type { Custom };
 
 export interface ScoringStore extends ImportStore<Prepared> {
   outcomes(): ContestOutcome[];
@@ -103,34 +80,10 @@ export function createScoringStore(
       snap = await loadUploadSnapshot(db, player, now);
       open = snap.open;
       const aliases = snap.aliases;
-      const windows = open.map((c) => ({ c, w: windowOf(c.contest) }));
-      const rejections: { index: number; code: string }[] = [];
-      const candidates: { index: number; eq: EngineQso; row: ContactRow; contests: string[] }[] = [];
-      const withCustomValues: number[] = [];
-
-      records.forEach((raw, index) => {
-        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return void rejections.push({ index, code: 'MALFORMED_RECORD' });
-        const { custom: rawCustom, ...input } = raw as Record<string, unknown>;
-        const custom = customOf(rawCustom);
-        if (!custom || !isQsoInputShape(input)) return void rejections.push({ index, code: 'MALFORMED_RECORD' });
-        const n = normalizeQso(input as QsoInput);
-        if (!n.ok) return void rejections.push({ index, code: n.reason });
-        if (n.qso.qsoAt > now + FUTURE_SLACK) return void rejections.push({ index, code: 'INVALID_DATETIME' });
-        const st = resolveStation(n.qso, { callsign: player.callsign, aliases });
-        if (!st.ok) return void rejections.push({ index, code: st.reason });
-        const inWindow = windows.filter(({ w }) => couldCount(w, n.qso)).map(({ c }) => c.row.id);
-        if (!inWindow.length) return void rejections.push({ index, code: 'OUTSIDE_OPEN_CONTESTS' });
-        // Arrival is now; a stored contact keeps its first `created_at`, which later re-scoring uses (007 R3).
-        const eq: EngineQso = {
-          qso: n.qso,
-          stationCall: st.stationCallsign,
-          stationSource: st.source,
-          fingerprint: qsoFingerprint(n.qso, st.stationBase),
-          receivedAt: now,
-        };
-        if (Object.keys(custom).length) withCustomValues.push(index);
-        candidates.push({ index, eq, row: contactRowOf(eq, (input as QsoInput).submode?.trim().toUpperCase() || null, custom), contests: inWindow });
-      });
+      const checked = checkRecords(records, { now, callsign: player.callsign, aliases, windows: open.map((c) => ({ id: c.row.id, w: windowOf(c.contest) })) });
+      const rejections = checked.rejections;
+      const candidates = checked.candidates;
+      const withCustomValues = candidates.filter((c) => c.hasCustom).map((c) => c.index);
 
       // Custom values (§7.3): each must name a field of an open contest and be in its list.
       if (withCustomValues.length) {

@@ -18,7 +18,7 @@ list, G4AND on the invited list; hand-computed results in its `README.md` and `e
 
 ## Phase 1: Setup
 
-- [ ] T001 Use `contests/presets/__fixtures__/scrabble-2026/` as the re-run source as it stands. It
+- [X] T001 Use `contests/presets/__fixtures__/scrabble-2026/` as the re-run source as it stands. It
   is already in the source format: `entrants.json` with groups, and `log-<CALL>.adi`.
   - Add `apps/worker/test/fixtures/rerun/expect.json`: each entrant's monthly best, taken from that
     fixture's `expected.json` (`boards.year.<call>.breakdown`), as `{ callsign, period, score }`
@@ -30,29 +30,29 @@ list, G4AND on the invited list; hand-computed results in its `README.md` and `e
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Migration `migrations/0012_reruns.sql`, following data-model.md:
+- [X] T002 Migration `migrations/0012_reruns.sql`, following data-model.md:
   - `contest_reruns(contest_id TEXT PRIMARY KEY REFERENCES contests(id), note TEXT NOT NULL CHECK (length(note) BETWEEN 1 AND 300), first_imported_at INTEGER NOT NULL, last_imported_at INTEGER NOT NULL)`;
   - `rerun_entrants(contest_id TEXT NOT NULL REFERENCES contests(id), player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE, created_player INTEGER NOT NULL CHECK (created_player IN (0,1)), import_id TEXT NOT NULL, contacts INTEGER NOT NULL DEFAULT 0, complete INTEGER NOT NULL DEFAULT 0 CHECK (complete IN (0,1)), imported_at INTEGER NOT NULL, PRIMARY KEY (contest_id, player_id))`.
 
   Update any file list in `scripts/ops/check-migrations.ts`. Include both tables in backup/restore
   if `node_modules/@sdarc/radio-kit` backup needs a table list from this repo (check
   `scripts/admin/backup.ts`).
-- [ ] T003 [P] Add `rerun.import` to `AUDIT_ACTIONS` in `apps/worker/src/refdata/audit.ts`, with a
+- [X] T003 [P] Add `rerun.import` to `AUDIT_ACTIONS` in `apps/worker/src/refdata/audit.ts`, with a
   test in `apps/worker/test/audit.test.ts`.
-- [ ] T004 Failing tests `apps/worker/test/rerun/checks.test.ts` for the shared record checks (research R1):
+- [X] T004 Failing tests `apps/worker/test/rerun/checks.test.ts` for the shared record checks (research R1):
   - for an open contest, `checkRecords(records, { window: 'open' })` gives exactly the accepted
     rows, refusal codes and in-batch duplicates that `createScoringStore(...).prepare` gives today,
     on the fixture logs (parity);
   - with `{ window: <contest id> }` on a closed contest, the same records are accepted, where the
     open-window check refuses them all as `OUTSIDE_OPEN_CONTESTS`;
   - records outside the target contest's window are refused as `OUTSIDE_OPEN_CONTESTS` (reused code).
-- [ ] T005 Factor the per-record checks out of `prepare` in `apps/worker/src/scoring/store.ts`
+- [X] T005 Factor the per-record checks out of `prepare` in `apps/worker/src/scoring/store.ts`
   (lines ~102-207) into an exported `checkRecords(db, entrant, records, opts)`. It covers shape,
   `normalizeQso`, the +3600 s future limit, `resolveStation` with approved aliases, the window
   (`couldCount` over the open contests, or over one given contest via `windowOf`), `qsoFingerprint`
   and in-batch duplicates. `prepare` calls it with the open window, so behaviour is unchanged. Pass
   T004, and keep `apps/worker/test/imports-005.test.ts` and the custom-values tests green.
-- [ ] T006 Failing tests `apps/worker/test/entries/enter-for-rerun.test.ts` (research R4):
+- [X] T006 Failing tests `apps/worker/test/entries/enter-for-rerun.test.ts` (research R4):
   - `enterForRerun` is allowed for `closed` and `judging` contests, and refuses `final` (`RESULTS_FINAL`)
     and `draft|published|open` with uploads open (`CONTEST_NOT_CLOSED`);
   - it **runs the eligibility check** against the contest's recorded list versions and refuses an
@@ -60,7 +60,7 @@ list, G4AND on the invited list; hand-computed results in its `README.md` and `e
   - it sets `grp` (list group or the given group), `entered_by 'organiser'`, and the given
     `first_upload_at`;
   - it writes no `entry.enter` audit row (the run's `rerun.import` row covers it).
-- [ ] T007 Implement `enterForRerun(db, input)` in `apps/worker/src/entries/service.ts`, sharing
+- [X] T007 Implement `enterForRerun(db, input)` in `apps/worker/src/entries/service.ts`, sharing
   `enter()`'s group, declaration and statement code (no copy), returning statements for the caller's
   batch. Pass T006, and keep `apps/worker/test/entries.test.ts` green.
 

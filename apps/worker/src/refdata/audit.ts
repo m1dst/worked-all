@@ -46,6 +46,8 @@ export const AUDIT_ACTIONS = [
   'organiser.remove',
   'organiser.email',
   'members.reject',
+  // 025 (contracts/cli.md): one row per real re-run, with the source files' hashes
+  'rerun.import',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

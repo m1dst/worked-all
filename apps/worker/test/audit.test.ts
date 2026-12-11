@@ -31,6 +31,12 @@ describe('audit', () => {
     await expect(audit.recordAudit(store(), { at: 1, actor: ' ', action: 'list.add', target: 't' })).rejects.toThrow(/actor/);
   });
 
+  it('knows the re-run action (025)', async () => {
+    expect(audit.AUDIT_ACTIONS).toContain('rerun.import');
+    await audit.recordAudit(store(), { at: 2, actor: 'organiser:x', action: 'rerun.import', target: 'c1', reason: 'r' });
+    expect((await store().audit())[0]).toMatchObject({ action: 'rerun.import', target: 'c1' });
+  });
+
   it('offers no way to change or delete entries, and the table refuses both', async () => {
     expect(Object.keys(audit).sort()).toEqual(['AUDIT_ACTIONS', 'auditStmt', 'recordAudit']);
     await audit.recordAudit(store(), { at: 1, actor: 'system', action: 'country.check', target: 'country' });

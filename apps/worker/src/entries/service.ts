@@ -322,6 +322,105 @@ export async function setGroup(
   return summarise(fresh, c.row.title, c.contest, c.row.uploads_close_at, input.now);
 }
 
+export type RerunRefusal = { ok: false; code: 'NOT_FOUND' | 'RESULTS_FINAL' | 'CONTEST_NOT_CLOSED' | 'NOT_ELIGIBLE'; message: string; rule?: string };
+
+/**
+ * 025 (research R4): whether a contest can take a re-run's entries: closed or in judging (or open
+ * with its uploads closed), never final, never still taking uploads.
+ */
+export function rerunContestRefusal(c: LoadedContest | null, now: number): RerunRefusal | null {
+  if (!c || c.row.status === 'draft') return { ok: false, code: 'NOT_FOUND', message: 'No such contest.' };
+  if (c.row.status === 'final') return { ok: false, code: 'RESULTS_FINAL', message: `${c.row.title} is final: its results can no longer change.` };
+  if (c.row.status === 'closed' || c.row.status === 'judging') return null;
+  if (c.row.status === 'open' && now >= c.row.uploads_close_at) return null;
+  return { ok: false, code: 'CONTEST_NOT_CLOSED', message: `${c.row.title} is still taking uploads: a re-run is for a contest that has finished.` };
+}
+
+/**
+ * 025: the entry rules for a re-run's entrant, always checked (the organiser may enter anyone
+ * elsewhere, but an import mustn't put an ineligible entrant on the public results). Returns the
+ * group the contest's rule gives, or the refusal.
+ */
+export async function rerunEligibility(
+  db: D1Database,
+  c: LoadedContest,
+  entrant: { playerId: number | null; callsign: string; aliases: string[] },
+  input: { group?: string | null; declarations?: Record<string, string> },
+  now: number,
+): Promise<{ ok: true; group: string | null; status: 'active' | 'incomplete'; declarations: Record<string, string> } | RerunRefusal> {
+  const lists = await listsFor(db, c.contest, entrant.callsign, now);
+  const lc = listContext(c.contest, lists, entrant.callsign, now);
+  const ctx = {
+    entrantId: String(entrant.playerId ?? 0),
+    callsign: entrant.callsign,
+    aliases: entrant.aliases,
+    group: lc.group,
+    declarations: {},
+    lists: lc.lists,
+    firstUploadAt: null,
+  };
+  const verdict = checkEntry(c.contest, ctx, lists);
+  if (!verdict.eligible)
+    return {
+      ok: false,
+      code: 'NOT_ELIGIBLE',
+      message: `${entrant.callsign} can't enter ${c.row.title}. ${ruleSentence(verdict.rule)}`,
+      rule: ruleSentence(verdict.rule),
+    };
+  const declarations = input.declarations ?? {};
+  checkDeclarations(c.contest, {}, null, declarations, true);
+  return {
+    ok: true,
+    group: groupFor(c.contest, lc.group, declarations) ?? normaliseGroup(input.group),
+    status: complete(c.contest, declarations) ? 'active' : 'incomplete',
+    declarations,
+  };
+}
+
+/**
+ * 025 (research R4): the entry a re-run writes, as statements for the caller's batch. The contest
+ * must be closed or in judging, and the entrant eligible. No `entry.enter` audit row: the run's
+ * `rerun.import` row records it. An entrant already entered gets no statements.
+ */
+export async function enterForRerun(
+  db: D1Database,
+  input: {
+    contestId: string;
+    entrant: EntrantRef;
+    organiser: string;
+    group?: string | null;
+    declarations?: Record<string, string>;
+    firstUploadAt: number;
+    now: number;
+    reason?: string | null;
+  },
+): Promise<{ ok: true; stmts: D1PreparedStatement[]; group: string | null; status: 'active' | 'incomplete' } | RerunRefusal> {
+  const { entrant, now } = input;
+  const c = await getContest(db, input.contestId);
+  const refused = rerunContestRefusal(c, now);
+  if (refused) return refused;
+  const existing = await getEntry(db, c!.row.id, entrant.playerId);
+  if (existing) return { ok: true, stmts: [], group: existing.grp, status: existing.status === 'incomplete' ? 'incomplete' : 'active' };
+  const e = await rerunEligibility(db, c!, { ...entrant, aliases: await aliasesOf(db, entrant.playerId) }, input, now);
+  if (!e.ok) return e;
+  const who = actorName({ kind: 'organiser', name: input.organiser });
+  return {
+    ok: true,
+    group: e.group,
+    status: e.status,
+    stmts: [
+      bumpScoresStmt(db, c!.row.id, now),
+      db
+        .prepare(
+          `INSERT INTO entries (contest_id, player_id, status, grp, declarations_json, entered_at, entered_by, first_upload_at, updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'organiser', ?7, ?6)`,
+        )
+        .bind(c!.row.id, entrant.playerId, e.status, e.group, JSON.stringify(e.declarations), now, input.firstUploadAt),
+      ...changeRows(db, c!.row.id, entrant.playerId, {}, e.declarations, now, who, input.reason ?? null),
+    ],
+  };
+}
+
 /** For feature 005: enter an eligible entrant automatically when an upload of theirs is accepted (FR-020). */
 export async function ensureEntry(db: D1Database, contestId: string, entrant: EntrantRef, now: number): Promise<EnterResult> {
   return enter(db, { contestId, entrant, actor: { kind: 'auto', playerId: entrant.playerId }, now, refuseQuietly: true });

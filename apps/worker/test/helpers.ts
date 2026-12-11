@@ -9,6 +9,9 @@ import { clearContestCache } from '../src/scoring/contest-cache.js';
 import { clearPublicMemo } from '../src/public/cache.js';
 
 const TABLES = [
+  // 025
+  'rerun_entrants',
+  'contest_reruns',
   // 023
   'contest_secrets',
   // 024
