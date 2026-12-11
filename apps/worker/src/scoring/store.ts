@@ -357,7 +357,8 @@ export async function newCreditsMany(db: D1Database, pairs: { c: string; b: stri
   const r = await db
     .prepare(
       `SELECT c.contest_id AS id, COUNT(*) AS n FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
-        WHERE c.player_id = ?1 AND k.first_import_id = ?2 AND c.key NOT LIKE '#%'
+        WHERE c.contest_id IN (SELECT json_extract(value, '$.c') FROM json_each(?3)) AND c.player_id = ?1
+          AND k.first_import_id = ?2 AND c.key NOT LIKE '#%'
           AND (c.contest_id || '|' || c.board) IN (SELECT json_extract(value, '$.c') || '|' || json_extract(value, '$.b') FROM json_each(?3))
         GROUP BY c.contest_id`,
     )

@@ -19,7 +19,9 @@ describe('npm run scoring', () => {
     expect(same.code).toBe(0);
     expect(same.text).toMatch(/wae-2027: identical \(3 entrants\)/);
 
-    await env.DB.prepare("UPDATE credits SET points = points + 1 WHERE rowid = (SELECT MIN(rowid) FROM credits WHERE board = 'overall')").run();
+    await env.DB.prepare(
+      "UPDATE credits SET points = points + 1 WHERE (contest_id, player_id, board, key) = (SELECT contest_id, player_id, board, key FROM credits WHERE board = 'overall' ORDER BY contest_id, player_id, board, key LIMIT 1)",
+    ).run();
     const diff = await run('rebuild', 'wae-2027');
     expect(diff.code).toBe(1);
     expect(diff.text).toMatch(/difference/);
