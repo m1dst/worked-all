@@ -234,7 +234,7 @@ landscape; verify its reference; open the print-all page.
 
 ### Tests for User Story 3
 
-- [ ] T021 [P] [US3] Failing tests `apps/worker/test/fun/certificates.test.ts`:
+- [x] T021 [P] [US3] Failing tests `apps/worker/test/fun/certificates.test.ts`:
   - **Issuing:** finalising issues one `kind 'fun'` certificate per winner, joint winners
     included, with `award_id` set to the kind and `place` 1. Someone who wins three kinds gets
     three.
@@ -260,7 +260,7 @@ landscape; verify its reference; open the print-all page.
 
 ### Implementation for User Story 3
 
-- [ ] T023 [US3] `buildRevision`: add fun certificates to `wanted`, keyed by `certKey`, so carried
+- [x] T023 [US3] `buildRevision`: add fun certificates to `wanted`, keyed by `certKey`, so carried
   references work as they do for awards. Extend `apps/worker/src/public/certificates.ts`
   (`certificateView`, `verifyView`) for `kind 'fun'` by joining `fun_award_results` for the label,
   figure and joint. Add `GET /contests/:id/fun-certificates` in
@@ -332,21 +332,21 @@ classic (research R13).
 **Independent Test**: finalise a letter-value contest, a bingo contest and a plain contest. Each
 one's award, participation and fun certificates show their theme and print on one A4 page.
 
-- [ ] T036 [P] [US6] Failing tests `apps/worker/test/fun/theme.test.ts` for `certificateTheme(contest)`:
+- [x] T036 [P] [US6] Failing tests `apps/worker/test/fun/theme.test.ts` for `certificateTheme(contest)`:
   - **Presets:** the committed `scrabble-2026` preset gives `tiles` with its letter table,
     `bingo-2028` gives `bingo`, `parks-peaks-2028` gives `outdoors`, `kilometre-2028` gives
     `distance`, and `monthly-2028` gives `classic`.
   - **Order:** a contest matching both letter values and distance gives `tiles`.
-  - **Responses:** `/certificates/:ref`, `/verify/:ref` and the print-all list carry `theme`, and
-    `tiles` when the theme is tiles.
+  - **Responses:** `/certificates/:ref` and the print-all list carry `theme`, and `tiles` when the
+    theme is tiles. The verification page shows text only.
 - [ ] T037 [P] [US6] Failing tests in `apps/web/src/pages/certificate.test.tsx`:
   - **Classes:** each theme renders its class (`certificate--tiles` and so on).
   - **Tiles:** the theme shows the callsign through `CallsignTiles` with the values, plus the
     plain callsign for screen readers.
   - **Unofficial:** shown on a fun certificate in every theme.
   - **Classic:** unchanged for the classic theme.
-- [ ] T038 [US6] Implement `apps/worker/src/public/theme.ts`, reusing `tilesOf` from
-  `public/boards.ts` (export it), and add `theme` to the certificate responses. Pass T036.
+- [x] T038 [US6] Implement `apps/worker/src/public/theme.ts` and add `theme` to the certificate
+  responses. Pass T036.
 - [ ] T039 [US6] Implement the five themes in `apps/web/src/pages/Certificate.tsx` and the
   stylesheet, with CSS and inline SVG only and no images:
   - **tiles:** a rack border, tiles in the corners, and the fun label in tiles;

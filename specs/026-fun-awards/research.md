@@ -225,15 +225,16 @@ has a measure above zero (FR-006).
   - **Choosing the theme:** a pure function, `certificateTheme(contest)` in
     `apps/worker/src/public/theme.ts`, picks the theme from the frozen rules document. The first
     match wins:
-    1. `tiles`: a board's points use `letterValues`. This is the same test as the leaderboards'
-       `tilesOf` in `public/boards.ts`, which is reused rather than copied. The theme carries the
-       letter table.
+    1. `tiles`: the contest's or a segment's points use `letterValues`. The leaderboards' `tilesOf`
+       also needs the board's `callsignTiles` flag, which a certificate doesn't have, so the test
+       is the plain letter-values check. The theme carries the letter table.
     2. `bingo`: the contest has a bingo section or a bingo board (011).
     3. `outdoors`: a dimension or condition names `potaRef`, `sotaRef` or `wwffRef` (016).
     4. `distance`: a board's points use `distanceKm`.
     5. `classic`: anything else.
-  - **Where it's used:** every certificate response (`/certificates/:ref`, `/verify/:ref` and the
-    print-all list) carries `theme`, plus the tile values for `tiles`. `Certificate.tsx` renders
+  - **Where it's used:** the certificate response (`/certificates/:ref`, and so each entry of the
+    print-all list) carries `theme`, plus the tile values for `tiles`. The verification page
+    shows text only, so it carries no theme. `Certificate.tsx` renders
     the theme with CSS and inline SVG ornaments; there are no image files and no external requests.
   - **The designs:**
     - **tiles:** the callsign as large cream letter tiles with their values, reusing

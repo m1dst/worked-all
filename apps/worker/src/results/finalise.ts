@@ -46,7 +46,7 @@ export interface CertPlan {
   ref: string;
   playerId: number;
   callsign: string;
-  kind: 'award' | 'participation';
+  kind: 'award' | 'participation' | 'fun';
   awardId: string | null;
   place: number | null;
   /** Carried over from an earlier revision (content unchanged). */
@@ -156,6 +156,8 @@ export async function buildRevision(
     .map((a) => ({ playerId: a.playerId!, callsign: a.callsign!, kind: 'award' as const, awardId: a.awardId, place: a.place }));
   const finalists = new Map(rows.map((r) => [r.playerId, r.callsign]));
   for (const [playerId, callsign] of finalists) wanted.push({ playerId, callsign, kind: 'participation', awardId: null, place: null });
+  // 026: one fun certificate per winner of each fun award (joint winners each get one).
+  for (const f of fun) wanted.push({ playerId: f.playerId, callsign: f.callsign, kind: 'fun', awardId: f.kind, place: 1 });
 
   // A correction keeps the reference of every certificate whose content is unchanged (R10).
   const earlier =

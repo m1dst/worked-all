@@ -4,12 +4,18 @@
  * gets "not found", so its existence isn't revealed). Verification is public and states only what
  * the final tables already show.
  */
+import { FUN_KINDS } from '@worked-all/rules-engine';
 import { loadSettings } from '../settings.js';
+import { certificateTheme, type CertificateTheme } from './theme.js';
 import { normaliseRef, REF } from '../results/certificates.js';
+
+type Kind = 'award' | 'participation' | 'fun';
+
+const funLabel = (kind: string | null) => FUN_KINDS.find((k) => k.id === kind)?.label ?? kind;
 
 export interface CertificateView {
   ref: string;
-  kind: 'award' | 'participation';
+  kind: Kind;
   club: string;
   contest: { id: string; title: string };
   callsign: string;
@@ -20,6 +26,12 @@ export interface CertificateView {
   revision: number;
   publishedAt: string;
   supersededIn: number | null;
+  /** 026: a fun certificate's figure line, whether it's shared, and that it's unofficial. */
+  figure?: string;
+  joint?: boolean;
+  unofficial?: true;
+  /** 026 (US6): the design, from the contest's rules. */
+  theme: CertificateTheme;
 }
 
 interface CertRow {
@@ -28,7 +40,7 @@ interface CertRow {
   revision: number;
   player_id: number;
   callsign: string;
-  kind: 'award' | 'participation';
+  kind: Kind;
   award_id: string | null;
   place: number | null;
   superseded_in: number | null;
@@ -57,7 +69,21 @@ async function currentRevisionOf(db: D1Database, contestId: string): Promise<num
   return (await db.prepare('SELECT MAX(revision) AS r FROM result_revisions WHERE contest_id = ?1').bind(contestId).first<{ r: number }>())!.r;
 }
 
-async function details(db: D1Database, k: CertRow, n: number): Promise<{ award: string | null; score: number | null; boards: CertificateView['boards'] }> {
+interface Details {
+  award: string | null;
+  score: number | null;
+  boards: CertificateView['boards'];
+  fun?: { figure: string; joint: boolean } | null;
+}
+
+async function details(db: D1Database, k: CertRow, n: number): Promise<Details> {
+  if (k.kind === 'fun') {
+    const f = await db
+      .prepare('SELECT figure, joint FROM fun_award_results WHERE contest_id = ?1 AND revision = ?2 AND kind = ?3 AND player_id = ?4')
+      .bind(k.contest_id, n, k.award_id, k.player_id)
+      .first<{ figure: string; joint: number }>();
+    return { award: funLabel(k.award_id), score: null, boards: null, fun: f ? { figure: f.figure, joint: f.joint === 1 } : null };
+  }
   if (k.kind === 'award') {
     const a = await db
       .prepare('SELECT title, score FROM award_results WHERE contest_id = ?1 AND revision = ?2 AND award_id = ?3 AND place = ?4 AND player_id = ?5')
@@ -99,6 +125,8 @@ export async function certificateView(db: D1Database, ref: string, viewer: numbe
     revision: k.revision,
     publishedAt: new Date(k.published_at * 1000).toISOString(),
     supersededIn: k.superseded_in,
+    ...(k.kind === 'fun' ? { figure: d.fun?.figure ?? '', joint: d.fun?.joint ?? false, unofficial: true as const } : {}),
+    theme: certificateTheme(JSON.parse(k.rules_json)),
   };
 }
 
@@ -107,7 +135,7 @@ export type VerifyView =
   | {
       ref: string;
       valid: true;
-      kind: 'award' | 'participation';
+      kind: Kind;
       contest: string;
       callsign: string;
       award: string | null;
@@ -116,6 +144,9 @@ export type VerifyView =
       boards: { title: string; rank: number; total: number }[] | null;
       revision: number;
       current: { revision: number; same: boolean; result?: string };
+      figure?: string;
+      joint?: boolean;
+      unofficial?: true;
     };
 
 /** Public verification: what a certificate states, and whether a later revision changed it. */
@@ -126,7 +157,13 @@ export async function verifyView(db: D1Database, ref: string): Promise<VerifyVie
   const d = await details(db, k, contentRevision(k, current));
   let result: string | undefined;
   if (k.superseded_in !== null) {
-    if (k.kind === 'award') {
+    if (k.kind === 'fun') {
+      const now = await db
+        .prepare('SELECT figure FROM fun_award_results WHERE contest_id = ?1 AND revision = ?2 AND kind = ?3 AND player_id = ?4')
+        .bind(k.contest_id, current, k.award_id, k.player_id)
+        .first<{ figure: string }>();
+      result = now ? `${k.callsign} still holds this fun award: ${now.figure}.` : `${k.callsign} no longer holds this fun award.`;
+    } else if (k.kind === 'award') {
       const now = await db
         .prepare('SELECT place FROM award_results WHERE contest_id = ?1 AND revision = ?2 AND award_id = ?3 AND player_id = ?4')
         .bind(k.contest_id, current, k.award_id, k.player_id)
@@ -146,7 +183,36 @@ export async function verifyView(db: D1Database, ref: string): Promise<VerifyVie
     boards: d.boards,
     revision: k.revision,
     current: { revision: current, same: k.superseded_in === null, ...(result ? { result } : {}) },
+    ...(k.kind === 'fun' ? { figure: d.fun?.figure ?? '', joint: d.fun?.joint ?? false, unofficial: true as const } : {}),
   };
+}
+
+/** 026 (FR-010): every fun certificate in force in the contest's current revision, in kind order; null before final. */
+export async function funCertificates(
+  db: D1Database,
+  contestId: string,
+): Promise<{ contest: { id: string; title: string }; revision: number; certificates: CertificateView[] } | null> {
+  const head = await db
+    .prepare('SELECT c.title, MAX(v.revision) AS n FROM contests c JOIN result_revisions v ON v.contest_id = c.id WHERE c.id = ?1 GROUP BY c.id')
+    .bind(contestId)
+    .first<{ title: string; n: number }>();
+  if (!head) return null;
+  const refs = (
+    await db
+      .prepare(
+        "SELECT ref, award_id, callsign FROM certificates WHERE contest_id = ?1 AND kind = 'fun' AND revision <= ?2 AND (superseded_in IS NULL OR superseded_in > ?2)",
+      )
+      .bind(contestId, head.n)
+      .all<{ ref: string; award_id: string; callsign: string }>()
+  ).results;
+  const order = (id: string) => FUN_KINDS.findIndex((k) => k.id === id);
+  refs.sort((a, b) => order(a.award_id) - order(b.award_id) || (a.callsign < b.callsign ? -1 : a.callsign > b.callsign ? 1 : 0));
+  const certificates: CertificateView[] = [];
+  for (const r of refs) {
+    const v = await certificateView(db, r.ref, null);
+    if (v) certificates.push(v);
+  }
+  return { contest: { id: contestId, title: head.title }, revision: head.n, certificates };
 }
 
 /** The signed-in entrant's certificates in force in a contest's current revision. */
@@ -160,12 +226,12 @@ export async function myCertificates(
   return (
     await db
       .prepare(
-        `SELECT k.ref, k.kind, a.title AS award, k.place FROM certificates k
+        `SELECT k.ref, k.kind, a.title AS award, k.place, k.award_id FROM certificates k
            LEFT JOIN award_results a ON a.contest_id = k.contest_id AND a.revision = ?2 AND a.award_id = k.award_id AND a.place = k.place AND a.player_id = k.player_id
           WHERE k.player_id = ?3 AND k.contest_id = ?1 AND k.revision <= ?2 AND (k.superseded_in IS NULL OR k.superseded_in > ?2)
           ORDER BY k.kind, k.award_id`,
       )
       .bind(contestId, n, playerId)
-      .all<{ ref: string; kind: string; award: string | null; place: number | null }>()
-  ).results;
+      .all<{ ref: string; kind: string; award: string | null; place: number | null; award_id?: string }>()
+  ).results.map(({ award_id, ...c }) => (c.kind === 'fun' ? { ...c, award: funLabel(award_id ?? null) } : c));
 }
