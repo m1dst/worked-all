@@ -1,6 +1,9 @@
 /**
  * 023 T015 (research R10): an independent oracle for SDARC's Scrabble 2026, transcribed line by line
- * from m1dst/SdarcFunctions at commit ebfab189c68d9d37cb5b77a36ead1fb53a67fda5:
+ * from m1dst/SdarcFunctions: ScrabbleBonusCalculator.cs at commit 5f86c284db (the code the 2026 service
+ * actually ran, committed 2026-12-10), the rest at ebfab189c68d9d37cb5b77a36ead1fb53a67fda5. The earlier
+ * commit's double rules for March, July, August and September were not the ones deployed: with them
+ * 29 of the 147 published league rows differed; with these, all 147 match.
  *   - ScrabbleBonusCalculator.cs (ApplyMonthlyBonus, IsDoubleBonus, IsTripleBonus);
  *   - AdifLogImporter.cs lines 344-373 (the "Scrabble Score" region).
  *
@@ -36,20 +39,20 @@ export function isDoubleBonus(t: Date): boolean {
       return q.hour === 9 && q.minute === 0;
     case 2: // February: 14th of the month
       return q.day === 14;
-    case 3: // March: 13:37
-      return q.hour === 13 && q.minute === 37;
+    case 3: // March: the hour or minute contains the digit 3 (C# Hour.ToString(), no leading zero)
+      return String(q.hour).includes('3') || String(q.minute).includes('3');
     case 4: // April: First Sunday of the month
       return q.dayOfWeek === SUNDAY && q.day <= 7;
     case 5: // May: Prime minute (simple example: 3, 7, 11)
       return [3, 7, 11].includes(q.minute);
     case 6: // June: Longest day (21st)
       return q.day === 21;
-    case 7: // July: at 07:07
-      return q.hour === 7 && q.minute === 7;
-    case 8: // August: 22:22
-      return q.hour === 22 && q.minute === 22;
-    case 9: // September: First upload after midnight Monday
-      return q.dayOfWeek === MONDAY && q.hour === 0 && q.minute === 0;
+    case 7: // July: the hour or minute contains the digit 7
+      return String(q.hour).includes('7') || String(q.minute).includes('7');
+    case 8: // August: any Thursday
+      return q.dayOfWeek === THURSDAY;
+    case 9: // September: Monday, in the hour after midnight
+      return q.dayOfWeek === MONDAY && q.hour === 0;
     case 10: // October: Halloween
       return q.day === 31;
     case 11: // November: Thursday at 11:11

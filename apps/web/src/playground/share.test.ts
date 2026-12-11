@@ -16,10 +16,11 @@ afterEach(() => {
 });
 
 describe('share links', () => {
-  it('round-trip every preset, each under 2,500 characters', async () => {
+  // The target for presets (010 tasks: 2,500, raised to 2,700 for scrabble-2026's deployed bonus rules); links may be up to MAX_LINK.
+  it('round-trip every preset, each under 2,700 characters', async () => {
     for (const [file, text] of Object.entries(presets)) {
       const fragment = await shareFragment(text);
-      expect(`${base}${fragment}`.length, file).toBeLessThan(2500);
+      expect(`${base}${fragment}`.length, file).toBeLessThan(2700);
       expect(fragment.startsWith('#d=')).toBe(true);
       const opened = await openShareLink(fragment);
       expect(opened.ok, file).toBe(true);

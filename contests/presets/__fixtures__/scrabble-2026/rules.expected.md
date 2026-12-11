@@ -80,7 +80,11 @@ February: Valentine’s Day: points are multiplied by 2 when in February on the 
 
 March: The first Monday: points are multiplied by 3 when in March on the first Monday of the month.
 
-March: 13:37: points are multiplied by 2 when in March at 13:37 UTC.
+March: A 3 in the hour: points are multiplied by 2 when the hour (UTC) is 3, 13 or 23, in March.
+
+March: A 3 in the minute: points are multiplied by 2 when the minute is 3, 13, 23, 43 or 53, in March.
+
+March: A 3 in the minute (the thirties): points are multiplied by 2 when the minute is between 30 and 39, in March.
 
 April: The 15th: points are multiplied by 3 when in April on the 15th.
 
@@ -96,15 +100,17 @@ June: The longest day: points are multiplied by 2 when in June on the 21st.
 
 July: Independence Day: points are multiplied by 3 when in July on the 4th.
 
-July: 07:07: points are multiplied by 2 when in July at 07:07 UTC.
+July: A 7 in the hour: points are multiplied by 2 when the hour (UTC) is 7 or 17, in July.
+
+July: A 7 in the minute: points are multiplied by 2 when the minute is 7, 17, 27, 37, 47 or 57, in July.
 
 August: 08:08: points are multiplied by 3 when in August at 08:08 UTC.
 
-August: 22:22: points are multiplied by 2 when in August at 22:22 UTC.
+August: Any Thursday: points are multiplied by 2 when in August on a Thursday.
 
 September: Friday the 13th: points are multiplied by 3 when in September on a Friday the 13th.
 
-September: Midnight on Monday: points are multiplied by 2 when in September on a Monday at 00:00 UTC.
+September: Monday’s midnight hour (00:00–00:59): points are multiplied by 2 when in September on a Monday between 00:00 and 00:59 UTC.
 
 October: Midnight: points are multiplied by 3 when in October at 00:00 UTC.
 

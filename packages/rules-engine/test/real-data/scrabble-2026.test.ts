@@ -232,5 +232,7 @@ describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)
       `league rows ${league.length}: ${same} match the raw logs (of which ${counts.rejectedRecords} rest on a record radio-kit rejects); ${counts.exportDiffers} differ from the export`,
     );
     expect(league.length).toBe(147);
+    // With the bonus rules the 2026 service actually ran (SdarcFunctions 5f86c284db), every row matches.
+    expect(counts.exportDiffers).toBe(0);
   });
 });
