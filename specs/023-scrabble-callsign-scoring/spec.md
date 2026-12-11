@@ -19,19 +19,24 @@ old service's source shows how the game was actually scored, and this feature mu
   any other character (`/`, `-`) scores 0. The full logged call counts, so `G4ABC/P` scores the P.
   Example: K1ABC = 5 + 1 + 1 + 3 + 3 = 13.
 - **Bonuses** multiply a contact's value by 2 or 3 when its time (UTC) matches that month's double or
-  triple rule. When both match, only the triple applies. The 2026 rules:
+  triple rule. When both match, only the triple applies. The 2026 rules, as the 2026 service ran them
+  (SdarcFunctions `ScrabbleBonusCalculator.cs` at 5f86c284db; corrected 2026-12-11, see the note below):
 
   | Month | Double (×2) | Triple (×3) |
   |---|---|---|
   | January | 09:00 (the minute) | any Friday, 17:00 to 17:59 |
   | February | the 14th | the 28th |
-  | March | 13:37 | the first Monday |
+  | March | the hour or minute contains a 3 (03:xx, 13:xx, 23:xx, xx:03, xx:13, xx:30–xx:39 …) | the first Monday |
   | April | the first Sunday | the 15th |
   | May | minute 3, 7 or 11 of any hour | any minute divisible by 13 (0, 13, 26, 39, 52) |
   | June | the 21st | 12:00 |
-  | July | 07:07 | the 4th |
-  | August | 22:22 | 08:08 |
-  | September | any Monday at 00:00 | Friday the 13th |
+  | July | the hour or minute contains a 7 (07:xx, 17:xx, xx:07, xx:17 …) | the 4th |
+  | August | any Thursday | 08:08 |
+  | September | any Monday, 00:00 to 00:59 | Friday the 13th |
+
+  Note (2026-12-11): this table first gave March 13:37, July 07:07, August 22:22 and September Monday
+  00:00, from SdarcFunctions at ebfab189c6. The deployed service had already changed those four rules;
+  with the table above, every one of the 147 published 2026 league rows is reproduced from the logs.
   | October | the 31st | 00:00 |
   | November | any Thursday at 11:11 | the 30th |
 

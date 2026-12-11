@@ -56,7 +56,7 @@ The year: 39 + 90 = **129**, from 3 credits and 3 callsigns.
 | May | QZ1X, 13th 10:13 | ×3 (minute 13 is divisible by 13) | 87 | **87** |
 | Jun | AA1A, 10th 12:00 | ×3 (noon) | 12 | |
 | Jun | DL1ABC, 21st 10:00 | ×2 (the 21st) | 22 | **22** |
-| Jul | W1AW, 7th 07:07 | ×2 (07:07; not the 4th) | 20 | **20** |
+| Jul | W1AW, 7th 07:07 | ×2 (a 7 in the hour; not the 4th) | 20 | **20** |
 
 The year: 87 + 22 + 20 = **129**, from 4 credits and 4 callsigns.
 

@@ -102,14 +102,23 @@
     "modes": "all",
     "station": {
       "operatorCredit": true,
-      "excludeStations": ["G8SRC"]
+      "excludeStations": [
+        "G8SRC"
+      ]
     }
   },
   "entity": {
     "of": "call",
     "label": "callsign"
   },
-  "countOncePer": ["entity", "date", "hour", "minute", "band", "mode"],
+  "countOncePer": [
+    "entity",
+    "date",
+    "hour",
+    "minute",
+    "band",
+    "mode"
+  ],
   "points": {
     "value": {
       "fn": "letterValues",
@@ -219,14 +228,48 @@
             "eq": 3
           },
           "hour": {
-            "eq": 13
-          },
-          "minute": {
-            "eq": 37
+            "in": [
+              3,
+              13,
+              23
+            ]
           }
         },
         "times": 2,
-        "label": "March: 13:37"
+        "label": "March: A 3 in the hour"
+      },
+      {
+        "when": {
+          "month": {
+            "eq": 3
+          },
+          "minute": {
+            "in": [
+              3,
+              13,
+              23,
+              43,
+              53
+            ]
+          }
+        },
+        "times": 2,
+        "label": "March: A 3 in the minute"
+      },
+      {
+        "when": {
+          "month": {
+            "eq": 3
+          },
+          "minute": {
+            "between": [
+              30,
+              39
+            ]
+          }
+        },
+        "times": 2,
+        "label": "March: A 3 in the minute (the thirties)"
       },
       {
         "when": {
@@ -261,7 +304,10 @@
             "eq": 5
           },
           "minute": {
-            "mod": [13, 0]
+            "mod": [
+              13,
+              0
+            ]
           }
         },
         "times": 3,
@@ -273,7 +319,11 @@
             "eq": 5
           },
           "minute": {
-            "in": [3, 7, 11]
+            "in": [
+              3,
+              7,
+              11
+            ]
           }
         },
         "times": 2,
@@ -324,14 +374,33 @@
             "eq": 7
           },
           "hour": {
-            "eq": 7
-          },
-          "minute": {
-            "eq": 7
+            "in": [
+              7,
+              17
+            ]
           }
         },
         "times": 2,
-        "label": "July: 07:07"
+        "label": "July: A 7 in the hour"
+      },
+      {
+        "when": {
+          "month": {
+            "eq": 7
+          },
+          "minute": {
+            "in": [
+              7,
+              17,
+              27,
+              37,
+              47,
+              57
+            ]
+          }
+        },
+        "times": 2,
+        "label": "July: A 7 in the minute"
       },
       {
         "when": {
@@ -353,15 +422,12 @@
           "month": {
             "eq": 8
           },
-          "hour": {
-            "eq": 22
-          },
-          "minute": {
-            "eq": 22
+          "weekday": {
+            "eq": "THU"
           }
         },
         "times": 2,
-        "label": "August: 22:22"
+        "label": "August: Any Thursday"
       },
       {
         "when": {
@@ -388,13 +454,10 @@
           },
           "hour": {
             "eq": 0
-          },
-          "minute": {
-            "eq": 0
           }
         },
         "times": 2,
-        "label": "September: Midnight on Monday"
+        "label": "September: Monday’s midnight hour (00:00–00:59)"
       },
       {
         "when": {
@@ -457,14 +520,18 @@
   },
   "aggregate": {
     "kind": "best",
-    "per": ["segment"],
+    "per": [
+      "segment"
+    ],
     "take": 1
   },
   "leaderboards": [
     {
       "id": "year",
       "title": "The year",
-      "breakdown": ["segment"],
+      "breakdown": [
+        "segment"
+      ],
       "callsignTiles": true
     },
     {
@@ -601,7 +668,9 @@
     "oneAwardPerEntrant": false
   },
   "ranking": {
-    "tieBreak": ["score:desc"]
+    "tieBreak": [
+      "score:desc"
+    ]
   },
   "text": {
     "aim": "Score the callsigns you work like Scrabble words. Your best contact each month is that month’s score; the months add up to your year.",
