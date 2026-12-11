@@ -22,7 +22,7 @@ import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { addOverride } from '../../apps/worker/src/refdata/lists.js';
 import { nodeFiles } from '../admin.js';
 import { runCommand } from '../refdata/commands.js';
-import { contestRerun } from './rerun.js';
+import { contestRerun, EXPECT_DIFFERS } from './rerun.js';
 
 const DIR = 'data/private/scrabble-2026';
 const CTY = '.cache/cty.dat';
@@ -38,7 +38,7 @@ describe.skipIf(!available)('real data: re-running Scrabble 2026 from the member
   const root = mkdtempSync(join(tmpdir(), 'wa-rerun-'));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-  it('the dry run gives all 147 rows of the published league table, with 21 eligible entrants', async () => {
+  it('the dry run matches 141 of the 147 published rows, the rest explained, with 20 eligible entrants', async () => {
     const migrated = await wranglerRunner(['d1', 'migrations', 'apply', DB, '--local', '--persist-to', root, '-c', CONFIG]);
     expect(migrated.code, migrated.stderr).toBe(0);
     const { db, dispose } = await openD1({ configPath: CONFIG, binding: 'DB', remote: false, persistTo: join(root, 'v3') });
@@ -83,7 +83,12 @@ describe.skipIf(!available)('real data: re-running Scrabble 2026 from the member
           readFile: async (p) => {
             const text = await readFile(p, 'utf8');
             if (!/[\\/]entrants\.json$/.test(p)) return text;
-            return JSON.stringify((JSON.parse(text) as { callsign: string }[]).map((e) => ({ callsign: e.callsign })));
+            return JSON.stringify(
+              (JSON.parse(text) as { callsign: string; aliases?: string[] }[]).map((e) => ({
+                callsign: e.callsign,
+                ...(e.aliases ? { aliases: e.aliases } : {}),
+              })),
+            );
           },
         },
         ['scrabble-2026', '--from', DIR, '--dry-run', '--expect', join(DIR, 'league.json'), '--json'],
@@ -100,11 +105,24 @@ describe.skipIf(!available)('real data: re-running Scrabble 2026 from the member
           `about ${report.writes.estimate} rows in ${report.writes.runs} runs; published rows matched ${report.comparison.matched} of ${report.comparison.total}.`,
       );
       expect(report.problems).toEqual([]);
-      expect(report.entrants).toHaveLength(21);
+      expect(report.entrants).toHaveLength(20);
       expect(report.entrants.every((e) => e.eligible)).toBe(true);
-      expect(report.comparison.differences).toHaveLength(0);
-      expect(report.comparison).toMatchObject({ matched: 147, total: 147 });
-      expect(r.code).toBe(0);
+      // The owner accepted these on 2026-12-11. F5VKT is G3YBY's alias, so its January row shows
+      // under G3YBY. M7JPJ is left out because every contact in its log is also in M9JPJ's, so
+      // the 2026 league counted them twice.
+      expect(report.comparison).toMatchObject({ matched: 141, total: 147 });
+      expect(report.comparison.differences).toEqual([
+        { callsign: 'F5VKT', period: 'jan', board: 'year', published: 32, site: null },
+        ...[
+          ['jan', 33],
+          ['feb', 72],
+          ['mar', 70],
+          ['apr', 34],
+          ['may', 20],
+        ].map(([period, published]) => ({ callsign: 'M7JPJ', period, board: 'year', published, site: null })),
+        { callsign: 'G3YBY', period: 'jan', board: 'year', published: null, site: 32 },
+      ]);
+      expect(r.code).toBe(EXPECT_DIFFERS);
     } finally {
       await dispose();
     }
