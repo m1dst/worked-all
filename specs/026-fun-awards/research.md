@@ -279,8 +279,5 @@ The minor figure differences on matching winners have the same causes. For examp
 has 18,519 against 18,534 because 15 contacts were refused or duplicates in 025, and the
 Globetrotter has 243 against 240 because of country-file entities.
 
-**Decision needed from the owner before the live finalisation**:
-- **Accept:** keep the differences, as they come from the logs, and record SC-002 as met with
-  explanations.
-- **Change the rules:** for example, let distance awards use the entrant's country centre when
-  their own locator is missing. This contradicts FR-013 and makes the distance imprecise.
+**Owner's decision (2026-12-11): accepted.** The differences stay, as they come from the logs, and
+SC-001 and SC-002 are recorded as met with these explanations. The rules are unchanged.

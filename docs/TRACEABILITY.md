@@ -707,8 +707,8 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | FR-017 a theme from the rules for every certificate | `apps/worker/test/fun/theme.test.ts` (presets, order, responses) | covered |
 | FR-018 the tiles theme: callsign tiles with values, plain callsign for screen readers | `apps/web/src/pages/certificate.test.tsx` | covered |
 | FR-019 every theme on one A4 page, AA contrast, decoration hidden | `certificate.test.tsx`; `contrast.test.ts`; each theme printed and checked in a browser (research R13) | covered |
-| SC-001 all seventeen given for Scrabble 2026 | `scripts/admin/fun.real-data.node.test.ts` (private logs): 16 given; Island Hopper needs IOTA references the logs don't carry | **not met** (owner decision) |
-| SC-002 at least 15 of 17 match the reference | `fun.real-data.node.test.ts`: 12 match; each difference explained in research.md § "Differences from the reference" | **not met** (owner decision) |
+| SC-001 all seventeen given for Scrabble 2026 | `scripts/admin/fun.real-data.node.test.ts` (private logs): 16 given; Island Hopper needs IOTA references the logs don't carry | accepted by the owner, 2026-12-11 (research.md) |
+| SC-002 at least 15 of 17 match the reference | `fun.real-data.node.test.ts`: 12 match; each difference explained in research.md § "Differences from the reference" | accepted by the owner, 2026-12-11 |
 | SC-003 preview and print in under five minutes | `scripts/results/fun.test.ts`; `tests/e2e/fun-awards.spec.ts` (seconds) | covered |
 | SC-004 one A4 page, "Unofficial" | `tests/e2e/fun-awards.spec.ts`; `certificate.test.tsx` | covered |
 | SC-005 rebuilds and reference data change nothing | `finalise.test.ts` | covered |
