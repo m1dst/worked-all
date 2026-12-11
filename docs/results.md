@@ -121,6 +121,60 @@ landscape page (the Print button, or "Save as PDF" in the print dialog to keep a
 certificates keep their reference; one the correction changes verifies as "changed by revision N"
 with the current result.
 
+## Fun awards
+
+Fun awards are **unofficial**, just for fun, and change nothing in the results (spec 026). There are
+seventeen, each worked out from the contacts that count after the judges' adjustments:
+
+| Award | Who wins |
+|---|---|
+| The Grinder | the most contacts |
+| The Sniper | among those who scored in the most periods, the fewest contacts |
+| The Long Hauler | the longest single contact (both ends need a locator) |
+| The Globetrotter | the most countries |
+| Never Off Air | the most different UTC days with a contact |
+| Lucky Charm | the biggest share of contacts that earned a bonus (at least 20 contacts) |
+| Night Owl | the most contacts between 00:00 and 04:59 UTC |
+| The Marathon | the most contacts in one UTC day |
+| Iron Streak | the longest run of consecutive UTC days on air |
+| Band Hopper | the most bands |
+| Mode Master | the most modes |
+| Zone Ranger | the most CQ zones |
+| Grid Collector | the most 4-character grid squares |
+| Island Hopper | the most IOTA references |
+| Miles per Watt | the best single contact's distance per watt |
+| Club Spirit | the most contacts with club members |
+| Wordsmith | the best single contact's letter score (letter-value schemes) |
+
+- **Ties:** equal figures, as shown, make joint winners; there's no tie-break. One entrant can win
+  any number.
+- **Not given:** an award the contacts can't support (no IOTA references in the logs, a scheme
+  without periods or bonuses) isn't given, and the preview says why.
+- **Countries, zones and continents** come from the contest's frozen country file, so they don't
+  change when a new one arrives.
+
+They're off until you switch them on, and you can preview them at any time before finalising:
+
+```sh
+npm run admin -- results fun wae-2027                                          # preview: writes nothing
+npm run admin -- results fun wae-2027 on --reason "Fun awards for 2027"
+npm run admin -- results fun wae-2027 on --leave-out night-owl,marathon --reason "No night owls this year"
+npm run admin -- results fun wae-2027 off --reason "…"
+```
+
+`results awards` and `results finalise` show the fun awards too when they're on. **Finalising fixes
+them** with the results revision; after that they change only with a correction, which works them
+out again in the new revision and keeps the earlier one's.
+
+On the site, a final contest's Results tab has a **Fun awards** section after the official results,
+one card per award. Each winner has a public certificate marked "Unofficial", which anyone can
+verify, and `/contests/<id>/fun-certificates` prints them all, one A4 landscape page each.
+
+**Certificate designs.** Every certificate (award, participation and fun) is drawn to match the
+contest, chosen from its rules: Scrabble tiles on a rack for a letter-value scheme, a bingo card and
+ball for Callsign Bingo, hills and a summit flag for parks, peaks and nature reserves, a globe and
+arc for a distance scheme, and the plain design otherwise.
+
 ## After deploying this version
 
 This version of the scoring engine also checks period deadlines, so stored scores are recorded as

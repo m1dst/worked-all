@@ -63,6 +63,10 @@ describe('admin routing', () => {
     expect(writes('contest', 'preview')).toBe(false);
     expect(writes('restore', null)).toBe(true);
     expect(writes('status', null)).toBe(false);
+    // 026: the fun awards preview reads; switching on or off writes.
+    expect(writes('results', 'fun', ['wae-2027'])).toBe(false);
+    expect(writes('results', 'fun', ['wae-2027', 'on', '--reason', 'r'])).toBe(true);
+    expect(writes('results', 'fun', ['wae-2027', 'off', '--reason', 'r'])).toBe(true);
   });
 
   it('`admin entrants show` prints exactly what `entrants show` does, over the test database', async () => {

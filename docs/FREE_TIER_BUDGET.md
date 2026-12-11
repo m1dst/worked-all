@@ -458,6 +458,19 @@ read moved into the existing count.
   is 329,195 rows over five runs of at most 69,918 each, about 5 s a run. The dry run's estimate was
   within 0.3%. A second run writes 3 rows.
 
+## 026 fun awards
+
+- **Not in a request (constitution I):** fun awards are worked out only by organiser commands in
+  local Node (`results fun`, `awards`, `finalise`, `correct`). The preview reads only and writes
+  nothing.
+- **Rows written:** about three per winner when a revision is published: its fun-award row (a
+  table without rowids, so no extra index entry), its certificate and the certificate's index
+  entry, plus the settings row and its audit row when switched on. A contest like Scrabble 2026
+  writes fewer than 100 (tested in `apps/worker/test/fun/finalise.test.ts`).
+- **Reads in a request:** the Results response adds two queries to its existing batch; a
+  certificate adds one for its figure. The print-all page reads the current revision's fun
+  certificates, one view each, at most 17 kinds' winners.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -477,6 +490,8 @@ read moved into the existing count.
 
 ## History
 
+- 2026-12-11: 026 fun awards (section above): computed locally; fewer than 100 rows for a revision;
+  no new work in requests beyond two reads in the results batch.
 - 2026-12-11: 025 re-running a past contest (section above): every write step under the 70,000-row
   guard; Scrabble 2026 is about 330,000 rows over five days, measured locally.
 - 2026-12-05: 024 organisers in the site (section above): organiser requests at most 20 D1 queries

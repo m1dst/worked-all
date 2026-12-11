@@ -28,6 +28,11 @@ shared service, no licence key, no paid infrastructure. It is the sister project
   published results with corrections, printable certificates, and a Hall of Fame of past schemes.
   A scheme the club ran somewhere else can be re-run from the members' logs and published like any
   other ([how](docs/OPERATIONS.md#a-past-contest-should-be-re-run-from-members-logs)).
+  Certificates match the scheme: Scrabble tiles for a letter-score scheme, a bingo card, hills for
+  parks and summits, a globe for distance.
+- **Unofficial fun awards:** seventeen just-for-fun awards (The Grinder, Night Owl, The Long
+  Hauler…) worked out from the members' contacts, with their own cards on the Results tab and
+  printable certificates. They never change the results ([how](docs/results.md#fun-awards)).
 - **More than one kind of scheme:**
   - year-long "Worked All" schemes, with several running side by side if you like;
   - monthly challenges, where each month counts something different;

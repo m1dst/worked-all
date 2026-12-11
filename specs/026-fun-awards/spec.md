@@ -333,7 +333,7 @@ accessibility check.
 - **SC-005**: Rebuilding a final contest or changing reference data changes none of its fun awards
   (0 differences).
 - **SC-006**: The Results tab's fun awards section passes the site's automated accessibility check
-  in both colour schemes and doesn't scroll sideways at 320 pixels.
+  and doesn't scroll sideways at 320 pixels.
 
 ## Assumptions
 

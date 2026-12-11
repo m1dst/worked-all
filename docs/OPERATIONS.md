@@ -414,6 +414,28 @@ recovery code (`npm run admin -- recovery issue M0KYB --reason "…" --env remot
 to recover their account" above. If a member asks to be left out, remove them before finalising with
 a judging adjustment (disqualify); after it, use a correction.
 
+### Giving fun awards
+
+Unofficial fun awards (spec 026; [what they are](results.md#fun-awards)) are off for every contest
+until you switch them on. They're worked out on your computer, never in a request.
+
+1. **Switch on** while the contest is open, closed or judging, leaving out any you don't want:
+   ```text
+   npm run admin -- results fun wae-2027 on --reason "Fun awards for 2027" --env remote
+   npm run admin -- results fun wae-2027 on --leave-out night-owl --reason "…" --env remote
+   ```
+   The organiser's contest page shows the setting read-only.
+2. **Preview** on results night, before finalising. It writes nothing:
+   ```text
+   npm run admin -- results fun wae-2027 --env remote
+   ```
+   It lists each award's winners and figures, the runners-up, and any award not given with the
+   reason.
+3. **Finalise** as usual. `results finalise` shows the fun awards with the official ones and stores
+   them with the revision. Once final, the setting can't change; a correction works them out again.
+4. **Print all** from the Results tab's "Print all fun certificates" link
+   (`/contests/wae-2027/fun-certificates`): one A4 landscape page each.
+
 ### The rules need changing during the season
 
 Only published, open or closed contests can be amended. In judging, use adjustments; once final,

@@ -369,12 +369,12 @@ one's award, participation and fun certificates show their theme and print on on
   - no horizontal scroll at 320 px.
 
   Add the new pages to the 019 accessibility views (`tests/acceptance/views.ts`).
-- [ ] T032 [P] Docs:
+- [x] T032 [P] Docs:
   - `docs/results.md`: what fun awards are, the 17 measures, ties, and when they're fixed.
   - `docs/OPERATIONS.md`: a section "Giving fun awards", in the order switch on, preview,
     finalise, print all.
   - `docs/FREE_TIER_BUDGET.md`: fun awards' rows per revision, and that a preview writes nothing.
-- [ ] T033 [P] `docs/TRACEABILITY.md`: map 026's FR-001–FR-016 and SC-001–SC-006 to their tests.
+- [x] T033 [P] `docs/TRACEABILITY.md`: map 026's FR-001–FR-019 and SC-001–SC-006 to their tests.
   Add spec 026 to the README's "Built so far" sentence.
 - [X] T034 Real-data check `scripts/admin/fun.real-data.node.test.ts`, skipped unless
   `data/private/scrabble-2026/fun-reference.json` exists.

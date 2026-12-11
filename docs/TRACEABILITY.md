@@ -683,3 +683,33 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | SC-004 unclaimed records can't be signed in to | `claim.test.ts`; `tests/e2e/rerun.spec.ts` | covered |
 | SC-005 within three days | research R12: five days at the 70,000-row guard (about 330,000 rows) | **not met** (owner decision) |
 | SC-006 no uploads afterwards | `import.test.ts` | covered |
+
+## 026 unofficial fun awards and themed certificates
+
+| Requirement | Test file(s) | Status |
+|---|---|---|
+| FR-001 switch on or off, with a reason; refused once final | `apps/worker/test/fun/settings.test.ts`; `scripts/results/fun.test.ts`; `apps/worker/test/audit.test.ts` | covered |
+| FR-002 preview at any time before final, writing nothing | `apps/worker/test/fun/preview.test.ts` (table digests); `scripts/results/fun.test.ts` | covered |
+| FR-003 only counting contacts after adjustments | `packages/rules-engine/test/unit/fun/measure.test.ts`; `apps/worker/test/fun/finalise.test.ts` (a disallowed contact counts towards nothing) | covered |
+| FR-004 the seventeen measures and figure lines | `packages/rules-engine/test/unit/fun/measure.test.ts`, `kinds.test.ts`, `fun-awards.test.ts`; `packages/rules-engine/test/unit/enrich-fields.test.ts` | covered |
+| FR-005 joint winners on the displayed figure; no tie-break | `fun-awards.test.ts`; `apps/worker/test/fun/results-api.test.ts` (winners by callsign) | covered |
+| FR-006 awards the contacts can't support aren't given, with a reason | `fun-awards.test.ts`; `scripts/admin/fun.real-data.node.test.ts` (Island Hopper) | covered |
+| FR-007 any number per entrant; no effect on the official results | `apps/worker/test/fun/certificates.test.ts`; `finalise.test.ts` | covered |
+| FR-008 stored with the revision; fixed after final; a correction works them out again | `apps/worker/test/fun/finalise.test.ts`; `apps/worker/test/migration-0013.test.ts` | covered |
+| FR-009 a public, verifiable A4 certificate marked unofficial | `apps/worker/test/fun/certificates.test.ts`; `apps/web/src/pages/certificate.test.tsx`; `tests/e2e/fun-awards.spec.ts` (one PDF page) | covered |
+| FR-010 print all the current fun certificates | `certificates.test.ts` (the list); `certificate.test.tsx`; `tests/e2e/fun-awards.spec.ts` (one page each) | covered |
+| FR-011 the Results tab's section after the official results; nothing before final | `apps/worker/test/fun/results-api.test.ts`; `apps/web/src/pages/results-fun.test.tsx`; `tests/e2e/fun-awards.spec.ts` | covered |
+| FR-012 through the front door; reasons recorded | `scripts/results/fun.test.ts`; `scripts/admin/dispatch.test.ts` (`results fun` writes only with on or off); `apps/worker/test/organisers/organisers.test.ts`; `apps/web/src/organiser/contest.test.tsx` | covered |
+| FR-013 countries, zones and continents from the frozen country file | `measure.test.ts`; `enrich-fields.test.ts` | covered |
+| FR-014 the same every time | `fun-awards.test.ts`; `finalise.test.ts` (equal to the preview; unchanged by a rebuild) | covered |
+| FR-015 accessibility and 320 px | `apps/web/src/contrast.test.ts`; `tests/e2e/fun-awards.spec.ts` (axe, reflow); `tests/acceptance/views.ts` (the print-all page in the sweep) | covered |
+| FR-016 fits the Free plan | `finalise.test.ts` (fewer than 100 rows); `preview.test.ts` (writes nothing); docs/FREE_TIER_BUDGET.md | covered |
+| FR-017 a theme from the rules for every certificate | `apps/worker/test/fun/theme.test.ts` (presets, order, responses) | covered |
+| FR-018 the tiles theme: callsign tiles with values, plain callsign for screen readers | `apps/web/src/pages/certificate.test.tsx` | covered |
+| FR-019 every theme on one A4 page, AA contrast, decoration hidden | `certificate.test.tsx`; `contrast.test.ts`; each theme printed and checked in a browser (research R13) | covered |
+| SC-001 all seventeen given for Scrabble 2026 | `scripts/admin/fun.real-data.node.test.ts` (private logs): 16 given; Island Hopper needs IOTA references the logs don't carry | **not met** (owner decision) |
+| SC-002 at least 15 of 17 match the reference | `fun.real-data.node.test.ts`: 12 match; each difference explained in research.md § "Differences from the reference" | **not met** (owner decision) |
+| SC-003 preview and print in under five minutes | `scripts/results/fun.test.ts`; `tests/e2e/fun-awards.spec.ts` (seconds) | covered |
+| SC-004 one A4 page, "Unofficial" | `tests/e2e/fun-awards.spec.ts`; `certificate.test.tsx` | covered |
+| SC-005 rebuilds and reference data change nothing | `finalise.test.ts` | covered |
+| SC-006 the section passes the accessibility check at 320 px | `tests/e2e/fun-awards.spec.ts` (axe, reflow) | covered |
