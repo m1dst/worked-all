@@ -25,11 +25,27 @@ export function uniqueCallsign(prefix = 'M'): string {
 }
 
 /** Runs SQL against the e2e database (set-up only; the site itself is exercised through the UI). */
+const SQL_ATTEMPTS = 4;
+
+/**
+ * Runs one statement against the e2e database. Local D1 sometimes answers "internal error" while
+ * the e2e server holds the database file (seen in CI on the members-list insert), so that error,
+ * and only that one, is retried a few times after a short pause.
+ */
 export function sql(statement: string): void {
-  execFileSync(process.execPath, [wranglerJs, 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', STATE, '--command', statement], {
-    stdio: 'pipe',
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
-  });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync(process.execPath, [wranglerJs, 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', STATE, '--command', statement], {
+        stdio: 'pipe',
+        env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
+      });
+      return;
+    } catch (e) {
+      const said = `${(e as { stdout?: Buffer }).stdout ?? ''}${(e as { stderr?: Buffer }).stderr ?? ''}`;
+      if (attempt >= SQL_ATTEMPTS || !/internal error/i.test(said)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500 * attempt);
+    }
+  }
 }
 
 export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'closed'): void {
