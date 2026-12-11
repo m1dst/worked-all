@@ -381,6 +381,9 @@ uploaded them, then the contest goes through results night like any other (spec 
    (git-ignored, never committed):
    - `entrants.json`: `[{ "callsign": "M0KYB", "group": "SWINDON" }, …]`. `group` can be left out
      when the contest takes groups from its lists. Give `declarations` only if the contest has them.
+     A member who logged under another callsign gets `"aliases": ["F5ABC"]`: a log named for the
+     alias (`log-F5ABC.adi`) joins their entry, and the import approves the alias on their record,
+     audited. It's refused if someone else already holds that callsign.
    - `log-<CALLSIGN>.adi`, one or more per entrant (`log-M0KYB.adi`, `log-M0KYB-2.adi`).
    - Optional: the results published at the time, `[{ "callsign", "period" (or "month"), "score" }]`.
 2. **Put every entrant on the lists** the contest's entry rule names (members, invited) before

@@ -17,6 +17,7 @@ export type RerunCode =
   | 'OWN_ENTRY'
   | 'ACCOUNT_DELETED'
   | 'OTHER_CONTESTS'
+  | 'ALIAS_UNAVAILABLE'
   | 'SOURCE_INVALID';
 
 export class RerunError extends Error {
@@ -33,6 +34,8 @@ export interface SourceEntrant {
   callsign: string;
   group?: string;
   declarations?: Record<string, string>;
+  /** Other callsigns the entrant logged under, made approved aliases by the import. */
+  aliases?: string[];
   /** Every record of the entrant's logs, in file then record order. */
   records: QsoInput[];
   /** The entrant's log file names, sorted. */
@@ -64,7 +67,7 @@ function entrantsOf(text: string): Omit<SourceEntrant, 'records' | 'logs'>[] {
   } catch {
     throw new RerunError('SOURCE_INVALID', 'entrants.json is not valid JSON.');
   }
-  if (!Array.isArray(raw)) throw new RerunError('SOURCE_INVALID', 'entrants.json must be a list of { "callsign", "group"?, "declarations"? }.');
+  if (!Array.isArray(raw)) throw new RerunError('SOURCE_INVALID', 'entrants.json must be a list of { "callsign", "group"?, "declarations"?, "aliases"? }.');
   const seen = new Set<string>();
   return raw.map((e, i) => {
     const where = `entrants.json entry ${i + 1}`;
@@ -73,6 +76,14 @@ function entrantsOf(text: string): Omit<SourceEntrant, 'records' | 'logs'>[] {
     if (!CALLSIGN.test(callsign)) throw new RerunError('SOURCE_INVALID', `${where}: "${e.callsign}" is not a callsign.`);
     if (seen.has(callsign)) throw new RerunError('SOURCE_INVALID', `${callsign} is in entrants.json twice.`);
     seen.add(callsign);
+    if (e.aliases !== undefined && (!Array.isArray(e.aliases) || e.aliases.some((a) => typeof a !== 'string')))
+      throw new RerunError('SOURCE_INVALID', `${where}: aliases must be a list of callsigns.`);
+    const aliases = ((e.aliases as string[] | undefined) ?? []).map((a) => a.trim().toUpperCase());
+    for (const a of aliases) {
+      if (!CALLSIGN.test(a)) throw new RerunError('SOURCE_INVALID', `${where}: alias "${a}" is not a callsign.`);
+      if (seen.has(a)) throw new RerunError('SOURCE_INVALID', `${a} is in entrants.json twice.`);
+      seen.add(a);
+    }
     if (e.group !== undefined && typeof e.group !== 'string') throw new RerunError('SOURCE_INVALID', `${where}: the group must be text.`);
     if (e.declarations !== undefined && (!isRecord(e.declarations) || Object.values(e.declarations).some((v) => typeof v !== 'string')))
       throw new RerunError('SOURCE_INVALID', `${where}: declarations must map each choice to text.`);
@@ -80,6 +91,7 @@ function entrantsOf(text: string): Omit<SourceEntrant, 'records' | 'logs'>[] {
       callsign,
       ...(typeof e.group === 'string' && e.group.trim() ? { group: e.group.trim().toUpperCase() } : {}),
       ...(e.declarations ? { declarations: e.declarations as Record<string, string> } : {}),
+      ...(aliases.length ? { aliases } : {}),
     };
   });
 }
@@ -88,12 +100,15 @@ export async function readSource(input: { entrants: string; logs: Record<string,
   const listed = entrantsOf(input.entrants);
   const files: Record<string, string> = { 'entrants.json': await sha256(input.entrants) };
   const byCall = new Map(listed.map((e) => [e.callsign, { ...e, records: [] as QsoInput[], logs: [] as string[] }]));
+  // A log named for an alias (log-<ALIAS>.adi) belongs to the entrant holding it.
+  const byName = new Map(byCall);
+  for (const e of byCall.values()) for (const a of e.aliases ?? []) byName.set(a, e);
   const unmatchedLogs: string[] = [];
   for (const name of Object.keys(input.logs).sort()) {
     const text = input.logs[name]!;
     files[name] = await sha256(text);
     const m = LOG_NAME.exec(name);
-    const e = m ? byCall.get(m[1]!.toUpperCase()) : undefined;
+    const e = m ? byName.get(m[1]!.toUpperCase()) : undefined;
     if (!e) {
       unmatchedLogs.push(name);
       continue;

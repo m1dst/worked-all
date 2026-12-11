@@ -95,7 +95,7 @@ function report(r: DryRunResult, folder: string, expectFile: string | undefined)
     const refused = Object.entries(e.refused);
     const total = refused.reduce((a, [, k]) => a + k, 0);
     lines.push(
-      `  ${e.callsign.padEnd(9)} ${e.account.padEnd(9)} ${(e.group ?? '-').padEnd(9)} ${plural(e.accepted.length, 'contact')}, ${n(total)} refused${total ? ` (${refused.map(([code, k]) => `${code} ${n(k)}`).join(', ')})` : ''}${e.alreadyStored ? `, ${n(e.alreadyStored)} already stored` : ''}${e.eligible ? '' : `: ${e.rule}`}`,
+      `  ${e.callsign.padEnd(9)} ${e.account.padEnd(9)} ${(e.group ?? '-').padEnd(9)} ${plural(e.accepted.length, 'contact')}, ${n(total)} refused${total ? ` (${refused.map(([code, k]) => `${code} ${n(k)}`).join(', ')})` : ''}${e.alreadyStored ? `, ${n(e.alreadyStored)} already stored` : ''}${e.newAliases.length ? `; alias ${e.newAliases.join(', ')} approved by the import` : ''}${e.eligible ? '' : `: ${e.rule}`}`,
     );
   }
   const none = (xs: readonly string[]) => (xs.length ? xs.join(', ') : 'none');

@@ -4,6 +4,7 @@
  * contest's window, dated at the contact (R2). The dry run reports this plan; a real run refuses
  * on any problem in it, before writing anything.
  */
+import { holderOf } from '../entrants/aliases.js';
 import type { Contest } from '@worked-all/rules-engine';
 import { getContest, type ContestRow, type LoadedContest } from '../contests/store.js';
 import { rerunContestRefusal, rerunEligibility } from '../entries/service.js';
@@ -37,7 +38,10 @@ export interface PlannedEntrant {
   status: 'active' | 'incomplete';
   playerId: number | null;
   account: 'new' | 'existing' | 'restore';
+  /** Approved aliases: the account's own plus the source's new ones. */
   aliases: string[];
+  /** The source's aliases the import will approve on the record. */
+  newAliases: string[];
   eligible: boolean;
   rule?: string;
   /** Records that pass the checks, one per contact (duplicates across the entrant's logs dropped). */
@@ -176,7 +180,7 @@ export async function planRerun(db: D1Database, _refStore: RefStore, input: Reru
     const resumed = !!p && earlier.has(p.id);
     if (p && entries.has(p.id) && !resumed)
       problems.push({ code: 'OWN_ENTRY', callsign: e.callsign, message: `${e.callsign} already has an entry of their own in ${loaded.row.title}.` });
-    const aliases =
+    const own =
       p && account !== 'restore'
         ? (
             await db
@@ -185,6 +189,20 @@ export async function planRerun(db: D1Database, _refStore: RefStore, input: Reru
               .all<{ callsign: string }>()
           ).results.map((a) => a.callsign)
         : [];
+    // The source's aliases: refused when someone else holds the callsign, as an organiser's alias would be.
+    const newAliases: string[] = [];
+    for (const a of e.aliases ?? []) {
+      if (own.includes(a)) continue;
+      const held = await holderOf(db, a);
+      if (held && held.playerId !== p?.id)
+        problems.push({
+          code: 'ALIAS_UNAVAILABLE',
+          callsign: e.callsign,
+          message: held.kind === 'registered' ? `${a} is registered to ${held.holder}.` : `${a} is already an alias of ${held.holder}.`,
+        });
+      else newAliases.push(a);
+    }
+    const aliases = [...own, ...newAliases].sort();
     const eligibility = await rerunEligibility(
       db,
       loaded,
@@ -221,6 +239,7 @@ export async function planRerun(db: D1Database, _refStore: RefStore, input: Reru
       playerId: p?.id ?? null,
       account,
       aliases,
+      newAliases,
       eligible: eligibility.ok,
       ...(!eligibility.ok && eligibility.rule ? { rule: eligibility.rule } : {}),
       accepted,
