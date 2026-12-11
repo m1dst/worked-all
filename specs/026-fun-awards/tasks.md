@@ -385,7 +385,7 @@ one's award, participation and fun certificates show their theme and print on on
   - **Differences:** record each one in
     `specs/026-fun-awards/research.md` § "Differences from the reference" (SC-002), with counts and
     reasons only, no callsigns beyond the public winners.
-- [ ] T035 Full checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`,
+- [x] T035 Full checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`,
   `npm run build`, `npm run test:e2e`, `npm run check:migrations`, `npm run check:portability`.
 
 ## Dependencies & Execution Order
