@@ -5,7 +5,7 @@
  * compare by canonical JSON, so "identical" means byte for byte.
  */
 import { canonicalJson } from '@sdarc/radio-kit/ham';
-import { winnerKey, type CandidateCredit, type Score } from '@worked-all/rules-engine';
+import { winnerKey, type CandidateCredit, type EngineQso, type Score } from '@worked-all/rules-engine';
 import { getContest } from '../contests/store.js';
 import { entrantContextFor } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
@@ -64,14 +64,14 @@ function canonicalScore(sc: ScoringContest, s: Score): CanonicalScore {
   };
 }
 
-interface EntryLite {
+export interface EntryLite {
   player_id: number;
   callsign: string;
   status: string;
   player_status: string;
 }
 
-async function entriesOf(db: D1Database, contestId: string): Promise<EntryLite[]> {
+export async function entriesOf(db: D1Database, contestId: string): Promise<EntryLite[]> {
   return (
     await db
       .prepare(
@@ -80,6 +80,20 @@ async function entriesOf(db: D1Database, contestId: string): Promise<EntryLite[]
       .bind(contestId)
       .all<EntryLite>()
   ).results;
+}
+
+/** An entrant's stored contacts in the contest window, without the contest's exclusions (disallowed contacts). */
+export async function contestContacts(db: D1Database, sc: ScoringContest, playerId: number): Promise<EngineQso[]> {
+  const rows = (
+    await db
+      .prepare(
+        `SELECT ${CONTACT_COLUMNS} FROM contacts c WHERE c.player_id = ?1 AND c.qso_at >= ?2 AND c.qso_at < ?3
+           AND NOT EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint)`,
+      )
+      .bind(playerId, sc.cc.period.start, sc.cc.period.end, sc.row.id)
+      .all<ContactRow>()
+  ).results;
+  return rows.map((r) => engineQsoOf(r, sc.row.id));
 }
 
 /** One entrant's rebuilt winners and reduced scores. */
@@ -93,23 +107,7 @@ export async function rebuildEntrant(
   let reduced: ReturnType<typeof reduceAll> = { score: {}, scores: [] };
   if (scoresEntry(e.status) && e.player_status !== 'deleted') {
     const entrant = (await entrantContextFor(db, sc.row.id, e.player_id, now))!;
-    const rows = (
-      await db
-        .prepare(
-          `SELECT ${CONTACT_COLUMNS} FROM contacts c WHERE c.player_id = ?1 AND c.qso_at >= ?2 AND c.qso_at < ?3
-             AND NOT EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = ?4 AND x.fingerprint = c.fingerprint)`,
-        )
-        .bind(e.player_id, sc.cc.period.start, sc.cc.period.end, sc.row.id)
-        .all<ContactRow>()
-    ).results;
-    mergeWinners(
-      winners,
-      mapForContest(
-        sc.cc,
-        rows.map((r) => engineQsoOf(r, sc.row.id)),
-        entrant,
-      ),
-    );
+    mergeWinners(winners, mapForContest(sc.cc, await contestContacts(db, sc, e.player_id), entrant));
     reduced = reduceAll(sc, winners, entrant);
   }
   return {

@@ -62,7 +62,7 @@ See [data-model.md](data-model.md).
   print-all route.
 - **admin-node:** `results fun` options, refusals, output, exit codes and write classification.
 - **web:** the Results section, the certificate variant and the print-all page.
-- **Private data:** `scripts/results/fun.real-data.node.test.ts` compares against
+- **Private data:** `scripts/admin/fun.real-data.node.test.ts` compares against
   `fun-reference.json` (R10).
 - **Playwright with axe:** the Results section, a certificate and the print-all page.
 
@@ -156,8 +156,8 @@ apps/web/src/
 └── styles                   # fun card styles (club look)
 packages/rules-engine/test/unit/fun/*.test.ts
 apps/worker/test/fun/*.test.ts
-scripts/results/fun.node.test.ts
-scripts/results/fun.real-data.node.test.ts   # private data only
+scripts/results/fun.test.ts
+scripts/admin/fun.real-data.node.test.ts   # private data only
 apps/web/src/pages/results-fun.test.tsx
 tests/e2e/fun-awards.spec.ts
 docs/results.md (+ fun awards), docs/OPERATIONS.md (+ giving fun awards), docs/TRACEABILITY.md

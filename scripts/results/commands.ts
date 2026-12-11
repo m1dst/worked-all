@@ -11,6 +11,7 @@ import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { awardsPreview, previewText } from '../../apps/worker/src/results/awards-preview.js';
 import { planCorrection, publishCorrection } from '../../apps/worker/src/results/correct.js';
 import { currentRevision, finalise, finaliseBlockers, type RevisionPlan } from '../../apps/worker/src/results/finalise.js';
+import { funPreview, type FunPreview } from '../../apps/worker/src/results/fun.js';
 import { table, UsageError } from '../entrants/commands.js';
 
 export { UsageError };
@@ -46,10 +47,19 @@ export const USAGE = [
   '  awards <contest>                        the award preview, with every decision',
   '  finalise <contest> --reason "…"         publish the results (revision 1); the contest becomes final',
   '  correct <contest> --note "…" --reason "…"   publish pending corrections as a new revision',
+  '  fun <contest>                           the fun awards preview (026); writes nothing',
+  '  fun <contest> on [--leave-out k1,k2] --reason "…" | off --reason "…"   switch fun awards on or off',
 ].join('\n');
 
 /** Commands that write (the CLI asks before writing to the live database). */
 export const WRITES = new Set(['advance', 'adjust', 'undo', 'finalise', 'correct']);
+
+/** Whether this command line writes: `fun` only with `on` or `off` (026 contracts/cli.md). */
+export function isWrite(a: Args): boolean {
+  const cmd = a.positional[0] ?? '';
+  if (cmd === 'fun') return a.positional[2] === 'on' || a.positional[2] === 'off';
+  return WRITES.has(cmd);
+}
 
 export interface Args {
   positional: string[];
@@ -273,6 +283,28 @@ async function awardsCmd(c: CommandContext, a: Args): Promise<CommandResult> {
   return ok(previewText(p), { contest: p.contest, awards: p.awards, disqualified: p.disqualified, results: p.results });
 }
 
+/** 026: the fun awards preview as text, one line per kind (contracts/cli.md). */
+export function funPreviewText(p: FunPreview): string {
+  const head = p.enabled
+    ? `Fun awards for ${p.contestId}: on (${p.leftOut.length ? `${17 - p.leftOut.length}; left out: ${p.leftOut.join(', ')}` : 'all 17'})`
+    : `Fun awards for ${p.contestId}: off (switch them on with: results fun ${p.contestId} on --reason "…")`;
+  const lines = p.kinds.map((k) => {
+    const label = k.label.padEnd(18);
+    if (!k.given) return `${label}not given: ${k.reason}`;
+    const who = `${k.winners.map((w) => w.callsign).join(', ')}${k.winners.length > 1 ? ' (joint)' : ''}`;
+    const runner = k.runnersUp.length ? `runner-up ${k.runnersUp.map((r) => r.callsign).join(', ')} (${k.runnersUp[0]!.measure})` : '';
+    return `${label}${who.padEnd(22)} ${k.winners[0]!.figure.padEnd(36)} ${runner}`.trimEnd();
+  });
+  return [head, ...lines].join('\n');
+}
+
+async function funCmd(c: CommandContext, a: Args): Promise<CommandResult> {
+  const row = await contestOf(c, a.positional[1]);
+  const p = (await funPreview(c.db, createD1RefStore(c.db), row.id, c.now))!;
+  if (p.entrants === 0) return refused(`${row.id} has no entrants with scores yet.`);
+  return ok(funPreviewText(p), p);
+}
+
 /** Finalise and correct need the contest id typed back, unless --yes. */
 async function typed(c: CommandContext, a: Args, id: string, text: string): Promise<boolean> {
   if (a.yes) return true;
@@ -362,6 +394,8 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         return await finaliseCmd(c, a);
       case 'correct':
         return await correctCmd(c, a);
+      case 'fun':
+        return await funCmd(c, a);
       default:
         throw new UsageError(USAGE);
     }

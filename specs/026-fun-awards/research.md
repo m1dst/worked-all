@@ -191,7 +191,7 @@ has a measure above zero (FR-006).
 - **Decision**:
   - **Synthetic tests:** a small Scrabble fixture in the worker tests covers every kind's measure,
     data rule, tie and figure.
-  - **Real-data test:** `scripts/results/fun.real-data.node.test.ts` is skipped unless
+  - **Real-data test:** `scripts/admin/fun.real-data.node.test.ts` is skipped unless
     `data/private/scrabble-2026` exists. It runs the preview after a local re-run and compares each
     kind with `data/private/scrabble-2026/fun-reference.json`, a table of the 17 reference winners
     and figures written from the club's export. That file is never committed.
@@ -262,4 +262,24 @@ has a measure above zero (FR-006).
 
 ## Differences from the reference
 
-To be filled in from the real-data test before the live finalisation (SC-002).
+The real-data test was run on 2026-12-11 (`scripts/admin/fun.real-data.node.test.ts`). It gave 16
+of 17 kinds, and 12 of 17 winners matched the reference. **SC-002's "at least 15" is not met.**
+Every difference has a cause in the data, not in the measures:
+
+| Kind | Site | Reference | Cause |
+|---|---|---|---|
+| The Long Hauler | G4ZAM and M9WHQ, joint, 19,154 km | G4ZAM, 19,159 km | Both contacts are nearly antipodal (UK to New Zealand), where moving a few km barely changes the distance. From the locators' centres, both round to 19,154 km. The old service used its own coordinates and put them 2 km apart. |
+| Mode Master | M0KYB, M0PBZ, M9VGP on 7 | the same, plus M0IEP | The old service counted "~", a junk mode on 3 of M0IEP's contacts, as a seventh mode. The kit's mode normalisation leaves it out, so M0IEP has 6. The site is right. |
+| Zone Ranger | M0KYB, 39 | 2E0LMI, 41 | The logs carry no `CQZ` field (0 of 41,153 contacts). The site takes zones from the country file, by prefix and the file's exceptions; the old service used its own per-callsign lookup. |
+| Island Hopper | not given | M0KYB, 164 | The exported logs carry no `IOTA` field (0 of 41,153). The old service added IOTA references from its own lookup. The site has no IOTA data for these contacts. |
+| Miles per Watt | M0PBZ, 1,121 km/W | 2E0LMI, 1,844 km/W | 2E0LMI's log has no `MY_GRIDSQUARE`, so none of their contacts has a two-locator distance (FR-013). The old service used a home location. |
+
+The minor figure differences on matching winners have the same causes. For example, the Grinder
+has 18,519 against 18,534 because 15 contacts were refused or duplicates in 025, and the
+Globetrotter has 243 against 240 because of country-file entities.
+
+**Decision needed from the owner before the live finalisation**:
+- **Accept:** keep the differences, as they come from the logs, and record SC-002 as met with
+  explanations.
+- **Change the rules:** for example, let distance awards use the entrant's country centre when
+  their own locator is missing. This contradicts FR-013 and makes the distance imprecise.

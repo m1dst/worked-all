@@ -12,7 +12,7 @@
 ```text
 npm test -- packages/rules-engine/test/unit/fun       # every kind's measure, data rule, ties and figures
 npm test -- apps/worker/test/fun                    # settings, preview, finalise, correction, certificates
-npm test -- scripts/results/fun.node.test.ts        # the command: options, refusals, output, exit codes
+npm test -- scripts/results/fun.test.ts        # the command: options, refusals, output, exit codes
 npm test -- apps/web/src/pages/results-fun.test.tsx # the Results section and the certificate variant
 ```
 
@@ -30,7 +30,7 @@ npm test -- apps/web/src/pages/results-fun.test.tsx # the Results section and th
 3. Preview with `npm run results -- fun scrabble-2026`.
    **Expected:** 17 kinds given. At least 15 winners match `fun-reference.json`, and each
    difference is written up in [research.md](research.md#differences-from-the-reference) (SC-002).
-4. Run the real-data test, `npm test -- scripts/results/fun.real-data.node.test.ts`. It is skipped
+4. Run the real-data test, `npm test -- scripts/admin/fun.real-data.node.test.ts`. It is skipped
    without the private data.
 5. Finalise with `npm run results -- finalise scrabble-2026 --reason "…"`.
    **Expected:** the summary counts the fun awards and fun certificates.

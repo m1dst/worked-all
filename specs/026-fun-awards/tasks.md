@@ -133,7 +133,7 @@ every table digest is unchanged.
   - **Left out:** kinds left out are absent.
   - **Determinism:** shuffling the input order of entrants and contacts gives byte-identical
     output (canonical JSON).
-- [ ] T009 [P] [US1] Failing tests `apps/worker/test/fun/preview.test.ts` for
+- [X] T009 [P] [US1] Failing tests `apps/worker/test/fun/preview.test.ts` for
   `funPreview(db, refStore, contestId)` in `apps/worker/src/results/fun.ts`:
   - **Contacts:** loads each scoring entrant's contacts in the window, without contact exclusions,
     using the same query as `rebuildEntrant`.
@@ -145,7 +145,7 @@ every table digest is unchanged.
     are off.
   - **No writes:** every table digest is unchanged.
   - **Refusals:** a contest with no scoring entrants, or that doesn't exist.
-- [ ] T010 [P] [US1] Failing tests `scripts/results/fun.node.test.ts` for the preview's
+- [X] T010 [P] [US1] Failing tests `scripts/results/fun.test.ts` for the preview's
   command-line behaviour (contracts/cli.md):
   - text with one line per kind, in order, showing joint winners and runners-up;
   - `--json` gives the `FunPreview` object;
@@ -159,11 +159,11 @@ every table digest is unchanged.
 - [X] T012 [US1] Implement `packages/rules-engine/src/fun/index.ts`, with `funAwards()` and the
   exported types, to pass T008. Export it from the engine's index. Run the rules-engine browser and
   workers test projects too, to confirm the module stays pure.
-- [ ] T013 [US1] Implement `funPreview` and `funSettings(db, contestId)` in
+- [X] T013 [US1] Implement `funPreview` and `funSettings(db, contestId)` in
   `apps/worker/src/results/fun.ts` to pass T009. Reuse `rebuildEntrant`'s contact query and
   `compiledFrom` (export a shared helper from `apps/worker/src/scoring/rebuild.ts` rather than
   copying it).
-- [ ] T014 [US1] Add `fun` (preview) to `scripts/results/commands.ts`: the usage line, the text and
+- [X] T014 [US1] Add `fun` (preview) to `scripts/results/commands.ts`: the usage line, the text and
   JSON output and the exit codes. Wire it in `scripts/admin/dispatch.ts`, so `writes()` is true only
   with `on` or `off`, and in `scripts/admin/help.ts`. Pass T010.
 
@@ -201,7 +201,7 @@ they never change by themselves.
   - **Corrections:** `correct` writes revision 2's fun awards, recomputed after a new
     disallowance. Revision 1's rows are unchanged.
   - **Write cost:** the fixture's fun rows written are counted, and asserted under 100 (FR-016).
-- [ ] T017 [P] [US2] Failing tests in `scripts/results/fun.node.test.ts` for `results fun on|off`:
+- [ ] T017 [P] [US2] Failing tests in `scripts/results/fun.test.ts` for `results fun on|off`:
   - `--leave-out` takes a list; an unknown id is a usage error that lists the valid ids;
   - `--reason` is required;
   - a final contest is refused with exit 1;
@@ -376,7 +376,7 @@ one's award, participation and fun certificates show their theme and print on on
   - `docs/FREE_TIER_BUDGET.md`: fun awards' rows per revision, and that a preview writes nothing.
 - [ ] T033 [P] `docs/TRACEABILITY.md`: map 026's FR-001–FR-016 and SC-001–SC-006 to their tests.
   Add spec 026 to the README's "Built so far" sentence.
-- [ ] T034 Real-data check `scripts/results/fun.real-data.node.test.ts`, skipped unless
+- [X] T034 Real-data check `scripts/admin/fun.real-data.node.test.ts`, skipped unless
   `data/private/scrabble-2026/fun-reference.json` exists.
   - **Reference file:** first write `fun-reference.json` from the club's CSV export, as
     `{kind, winners[], measure}`. It is private and never committed.
