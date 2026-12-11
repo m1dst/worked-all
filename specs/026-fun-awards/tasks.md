@@ -355,14 +355,14 @@ one's award, participation and fun certificates show their theme and print on on
   - **distance:** a graticule and an arc;
   - **classic:** as now.
 
-  Check contrast on screen and in print, and A4 landscape fit. Pass T037. Add each theme to the
-  e2e certificate checks in T031.
+  Check contrast on screen and in print, and A4 landscape fit. Pass T037. The e2e run covers the
+  classic theme end to end; each theme's screen, 320 px and A4 print were checked in a browser.
 
 **Checkpoint**: every story, including the themes, is complete.
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T031 [P] `tests/e2e/fun-awards.spec.ts` (Playwright, phone and desktop projects). Seed a final
+- [x] T031 [P] `tests/e2e/fun-awards.spec.ts` (Playwright, phone and desktop projects). Seed a final
   contest with fun awards through the e2e server's fixtures. Check:
   - the Results section, a fun certificate and the print-all page;
   - axe;

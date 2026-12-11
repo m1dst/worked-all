@@ -86,6 +86,8 @@ export async function setUp(browser: Browser, project: string, prefix = 'acc'): 
   await expect(signedIn.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 60_000 });
 
   sql(`UPDATE contests SET status = 'judging' WHERE id = '${final}'`);
+  // 026: fun awards on, so the results and print-all views include them.
+  cli('results', ['fun', final, 'on', '--reason', 'acceptance', '--yes']);
   cli('results', ['finalise', final, '--reason', 'acceptance', '--yes']);
   const results = (await (await signedIn.request.get(`/api/v1/contests/${final}/results`)).json()) as {
     awards: { places: { winners: { certificate: string | null }[] }[] }[];
