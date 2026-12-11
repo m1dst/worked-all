@@ -71,6 +71,12 @@ export const GROUPS: readonly Group[] = [
         writes: true,
       },
       {
+        name: 'rerun',
+        args: `<contest> --from <folder> [--dry-run] [--expect <file>] [--rules <file>] [--note "…"] [--restore <CALL>] [--also-counts-for <id>] ${R}`,
+        line: "Import members' logs into a finished contest (closed or judging); --dry-run reports and scores, writing nothing",
+        writes: true,
+      },
+      {
         name: 'register',
         args: `<file> --status <s> [--secrets <file>] ${R}`,
         line: 'Register or replace a contest, with its secret bonuses (refdata)',

@@ -55,8 +55,11 @@ or `Stopped for today's write budget: 63,450 of 119,000 rows written; run the sa
 |---|---|
 | 0 | dry run with no blocking problem, or a real run that finished |
 | 1 | blocking problem (listed); nothing written |
-| 2 | stopped for the daily write budget; resumable |
+| 2 | usage error (the admin front door's usual code) |
 | 3 | `--expect` given and at least one published row differs (dry run only; a real run doesn't compare) |
+| 4 | stopped for the daily write budget; resumable |
+
+`--expect` rows may give `month` (1-based) in place of `period`, as the club's league export does.
 
 ### Refusals (nothing written)
 
@@ -70,7 +73,7 @@ or `Stopped for today's write budget: 63,450 of 119,000 rows written; run the sa
 | `OWN_ENTRY` | an entrant already has an entry with contacts not from a re-run |
 | `ACCOUNT_DELETED` | a deleted account without `--restore` |
 | `OTHER_CONTESTS` | the contacts overlap another non-final contest not named in `--also-counts-for` |
-| `SOURCE_INVALID` | `entrants.json` is malformed, or a log can't be read |
+| `SOURCE_INVALID` | `entrants.json` is malformed, a log can't be read, or an entrant's declarations aren't the contest's |
 
 ### Audit
 

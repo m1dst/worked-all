@@ -322,7 +322,12 @@ export async function setGroup(
   return summarise(fresh, c.row.title, c.contest, c.row.uploads_close_at, input.now);
 }
 
-export type RerunRefusal = { ok: false; code: 'NOT_FOUND' | 'RESULTS_FINAL' | 'CONTEST_NOT_CLOSED' | 'NOT_ELIGIBLE'; message: string; rule?: string };
+export type RerunRefusal = {
+  ok: false;
+  code: 'NOT_FOUND' | 'RESULTS_FINAL' | 'CONTEST_NOT_CLOSED' | 'NOT_ELIGIBLE' | 'SOURCE_INVALID';
+  message: string;
+  rule?: string;
+};
 
 /**
  * 025 (research R4): whether a contest can take a re-run's entries: closed or in judging (or open
@@ -368,7 +373,12 @@ export async function rerunEligibility(
       rule: ruleSentence(verdict.rule),
     };
   const declarations = input.declarations ?? {};
-  checkDeclarations(c.contest, {}, null, declarations, true);
+  try {
+    checkDeclarations(c.contest, {}, null, declarations, true);
+  } catch (err) {
+    // The entrant list's declarations, not the entrant, are wrong: say which and why.
+    return { ok: false, code: 'SOURCE_INVALID', message: `${entrant.callsign}'s declarations in entrants.json: ${(err as Error).message}` };
+  }
   return {
     ok: true,
     group: groupFor(c.contest, lc.group, declarations) ?? normaliseGroup(input.group),

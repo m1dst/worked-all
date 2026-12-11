@@ -150,7 +150,7 @@ async function runAdmin(group: string, command: string | null, input: readonly s
   };
   if (
     o.environment === 'remote' &&
-    writes(group, command) &&
+    writes(group, command, o.rest) &&
     !o.yes &&
     !/^y(es)?$/i.test(await ask(`This writes to the club's live database (${database}). Continue? [y/N]`))
   ) {

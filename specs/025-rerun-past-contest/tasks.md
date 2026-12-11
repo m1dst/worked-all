@@ -76,13 +76,13 @@ unchanged; the report's scores equal `expect.json`.
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Failing tests `apps/worker/test/rerun/source.test.ts`:
+- [X] T008 [P] [US1] Failing tests `apps/worker/test/rerun/source.test.ts`:
   - `readSource({ entrants, logs })` upper-cases callsigns;
   - it refuses duplicate entrants and malformed `entrants.json` (`SOURCE_INVALID`);
   - it maps `log-<CALL>.adi` and `log-<CALL>-<n>.adi` to entrants;
   - it reports logs with no entrant and entrants with no log (`UNMATCHED_FILES`);
   - it returns each file's SHA-256.
-- [ ] T009 [P] [US1] Failing tests `apps/worker/test/rerun/plan.test.ts`, each refusing with
+- [X] T009 [P] [US1] Failing tests `apps/worker/test/rerun/plan.test.ts`, each refusing with
   nothing written:
   - a `final` contest → `RESULTS_FINAL`;
   - an ineligible entrant → `NOT_ELIGIBLE`;
@@ -93,12 +93,12 @@ unchanged; the report's scores equal `expect.json`.
 
   Each problem is listed in the report, and an existing account is reported as `existing`, not
   `new`.
-- [ ] T010 [P] [US1] Failing tests `apps/worker/test/rerun/dry-run.test.ts`:
+- [X] T010 [P] [US1] Failing tests `apps/worker/test/rerun/dry-run.test.ts`:
   - `dryRun` on the fixture writes nothing (digest every table before and after);
   - its per-entrant, per-period scores equal `expect.json`;
   - its estimated rows written are within 10% of 2.9 rows per contact;
   - with `rules` (no stored contest) it uses the current list versions (research R3).
-- [ ] T011 [P] [US1] Failing tests `apps/worker/test/rerun/compare.test.ts` (research R11):
+- [X] T011 [P] [US1] Failing tests `apps/worker/test/rerun/compare.test.ts` (research R11):
   - `period` is accepted as a period id or a 1-based position;
   - `board` defaults to the first board;
   - it counts matches and lists differences with both scores;
@@ -106,28 +106,29 @@ unchanged; the report's scores equal `expect.json`.
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] `apps/worker/src/rerun/source.ts`, `readSource` (pure, no `fs`), to pass T008.
+- [X] T012 [P] [US1] `apps/worker/src/rerun/source.ts`, `readSource` (pure, no `fs`), to pass T008.
   It parses each log with radio-kit `parseAdif` + `recordToQsoInput(r, { extended: true })`, the same
   calls as `apps/web/src/upload/preview.ts`, and returns `{ entrants: [{ callsign, group?, declarations?, records: QsoInput[] }], files: { name: sha256 }, unmatched }`.
-- [ ] T013 [US1] `apps/worker/src/rerun/plan.ts`, `planRerun(db, refStore, input)`, to pass T009.
+- [X] T013 [US1] `apps/worker/src/rerun/plan.ts`, `planRerun(db, refStore, input)`, to pass T009.
   It loads the contest (or compiles `rules` for a contest not yet stored), runs `checkRecords` with
   the target window per entrant, checks eligibility as `enterForRerun` does, and finds existing
   players, own entries, deleted accounts and overlapping non-final contests (via `windowOf` on each).
   It returns the plan and every blocking problem.
-- [ ] T014 [US1] `apps/worker/src/rerun/compare.ts`, `compareWithPublished(results, expect)`, to
+- [X] T014 [US1] `apps/worker/src/rerun/compare.ts`, `compareWithPublished(results, expect)`, to
   pass T011.
-- [ ] T015 [US1] `apps/worker/src/rerun/run.ts`, `dryRun(db, refStore, input)`, to pass T010. It
+- [X] T015 [US1] `apps/worker/src/rerun/run.ts`, `dryRun(db, refStore, input)`, to pass T010. It
   scores with `rebuildContest`'s pipeline over the stored contacts plus the planned ones in memory
   (no writes). The rows estimate is `contacts × 2.9`, plus rebuild rows. It returns the report shape
   in contracts/cli.md.
-- [ ] T016 [US1] Failing tests `scripts/admin/rerun.node.test.ts` for the dry run on a temporary
-  local database:
+- [X] T016 [US1] Failing tests `scripts/admin/rerun.test.ts` (the admin command tests' workerd
+  project, in-memory files) for the dry run:
   - `contest rerun <id> --from <dir> --dry-run` prints the contracts/cli.md report;
-  - exit codes: 0 with no problem, 1 with a blocking problem, 3 when `--expect` differs;
+  - exit codes: 0 with no problem, 1 with a blocking problem, 3 when `--expect` differs (2 stays
+    the front door's usage code; a budget stop is 4);
   - `--json` gives the same fields;
   - `--rules <file>` works with no stored contest;
   - no `--reason` is needed, and the live confirmation is not asked.
-- [ ] T017 [US1] The command `scripts/admin/rerun.ts`:
+- [X] T017 [US1] The command `scripts/admin/rerun.ts`:
   - reads `--from` (`entrants.json`, `log-*.adi`) with `fs`, calls `readSource`, then `dryRun`;
   - formats the report, and maps refusals to exit codes.
 
@@ -174,7 +175,7 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
 
 ### Implementation for User Story 2
 
-- [ ] T021 [P] [US2] The private-data acceptance test `scripts/admin/rerun.real-data.node.test.ts`,
+- [X] T021 [P] [US2] The private-data acceptance test `scripts/admin/rerun.real-data.node.test.ts`,
   skipped unless `data/private/scrabble-2026/entrants.json` and `.cache/cty.dat` exist:
   - the dry run of `contests/presets/scrabble-2026.json` with `--expect league.json` gives 147 of
     147 (SC-001);
@@ -191,8 +192,15 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
   2. players and `enterForRerun` entries plus `imports` rows in one batch per entrant;
   3. contact chunks under the budget, updating `rerun_entrants.contacts`/`complete` and `imports`
      counts;
-  4. when every entrant is complete: `rebuildContest` + `applyRebuild`, `contest_reruns`, and the
+  4. when every entrant is complete: `rebuildContest`, then each entrant's credits and scores
+     written under the same budget (entrant by entrant; a stop resumes, since the diff against
+     what is stored is then empty for entrants already written), `contest_reruns`, and the
      `rerun.import` audit row.
+
+  Finding from T021 (2026-12-11): the dry run over the real logs estimates about 283,000 rows,
+  because the rebuild writes the winning credits too (about two per contact: the year board and
+  the month's). One `applyRebuild` at the end would pass D1's 100,000-a-day limit, so the rebuild
+  is budgeted like the contacts. T034 measures the real figures.
 
   A budget stop also writes the audit row (`stoppedForBudget: true`). `--restore` uses
   `issueRecovery`'s restore path without issuing a code (research R5).
@@ -200,9 +208,9 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
   - requires `--reason` (`reasonOf`, 300 characters) for runs that write;
   - `--note`, `--restore`, `--also-counts-for`;
   - the live confirmation from `scripts/admin.ts` for `--env remote` unless `--yes`;
-  - exit code 2 and the "run the same command after 00:00 UTC" line on a budget stop.
+  - exit code 4 and the "run the same command after 00:00 UTC" line on a budget stop.
 
-  Tests in `scripts/admin/rerun.node.test.ts`: the live prompt is asked (stubbed) for remote
+  Tests in `scripts/admin/rerun.test.ts`: the live prompt is asked (stubbed) for remote
   without `--yes`, and a run without `--reason` is refused.
 
 **Checkpoint**: Scrabble 2026's logs can be imported locally (quickstart §2 steps 1–4).

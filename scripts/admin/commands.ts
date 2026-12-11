@@ -58,6 +58,8 @@ export async function runAdminCommand(
           return await (await import('./secrets.js')).contestSecrets(c, argv);
         case 'bonuses':
           return await (await import('./bonuses.js')).contestBonuses(c, argv);
+        case 'rerun':
+          return await (await import('./rerun.js')).contestRerun(c, argv);
       }
     }
     throw new UsageError(`admin ${group}${command ? ` ${command}` : ''} isn't a command (npm run admin -- help ${group}).`);
