@@ -33,6 +33,8 @@ export const ROWS_PER_CONTACT = 2.05;
 const ROWS_PER_CREDIT = 3;
 const ROWS_PER_SCORE = 3;
 const SETUP_ROWS = 16;
+/** An alias the import approves: its row, two index entries and the audit row. */
+const ALIAS_ROWS = 4;
 
 export interface Writes {
   estimate: number;
@@ -112,7 +114,9 @@ export async function dryRun(db: D1Database, refStore: RefStore, input: RerunInp
     }
   }
   const newEntrants = plan.entrants.filter((e) => e.account === 'new').length;
-  const estimate = Math.round(plan.toStore * ROWS_PER_CONTACT) + newEntrants * SETUP_ROWS + credits * ROWS_PER_CREDIT + scoreRows * ROWS_PER_SCORE;
+  const newAliases = plan.entrants.reduce((k, e) => k + e.newAliases.length, 0);
+  const estimate =
+    Math.round(plan.toStore * ROWS_PER_CONTACT) + newEntrants * SETUP_ROWS + newAliases * ALIAS_ROWS + credits * ROWS_PER_CREDIT + scoreRows * ROWS_PER_SCORE;
   const budgetLeft = Math.max(0, UPLOAD_ROWS_PER_DAY - (await rowsWrittenToday(db, input.now)));
   const runs = estimate <= budgetLeft ? 1 : 1 + Math.ceil((estimate - budgetLeft) / UPLOAD_ROWS_PER_DAY);
   return {
@@ -323,6 +327,17 @@ async function importEntrant(
         .bind(contestId, playerId, e.account === 'new' ? 1 : 0, importId, now),
     ]);
   }
+  // The source's aliases, approved on the record before its contacts go in (once: a later run
+  // finds them already approved).
+  if (e.newAliases.length)
+    await meter.step(
+      e.newAliases.length * ALIAS_ROWS,
+      e.newAliases.flatMap((a) => [
+        db.prepare("DELETE FROM player_aliases WHERE callsign = ?1 AND status = 'revoked'").bind(a),
+        db.prepare("INSERT INTO player_aliases (player_id, callsign, status, created_at) VALUES (?1, ?2, 'approved', ?3)").bind(playerId, a, now),
+        auditStmt(refStore, { at: now, actor, action: 'alias.approve', target: a, reason: input.reason, detail: { player: playerId, rerun: contestId } }),
+      ]),
+    );
   if (earlier?.complete) return;
 
   const todo = e.accepted.filter((a) => !e.stored.has(a.eq.fingerprint));
