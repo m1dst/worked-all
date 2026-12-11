@@ -281,7 +281,7 @@ then `/recover` gives a key shown once; the member sees their contacts and can d
   Do not run against the live site (that needs the owner's go-ahead at each step).
 - [X] T035 [P] `docs/TRACEABILITY.md`: map 025's FR-001–FR-022 and SC-001–SC-006 to their tests.
   README status: add spec 025 to the "Built so far" sentence.
-- [ ] T036 Full checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`,
+- [X] T036 Full checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`,
   `npm run build`, `npm run test:e2e`, `npm run check:migrations`, `npm run check:portability`.
 
 ## Dependencies & Execution Order
