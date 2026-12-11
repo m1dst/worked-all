@@ -169,6 +169,11 @@ their account.
   anything twice.
 - **Very large logs** (one Scrabble 2026 member has about 18,500 contacts): the import completes
   within the site's free-plan limits.
+- **More contacts than a day's write budget allows**: the import stops cleanly when the day's budget
+  is reached, says how far it got, and the same command carries on the next day.
+- **Another contest covering the same dates**: a member's contacts count for every contest whose
+  dates and rules they fit, so the dry run lists any other unfinished contest the imported contacts
+  would also count for, and the import doesn't go ahead until the organiser accepts each one.
 
 ## Clarifications
 
@@ -248,8 +253,8 @@ their account.
 **Privacy and removal**
 
 - **FR-021**: An organiser MUST be able to remove an imported entrant from the contest on request,
-  with a reason, after which their contacts no longer count and the results are rebuilt (or, once
-  final, corrected through a results correction).
+  with a reason, after which their contacts no longer count: through a judges' disqualification
+  before the results are final, or a results correction after.
 - **FR-022**: The import MUST store no personal data beyond what a normal upload stores: callsigns,
   contacts' fields as validated, and the club or group.
 
@@ -273,9 +278,10 @@ their account.
 - **SC-003**: Importing the same logs a second time creates or changes nothing.
 - **SC-004**: No imported entrant record can be signed in to until it has been claimed, and the
   organiser never sees a working access key for any member.
-- **SC-005**: The full Scrabble 2026 import (21 entrants, about 41,000 contacts) completes on the live
-  site in under 30 minutes, within the free-plan limits, and the results can be finalised the same
-  day.
+- **SC-005**: The full Scrabble 2026 import (21 entrants, 41,153 contacts) completes on the live site
+  within three days without taking any day's writes past the site's daily upload budget, and each
+  day's run takes under 30 minutes. (A day allows about 24,000 contacts, so this import needs two
+  runs; plan research R6.)
 - **SC-006**: After the import, no one can upload to Scrabble 2026.
 
 ## Assumptions
