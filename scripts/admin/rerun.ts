@@ -8,9 +8,9 @@ import type { Contest } from '@worked-all/rules-engine';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import type { Comparison, PublishedRow } from '../../apps/worker/src/rerun/compare.js';
 import type { Problem } from '../../apps/worker/src/rerun/plan.js';
-import { dryRun, type DryRunResult } from '../../apps/worker/src/rerun/run.js';
+import { dryRun, runImport, type DryRunResult } from '../../apps/worker/src/rerun/run.js';
 import { readSource, RerunError, type Source } from '../../apps/worker/src/rerun/source.js';
-import { parseArgs, UsageError, type Args, type CommandResult } from './args.js';
+import { parseArgs, reasonOf, UsageError, type Args, type CommandResult } from './args.js';
 import type { AdminContext } from './context.js';
 
 /** Exit codes beyond 0 (done), 1 (refused) and 2 (usage). */
@@ -171,7 +171,39 @@ export async function contestRerun(c: AdminContext, argv: readonly string[]): Pr
       const code = r.plan.problems.length ? 1 : r.comparison?.differences.length ? EXPECT_DIFFERS : 0;
       return { code, text: report(r, o.folder, expectFile), json: jsonOf(r) };
     }
-    throw new UsageError('contest rerun without --dry-run is not available yet.');
+    const reason = reasonOf(a);
+    const note = a.get('note')?.trim();
+    if (note !== undefined && (note.length < 1 || note.length > 300)) throw new UsageError('A note is 1 to 300 characters.');
+    const r = await runImport(c.db, createD1RefStore(c.db), { ...input, organiser: c.actor, reason, ...(note ? { note } : {}) });
+    if (!r.ok)
+      return {
+        code: 1,
+        text: [`Re-run of ${r.plan.contest.id} refused; nothing was written.`, ...refusalLines(r.plan.problems)].join('\n'),
+        json: { contest: r.plan.contest, problems: r.plan.problems },
+      };
+    const lines = [
+      `Re-run of ${r.plan.contest.id} (${r.plan.contest.title}) from ${o.folder}`,
+      `Stored ${plural(r.stored, 'contact')} (${plural(r.created, 'new record')}, ${plural(r.entered, 'new entry', 'new entries')}); ${n(r.rowsWritten)} rows written today.`,
+      r.done
+        ? `Rebuilt ${r.plan.contest.id}: ${plural(r.rebuilt, 'entrant')} scored.`
+        : `Stopped for today's write budget: ${n(r.rowsWritten)} rows written; run the same command after 00:00 UTC to carry on.`,
+    ];
+    return {
+      code: r.done ? 0 : BUDGET_STOP,
+      text: lines.join('\n'),
+      json: {
+        contest: r.plan.contest,
+        dryRun: false,
+        done: r.done,
+        stoppedForBudget: r.stoppedForBudget,
+        ...(r.resumesAt ? { resumesAt: r.resumesAt } : {}),
+        rowsWritten: r.rowsWritten,
+        created: r.created,
+        entered: r.entered,
+        stored: r.stored,
+        rebuilt: r.rebuilt,
+      },
+    };
   } catch (e) {
     if (e instanceof RerunError) return { code: 1, text: `✗ ${e.code}: ${e.message}`, json: { error: e.message, code: e.code } };
     throw e;

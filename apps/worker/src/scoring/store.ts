@@ -175,7 +175,15 @@ export function createScoringStore(
 
     async applyStatements(accepted, ctx) {
       if (!accepted.length) return [];
-      const stmts: D1PreparedStatement[] = [upsertContactsStmt(db, ctx, accepted, opts.handEntered ? 1 : 0), clearExclusionsStmt(db, ctx.playerId, accepted)];
+      const stmts: D1PreparedStatement[] = [
+        upsertContactsStmt(
+          db,
+          ctx,
+          accepted.map((a) => a.row),
+          opts.handEntered ? 1 : 0,
+        ),
+        clearExclusionsStmt(db, ctx.playerId, accepted),
+      ];
       await preloadLists(
         refStore,
         open.flatMap((c) => (c.versions ? [c.versions] : [])),
@@ -276,20 +284,32 @@ const CONTACT_FIELDS = [
 /** 016 (research R2): optional columns a repeat upload fills when empty, and never overwrites. */
 const FILLED_ON_REPEAT = [...EXTRA_COLUMNS.map(([, col]) => col), 'tx_pwr'] as const;
 
-function upsertContactsStmt(db: D1Database, ctx: StoreContext, accepted: Prepared[], handEntered: 0 | 1): D1PreparedStatement {
+/**
+ * Stores contacts (one statement for a batch). A stored contact keeps its first `created_at`, its
+ * arrival; `createdAt: 'qso'` (025 research R2) dates a new contact's arrival at the contact itself,
+ * for a re-run of a finished contest, so no imported contact counts as late.
+ */
+export function upsertContactsStmt(
+  db: D1Database,
+  ctx: Pick<StoreContext, 'playerId' | 'importId' | 'now'>,
+  rows: readonly ContactRow[],
+  handEntered: 0 | 1,
+  opts: { createdAt?: 'now' | 'qso' } = {},
+): D1PreparedStatement {
   const cols = CONTACT_FIELDS.join(', ');
   const vals = CONTACT_FIELDS.map((f) => `json_extract(value, '$.${f}')`).join(', ');
+  const createdAt = opts.createdAt === 'qso' ? "json_extract(value, '$.qso_at')" : '?3';
   return db
     .prepare(
       `INSERT INTO contacts (player_id, ${cols}, hand_entered, first_import_id, last_import_id, created_at, updated_at)
-       SELECT ?1, ${vals}, ?5, ?2, ?2, ?3, ?3 FROM json_each(?4) WHERE true
+       SELECT ?1, ${vals}, ?5, ?2, ?2, ${createdAt}, ?3 FROM json_each(?4) WHERE true
        ON CONFLICT (player_id, fingerprint) DO UPDATE SET
          last_import_id = excluded.last_import_id,
          ${FILLED_ON_REPEAT.map((c) => `${c} = COALESCE(contacts.${c}, excluded.${c})`).join(',\n         ')},
          custom_json = CASE WHEN excluded.custom_json = '{}' THEN contacts.custom_json ELSE json_patch(contacts.custom_json, excluded.custom_json) END,
          updated_at = excluded.updated_at`,
     )
-    .bind(ctx.playerId, ctx.importId, ctx.now, JSON.stringify(accepted.map((a) => a.row)), handEntered);
+    .bind(ctx.playerId, ctx.importId, ctx.now, JSON.stringify(rows), handEntered);
 }
 
 /** Custom fields per open contest: field id → allowed values (null when any value is allowed). */

@@ -75,3 +75,35 @@ describe('contest rerun --dry-run', () => {
     await expect(run(['--rules', 'data/private/rules.json', '--from', 'data/private/rerun', '--reason', 'r'])).rejects.toThrow(/--rules is for a dry run/);
   });
 });
+
+describe('contest rerun (a real run)', () => {
+  beforeEach(() => scrabbleIn('judging'));
+
+  it('needs a reason, stores and rebuilds, and says so', async () => {
+    await expect(run([CONTEST, '--from', 'data/private/rerun'])).rejects.toThrow(/--reason/);
+    const r = await run([CONTEST, '--from', 'data/private/rerun', '--reason', 'Re-run 2026', '--note', 'Scored again from the logs.']);
+    expect(r.code, r.text).toBe(0);
+    expect(r.text).toMatch(/Stored 15 contacts \(3 new records, 3 new entries\)/);
+    expect(r.text).toMatch(/Rebuilt scrabble-2026: 3 entrants scored\.$/);
+    expect((await env.DB.prepare('SELECT note FROM contest_reruns').first<{ note: string }>())?.note).toBe('Scored again from the logs.');
+  });
+
+  it('refuses with the problems and writes nothing', async () => {
+    const before = await digest();
+    const r = await run([CONTEST, '--from', 'data/private/rerun', '--reason', 'r'], { files: files({ 'data/private/rerun/log-M0NEW.adi': '' }) });
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/refused; nothing was written\.\n {2}✗ UNMATCHED_FILES/);
+    expect(await digest()).toBe(before);
+  });
+
+  it('exits 4 when the day’s budget stops it, and tells the organiser to carry on after midnight', async () => {
+    await env.DB.prepare("INSERT INTO usage_daily (day, rows_written, uploads) VALUES ('2026-12-11', 69990, 0)").run();
+    const r = await run([CONTEST, '--from', 'data/private/rerun', '--reason', 'r']);
+    expect(r.code).toBe(4);
+    expect(r.text).toMatch(/Stopped for today's write budget: .*run the same command after 00:00 UTC to carry on\.$/);
+  });
+
+  it('refuses a note over 300 characters', async () => {
+    await expect(run([CONTEST, '--from', 'data/private/rerun', '--reason', 'r', '--note', 'x'.repeat(301)])).rejects.toThrow(/1 to 300/);
+  });
+});

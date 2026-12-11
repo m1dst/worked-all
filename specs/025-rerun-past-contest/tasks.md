@@ -148,7 +148,7 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
 
 ### Tests for User Story 2
 
-- [ ] T018 [P] [US2] Failing tests `apps/worker/test/rerun/import.test.ts`:
+- [X] T018 [P] [US2] Failing tests `apps/worker/test/rerun/import.test.ts`:
   - **What it writes:** after `runImport` the `scores` equal the dry run's for every entrant and
     period (SC-002). New entrants have a `players` row (`status 'active'`) and **no `credentials`
     row**. Existing accounts are reused, with no second `players` row.
@@ -163,14 +163,14 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
   - **A second run:** writes no contact, entry, player or `imports` row, and reports "0 to store"
     (SC-003).
   - **Refusals:** a blocking problem from T009 → nothing written.
-- [ ] T019 [P] [US2] Failing tests `apps/worker/test/rerun/budget.test.ts` (research R6):
+- [X] T019 [P] [US2] Failing tests `apps/worker/test/rerun/budget.test.ts` (research R6):
   - with a test budget smaller than the import, `runImport` stops before the chunk that would cross
     it, records `rows_written` in `usage_daily`, and returns `stoppedForBudget` with the rows written
     and the reset time;
   - the same call on the next test day finishes and rebuilds;
   - the final rows are identical to an uninterrupted import (table digests).
-- [ ] T020 [P] [US2] Failing test in `apps/worker/test/imports-005.test.ts`: after an import, a
-  normal `POST /imports` by an imported member to the contest is refused per record as
+- [X] T020 [P] [US2] Failing test (in `apps/worker/test/rerun/import.test.ts`, through the upload
+  batch's own `prepare`): after an import, a normal `POST /imports` by an imported member to the contest is refused per record as
   `OUTSIDE_OPEN_CONTESTS` (SC-006).
 
 ### Implementation for User Story 2
@@ -182,12 +182,12 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
   - 21 entrants, all eligible.
 
   It never prints callsigns or scores to committed files.
-- [ ] T022 [US2] `apps/worker/src/rerun/store.ts`, to pass T018 and T019:
+- [X] T022 [US2] `apps/worker/src/rerun/store.ts`, to pass T018 and T019:
   - `createPlayerStmt` (no credential), `importsRowStmt`, `rerunEntrantStmt`, `rerunNoteStmt`;
   - `storeChunk(db, entrant, rows, now)` uses `upsertContactsStmt` with `created_at = qso_at`, in
     chunks of 125, and records writes with `recordWritesStmt`;
   - `budgetLeft(db, now, limit = UPLOAD_ROWS_PER_DAY)` uses `rowsWrittenToday`.
-- [ ] T023 [US2] `runImport(db, refStore, input)` in `apps/worker/src/rerun/run.ts`, to pass T018–T020:
+- [X] T023 [US2] `runImport(db, refStore, input)` in `apps/worker/src/rerun/run.ts`, to pass T018–T020:
   1. `planRerun` (refuse on any problem);
   2. players and `enterForRerun` entries plus `imports` rows in one batch per entrant;
   3. contact chunks under the budget, updating `rerun_entrants.contacts`/`complete` and `imports`
@@ -204,7 +204,7 @@ equal the dry run; a second run changes nothing; an upload to the contest is ref
 
   A budget stop also writes the audit row (`stoppedForBudget: true`). `--restore` uses
   `issueRecovery`'s restore path without issuing a code (research R5).
-- [ ] T024 [US2] The real run in `scripts/admin/rerun.ts`:
+- [X] T024 [US2] The real run in `scripts/admin/rerun.ts`:
   - requires `--reason` (`reasonOf`, 300 characters) for runs that write;
   - `--note`, `--restore`, `--also-counts-for`;
   - the live confirmation from `scripts/admin.ts` for `--env remote` unless `--yes`;
