@@ -36,7 +36,9 @@ describe('scoring jobs', () => {
     await finishAll(c, importId);
     const before = (await env.DB.prepare("SELECT total FROM scores WHERE board = 'overall'").first<{ total: number }>())!.total;
     // Tamper: drop one credit and add a bogus one; the job must restore the truth.
-    await env.DB.prepare("DELETE FROM credits WHERE rowid = (SELECT MIN(rowid) FROM credits WHERE board = 'overall')").run();
+    await env.DB.prepare(
+      "DELETE FROM credits WHERE (contest_id, player_id, board, key) = (SELECT contest_id, player_id, board, key FROM credits WHERE board = 'overall' ORDER BY contest_id, player_id, board, key LIMIT 1)",
+    ).run();
     await env.DB.prepare(
       "INSERT INTO credits (contest_id, board, player_id, key, fingerprint, qso_at, call, points, dims_json) VALUES ('wae-2027', 'overall', ?1, 'BOGUS', 'x', 0, 'X', 1, '{}')",
     )

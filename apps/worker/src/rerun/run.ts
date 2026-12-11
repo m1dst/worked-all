@@ -30,7 +30,7 @@ import { planRerun, type PlannedEntrant, type RerunInput, type RerunPlan } from 
  * same; an entrant's set-up (player, import, entry, rerun_entrants, version bump) about 16.
  */
 export const ROWS_PER_CONTACT = 2.05;
-const ROWS_PER_CREDIT = 3;
+const ROWS_PER_CREDIT = 1; // 0014: credits is WITHOUT ROWID with no other index
 const ROWS_PER_SCORE = 3;
 const SETUP_ROWS = 16;
 /** An alias the import approves: its row, two index entries and the audit row. */

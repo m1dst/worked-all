@@ -447,7 +447,7 @@ read moved into the existing count.
 - **Not in a request (constitution I):** the re-run is an organiser command in local Node, over
   D1. The dry run reads only (about a second for 41,000 contacts).
 - **Rows written, measured in workerd:** a contact is 2 rows (its row and one index entry), a credit
-  3, a score row 3, and an entrant's set-up about 16 (player, import, entry, rerun_entrants, the
+  1 (since migration 0014: `credits` has no rowid and no other index; it was 3 before), a score row 3, and an entrant's set-up about 16 (player, import, entry, rerun_entrants, the
   version bump). A contest with a board per period writes about two credits a contact (the overall
   board and the period's).
 - **The daily guard:** every step (a chunk of 125 contacts, a slice of 500 credits, an entrant's
@@ -457,6 +457,9 @@ read moved into the existing count.
 - **Scrabble 2026, rehearsed locally (T034):** 41,132 contacts, 81,526 credits and 252 scores. That
   is 329,195 rows over five runs of at most 69,918 each, about 5 s a run. The dry run's estimate was
   within 0.3%. A second run writes 3 rows.
+- **After migration 0014 (credits without rowid):** a credit is 1 row, measured in workerd
+  (`apps/worker/test/migration-0014.test.ts`). The Scrabble 2026 dry run now estimates about
+  164,000 rows over **three** runs: about 83,000 for the contacts and 80,500 for the credits.
 
 ## 026 fun awards
 
@@ -490,6 +493,11 @@ read moved into the existing count.
 
 ## History
 
+- 2026-12-11: migration 0014 (credits without rowid): a credit is 1 row written instead of 3, for
+  uploads, rescoring and re-runs alike. Every credits query still seeks by the primary key
+  (tested). "What to work next" seeks by contest only, so it reads about twice the rows it did:
+  accepted. Scrabble 2026's re-run drops from about 330,000 rows over five days to about 164,000
+  over three.
 - 2026-12-11: 026 fun awards (section above): computed locally; fewer than 100 rows for a revision;
   no new work in requests beyond two reads in the results batch.
 - 2026-12-11: 025 re-running a past contest (section above): every write step under the 70,000-row

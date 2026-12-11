@@ -38,8 +38,7 @@ describe('migration 0003_scoring', () => {
         'contacts',
         'contacts_player_time',
         'contact_exclusions',
-        'credits',
-        'credits_player',
+        'credits', // credits_player: dropped by 0014
         'scores',
         'scores_board',
         'scoring_jobs',
@@ -83,11 +82,11 @@ describe('migration 0003_scoring', () => {
     ).rejects.toThrow(/CHECK/);
   });
 
-  it('credits are keyed by contest, board, entrant and key', async () => {
+  it('credits are keyed by contest, entrant, board and key (reordered by 0014)', async () => {
     const pk = (await db().prepare('PRAGMA table_info(credits)').all<{ name: string; pk: number }>()).results
       .filter((c) => c.pk > 0)
       .sort((a, b) => a.pk - b.pk);
-    expect(pk.map((c) => c.name)).toEqual(['contest_id', 'board', 'player_id', 'key']);
+    expect(pk.map((c) => c.name)).toEqual(['contest_id', 'player_id', 'board', 'key']);
     expect(await cols('scores')).toEqual(expect.arrayContaining(['versions_json', 'engine_version', 'rules_hash', 'breakdown_json']));
   });
 

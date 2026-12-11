@@ -76,6 +76,8 @@ PK `(player_id, contest_id, fingerprint)`. Deleted when the same contact is uplo
 | `multiplier_label` | TEXT | |
 
 PK `(contest_id, board, player_id, key)`; index `credits_player (player_id, contest_id)`.
+Since migration 0014: `WITHOUT ROWID`, PK `(contest_id, player_id, board, key)` and no other
+index, so a credit is 1 row written instead of 3.
 
 A credit is replaced only by an earlier contact, or by an equally early one with a smaller
 fingerprint (engine `compareCredits`).
