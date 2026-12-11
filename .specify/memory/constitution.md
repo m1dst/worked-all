@@ -40,6 +40,10 @@ Rationale: clubs adopt the project only if it costs nothing and cannot surprise 
 - Every contest MUST be fully described by a declarative, schema-validated **rules document**
   (see master spec §5). Scoring, eligibility, leaderboards, awards, and the rules text shown to
   entrants MUST all derive from that one document.
+- Unofficial awards (fun awards, spec 026), which change no score, place or official award, MAY be
+  chosen per contest by an audited organiser setting outside the rules document. They are still
+  computed by the engine from stored contacts and reference data (Principle IV) and kept with the
+  results revision (Principle V).
 - There MUST be no contest-specific code paths (no `if (contest.id === …)`). A scheme that cannot
   be expressed is a missing engine primitive: it is added generically, documented in an ADR, and
   ships with tests and a schema/engine version bump.
@@ -164,9 +168,12 @@ MINOR: new principle or material expansion; PATCH: clarification), and updates a
 artifacts and ADRs. Every review and every `/speckit-analyze` run checks compliance; constitution
 conflicts are treated as critical findings.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-02
+**Version**: 1.1.2 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-11
 
-Amendment log: 1.1.1 (PATCH): Principle V clarifies "completed contests are immutable": a
+Amendment log: 1.1.2 (PATCH): Principle III clarifies that unofficial awards, which change no
+score, place or official award, may be chosen per contest outside the rules document (spec 026,
+owner decision 2026-12-11).
+1.1.1 (PATCH): Principle V clarifies "completed contests are immutable": a
 completed contest's rules can't be amended and its published results are never altered; a
 correction is a new audited results revision, keeping earlier ones (spec 007 analysis C1).
 1.1.0 (MINOR): Principle V allows reference data, notably the AD1C country file
