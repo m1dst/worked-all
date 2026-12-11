@@ -264,14 +264,14 @@ then `/recover` gives a key shown once; the member sees their contacts and can d
 
   Add the contest page with the note to the 019 accessibility checklist views
   (`tests/acceptance/views.ts`).
-- [ ] T032 [P] `docs/OPERATIONS.md`: add a section "Re-running a past contest from members' logs",
+- [X] T032 [P] `docs/OPERATIONS.md`: add a section "Re-running a past contest from members' logs",
   following quickstart.md: the folder layout, the order of steps (lists, dry run before registering,
   register open, advance, import over two days, finalise), removal on request by disqualification or
   correction, and claiming by recovery.
-- [ ] T033 [P] `docs/FREE_TIER_BUDGET.md`: the import's writes (2.9 rows per contact; Scrabble 2026
+- [X] T033 [P] `docs/FREE_TIER_BUDGET.md`: the import's writes (2.9 rows per contact; Scrabble 2026
   about 119,000 rows, over two days under `UPLOAD_ROWS_PER_DAY`), and the dry run's and rebuild's
   measured costs from T034.
-- [ ] T034 Run quickstart §2 locally with the private data (the owner's computer). Record in
+- [X] T034 Run quickstart §2 locally with the private data (the owner's computer). Record in
   `specs/025-rerun-past-contest/research.md` (counts only, no callsigns):
   - the dry run's result (147 of 147);
   - the two runs' rows written and times;

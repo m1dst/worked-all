@@ -589,7 +589,13 @@ export function createD1RefStore(db: D1Database) {
       return stmt('UPDATE contest_refdata SET status = ? WHERE contest_id = ?', status, contestId);
     },
     freezeStmt(now: number) {
-      return stmt('UPDATE contest_refdata SET frozen_at = uploads_close_at WHERE frozen_at IS NULL AND uploads_close_at <= ?', now);
+      // Frozen at the uploads' close, or, for a contest opened only after it (025: re-running a
+      // finished contest), at its opening, so the versions recorded then stay in force.
+      return stmt(
+        `UPDATE contest_refdata SET frozen_at = MAX(uploads_close_at, COALESCE((SELECT MIN(a.applied_at) FROM contest_refdata_applied a WHERE a.contest_id = contest_refdata.contest_id), 0))
+          WHERE frozen_at IS NULL AND uploads_close_at <= ?`,
+        now,
+      );
     },
 
     appliedStmt(a: AppliedRow) {

@@ -442,6 +442,22 @@ read moved into the existing count.
   organiser per day, sent by a light scheduled job (one status batch and up to about 10 sends), plus
   a note per organiser-list change.
 
+## 025 re-running a past contest
+
+- **Not in a request (constitution I):** the re-run is an organiser command in local Node, over
+  D1. The dry run reads only (about a second for 41,000 contacts).
+- **Rows written, measured in workerd:** a contact is 2 rows (its row and one index entry), a credit
+  3, a score row 3, and an entrant's set-up about 16 (player, import, entry, rerun_entrants, the
+  version bump). A contest with a board per period writes about two credits a contact (the overall
+  board and the period's).
+- **The daily guard:** every step (a chunk of 125 contacts, a slice of 500 credits, an entrant's
+  scores) runs only if it fits under `UPLOAD_ROWS_PER_DAY` (70,000) with what has been written that
+  day. The run stops before the first step that wouldn't fit and carries on the next day, leaving
+  room for scoring and sign-ins.
+- **Scrabble 2026, rehearsed locally (T034):** 41,132 contacts, 81,526 credits and 252 scores. That
+  is 329,195 rows over five runs of at most 69,918 each, about 5 s a run. The dry run's estimate was
+  within 0.3%. A second run writes 3 rows.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -461,6 +477,8 @@ read moved into the existing count.
 
 ## History
 
+- 2026-12-11: 025 re-running a past contest (section above): every write step under the 70,000-row
+  guard; Scrabble 2026 is about 330,000 rows over five days, measured locally.
 - 2026-12-05: 024 organisers in the site (section above): organiser requests at most 20 D1 queries
   (tested); preview and diff in the browser; finalising stays local; optional email, verified
   addresses only on the free plan.

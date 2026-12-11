@@ -211,3 +211,41 @@ Findings come from the code on `main` at 9305abf (2026-12-11). Paths are reposit
   - The report counts matches and lists each difference. An entrant or period the site scores but
     the file doesn't list is reported as "not in the published results".
 - **Rationale:** FR-007 and SC-001, checked in the dry run before anything is written.
+
+## R12. The local rehearsal (T034, 2026-12-11)
+
+Run on the owner's computer against a fresh local D1, with the private Scrabble 2026 logs, the real
+country file and the members list, through `admin contest rerun` (counts only; no callsigns).
+
+- **Dry run:** 21 entrants, all eligible; 41,132 contacts to store, 21 refused; **147 of 147**
+  published rows match; it estimated 329,991 rows in 5 runs. About a second.
+- **Real runs**, one per simulated UTC day at the 70,000-row upload guard:
+
+  | Run | Rows | Contacts stored | Entrants rebuilt (finished) | Time |
+  |---|---|---|---|---|
+  | 1 | 69,918 | 34,416 | 0 | 8 s |
+  | 2 | 69,610 | 6,716 | 10 | 5 s |
+  | 3 | 69,046 | 0 | 0 (one large entrant's credits) | 4 s |
+  | 4 | 68,757 | 0 | 2 | 5 s |
+  | 5 | 51,864 | 0 | 9 | 5 s |
+
+  329,195 rows in all: the estimate was within 0.3%. No run passed the guard.
+- **Stored:** 41,132 contacts, 81,526 credits, 252 scores; 21 records, no credentials, no activity
+  rows. The stored year-board breakdowns match the league: **147 of 147**.
+- **A second run:** 3 rows (the note's timestamp, the contest's version bump, the audit row); no
+  contact, credit or score written.
+- **Finalising:** `finalise` moved the contest to final with 35 certificates.
+
+**Finding:** the writes are about 330,000 rows, not the 119,000 planned (R6). The credits the rebuild
+writes (about two a contact: the year board and the month's, at 3 rows each) were missing from the
+first estimate. At the 70,000-row upload guard that is **five UTC days, not two**, so SC-005's
+"within three days" isn't met. Each step runs under the budget (contact chunks, credit slices,
+each entrant's scores), so no day passes the guard. The rows per kind were measured in workerd and
+are now `ROWS_PER_CONTACT` 2.05, credits 3, scores 3 (apps/worker/src/rerun/run.ts).
+
+**Finding (live order):** a contest registered open after its uploads closed records its versions
+at registration, later than its `uploads_close_at`. The scheduled freeze set `frozen_at =
+uploads_close_at`, so `versionsInForce` filtered those versions out and scoring found no country
+file. The freeze now uses the later of the close and the contest's first recorded version (its
+opening); contests opened before their close are frozen at the close as before
+(`apps/worker/test/rerun/live-order.test.ts`).
