@@ -11,6 +11,7 @@ import { funPreview, setFunAwards } from '../../src/results/fun.js';
 import { rebuildContest, applyRebuild } from '../../src/scoring/rebuild.js';
 import { readSource } from '../../src/rerun/source.js';
 import { runImport } from '../../src/rerun/run.js';
+import { client } from '../client.js';
 import { CONTEST, playerIdOf, RERUN_NOW, refStore, scrabbleIn, sourceFiles } from '../rerun/helpers.js';
 
 const NOW = RERUN_NOW + 3600;
@@ -82,13 +83,24 @@ describe('fun awards at finalisation', () => {
     expect(await funRows()).toEqual([]);
   });
 
-  it('leaves out the kinds the organiser left out', async () => {
+  it('leaves out the kinds the organiser left out: listed in the preview, absent from the stored rows, the results and the certificates', async () => {
     await on(['grinder', 'never-off-air']);
+    const preview = (await funPreview(env.DB, refStore(), CONTEST, NOW))!;
+    expect(preview.leftOut).toEqual(['grinder', 'never-off-air']);
     await finalise(env.DB, { contestId: CONTEST, actor: 'tester', reason: 'r', now: NOW });
     const kinds = new Set((await funRows()).map((r) => r.kind));
     expect(kinds.has('grinder')).toBe(false);
     expect(kinds.has('never-off-air')).toBe(false);
     expect(kinds.has('night-owl') || kinds.has('band-hopper')).toBe(true);
+    const anon = client({ now: NOW + 60 });
+    const shown = ((await anon.get(`/contests/${CONTEST}/results`)).json as { funAwards: { kind: string }[] }).funAwards.map((f) => f.kind);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown).not.toContain('grinder');
+    expect(shown).not.toContain('never-off-air');
+    const certs = (
+      await env.DB.prepare("SELECT DISTINCT award_id FROM certificates WHERE contest_id = ?1 AND kind = 'fun'").bind(CONTEST).all<{ award_id: string }>()
+    ).results.map((r) => r.award_id);
+    expect(certs.sort()).toEqual([...kinds].sort());
   });
 
   it('a contact disallowed before finalising counts towards nothing', async () => {

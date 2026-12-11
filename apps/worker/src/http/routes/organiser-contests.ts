@@ -5,6 +5,7 @@
  * Finalising and corrections stay on the command line (constitution I): this only reports what
  * blocks finalising and the command to run.
  */
+import { funSettings } from '../../results/fun.js';
 import { jsonResponse, readJson, requireObject, type RequestContext, type Router } from '@sdarc/radio-kit/http';
 import { validateContest } from '@worked-all/rules-engine';
 import { AmendError, applyAmendment, diffRules, summaryOf, validateAmendment } from '../../contests/amend.js';
@@ -63,6 +64,8 @@ async function one(c: RequestContext<WorkerEnv>): Promise<Response> {
       due: due.map((s) => ({ from: s.from, to: s.to })),
       adjustments: judging ? (await listAdjustments(c.env.DB, id)).map((a) => ({ ...a, effect: effectText(a, (b) => b) })) : [],
       finalise: judging ? { blockers: await finaliseBlockers(c.env.DB, id), command: `npm run results -- finalise ${id} --env remote --reason "…"` } : null,
+      // 026 (US5): the fun-award settings, read-only here; a draft has none.
+      funAwards: l.row.status === 'draft' ? null : await funSettings(c.env.DB, id),
     },
     noStore,
   );

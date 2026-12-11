@@ -5,6 +5,7 @@
  */
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { setFunAwards } from '../../src/results/fun.js';
 import monthly2028 from '../../../../contests/presets/monthly-2028.json';
 import { issueRecovery } from '../../src/entrants/recovery.js';
 import { exportFor } from '../../src/entrants/export.js';
@@ -172,6 +173,8 @@ describe('contests', () => {
     expect(await db().prepare("SELECT id FROM contests WHERE id = 'monthly-2099'").first()).toBeNull();
 
     expect((await a.post('/organiser/contests/draft', { rules: doc, reason: 'next year' })).status).toBe(201);
+    // 026 T029: a draft has no fun-award settings to show.
+    expect((await a.get('/organiser/contests/monthly-2099')).json.funAwards).toBeNull();
     expect((await a.post('/organiser/contests/monthly-2099/publish', { reason: 'go', confirm: 'wrong' })).json.error.code).toBe('VALIDATION_FAILED');
     const pub = await a.post('/organiser/contests/monthly-2099/publish', { reason: 'go', confirm: 'monthly-2099' });
     expect(pub.json).toMatchObject({ id: 'monthly-2099', status: 'published' });
@@ -181,7 +184,9 @@ describe('contests', () => {
     ]);
 
     const one = await a.get('/organiser/contests/monthly-2099');
-    expect(one.json).toMatchObject({ status: 'published', rules: { id: 'monthly-2099' }, finalise: null });
+    expect(one.json).toMatchObject({ status: 'published', rules: { id: 'monthly-2099' }, finalise: null, funAwards: { enabled: false, leftOut: [] } });
+    await setFunAwards(db(), { contestId: 'monthly-2099', enabled: true, leftOut: ['night-owl', 'marathon'], actor: 'organiser:M0AAA', reason: 'r', now: 1 });
+    expect((await a.get('/organiser/contests/monthly-2099')).json.funAwards).toEqual({ enabled: true, leftOut: ['night-owl', 'marathon'] });
     const amended = { ...doc, tagline: 'Amended tagline.' };
     const stale = await a.post('/organiser/contests/monthly-2099/amend', { rules: amended, reason: 'typo', confirm: 'monthly-2099', fromHash: 'old' });
     expect(stale.json.error.code).toBe('ORGANISER_REFUSED');

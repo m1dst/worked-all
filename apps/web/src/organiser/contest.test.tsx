@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import monthly2028 from '../../../../contests/presets/monthly-2028.json';
 import { App } from '../App.js';
+import { funAwardsLine } from '../pages/OrganiserContest.js';
 import { CONFIG, fakeApi, PRINCIPAL } from '../test-api.js';
 
 const doc = { ...monthly2028, id: 'monthly-2099', title: 'Monthly 2099' };
@@ -90,5 +91,38 @@ describe('OrganiserContest', () => {
     expect(within(box).getByText('npm run results -- finalise wae-2027 --env remote --reason "…"')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /finalise/i })).toBeNull();
     expect(screen.getByRole('region', { name: /Adjustments/ })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Fun awards' })).toBeNull();
+  });
+
+  it('shows the fun-award settings read-only, with the command to change them (026 US5)', async () => {
+    window.history.replaceState(null, '', '/organiser/contests/wae-2027');
+    const show = (funAwards: unknown) =>
+      fakeApi(
+        routes({
+          'GET /organiser/contests/wae-2027': () => ({
+            json: {
+              id: 'wae-2027',
+              title: 'Worked All Europe 2027',
+              status: 'judging',
+              rules: doc,
+              rulesHash: 'h',
+              next: null,
+              due: [],
+              adjustments: [],
+              finalise: null,
+              funAwards,
+            },
+          }),
+        }),
+      );
+    show({ enabled: true, leftOut: ['marathon', 'night-owl'] });
+    const { unmount } = render(<App />);
+    const box = await screen.findByRole('region', { name: 'Fun awards' });
+    expect(within(box).getByText('Fun awards: on (15; left out: Night Owl, The Marathon)')).toBeTruthy();
+    expect(within(box).getByText('npm run admin -- results fun wae-2027')).toBeTruthy();
+    expect(within(box).queryByRole('button')).toBeNull();
+    unmount();
+    expect(funAwardsLine({ enabled: true, leftOut: [] })).toBe('Fun awards: on (all 17)');
+    expect(funAwardsLine({ enabled: false, leftOut: [] })).toBe('Fun awards: off');
   });
 });

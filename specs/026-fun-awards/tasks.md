@@ -310,7 +310,7 @@ landscape; verify its reference; open the print-all page.
 **Independent Test**: switch on with two kinds left out; preview and finalise; those two are absent;
 the audit row is present; the organiser page shows the settings read-only.
 
-- [ ] T029 [P] [US5] Failing tests:
+- [x] T029 [P] [US5] Failing tests:
   - **Worker:** `GET /api/v1/organiser/contests/:id` gains `funAwards: {enabled, leftOut} | null`,
     covered in `apps/worker/test/organisers/` (the existing organiser contest test file).
   - **Web:** `OrganiserContest` shows "Fun awards: on (all 17)", "on (15; left out: Night Owl,
@@ -318,7 +318,7 @@ the audit row is present; the organiser page shows the settings read-only.
     organiser page test.
   - **End to end through the worker:** leave out two kinds, preview, finalise, and confirm they
     are absent from the results and certificates. Add this to `apps/worker/test/fun/finalise.test.ts`.
-- [ ] T030 [US5] Implement the organiser response field in
+- [x] T030 [US5] Implement the organiser response field in
   `apps/worker/src/http/routes/organiser-contests.ts` and the read-only line in
   `apps/web/src/pages/OrganiserContest.tsx`. Pass T029.
 

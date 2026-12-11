@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { ApiClientError, Link, useRouter } from '@sdarc/radio-kit/web';
-import { validateContest, type Issue } from '@worked-all/rules-engine';
+import { FUN_KINDS, validateContest, type Issue } from '@worked-all/rules-engine';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
 import { Explained } from '../frame/InfoTip.js';
 import { PageBanner } from '../frame/PageBanner.js';
@@ -39,6 +39,8 @@ interface Stored {
   due: { from: string; to: string }[];
   adjustments: Adjustment[];
   finalise: { blockers: string[]; command: string } | null;
+  /** 026 (US5): the fun-award settings; null for a draft, absent from older responses. */
+  funAwards?: { enabled: boolean; leftOut: string[] } | null;
 }
 
 type Parsed =
@@ -293,6 +295,27 @@ function Finalising({ f }: { f: NonNullable<Stored['finalise']> }) {
   );
 }
 
+const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** 026 (US5): whether the contest gives fun awards and which are left out, with the command to change it. */
+export function funAwardsLine(f: { enabled: boolean; leftOut: string[] }): string {
+  if (!f.enabled) return 'Fun awards: off';
+  const out = FUN_KINDS.filter((k) => f.leftOut.includes(k.id)).map((k) => titleCase(k.label));
+  return out.length ? `Fun awards: on (${FUN_KINDS.length - out.length}; left out: ${out.join(', ')})` : `Fun awards: on (all ${FUN_KINDS.length})`;
+}
+
+function FunAwards({ id, f }: { id: string; f: { enabled: boolean; leftOut: string[] } }) {
+  return (
+    <section className="card organiser-section" aria-labelledby="org-fun">
+      <h2 id="org-fun">Fun awards</h2>
+      <p>{funAwardsLine(f)}</p>
+      <p>Unofficial awards, just for fun, given with the final results. To preview or change them, the site's owner runs:</p>
+      <code className="organiser-command">npm run admin -- results fun {id}</code>
+      <code className="organiser-command">npm run admin -- results fun {id} on --leave-out night-owl,marathon --reason "…"</code>
+    </section>
+  );
+}
+
 export default function OrganiserContest({ contestId }: { contestId: string | null }) {
   const redirecting = useRequireSignIn();
   const { navigate } = useRouter();
@@ -436,6 +459,7 @@ export default function OrganiserContest({ contestId }: { contestId: string | nu
         )}
         {stored?.status === 'judging' && <Adjust c={stored} onChange={load} />}
         {stored?.finalise && <Finalising f={stored.finalise} />}
+        {stored?.funAwards && <FunAwards id={stored.id} f={stored.funAwards} />}
       </div>
     </>
   );
