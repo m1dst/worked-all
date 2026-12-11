@@ -223,15 +223,15 @@ note publicly.
 **Independent Test**: after a local import, `results finalise`; the results, winners and a
 certificate show; the note appears on Overview and Results.
 
-- [ ] T025 [P] [US3] Failing test `apps/worker/test/rerun/public.test.ts`:
+- [X] T025 [P] [US3] Failing test `apps/worker/test/rerun/public.test.ts`:
   - `contestView` includes `rerun: { note }` for a re-run contest and omits it otherwise;
   - `results finalise` on an imported contest works unchanged, and certificates verify (FR-017).
-- [ ] T026 [US3] `apps/worker/src/public/contest.ts`: read `contest_reruns` in `contestView` and add
+- [X] T026 [US3] `apps/worker/src/public/contest.ts`: read `contest_reruns` in `contestView` and add
   `rerun?: { note: string }` to `ContestView`. Pass T025.
-- [ ] T027 [P] [US3] Failing test `apps/web/src/pages/contest-rerun.test.tsx`: the note shows on the
+- [X] T027 [P] [US3] Failing test `apps/web/src/pages/contest-rerun.test.tsx`: the note shows on the
   Overview and Results tabs as a plain paragraph after the heading, read once by screen readers, and
   not on other contests.
-- [ ] T028 [US3] `apps/web/src/pages/Contest.tsx`: add `rerun?: { note: string }` to `Overview` and
+- [X] T028 [US3] `apps/web/src/pages/Contest.tsx`: add `rerun?: { note: string }` to `Overview` and
   render the note on Overview and Results, in the house style. Pass T027.
 
 ## Phase 6: User Story 4 — A member takes over their imported record (P3)
@@ -242,13 +242,14 @@ code; then it is theirs.
 **Independent Test**: on a local import, sign-in to an imported callsign fails; `recovery issue`
 then `/recover` gives a key shown once; the member sees their contacts and can delete the account.
 
-- [ ] T029 [P] [US4] Failing tests `apps/worker/test/rerun/claim.test.ts`:
+- [X] T029 [P] [US4] Failing tests `apps/worker/test/rerun/claim.test.ts`:
   - sign-in to an unclaimed imported record fails like a wrong key (SC-004);
   - `issueRecovery` + `POST /auth/recover` issues a new access key (`created_by 'recovery'`);
   - the member's `/me` shows the entry, and their upload history shows the `Organiser re-run`
     import;
   - account deletion of a claimed imported record withdraws non-final entries as usual.
-- [ ] T030 [US4] Make T029 pass with the smallest change. Expected: none in recovery. If `/me`
+- [X] T030 [US4] Make T029 pass with the smallest change. Outcome: no change was needed; recovery,
+  `/me`, `/me/imports`, the export and deletion already serve imported records. Expected: none in recovery. If `/me`
   imports or the data export omit organiser-created `imports` rows, include them in
   `apps/worker/src/entrants/export.ts` and the `/me/imports` query.
 

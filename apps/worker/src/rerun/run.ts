@@ -7,6 +7,7 @@
 import { canonicalJson } from '@sdarc/radio-kit/ham';
 import { listsUsed } from '@worked-all/refdata';
 import { enterForRerun } from '../entries/service.js';
+import { bumpScoresStmt } from '../public/versions.js';
 import { auditStmt } from '../refdata/audit.js';
 import { rebuildContest, storedContest } from '../scoring/rebuild.js';
 import { upsertContactsStmt } from '../scoring/store.js';
@@ -195,7 +196,9 @@ export async function runImport(db: D1Database, refStore: RefStore, input: Impor
     for (const e of plan.entrants) await importEntrant(db, refStore, plan, e, input, meter, counts, chunkSize);
     await rebuildUnderBudget(db, refStore, contestId, now, step, counts, creditChunk);
     const year = plan.loaded.contest.period.start.slice(0, 4);
-    await step(4, [
+    // The note is on the public contest page, cached by the contest's scores version: bump it.
+    await step(6, [
+      bumpScoresStmt(db, contestId, now),
       db
         .prepare(
           `INSERT INTO contest_reruns (contest_id, note, first_imported_at, last_imported_at) VALUES (?1, ?2, ?3, ?3)

@@ -146,6 +146,8 @@ export interface ContestView {
   boards: { id: string; title: string; entrants: number }[];
   /** 011: the period in progress for a contest with periods (its board and what it counts), else null. */
   currentSegment: { id: string; title: string; counts: string; board: string | null } | null;
+  /** 025 (FR-018): present for a contest re-run from members' logs; its note is shown on Overview and Results. */
+  rerun?: { note: string };
 }
 
 /** "Collect continents." / "Collect squares, 6m only." From the document alone (no reference data). */
@@ -183,6 +185,7 @@ export async function contestView(db: D1Database, id: string, now: number): Prom
   if (!r) return null;
   const standings = await cachedStandings(db, r.contest, id, now);
   const e = r.contest.entry.entrants;
+  const rerun = await db.prepare('SELECT note FROM contest_reruns WHERE contest_id = ?1').bind(id).first<{ note: string }>();
   return {
     id: r.id,
     title: r.title,
@@ -195,6 +198,7 @@ export async function contestView(db: D1Database, id: string, now: number): Prom
     entrants: await entrantsOf(db, id),
     boards: visibleBoards(r.contest).map((b) => ({ id: b.id, title: b.title, entrants: standings.boards[b.id]?.entrants ?? 0 })),
     currentSegment: currentSegmentOf(r.contest, now),
+    ...(rerun ? { rerun: { note: rerun.note } } : {}),
   };
 }
 
