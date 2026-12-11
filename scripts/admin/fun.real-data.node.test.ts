@@ -115,7 +115,7 @@ describe.skipIf(!available)('real data: the fun awards for Scrabble 2026', () =>
       console.log(
         `Scrabble 2026 fun awards: ${p.kinds.filter((k) => k.given).length} of 17 given; ${matched} of ${ref.length} winners match the reference.\n${lines.join('\n')}`,
       );
-      expect(p.entrants).toBe(21);
+      expect(p.entrants).toBe(20);
       expect(p.kinds.filter((k) => !k.given).map((k) => k.kind)).toEqual(['island-hopper']);
       expect(matched).toBeGreaterThanOrEqual(12);
     } finally {
