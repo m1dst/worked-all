@@ -2344,3 +2344,55 @@ input[type='file']:hover::file-selector-button {
     margin: 0;
   }
 }
+
+/* 026 (US4): the Results tab's fun awards, the owner's dark green cards with a gold label. */
+.fun-cards {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+.fun-card {
+  background: var(--wa-fun-green);
+  color: var(--wa-on-fun-green);
+  border-radius: var(--wa-radius);
+  padding: 1rem 1.15rem 1.1rem;
+}
+.fun-card p {
+  margin: 0.25rem 0 0;
+}
+.fun-card__label {
+  margin: 0 0 0.4rem;
+  color: var(--wa-fun-gold);
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+}
+.fun-card__callsign {
+  font-family: var(--wa-font-heading);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.fun-card a {
+  color: var(--wa-on-fun-green);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+.fun-card a:focus-visible {
+  outline: 2px solid var(--wa-fun-gold);
+  outline-offset: 2px;
+}
+.fun-card__joint {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--wa-fun-gold);
+}
+@media (max-width: 600px) {
+  .fun-cards {
+    grid-template-columns: 1fr;
+  }
+}

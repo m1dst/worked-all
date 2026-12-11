@@ -281,12 +281,12 @@ landscape; verify its reference; open the print-all page.
 
 ### Tests for User Story 4
 
-- [ ] T025 [P] [US4] Failing tests in `apps/worker/test/fun/results-api.test.ts`:
+- [x] T025 [P] [US4] Failing tests in `apps/worker/test/fun/results-api.test.ts`:
   - `GET /api/v1/contests/:id/results` includes `funAwards` (contracts/http.md), in kind order with
     winners by callsign;
   - `/results/revisions/1` shows revision 1's after a correction;
   - there is no `funAwards` before final, and an empty array when fun awards are off.
-- [ ] T026 [P] [US4] Failing tests `apps/web/src/pages/results-fun.test.tsx`:
+- [x] T026 [P] [US4] Failing tests `apps/web/src/pages/results-fun.test.tsx`:
   - **The section:** a "Fun awards" heading after the official podiums, with one card per award
     (label, callsign or callsigns joined with " and ", figure) and each card linking to its
     certificate.
@@ -295,9 +295,9 @@ landscape; verify its reference; open the print-all page.
 
 ### Implementation for User Story 4
 
-- [ ] T027 [US4] Add `funAwards` to the revision response in `apps/worker/src/public/results.ts`,
+- [x] T027 [US4] Add `funAwards` to the revision response in `apps/worker/src/public/results.ts`,
   in the same cached read. Pass T025.
-- [ ] T028 [US4] Add the "Fun awards" section to `apps/web/src/pages/Results.tsx`, with the card
+- [x] T028 [US4] Add the "Fun awards" section to `apps/web/src/pages/Results.tsx`, with the card
   styles: a grid with one column below 600 px, the 021 tokens, and contrast checked (the site is light only,
   021). Pass T026.
 
