@@ -51,8 +51,8 @@ export function reasonOf(a: Args): string {
 }
 
 export interface CommandResult {
-  /** 0 success, 1 refused, 2 usage error. */
-  code: 0 | 1 | 2;
+  /** 0 success, 1 refused, 2 usage error; 025's `contest rerun` adds 3 (published results differ) and 4 (stopped for the daily write budget). */
+  code: 0 | 1 | 2 | 3 | 4;
   text: string;
   json: unknown;
 }

@@ -27,6 +27,8 @@ interface Overview {
   boards: { id: string; title: string; entrants: number }[];
   /** 011: the period in progress. */
   currentSegment?: { id: string; title: string; counts: string; board: string | null } | null;
+  /** 025: a contest re-run from members' logs, and the organiser's note about it. */
+  rerun?: { note: string };
 }
 
 const TABS: { tab: ContestTab; label: string; path: string }[] = [
@@ -152,6 +154,7 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
           ))}
         </ul>
       </nav>
+      {o.rerun && (tab === 'overview' || tab === 'results') && <p className="notice notice--info">{o.rerun.note}</p>}
       {tab === 'overview' && (
         <>
           {o.tagline && <p className="lead">{o.tagline}</p>}

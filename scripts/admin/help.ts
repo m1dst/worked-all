@@ -71,6 +71,12 @@ export const GROUPS: readonly Group[] = [
         writes: true,
       },
       {
+        name: 'rerun',
+        args: `<contest> --from <folder> [--dry-run] [--expect <file>] [--rules <file>] [--note "…"] [--restore <CALL>] [--also-counts-for <id>] ${R}`,
+        line: "Import members' logs into a finished contest (closed or judging); --dry-run reports and scores, writing nothing",
+        writes: true,
+      },
+      {
         name: 'register',
         args: `<file> --status <s> [--secrets <file>] ${R}`,
         line: 'Register or replace a contest, with its secret bonuses (refdata)',
@@ -96,6 +102,7 @@ export const GROUPS: readonly Group[] = [
       { name: 'awards', args: '<contest>', line: 'The award preview, with every decision' },
       { name: 'finalise', args: `<contest> ${R}`, line: 'Publish the results', writes: true },
       { name: 'correct', args: `<contest> --note "…" ${R}`, line: 'Publish corrections as a new revision', writes: true },
+      { name: 'fun', args: `<contest> [on|off [--leave-out …] ${R}]`, line: 'Fun awards: preview, or switch on or off', writes: true },
     ],
   },
   {

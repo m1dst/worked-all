@@ -1,16 +1,19 @@
 /**
  * Certificates (007 US5; contracts/pages.md; FR-026–FR-029): the certificate itself, laid out for
- * one A4 landscape page when printed, the verification page, and an entrant's own list.
+ * one A4 landscape page when printed, the verification page, and an entrant's own list. 026 adds
+ * unofficial fun certificates, the print-all page for them, and designs that match the contest.
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
+import { CallsignTiles } from '../frame/CallsignTiles.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { api } from '../lib/site.js';
+import { CertificateArt, WordTiles, type CertificateTheme } from './CertificateArt.js';
 import { ordinal } from './Entrant.js';
 
 interface CertificateData {
   ref: string;
-  kind: 'award' | 'participation';
+  kind: 'award' | 'participation' | 'fun';
   club: string;
   contest: { id: string; title: string };
   callsign: string;
@@ -21,10 +24,78 @@ interface CertificateData {
   revision: number;
   publishedAt: string;
   supersededIn: number | null;
+  /** 026: a fun award's one line, whether it is shared, and that it is unofficial. */
+  figure?: string;
+  joint?: boolean;
+  unofficial?: true;
+  /** 026 (US6): the design that matches the contest; older responses have none. */
+  theme?: CertificateTheme;
 }
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const day = (iso: string) => DATE.format(new Date(iso));
+
+const KIND_TITLE = { award: 'Certificate of achievement', participation: 'Certificate of participation', fun: 'Unofficial fun award' } as const;
+
+/** The callsign, in tiles on a tiles certificate (the plain callsign stays for screen readers). */
+function Callsign({ callsign, theme }: { callsign: string; theme: CertificateTheme }) {
+  if (theme.name !== 'tiles' || !theme.tiles) return <p className="certificate__callsign">{callsign}</p>;
+  return (
+    <p className="certificate__callsign">
+      <CallsignTiles callsign={callsign} tiles={theme.tiles} />
+      <span className="visually-hidden">{callsign}</span>
+      <span className="certificate__rack" aria-hidden="true" />
+    </p>
+  );
+}
+
+/** One certificate, laid out for one A4 landscape page when printed. */
+export function CertificateCard({ c }: { c: CertificateData }) {
+  const theme: CertificateTheme = c.theme ?? { name: 'classic' };
+  const verifyAt = `${window.location.origin}/verify/${c.ref}`;
+  const fun = c.kind === 'fun';
+  return (
+    <article
+      className={`certificate certificate--${theme.name}${theme.name !== 'classic' ? ' certificate--art' : ''}${fun ? ' certificate--fun' : ''}`}
+      aria-label={`${KIND_TITLE[c.kind]} for ${c.callsign}`}
+    >
+      <CertificateArt theme={theme} />
+      {fun && <p className="certificate__ribbon">Unofficial · just for fun</p>}
+      <p className="certificate__club">{c.club}</p>
+      {fun ? (
+        <p className="certificate__fun-label">{theme.name === 'tiles' && theme.tiles ? <WordTiles text={c.award ?? ''} tiles={theme.tiles} /> : c.award}</p>
+      ) : (
+        <p className="certificate__kind">{KIND_TITLE[c.kind]}</p>
+      )}
+      <p className="certificate__contest">{c.contest.title}</p>
+      <Callsign callsign={c.callsign} theme={theme} />
+      {fun ? (
+        <>
+          <p className="certificate__figure">{c.figure}</p>
+          {c.joint && <p className="certificate__joint">Joint winner</p>}
+        </>
+      ) : c.kind === 'award' ? (
+        <p className="certificate__award">
+          {c.award}: {c.place !== null ? ordinal(c.place) : ''}
+          {c.score !== null ? ` with ${c.score} points` : ''}
+        </p>
+      ) : (
+        <ul className="certificate__boards">
+          {(c.boards ?? []).map((b) => (
+            <li key={b.title}>
+              {b.title}: {ordinal(b.rank)}, {b.total} points
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="certificate__meta">
+        Results published {day(c.publishedAt)}
+        {c.revision > 1 ? ` (revision ${c.revision})` : ''}
+      </p>
+      <p className="certificate__verify">Verify at {verifyAt}</p>
+    </article>
+  );
+}
 
 export function Certificate({ certRef }: { certRef: string }) {
   const [c, setC] = useState<CertificateData | null>(null);
@@ -42,7 +113,6 @@ export function Certificate({ certRef }: { certRef: string }) {
         {!error && <p>Loading…</p>}
       </>
     );
-  const verifyAt = `${window.location.origin}/verify/${c.ref}`;
   return (
     <>
       <h1 tabIndex={-1} className="visually-hidden">
@@ -64,31 +134,54 @@ export function Certificate({ certRef }: { certRef: string }) {
         </p>
         <p className="field__hint">To keep a copy, choose Save as PDF in the print dialog.</p>
       </div>
-      <article className="certificate" aria-label={`${c.kind === 'award' ? 'Certificate of achievement' : 'Certificate of participation'} for ${c.callsign}`}>
-        <p className="certificate__club">{c.club}</p>
-        <p className="certificate__kind">{c.kind === 'award' ? 'Certificate of achievement' : 'Certificate of participation'}</p>
-        <p className="certificate__contest">{c.contest.title}</p>
-        <p className="certificate__callsign">{c.callsign}</p>
-        {c.kind === 'award' ? (
-          <p className="certificate__award">
-            {c.award}: {c.place !== null ? ordinal(c.place) : ''}
-            {c.score !== null ? ` with ${c.score} points` : ''}
-          </p>
-        ) : (
-          <ul className="certificate__boards">
-            {(c.boards ?? []).map((b) => (
-              <li key={b.title}>
-                {b.title}: {ordinal(b.rank)}, {b.total} points
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="certificate__meta">
-          Results published {day(c.publishedAt)}
-          {c.revision > 1 ? ` (revision ${c.revision})` : ''}
+      <CertificateCard c={c} />
+    </>
+  );
+}
+
+/** 026 (US3, FR-010): every fun certificate of a final contest, to print all at once, one to a page. */
+export function FunCertificates({ contestId }: { contestId: string }) {
+  const [data, setData] = useState<{ contest: { id: string; title: string }; certificates: CertificateData[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setData(null);
+    setError(null);
+    api.get<NonNullable<typeof data>>(`/contests/${encodeURIComponent(contestId)}/fun-certificates`).then(setData, (e) => setError(api.errorText(e)));
+  }, [contestId]);
+  if (!data)
+    return (
+      <>
+        <h1 tabIndex={-1}>Fun certificates</h1>
+        <ErrorSummary message={error} />
+        {!error && <p>Loading…</p>}
+      </>
+    );
+  return (
+    <>
+      <div className="no-print">
+        <p className="crumbs">
+          <Link to={`/contests/${encodeURIComponent(data.contest.id)}/results`}>{data.contest.title} results</Link>
         </p>
-        <p className="certificate__verify">Verify at {verifyAt}</p>
-      </article>
+        <h1 tabIndex={-1}>Fun certificates: {data.contest.title}</h1>
+        <p>Unofficial awards, just for fun: they don’t affect the results.</p>
+        {data.certificates.length ? (
+          <>
+            <p className="row">
+              <button type="button" className="btn btn--primary" onClick={() => window.print()}>
+                Print all
+              </button>
+            </p>
+            <p className="field__hint">Each certificate prints on its own A4 landscape page. To keep copies, choose Save as PDF in the print dialog.</p>
+          </>
+        ) : (
+          <p>This contest has no fun certificates.</p>
+        )}
+      </div>
+      <div className="fun-certificates">
+        {data.certificates.map((c) => (
+          <CertificateCard key={c.ref} c={c} />
+        ))}
+      </div>
     </>
   );
 }
@@ -98,7 +191,7 @@ type VerifyData =
   | {
       ref: string;
       valid: true;
-      kind: 'award' | 'participation';
+      kind: 'award' | 'participation' | 'fun';
       contest: string;
       callsign: string;
       award: string | null;
@@ -107,6 +200,8 @@ type VerifyData =
       boards: { title: string; rank: number; total: number }[] | null;
       revision: number;
       current: { revision: number; same: boolean; result?: string };
+      figure?: string;
+      joint?: boolean;
     };
 
 export function Verify({ certRef }: { certRef?: string }) {
@@ -141,14 +236,24 @@ export function Verify({ certRef }: { certRef?: string }) {
         {data && !data.valid && <p>No certificate has this reference.</p>}
         {data && data.valid && (
           <div className="card">
-            <p>
-              Valid: {data.kind === 'award' ? 'certificate of achievement' : 'certificate of participation'} for <strong>{data.callsign}</strong> in{' '}
-              {data.contest}
-              {data.kind === 'award' && data.place !== null
-                ? `: ${data.award}, ${ordinal(data.place)}${data.score !== null ? ` (${data.score} points)` : ''}`
-                : ''}
-              .
-            </p>
+            {data.kind === 'fun' ? (
+              <>
+                <p>
+                  Valid: unofficial fun award, {data.award}, for <strong>{data.callsign}</strong> in {data.contest}: {data.figure}
+                  {data.joint ? ' (joint winner)' : ''}.
+                </p>
+                <p>Unofficial fun awards are for fun and don’t affect the results.</p>
+              </>
+            ) : (
+              <p>
+                Valid: {data.kind === 'award' ? 'certificate of achievement' : 'certificate of participation'} for <strong>{data.callsign}</strong> in{' '}
+                {data.contest}
+                {data.kind === 'award' && data.place !== null
+                  ? `: ${data.award}, ${ordinal(data.place)}${data.score !== null ? ` (${data.score} points)` : ''}`
+                  : ''}
+                .
+              </p>
+            )}
             {data.boards && (
               <ul>
                 {data.boards.map((b) => (
@@ -186,7 +291,11 @@ export function YourCertificates({ contestId, title }: { contestId: string; titl
         {list.map((c) => (
           <li key={c.ref}>
             <Link to={`/certificates/${c.ref}`}>
-              {c.kind === 'award' ? `${c.award ?? 'Award'}${c.place !== null ? `, ${ordinal(c.place)}` : ''}` : 'Certificate of participation'}
+              {c.kind === 'fun'
+                ? `${c.award ?? 'Fun award'} (unofficial fun award)`
+                : c.kind === 'award'
+                  ? `${c.award ?? 'Award'}${c.place !== null ? `, ${ordinal(c.place)}` : ''}`
+                  : 'Certificate of participation'}
             </Link>
           </li>
         ))}

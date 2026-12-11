@@ -96,3 +96,14 @@ export function enrichQso(cc: CompiledContest, eq: EngineQso): EnrichedQso {
   for (const name of cc.needs) e.get(name);
   return { source: eq, qsoAt: eq.qso.qsoAt, fingerprint: eq.fingerprint, values: e.values, approximations: e.approximations };
 }
+
+/**
+ * 026 (research R1): as `enrichQso`, plus the named fields, which the contest's own rules may not
+ * need (fun awards read CQ zone, IOTA, power, membership and distance). Same derivations, still pure.
+ */
+export function enrichFields(cc: CompiledContest, eq: EngineQso, names: readonly string[]): EnrichedQso {
+  const e = new Enricher(cc, eq);
+  for (const name of cc.needs) e.get(name);
+  for (const name of names) e.get(name);
+  return { source: eq, qsoAt: eq.qso.qsoAt, fingerprint: eq.fingerprint, values: e.values, approximations: e.approximations };
+}

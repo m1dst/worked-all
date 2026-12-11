@@ -61,6 +61,7 @@ export const VIEWS: readonly View[] = [
   { route: '/contests/:id/results', name: 'Contest results', needs: 'results', path: (s) => `/contests/${s.final}/results` },
   { route: '/contests/:id/results/revisions/:n', name: 'A results revision', needs: 'results', path: (s) => `/contests/${s.final}/results/revisions/1` },
   { route: '/certificates/:ref', name: 'A certificate (award)', needs: 'certificate', path: (s) => `/certificates/${s.certificate}` },
+  { route: '/contests/:id/fun-certificates', name: 'Fun certificates (print all)', needs: 'results', path: (s) => `/contests/${s.final}/fun-certificates` },
   { route: '/certificates/:ref#participation', name: 'A certificate (participation)', needs: 'participation', path: (s) => `/certificates/${s.participation}` },
   { route: '/verify/:ref', name: 'Verify a certificate (with a reference)', needs: 'certificate', path: (s) => `/verify/${s.certificate}` },
   { route: '/contests/:id/cards', name: 'Check the Bingo cards', needs: 'bingo', path: (s) => `/contests/${s.bingo}/cards` },

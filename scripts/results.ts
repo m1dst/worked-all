@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
-import { parseArgs, runCommand, UsageError, WRITES } from './results/commands.js';
+import { isWrite, parseArgs, runCommand, UsageError } from './results/commands.js';
 import { runIfMain } from './lib/is-main.js';
 import { cliNow } from './lib/clock.js';
 
@@ -47,12 +47,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
   const persistArg = takeOption(argv, 'persist-to');
   const a = parseArgs(argv);
   const remote = envName === 'remote';
-  if (
-    remote &&
-    WRITES.has(a.positional[0] ?? '') &&
-    !a.yes &&
-    !/^y(es)?$/i.test(await ask(`This writes to the club's live database (${configPath}). Continue? [y/N]`))
-  ) {
+  if (remote && isWrite(a) && !a.yes && !/^y(es)?$/i.test(await ask(`This writes to the club's live database (${configPath}). Continue? [y/N]`))) {
     console.log('Nothing was changed.');
     return 1;
   }

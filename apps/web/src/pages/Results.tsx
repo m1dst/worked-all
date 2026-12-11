@@ -33,6 +33,8 @@ export interface ResultsData {
   boards: { id: string; title: string; segment: string | null; entrants: number }[];
   segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
   adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
+  /** 026 (FR-011): unofficial fun awards; absent from older responses. */
+  funAwards?: { kind: string; label: string; winners: { callsign: string; certificate: string | null }[]; figure: string; joint: boolean }[];
 }
 
 interface BoardData {
@@ -262,6 +264,33 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
           </div>
         )}
       </section>
+
+      {data.funAwards && data.funAwards.length > 0 && (
+        <section aria-labelledby="fun-heading" className="fun-awards">
+          <h2 id="fun-heading">Fun awards</h2>
+          <p>Unofficial: for fun; these don’t affect the results.</p>
+          <ul className="fun-cards">
+            {data.funAwards.map((f) => (
+              <li key={f.kind} className="fun-card">
+                <h3 className="fun-card__label">{f.label}</h3>
+                <p className="fun-card__callsign">
+                  {f.winners.map((w, i) => (
+                    <span key={w.callsign}>
+                      {i > 0 && (i === f.winners.length - 1 ? ' and ' : ', ')}
+                      {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : w.callsign}
+                    </span>
+                  ))}
+                </p>
+                <p className="fun-card__figure">{f.figure}</p>
+                {f.joint && <p className="fun-card__joint">Joint winners</p>}
+              </li>
+            ))}
+          </ul>
+          <p>
+            <Link to={`/contests/${encodeURIComponent(data.contest.id)}/fun-certificates`}>Print all fun certificates</Link>
+          </p>
+        </section>
+      )}
     </>
   );
 }

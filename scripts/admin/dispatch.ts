@@ -57,7 +57,11 @@ export function route(argv: readonly string[]): Route {
 }
 
 /** True when the routed command writes to the database (the remote-write confirmation). */
-export function writes(group: string, command: string | null): boolean {
+export function writes(group: string, command: string | null, argv: readonly string[] = []): boolean {
   if (group === 'restore') return true;
+  // 025: a re-run's dry run reads only.
+  if (group === 'contest' && command === 'rerun' && argv.includes('--dry-run')) return false;
+  // 026: the fun awards preview reads only; `on` and `off` write.
+  if (group === 'results' && command === 'fun') return argv.includes('on') || argv.includes('off');
   return Boolean(byName.get(group)?.commands.find((c) => c.name === command)?.writes);
 }

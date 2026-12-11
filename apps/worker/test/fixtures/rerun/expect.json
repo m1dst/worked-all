@@ -1,0 +1,52 @@
+[
+  {
+    "callsign": "G0TST",
+    "period": "apr",
+    "score": 54
+  },
+  {
+    "callsign": "G0TST",
+    "period": "feb",
+    "score": 22
+  },
+  {
+    "callsign": "G0TST",
+    "period": "jan",
+    "score": 39
+  },
+  {
+    "callsign": "G0TST",
+    "period": "nov",
+    "score": 87
+  },
+  {
+    "callsign": "G0TST",
+    "period": "oct",
+    "score": 93
+  },
+  {
+    "callsign": "G4AND",
+    "period": "feb",
+    "score": 90
+  },
+  {
+    "callsign": "G4AND",
+    "period": 1,
+    "score": 39
+  },
+  {
+    "callsign": "M0KYB",
+    "period": "jul",
+    "score": 20
+  },
+  {
+    "callsign": "M0KYB",
+    "period": "jun",
+    "score": 22
+  },
+  {
+    "callsign": "M0KYB",
+    "period": "may",
+    "score": 87
+  }
+]

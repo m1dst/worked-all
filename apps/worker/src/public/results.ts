@@ -3,7 +3,7 @@
  * from a published revision's record: podiums, per-segment winners, the board list and adjustments
  * (effect and public reason only, never a private note). Board tables are a separate request.
  */
-import type { Contest } from '@worked-all/rules-engine';
+import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
 import { columnLabel } from './boards.js';
@@ -22,6 +22,8 @@ export interface ResultsView {
   boards: { id: string; title: string; segment: string | null; entrants: number }[];
   segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
   adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
+  /** 026 (FR-011): the revision's unofficial fun awards, in table order; empty when off. */
+  funAwards: { kind: string; label: string; winners: { callsign: string; certificate: string | null }[]; figure: string; joint: boolean }[];
 }
 
 export type ResultsState = { published: false; status: string; uploadsCloseAt: string } | { published: true; contest: Contest; title: string; status: string };
@@ -60,7 +62,7 @@ export async function resultsView(
   const n = revision ?? revisions.at(-1)?.number;
   const current = revisions.find((r) => r.number === n);
   if (!current) return null;
-  const [awards, certs, counts, adjs] = await db.batch([
+  const [awards, certs, counts, adjs, funRows, funCerts] = await db.batch([
     db
       .prepare(
         'SELECT award_id, title, board, segment, place, seq, player_id, callsign, score FROM award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY place, seq',
@@ -74,6 +76,10 @@ export async function resultsView(
           WHERE a.contest_id = ?1 AND a.published_in IS NOT NULL AND a.published_in <= ?2 AND a.undone_at IS NULL ORDER BY a.published_in, a.id`,
       )
       .bind(contestId, n),
+    db
+      .prepare('SELECT kind, player_id, callsign, figure, joint FROM fun_award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY kind, callsign')
+      .bind(contestId, n),
+    db.prepare(`SELECT ref, player_id, award_id FROM certificates WHERE kind = 'fun' AND ${CERTS_IN}`).bind(contestId, n),
   ]);
   type AwardRow = {
     award_id: string;
@@ -113,8 +119,20 @@ export async function resultsView(
       .filter((a) => a.segment === s.id)
       .flatMap((a) => (a.places[0]?.place === 1 ? a.places[0].winners.map((w) => ({ award: a.title, callsign: w.callsign })) : [])),
   }));
+  const funRef = new Map((funCerts!.results as { ref: string; player_id: number; award_id: string }[]).map((c) => [`${c.award_id}|${c.player_id}`, c.ref]));
+  const fr = funRows!.results as { kind: string; player_id: number; callsign: string; figure: string; joint: number }[];
+  const funAwards: ResultsView['funAwards'] = FUN_KINDS.map((k) => ({ k, rows: fr.filter((x) => x.kind === k.id) }))
+    .filter(({ rows }) => rows.length > 0)
+    .map(({ k, rows }) => ({
+      kind: k.id,
+      label: k.label,
+      winners: rows.map((x) => ({ callsign: x.callsign, certificate: funRef.get(`${x.kind}|${x.player_id}`) ?? null })),
+      figure: rows[0]!.figure,
+      joint: rows.length > 1,
+    }));
   return {
     contest: { id: contestId, title, status },
+    funAwards,
     revision: current,
     revisions,
     awards: view,

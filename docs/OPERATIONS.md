@@ -371,6 +371,71 @@ npm run admin -- archive remove-row <scheme id> <table> G4OED --reason "Asked by
 
 For a contest this site finalised, use a correction. [results.md](results.md) explains how.
 
+### A past contest should be re-run from members' logs
+
+When a contest ran somewhere else (an earlier scoring service, a spreadsheet) and the club holds the
+members' logs, the site can re-run it: entrants, entries and contacts go in as if each member had
+uploaded them, then the contest goes through results night like any other (spec 025).
+
+1. **Put the source in a private folder**, for example `data/private/scrabble-2026/`
+   (git-ignored, never committed):
+   - `entrants.json`: `[{ "callsign": "M0KYB", "group": "SWINDON" }, …]`. `group` can be left out
+     when the contest takes groups from its lists. Give `declarations` only if the contest has them.
+   - `log-<CALLSIGN>.adi`, one or more per entrant (`log-M0KYB.adi`, `log-M0KYB-2.adi`).
+   - Optional: the results published at the time, `[{ "callsign", "period" (or "month"), "score" }]`.
+2. **Put every entrant on the lists** the contest's entry rule names (members, invited) before
+   anything else. Eligibility is checked for each entrant and isn't skipped for the organiser.
+3. **Dry run before registering.** This writes nothing, and the files never leave your computer:
+   ```text
+   npm run admin -- contest rerun --rules contests/presets/scrabble-2026.json --from data/private/scrabble-2026 --dry-run --expect data/private/scrabble-2026/league.json --env remote
+   ```
+   It lists each entrant, the contacts it would store and refuse, the writes and runs it needs, the
+   scores, and how they compare with the published results. Fix anything it lists before going on.
+4. **Register the contest open, then move it to judging.** The site records the reference-data
+   versions when a contest opens:
+   ```text
+   npm run admin -- contest register contests/presets/scrabble-2026.json --status open --reason "Re-run 2026" --env remote
+   npm run admin -- results advance scrabble-2026 --reason "Re-run 2026" --env remote
+   ```
+5. **Take a backup** (`npm run admin -- backup --env remote`), then **import**:
+   ```text
+   npm run admin -- contest rerun scrabble-2026 --from data/private/scrabble-2026 --reason "Re-run 2026 from the members' logs" --env remote
+   ```
+   It asks first. Each day it stops before the site's upload guard (70,000 rows written) and
+   exits with code 4: **run the same command after 00:00 UTC** to carry on. Scrabble 2026's 41,000
+   contacts take **five days**: about 330,000 rows, two thirds of them the winning credits. Each run
+   takes seconds. A run that finds nothing left to do writes almost nothing, so running it again is
+   safe. The last run rebuilds the contest and puts a note on its Overview and Results tabs; give
+   your own with `--note "…"`.
+6. **Results night as usual:** adjustments, awards, `results finalise`.
+
+Members' records are created **without an access key**. A member claims theirs with an organiser
+recovery code (`npm run admin -- recovery issue M0KYB --reason "…" --env remote`), as in "A member asks
+to recover their account" above. If a member asks to be left out, remove them before finalising with
+a judging adjustment (disqualify); after it, use a correction.
+
+### Giving fun awards
+
+Unofficial fun awards (spec 026; [what they are](results.md#fun-awards)) are off for every contest
+until you switch them on. They're worked out on your computer, never in a request.
+
+1. **Switch on** while the contest is open, closed or judging, leaving out any you don't want:
+   ```text
+   npm run admin -- results fun wae-2027 on --reason "Fun awards for 2027" --env remote
+   npm run admin -- results fun wae-2027 on --leave-out night-owl --reason "…" --env remote
+   ```
+   The organiser's contest page shows the setting read-only.
+2. **Preview** on results night, before finalising. It writes nothing:
+   ```text
+   npm run admin -- results fun wae-2027 --env remote
+   ```
+   It lists each award's winners and figures, the runners-up, and any award not given with the
+   reason.
+3. **Finalise** as usual. `results finalise` shows the fun awards with the official ones and stores
+   them with the revision. Once final, the setting can't change; a correction works them out again.
+4. **Print all** from the Results tab's "Print all fun certificates" link
+   (`/contests/wae-2027/fun-certificates`): one A4 landscape page each.
+
 ### The rules need changing during the season
 
 Only published, open or closed contests can be amended. In judging, use adjustments; once final,

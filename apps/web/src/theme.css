@@ -54,6 +54,25 @@
   --wa-tile-face: #f3dca8;
   --wa-tile-edge: #a88552;
   --wa-on-tile: #2c2c2c;
+  /* 026: unofficial fun awards (the owner's dark green cards with a gold label) and the certificate
+     designs that match a contest: a wooden tile rack, bingo, the outdoors and a globe. */
+  --wa-fun-green: #1d4a30;
+  --wa-fun-gold: #e8c25a;
+  --wa-on-fun-green: #fbf7ec;
+  --wa-fun-paper: #fffcf3;
+  --wa-rack: #8a5a2b;
+  --wa-bingo-card: #1474c4;
+  --wa-bingo-cell: #eaf3fc;
+  --wa-bingo-daub: #e9837a;
+  --wa-bingo-ball: #c62f24;
+  --wa-on-bingo-ball: #1f2937;
+  --wa-hill: #6f9e5e;
+  --wa-hill-far: #b9d3ab;
+  --wa-tree: #2f5d34;
+  --wa-trunk: #6b4a2b;
+  --wa-flag: #d7372a;
+  --wa-graticule: #c3d4e8;
+  --wa-arc: #1474c4;
   --wa-danger: #a4161a;
   --wa-danger-surface: #fdecec;
   --wa-ok: #1c6b37;

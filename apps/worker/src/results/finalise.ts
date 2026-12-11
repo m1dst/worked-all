@@ -16,6 +16,7 @@ import { AdjustError } from './adjust.js';
 import type { AdjustmentRow } from './apply.js';
 import { awardsPreview, type AwardsPreview } from './awards-preview.js';
 import { newRef } from './certificates.js';
+import { funRowsFor, type FunRow } from './fun.js';
 
 export interface ResultRow {
   board: string;
@@ -45,7 +46,7 @@ export interface CertPlan {
   ref: string;
   playerId: number;
   callsign: string;
-  kind: 'award' | 'participation';
+  kind: 'award' | 'participation' | 'fun';
   awardId: string | null;
   place: number | null;
   /** Carried over from an earlier revision (content unchanged). */
@@ -61,6 +62,8 @@ export interface RevisionPlan {
   /** Earlier certificates whose content this revision changes or drops. */
   superseded: string[];
   preview: AwardsPreview;
+  /** 026: the fun awards' winners, when the contest's fun awards are on. */
+  fun: FunRow[];
 }
 
 interface ContestRow {
@@ -92,7 +95,7 @@ export async function buildRevision(
   db: D1Database,
   contestId: string,
   n: number,
-  opts: { adjustments?: readonly AdjustmentRow[]; newRef?: () => string } = {},
+  opts: { adjustments?: readonly AdjustmentRow[]; newRef?: () => string; now?: number } = {},
 ): Promise<RevisionPlan> {
   const row = await contestRow(db, contestId);
   const contest = JSON.parse(row.rules_json) as Contest;
@@ -141,12 +144,20 @@ export async function buildRevision(
       });
   }
 
+  // 026: fun awards, from the finalists' counting contacts (research R2), when they are on.
+  const fun = await funRowsFor(db, createD1RefStore(db), contestId, opts.now ?? Math.floor(Date.now() / 1000), {
+    ...(opts.adjustments ? { adjustments: opts.adjustments } : {}),
+    players: new Set(rows.map((r) => r.playerId)),
+  });
+
   // Certificates: one per award place won, and one participation certificate per finalist.
   const wanted: Omit<CertPlan, 'ref' | 'carried'>[] = awards
     .filter((a) => a.playerId !== null)
     .map((a) => ({ playerId: a.playerId!, callsign: a.callsign!, kind: 'award' as const, awardId: a.awardId, place: a.place }));
   const finalists = new Map(rows.map((r) => [r.playerId, r.callsign]));
   for (const [playerId, callsign] of finalists) wanted.push({ playerId, callsign, kind: 'participation', awardId: null, place: null });
+  // 026: one fun certificate per winner of each fun award (joint winners each get one).
+  for (const f of fun) wanted.push({ playerId: f.playerId, callsign: f.callsign, kind: 'fun', awardId: f.kind, place: 1 });
 
   // A correction keeps the reference of every certificate whose content is unchanged (R10).
   const earlier =
@@ -166,7 +177,7 @@ export async function buildRevision(
   });
   const kept = new Set(certificates.filter((c) => c.carried).map((c) => c.ref));
   const superseded = earlier.map((c) => c.ref).filter((r) => !kept.has(r));
-  return { contestId, revision: n, rows, awards, certificates, superseded, preview };
+  return { contestId, revision: n, rows, awards, certificates, superseded, preview, fun };
 }
 
 const CHUNK = 250;
@@ -179,6 +190,7 @@ export async function writeRevision(db: D1Database, plan: RevisionPlan): Promise
     db.prepare('DELETE FROM result_rows WHERE contest_id = ?1 AND revision = ?2').bind(c, n),
     db.prepare('DELETE FROM award_results WHERE contest_id = ?1 AND revision = ?2').bind(c, n),
     db.prepare('DELETE FROM certificates WHERE contest_id = ?1 AND revision = ?2').bind(c, n),
+    db.prepare('DELETE FROM fun_award_results WHERE contest_id = ?1 AND revision = ?2').bind(c, n),
   ]);
   const stmts: D1PreparedStatement[] = [];
   for (let i = 0; i < plan.rows.length; i += CHUNK)
@@ -202,6 +214,17 @@ export async function writeRevision(db: D1Database, plan: RevisionPlan): Promise
              FROM json_each(?3)`,
         )
         .bind(c, n, JSON.stringify(plan.awards.slice(i, i + CHUNK))),
+    );
+  for (let i = 0; i < plan.fun.length; i += CHUNK)
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO fun_award_results (contest_id, revision, kind, seq, player_id, callsign, measure, figure, joint)
+           SELECT ?1, ?2, json_extract(value, '$.kind'), json_extract(value, '$.seq'), json_extract(value, '$.playerId'), json_extract(value, '$.callsign'),
+                  json_extract(value, '$.measure'), json_extract(value, '$.figure'), json_extract(value, '$.joint')
+             FROM json_each(?3)`,
+        )
+        .bind(c, n, JSON.stringify(plan.fun.slice(i, i + CHUNK).map((f) => ({ ...f, joint: f.joint ? 1 : 0 })))),
     );
   const fresh = plan.certificates.filter((x) => !x.carried);
   for (let i = 0; i < fresh.length; i += CHUNK)
@@ -261,7 +284,7 @@ export async function publishRevision(db: D1Database, plan: RevisionPlan, input:
         input.kind === 'final' ? 'results.finalise' : 'results.correct',
         c,
         input.reason,
-        JSON.stringify({ revision: n, rows: plan.rows.length, awards: plan.awards.length, certificates: plan.certificates.length }),
+        JSON.stringify({ revision: n, rows: plan.rows.length, awards: plan.awards.length, certificates: plan.certificates.length, funAwards: plan.fun.length }),
       ),
     bumpScoresStmt(db, c, input.now),
     bumpSiteStmt(db, 'hall-of-fame', input.now),
@@ -288,7 +311,7 @@ export async function finalise(
 ): Promise<RevisionPlan> {
   const blockers = await finaliseBlockers(db, input.contestId);
   if (blockers.length) throw new AdjustError('CANNOT_FINALISE', blockers.join(' '));
-  const plan = await buildRevision(db, input.contestId, 1, input.newRef ? { newRef: input.newRef } : {});
+  const plan = await buildRevision(db, input.contestId, 1, { now: input.now, ...(input.newRef ? { newRef: input.newRef } : {}) });
   await writeRevision(db, plan);
   const ids = (
     await db
