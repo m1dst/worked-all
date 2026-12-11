@@ -33,6 +33,8 @@ The design in brief:
   - `Certificate.tsx` gains the fun variant;
   - a print-all page prints one certificate per A4 page (R8, R9).
 - **Ties are shared** on the rounded figure, with no tie-break (R4).
+- **Themed certificates:** every certificate takes a theme (tiles, bingo, outdoors, distance or
+  classic) worked out from the contest's rules, never from its name (R13, owner request).
 
 ## Technical Context
 
@@ -139,7 +141,8 @@ apps/worker/src/
 ├── results/fun.ts           # load counting contacts per entrant; settings; preview
 ├── results/finalise.ts      # buildRevision/writeRevision: fun results and certificates
 ├── public/results.ts        # + funAwards in the revision response
-├── public/certificates.ts   # + kind 'fun' (view, verify, contest list)
+├── public/certificates.ts   # + kind 'fun' (view, verify, contest list); + theme
+├── public/theme.ts          # certificateTheme(contest) (R13)
 ├── http/routes/certificates.ts  # + GET /contests/:id/fun-certificates
 ├── http/routes/organiser-contests.ts  # + funAwards settings (read-only)
 └── refdata/audit.ts         # + 'results.fun'

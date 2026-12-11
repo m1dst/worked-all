@@ -83,6 +83,9 @@ describe('migration 0001_refdata', () => {
         // 025 (migration 0012)
         'contest_reruns',
         'rerun_entrants',
+        // 026 (migration 0013)
+        'fun_award_results',
+        'fun_award_settings',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

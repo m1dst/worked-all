@@ -12,7 +12,7 @@ There is one row per contest. A contest with no row has fun awards off.
 | enabled | INTEGER NOT NULL | CHECK (enabled IN (0, 1)) |
 | left_out_json | TEXT NOT NULL DEFAULT '[]' | a JSON array of kind ids from the closed list (R3); validated in code |
 | set_by | TEXT NOT NULL | `organiser:<name>` |
-| set_at | INTEGER NOT NULL | epoch ms |
+| set_at | INTEGER NOT NULL | Unix seconds (UTC), as the other tables |
 | reason | TEXT NOT NULL | CHECK (length(reason) BETWEEN 1 AND 500) |
 
 - **Written by:** only `results fun`, and only while the contest isn't final. Each write also

@@ -168,6 +168,39 @@ finalise; check those two aren't given and the choice is in the audit log.
 
 ---
 
+### User Story 6 - Certificates that match the contest's theme (Priority: P2)
+
+Every certificate for a contest, official, participation or fun, is drawn in a design that suits
+the kind of game. A Scrabble contest's certificates spell the callsign in letter tiles, each showing
+its value, with a tile-rack border. A bingo contest's certificates have a bingo-card motif. A parks
+and peaks contest's have hills and trees, and a distance contest's have a great-circle arc. Other
+contests keep the club's classic design. The owner asked for this on 2026-12-11 and left the
+designs to the developer.
+
+**Why this priority**: The certificates are handed out at the dinner, so they should look the part.
+The certificates themselves (US3) matter first.
+
+**Independent Test**: Finalise a Scrabble-style contest, a bingo contest and a contest with neither.
+Open an award certificate, a participation certificate and a fun certificate of each, and
+print-preview them. Each shows its theme, still fits one A4 landscape page and passes the
+accessibility check.
+
+**Acceptance Scenarios**:
+
+1. **Given** a contest with a board scored by letter values, **When** anyone opens one of its
+   certificates, **Then** the callsign is shown as letter tiles with their values from that
+   contest's table, the plain callsign is still readable by a screen reader, and the page has the
+   tile theme.
+2. **Given** a bingo contest, a contest scored on parks or summits references, or a contest scored
+   on distance, **When** anyone opens one of its certificates, **Then** it has that kind's theme.
+3. **Given** a contest that matches none of the themes, **When** anyone opens one of its
+   certificates, **Then** it has the classic design.
+4. **Given** any theme, **When** the certificate is printed, **Then** it fits one A4 landscape page,
+   the text keeps the site's contrast in print, and "Unofficial" stays prominent on fun
+   certificates.
+
+---
+
 ### Edge Cases
 
 - **No eligible entrant**: an award nobody can win (every entrant's measure is zero, or no contact
@@ -259,6 +292,22 @@ finalise; check those two aren't given and the choice is in the audit log.
 - **FR-016**: Working out fun awards MUST fit the Free plan: previewing writes nothing, and
   finalising a contest the size of Scrabble 2026 writes at most a few hundred rows for them.
 
+- **FR-017**: Every certificate (award, participation and fun) MUST be drawn in a theme chosen from
+  the contest's own rules, in this order:
+  1. "tiles" when any board scores contacts by letter values (023);
+  2. "bingo" for a bingo contest (011);
+  3. "outdoors" when the contest scores parks, summits or WWFF references (016);
+  4. "distance" when any board scores contacts by distance;
+  5. otherwise "classic".
+
+  The theme MUST follow from the rules alone: no contest is named in code.
+- **FR-018**: The "tiles" theme MUST show the callsign as letter tiles, each with its value from that
+  contest's letter table, the same as the leaderboards; the plain callsign MUST still be available
+  to assistive technology.
+- **FR-019**: Every theme MUST print on one A4 landscape page, meet WCAG 2.2 AA contrast, and keep
+  the club's name and look (021). The design MUST NOT reuse any game's trademarked logo or
+  wordmark.
+
 ### Key Entities
 
 - **Fun award kind**: one of the seventeen awards: its label, how it is measured, the data it needs,
@@ -266,6 +315,8 @@ finalise; check those two aren't given and the choice is in the audit log.
 - **Fun award choice** (per contest): on or off, the kinds left out, who chose and why.
 - **Fun award result** (per results revision): for each kind given, the winner or joint winners, the
   measure and the figure line; kept permanently with the revision, like official awards.
+- **Certificate theme**: one of classic, tiles, bingo, outdoors or distance, worked out from the
+  contest's rules when a certificate is shown; it isn't stored.
 - **Fun certificate**: a certificate for one winner of one fun award in one revision, with its own
   verification reference, marked unofficial.
 
@@ -310,5 +361,8 @@ finalise; check those two aren't given and the choice is in the audit log.
 - **Scrabble 2026 order**: the re-run (025) is done and the contest is in judging before fun awards
   are switched on and previewed, then the contest is finalised once with both official and fun
   awards.
+- **Themes** apply to official and participation certificates too, not just fun ones, since "the
+  certificate designs" means all of a contest's certificates. A contest matching several themes
+  takes the first in FR-017's order.
 - **Out of scope**: organiser-defined new award kinds, awards across several contests (for example a
   lifetime Grinder), and changes to the official awards.

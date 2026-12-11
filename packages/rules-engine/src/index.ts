@@ -23,7 +23,7 @@ export {
   type CompiledRules,
 } from './compile/compile.js';
 export { bingoCard, bingoDrawSet, bingoMembers, CARD_FREE, PREVIEW_SEED, cardLines, lineName, linePositions, type CardLine } from './bingo/card.js';
-export { enrichQso } from './enrich/enrich.js';
+export { enrichFields, enrichQso } from './enrich/enrich.js';
 export { mapQso, evaluateQso, bonusCredits, isOnBoard, type BoardEvaluation } from './score/map.js';
 export { compareCredits, isBonusKey, winnersOf, winnerKey } from './score/merge.js';
 export { reduceBoard } from './score/reduce.js';
@@ -38,3 +38,7 @@ export { describePredicate, describeEntrantPredicate } from './rules-text/descri
 export type { Block, RulesSection, RulesView } from './rules-text/view.js';
 export { diffLines, lineDiff, type DiffLine } from './rules-text/diff.js';
 export { MoveError, moveContest, moveDate, type Moved } from './schema/move.js';
+
+// 026 (ADR-0027): unofficial fun awards
+export { FUN_KIND_IDS, FUN_KINDS, funFigure, isFunKind, thousands, type FunFigureDetail, type FunKind, type FunKindId } from './fun/kinds.js';
+export { funAwards, funContext, measureEntrant, LUCKY_CHARM_MINIMUM, type EntrantMeasures, type FunEntrantInput, type FunKindResult, type FunMeasure, type FunWinner } from './fun/index.js';

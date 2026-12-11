@@ -23,7 +23,7 @@ the real-data test (T034), which is skipped when that data isn't present.
 
 ## Phase 1: Setup
 
-- [ ] T001 ADR `docs/decisions/0027-unofficial-fun-awards.md`. It records:
+- [X] T001 ADR `docs/decisions/0027-unofficial-fun-awards.md`. It records:
   - fun awards sit outside the rules document (constitution 1.1.2, Principle III; owner decision
     Q1 = A);
   - they are computed by the engine and stored per revision;
@@ -35,7 +35,7 @@ the real-data test (T034), which is skipped when that data isn't present.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Migration `migrations/0013_fun_awards.sql`, following data-model.md:
+- [X] T002 Migration `migrations/0013_fun_awards.sql`, following data-model.md:
   - `fun_award_settings(contest_id TEXT PRIMARY KEY REFERENCES contests(id), enabled INTEGER NOT NULL CHECK (enabled IN (0,1)), left_out_json TEXT NOT NULL DEFAULT '[]', set_by TEXT NOT NULL, set_at INTEGER NOT NULL, reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 500))`;
   - `fun_award_results(contest_id TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision BETWEEN 1 AND 10), kind TEXT NOT NULL, seq INTEGER NOT NULL, player_id INTEGER NOT NULL, callsign TEXT NOT NULL, measure REAL NOT NULL, figure TEXT NOT NULL CHECK (length(figure) BETWEEN 1 AND 120), joint INTEGER NOT NULL CHECK (joint IN (0,1)), PRIMARY KEY (contest_id, revision, kind, seq)) WITHOUT ROWID`;
   - rebuild `certificates` with `kind IN ('award','participation','fun')`, following
@@ -49,16 +49,16 @@ the real-data test (T034), which is skipped when that data isn't present.
 
   Add both tables to `TABLES` in `apps/worker/test/helpers.ts` and to the expected list in
   `apps/worker/test/migration.test.ts`. Run `npm run check:migrations`.
-- [ ] T003 [P] Add `results.fun` to `AUDIT_ACTIONS` in `apps/worker/src/refdata/audit.ts`, with a
+- [X] T003 [P] Add `results.fun` to `AUDIT_ACTIONS` in `apps/worker/src/refdata/audit.ts`, with a
   case in `apps/worker/test/audit.test.ts`.
-- [ ] T004 Failing test, then the code: `enrichFields(cc, eq, names)` in
+- [X] T004 Failing test, then the code: `enrichFields(cc, eq, names)` in
   `packages/rules-engine/src/enrich/enrich.ts`, exported from the engine's index.
   - **Behaviour:** it derives the named fields with the same `Enricher` that `enrichQso` uses, so
     the values for fields in `cc.needs` are identical. It is pure.
   - **Test:** `packages/rules-engine/test/unit/enrich-fields.test.ts` covers `cqZone`, `iota`,
     `txPower`, `isMember`, `distanceKm` and `distanceApprox` on a contest that doesn't need them,
     and that `enrichQso`'s output is unchanged.
-- [ ] T005 Failing tests `packages/rules-engine/test/unit/fun/kinds.test.ts` for the closed list in
+- [X] T005 Failing tests `packages/rules-engine/test/unit/fun/kinds.test.ts` for the closed list in
   research R3:
   - **The list:** 17 kinds in spec order, with ids `grinder`, `sniper`, `long-hauler`,
     `globetrotter`, `never-off-air`, `lucky-charm`, `night-owl`, `marathon`, `iron-streak`,
@@ -75,7 +75,7 @@ the real-data test (T034), which is skipped when that data isn't present.
     - the Long Hauler with 19159 km to New Zealand is "19,159 km to New Zealand", or "19,159 km"
       with no country;
     - the Marathon on 2026-03-28 is "1,007 QSOs on 28 March".
-- [ ] T006 Implement `packages/rules-engine/src/fun/kinds.ts` to pass T005.
+- [X] T006 Implement `packages/rules-engine/src/fun/kinds.ts` to pass T005.
 
 **Checkpoint**: the storage, audit action, extra fields and kind list are ready.
 
@@ -89,7 +89,7 @@ every table digest is unchanged.
 
 ### Tests for User Story 1
 
-- [ ] T007 [P] [US1] Failing tests `packages/rules-engine/test/unit/fun/measure.test.ts`, with one
+- [X] T007 [P] [US1] Failing tests `packages/rules-engine/test/unit/fun/measure.test.ts`, with one
   synthetic contact set per kind (research R3):
   - **Counting contacts:** a contact with no candidate credit doesn't count, and a contact
     credited on two boards counts once.
@@ -115,7 +115,7 @@ every table digest is unchanged.
     - Wordsmith takes the best single credit's points on a letter-value board, bonus included: 16
       letter points on a treble gives 48.
     - Sniper takes scoring periods (with a counting contact) and contacts.
-- [ ] T008 [P] [US1] Failing tests `packages/rules-engine/test/unit/fun/fun-awards.test.ts` for
+- [X] T008 [P] [US1] Failing tests `packages/rules-engine/test/unit/fun/fun-awards.test.ts` for
   `funAwards(cc, entrants, kinds)`:
   - **Ranking and rounding:** highest wins, and the Sniper lowest. Values are compared after
     rounding, so 19,159.4 km and 19,158.6 km tie.
@@ -154,9 +154,9 @@ every table digest is unchanged.
 
 ### Implementation for User Story 1
 
-- [ ] T011 [US1] Implement `packages/rules-engine/src/fun/measure.ts` (per-entrant measures from
+- [X] T011 [US1] Implement `packages/rules-engine/src/fun/measure.ts` (per-entrant measures from
   counting contacts and credits, using `enrichFields`) to pass T007.
-- [ ] T012 [US1] Implement `packages/rules-engine/src/fun/index.ts`, with `funAwards()` and the
+- [X] T012 [US1] Implement `packages/rules-engine/src/fun/index.ts`, with `funAwards()` and the
   exported types, to pass T008. Export it from the engine's index. Run the rules-engine browser and
   workers test projects too, to confirm the module stays pure.
 - [ ] T013 [US1] Implement `funPreview` and `funSettings(db, contestId)` in
@@ -324,6 +324,42 @@ the audit row is present; the organiser page shows the settings read-only.
 
 **Checkpoint**: every story is complete.
 
+## Phase 7b: User Story 6 — Certificates that match the contest's theme (P2)
+
+**Goal**: every certificate is drawn in its contest's theme: tiles, bingo, outdoors, distance or
+classic (research R13).
+
+**Independent Test**: finalise a letter-value contest, a bingo contest and a plain contest. Each
+one's award, participation and fun certificates show their theme and print on one A4 page.
+
+- [ ] T036 [P] [US6] Failing tests `apps/worker/test/fun/theme.test.ts` for `certificateTheme(contest)`:
+  - **Presets:** the committed `scrabble-2026` preset gives `tiles` with its letter table,
+    `bingo-2028` gives `bingo`, `parks-peaks-2028` gives `outdoors`, `kilometre-2028` gives
+    `distance`, and `monthly-2028` gives `classic`.
+  - **Order:** a contest matching both letter values and distance gives `tiles`.
+  - **Responses:** `/certificates/:ref`, `/verify/:ref` and the print-all list carry `theme`, and
+    `tiles` when the theme is tiles.
+- [ ] T037 [P] [US6] Failing tests in `apps/web/src/pages/certificate.test.tsx`:
+  - **Classes:** each theme renders its class (`certificate--tiles` and so on).
+  - **Tiles:** the theme shows the callsign through `CallsignTiles` with the values, plus the
+    plain callsign for screen readers.
+  - **Unofficial:** shown on a fun certificate in every theme.
+  - **Classic:** unchanged for the classic theme.
+- [ ] T038 [US6] Implement `apps/worker/src/public/theme.ts`, reusing `tilesOf` from
+  `public/boards.ts` (export it), and add `theme` to the certificate responses. Pass T036.
+- [ ] T039 [US6] Implement the five themes in `apps/web/src/pages/Certificate.tsx` and the
+  stylesheet, with CSS and inline SVG only and no images:
+  - **tiles:** a rack border, tiles in the corners, and the fun label in tiles;
+  - **bingo:** a card grid and a ball;
+  - **outdoors:** hills, trees and a flag;
+  - **distance:** a graticule and an arc;
+  - **classic:** as now.
+
+  Check contrast in light, dark and print, and A4 landscape fit. Pass T037. Add each theme to the
+  e2e certificate checks in T031.
+
+**Checkpoint**: every story, including the themes, is complete.
+
 ## Phase 8: Polish & Cross-Cutting
 
 - [ ] T031 [P] `tests/e2e/fun-awards.spec.ts` (Playwright, phone and desktop projects). Seed a final
@@ -360,6 +396,7 @@ the audit row is present; the organiser page shows the settings read-only.
 - **US3 (T021–T024)** needs US2's stored fun results.
 - **US4 (T025–T028)** needs US2. It can run in parallel with US3.
 - **US5 (T029–T030)** needs US2's settings.
+- **US6 (T036–T039)** needs US3's certificate responses and page.
 - **Phase 8** needs everything, and T034 needs US1 at least.
 
 ### Parallel opportunities

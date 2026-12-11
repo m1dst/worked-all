@@ -62,7 +62,7 @@ has a measure above zero (FR-006).
 | `marathon` | the most contacts in one UTC date | integer | always |
 | `iron-streak` | the longest run of consecutive UTC dates with a contact | integer | always |
 | `band-hopper` | distinct `band` | integer | always |
-| `mode-master` | distinct mode as logged: the submode where one is logged, otherwise the mode | integer | always |
+| `mode-master` | distinct normalised mode (the kit's `normalizeMode`: FT8, FT4, SSB, CW are each a mode) | integer | always |
 | `zone-ranger` | distinct `cqZone` | integer | the reference data places some contact |
 | `grid-collector` | distinct `grid4` (upper case) | integer | some contact has a locator |
 | `island-hopper` | distinct `iota` | integer | some contact has an IOTA reference |
@@ -74,9 +74,8 @@ has a measure above zero (FR-006).
   counting contact.
 - **Wordsmith includes the bonus.** The 2026 export's per-contact score already includes it: OH2XO,
   worth 16 letter points, is 48 on a treble. Its 135 for M0IEP is a single contact's credited points.
-- **Mode Master uses the submode.** The 2026 export names modes as operators log them (FT8, FT4,
-  SSB), so the submode is the comparable value. The real-data test checks the result against 7 for
-  M9VGP and M0PBZ.
+- **Mode Master uses the kit's normalised mode**, which already names FT8 and FT4 as separate modes,
+  as the 2026 export does. The real-data test checks the result against 7 for M9VGP and M0PBZ.
 - **Distance uses locators only.** Distances estimated from country centres are left out (FR-013).
   Both 2026 reference winners' contacts have locators at both ends: G4ZAM's 19,159 km to ZL4OL
   (RE54GG from IO91CO) and 2E0LMI's ZL4AS at 10 W (RE43VT). In the export, 25,716 of 41,153
@@ -219,6 +218,47 @@ has a measure above zero (FR-006).
   reference data (Principle IV) and kept with the results revision (Principle V). Owner decision
   2026-12-11 (spec 026, Q1 = A). ADR-0027 records the design.
 - **Rationale**: a clarification of what "awards" means in Principle III, not a new principle.
+
+## R13. Certificate themes (owner request 2026-12-11)
+
+- **Decision**:
+  - **Choosing the theme:** a pure function, `certificateTheme(contest)` in
+    `apps/worker/src/public/theme.ts`, picks the theme from the frozen rules document. The first
+    match wins:
+    1. `tiles`: a board's points use `letterValues`. This is the same test as the leaderboards'
+       `tilesOf` in `public/boards.ts`, which is reused rather than copied. The theme carries the
+       letter table.
+    2. `bingo`: the contest has a bingo section or a bingo board (011).
+    3. `outdoors`: a dimension or condition names `potaRef`, `sotaRef` or `wwffRef` (016).
+    4. `distance`: a board's points use `distanceKm`.
+    5. `classic`: anything else.
+  - **Where it's used:** every certificate response (`/certificates/:ref`, `/verify/:ref` and the
+    print-all list) carries `theme`, plus the tile values for `tiles`. `Certificate.tsx` renders
+    the theme with CSS and inline SVG ornaments; there are no image files and no external requests.
+  - **The designs:**
+    - **tiles:** the callsign as large cream letter tiles with their values, reusing
+      `CallsignTiles`. The border is a wooden tile rack, and scattered tiles in the corners spell
+      the award ("WIN", "FUN"). A fun certificate's label is also set in tiles.
+    - **bingo:** a 5×5 card grid watermark with a few stamped squares, and the callsign in a
+      bingo-ball circle.
+    - **outdoors:** a skyline of hills, a summit flag and trees along the foot, in the club's green.
+    - **distance:** a faint globe graticule with a great-circle arc between two dots.
+    - **classic:** the existing 007 design.
+  - **Applies to:** official, participation and fun certificates alike. "Unofficial" keeps its
+    ribbon on every theme.
+- **Rationale**:
+  - The owner asked that "the certificate designs match the theme of the contest", for example
+    Scrabble tiles.
+  - Working the theme out from the rules keeps Principle III: no contest is named in code, and a
+    future letter-value or bingo contest gets its theme automatically.
+  - Using CSS and SVG keeps printing reliable, and the 007 certificates are already print-styled
+    HTML.
+- **Alternatives considered**:
+  - **A theme field in the rules document:** it can't be added to Scrabble 2026's frozen rules,
+    and the rules already say what kind of game it is.
+  - **Raster artwork:** it would add bundle weight and print poorly.
+  - **Copying a board game's look exactly:** no logo or wordmark is used (FR-019). Plain letter
+    tiles are generic, and the club already uses them on leaderboards (023).
 
 ## Differences from the reference
 

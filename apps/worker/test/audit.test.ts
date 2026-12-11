@@ -37,6 +37,12 @@ describe('audit', () => {
     expect((await store().audit())[0]).toMatchObject({ action: 'rerun.import', target: 'c1' });
   });
 
+  it('knows the fun awards action (026)', async () => {
+    expect(audit.AUDIT_ACTIONS).toContain('results.fun');
+    await audit.recordAudit(store(), { at: 3, actor: 'organiser:x', action: 'results.fun', target: 'c1', reason: 'r' });
+    expect((await store().audit())[0]).toMatchObject({ action: 'results.fun', target: 'c1' });
+  });
+
   it('offers no way to change or delete entries, and the table refuses both', async () => {
     expect(Object.keys(audit).sort()).toEqual(['AUDIT_ACTIONS', 'auditStmt', 'recordAudit']);
     await audit.recordAudit(store(), { at: 1, actor: 'system', action: 'country.check', target: 'country' });
