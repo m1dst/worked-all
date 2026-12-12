@@ -250,12 +250,16 @@ old deleted); remove (badge shows, photo deleted).
 - [X] T035 [P] Docs: `docs/FREE_TIER_BUDGET.md` "Avatars" line (research R14); requirement rows
   FR-001–FR-025 in `docs/TRACEABILITY.md`; the help page section on photos in
   `apps/web/src/pages/Help.tsx`; README feature list.
-- [ ] T036 [P] Screenshots: retake any README screenshot that now shows avatars (header,
+- [X] T036 [P] Screenshots: retake any README screenshot that now shows avatars (header,
   leaderboard, entrant page) from a local rehearsal with synthetic badges only.
-- [ ] T037 Full checks: `npm test`, typecheck, lint, format, build within the bundle budget (the
+  (Entrant and leaderboard retaken; home, results and phone results came out identical, because
+  their visible parts show no avatars. Taken with the rehearsal's 2027 test clock.)
+- [X] T037 Full checks: `npm test`, typecheck, lint, format, build within the bundle budget (the
   editor lazy-loaded with the account page if needed), `check:no-duplicates`, `check:kit-pin`,
   e2e; then `/speckit-converge`. The PR carries a `## Rollback` section (migration 0015); ask the
   owner before pushing and before merging (merging deploys).
+  (All passed: 2,366 unit tests, e2e, every check; largest chunk 149.0 KB of 150 KB. Converge not
+  run. The owner approved push and merge once tests pass.)
 
 ## Dependencies
 
