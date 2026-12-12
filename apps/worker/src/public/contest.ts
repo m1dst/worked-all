@@ -12,6 +12,7 @@ import { amendmentChangelog } from '../contests/amend.js';
 import { recentActivity, type ActivityLine } from './activity.js';
 import { boardView, cachedStandings, type BoardView } from './boards.js';
 import { cachedJson } from './cache.js';
+import { countriesList, type CountryItem } from './countries.js';
 import { contestVersionStmt } from './versions.js';
 import { rulesBingo } from './bingo.js';
 
@@ -211,7 +212,7 @@ export async function rulesView(
   refStore: RefStore,
   id: string,
   now: number,
-): Promise<(RulesView & { bingo?: Awaited<ReturnType<typeof rulesBingo>>; secretBonuses?: PublicSecretScope[] }) | null> {
+): Promise<(RulesView & { bingo?: Awaited<ReturnType<typeof rulesBingo>>; secretBonuses?: PublicSecretScope[]; countries?: CountryItem[] }) | null> {
   const r = await contestRow(db, id);
   if (!r) return null;
   const sc = await compiledFor(refStore, db, id, now);
@@ -222,7 +223,9 @@ export async function rulesView(
   const revealed = (secrets ?? []).flatMap((x) => (x.revealed ? [{ scope: x.scope, ...x.revealed }] : []));
   const view = renderRules(sc.cc, { changelog: await amendmentChangelog(db, id), revealed });
   const bingo = await rulesBingo(db, r.contest, r.uploads_close_at, now);
-  return { ...view, ...(bingo ? { bingo } : {}), ...(secrets ? { secretBonuses: secrets } : {}) };
+  // 028: the countries that count, each with its flag (a country contest only).
+  const countries = countriesList(sc.cc);
+  return { ...view, ...(bingo ? { bingo } : {}), ...(secrets ? { secretBonuses: secrets } : {}), ...(countries ? { countries } : {}) };
 }
 
 /** 023: the verifier's data: the contest and its secret scopes (404 for a contest without secret bonuses). */

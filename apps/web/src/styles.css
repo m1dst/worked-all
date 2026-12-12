@@ -2892,3 +2892,10 @@ input[type='file']:hover::file-selector-button {
   outline: 1px solid var(--wa-flag-edge);
   outline-offset: -1px;
 }
+
+/* 028: the rules page's countries that count, in columns that fold to one on a phone. */
+.countries ul {
+  columns: 14rem;
+  padding: 0;
+  list-style: none;
+}

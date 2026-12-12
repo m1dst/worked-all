@@ -109,7 +109,7 @@ country names.
 placeholder, before every country name; non-country contests show none; axe passes and each name
 is read once.
 
-- [ ] T012 [P] [US1] Failing tests `apps/worker/test/flags/lists.test.ts`.
+- [X] T012 [P] [US1] Failing tests `apps/worker/test/flags/lists.test.ts`.
   - The entrant view's `grid.entities[].flag` is set for the WAE contest, with `CU` → `pt`.
   - `nextFor` items carry `flag`.
   - A grid-square contest (`fields-2028` preset) has no `flag` fields.
@@ -117,22 +117,22 @@ is read once.
   - `rulesView` returns `countries` sorted by name (`en-GB`) with `{ id, name, flag }` for WAE, and
     none for a non-country contest.
   - Statement counts for the entrant view and rules are unchanged (the existing counting helper).
-- [ ] T013 [US1] `apps/worker/src/public/entrant.ts`.
+- [X] T013 [US1] `apps/worker/src/public/entrant.ts`.
   - In `progressView`, add `flag: flagForEntity(e.id)` to grid entities when
     `cc.entityIsCountry && cc.entityOf === 'country'`.
   - In `nextFor`, keep each candidate's entity id and add `flag` under the same condition.
   - Update `EntrantView['grid']` and the next type.
-- [ ] T014 [US1] `apps/worker/src/public/contest.ts` `rulesView`: add
+- [X] T014 [US1] `apps/worker/src/public/contest.ts` `rulesView`: add
   `countries?: { id: string; name: string; flag: string }[]` when the entity is a DXCC country and
   `validSet.members.size <= 500`. Use `entityLabel` for the name, sorted with
   `localeCompare(…, 'en-GB')`.
-- [ ] T015 [P] [US1] Failing web tests.
+- [X] T015 [P] [US1] Failing web tests.
   - `apps/web/src/public/grid.test.tsx` (new): a `Flag` before each row header's label when `flag`
     is present, and none when absent; the hidden cell text is unchanged.
   - `apps/web/src/pages/entrant.test.tsx`: flags in "What you need next".
   - `apps/web/src/pages/rules-reference.test.tsx`, or the rules page test: "Countries that count (N)"
     in a `<details>` closed when N > 20 and open otherwise, with a flag per item.
-- [ ] T016 [US1] Show the flags.
+- [X] T016 [US1] Show the flags.
   - `apps/web/src/public/grid.tsx` (`GridData.entities[].flag?`, and `<Flag>` inside the row's
     `<th>` before the label).
   - `apps/web/src/pages/Entrant.tsx` (next items).

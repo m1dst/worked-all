@@ -4,17 +4,17 @@
  * Never a contact, a worked callsign or a contact time (FR-014, SC-005). The entrant's own
  * "what you need next" ranks unworked entities by how many entrants hold them.
  */
-import type { CompiledContest, Scalar } from '@worked-all/rules-engine';
+import type { Scalar } from '@worked-all/rules-engine';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFor } from '../scoring/contest-cache.js';
 import { effectText } from '../results/adjust.js';
 import { AVATAR_JOIN, cachedStandings } from './boards.js';
 import { cachedJson } from './cache.js';
+import { entityLabel, flagOf, LISTABLE_UP_TO } from './countries.js';
 import { contestRow } from './contest.js';
 import { cardView, type CardView, type PublicMark } from './bingo.js';
 
 /** Bounded valid sets up to this size are listed in full (worked and needed). */
-const LISTABLE_UP_TO = 500;
 const GRID_FIELDS = new Set(['grid2', 'grid4', 'grid6']);
 
 export interface EntrantView {
@@ -29,7 +29,7 @@ export interface EntrantView {
   grid: {
     board: string;
     columns: string[];
-    entities: { id: string; label: string; done: boolean; worked: string[] }[];
+    entities: { id: string; label: string; flag?: string; done: boolean; worked: string[] }[];
     validSetSize: number | null;
     workedCount: number;
     listable: boolean;
@@ -39,11 +39,6 @@ export interface EntrantView {
   card?: CardView<PublicMark> | null;
   /** 011: per-period scores and ranks, for a contest with a board per period. */
   segments?: { id: string; title: string; score: number; rank: number | null; board: string }[];
-}
-
-function entityLabel(cc: CompiledContest, v: string): string {
-  if (cc.entityIsCountry && cc.entityOf === 'country') return cc.ref.countryTable.entities.find((e) => e.primaryPrefix === v)?.name ?? v;
-  return v;
 }
 
 interface Located {
@@ -136,7 +131,7 @@ export async function progressView(
   const listable = !!members && members.size <= LISTABLE_UP_TO;
   const ids = listable ? [...members!].map(String) : [...worked.keys()];
   const entities = ids
-    .map((id) => ({ id, label: entityLabel(cc, id), done: worked.has(id), worked: [...(worked.get(id) ?? [])].sort() }))
+    .map((id) => ({ id, label: entityLabel(cc, id), ...flagOf(cc, id), done: worked.has(id), worked: [...(worked.get(id) ?? [])].sort() }))
     .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'));
   const grid: EntrantView['grid'] = {
     board: main,
@@ -239,7 +234,7 @@ export async function nextFor(
   contestId: string,
   playerId: number,
   now: number,
-): Promise<{ items: { label: string; holders: number }[] } | null> {
+): Promise<{ items: { label: string; flag?: string; holders: number }[] } | null> {
   const sc = await compiledFor(refStore, db, contestId, now);
   if (!sc) return null;
   const entry = await db.prepare("SELECT 1 AS x FROM entries WHERE contest_id = ?1 AND player_id = ?2 AND status = 'active'").bind(contestId, playerId).first();
@@ -262,7 +257,7 @@ export async function nextFor(
   const candidates = members && members.size <= LISTABLE_UP_TO ? [...members].map(String) : [...holders.keys()];
   const items = candidates
     .filter((e) => !mine.has(e))
-    .map((e) => ({ label: entityLabel(sc.cc, e), holders: holders.get(e) ?? 0 }))
+    .map((e) => ({ label: entityLabel(sc.cc, e), ...flagOf(sc.cc, e), holders: holders.get(e) ?? 0 }))
     .sort((a, b) => b.holders - a.holders || a.label.localeCompare(b.label, 'en-GB'))
     .slice(0, 20);
   return { items };

@@ -1,8 +1,10 @@
 /** The progress grid (006 US3): entities × the main board's other dimensions, worked ✓ / needed ·. */
+import { Flag } from '../frame/Flag.js';
+
 export interface GridData {
   board: string;
   columns: string[];
-  entities: { id: string; label: string; done: boolean; worked: string[] }[];
+  entities: { id: string; label: string; flag?: string; done: boolean; worked: string[] }[];
   validSetSize: number | null;
   workedCount: number;
   listable: boolean;
@@ -35,7 +37,10 @@ export function ProgressGrid({ grid, caption }: { grid: GridData; caption: strin
         <tbody>
           {grid.entities.map((e) => (
             <tr key={e.id}>
-              <th scope="row">{e.label}</th>
+              <th scope="row">
+                {e.flag && <Flag code={e.flag} />}
+                {e.label}
+              </th>
               {(cols.length ? cols : ['']).map((c) => {
                 const isWorked = cols.length ? e.worked.includes(c) : e.done;
                 return (

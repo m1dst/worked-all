@@ -61,7 +61,10 @@ describe('home and contest pages (US2)', () => {
   it('GET /contests/:id/rules equals the engine rules for the published document', async () => {
     const r = await pub().get('/contests/wae-2027/rules');
     const want = renderRules(compileContest(wae2027 as unknown as Contest, await refDataFor(createD1RefStore(env.DB), 'wae-2027', NOW)));
-    expect(r.json).toEqual(JSON.parse(JSON.stringify(want)));
+    // 028: the site adds the list of countries beside the engine's rules (tested in flags/lists).
+    const { countries, ...rules } = r.json;
+    expect(rules).toEqual(JSON.parse(JSON.stringify(want)));
+    expect(countries.length).toBeGreaterThan(0);
   });
 
   it('GET /contests/:id/changelog lists entries newest first', async () => {

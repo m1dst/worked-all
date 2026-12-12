@@ -11,6 +11,7 @@ import { PageBanner } from '../frame/PageBanner.js';
 import { api, formatUtc } from '../lib/site.js';
 import { RulesView, type RulesViewData } from '../public/rules-view.js';
 import { Explained } from '../frame/InfoTip.js';
+import { Flag } from '../frame/Flag.js';
 
 export type ContestTab = 'overview' | 'rules' | 'leaderboards' | 'results' | 'activity' | 'changelog';
 
@@ -99,14 +100,32 @@ function Lines({ id, kind }: { id: string; kind: 'activity' | 'changelog' }) {
 }
 
 function Rules({ id }: { id: string }) {
-  const { data, error } = useJson<RulesViewData & { bingo?: { fingerprint: string | null; seed: string | null }; secretBonuses?: { scope: string }[] }>(
-    `/contests/${encodeURIComponent(id)}/rules`,
-  );
+  const { data, error } = useJson<
+    RulesViewData & {
+      bingo?: { fingerprint: string | null; seed: string | null };
+      secretBonuses?: { scope: string }[];
+      countries?: { id: string; name: string; flag: string }[];
+    }
+  >(`/contests/${encodeURIComponent(id)}/rules`);
   if (error) return <ErrorSummary message={error} />;
   if (!data) return <p>Loading…</p>;
   return (
     <>
       <RulesView view={data} />
+      {data.countries && (
+        // 028: the countries that count, each with its flag; a long list starts closed.
+        <details className="countries" open={data.countries.length <= 20}>
+          <summary>The {data.countries.length} countries that count</summary>
+          <ul>
+            {data.countries.map((c) => (
+              <li key={c.id}>
+                <Flag code={c.flag} />
+                {c.name}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {data.bingo?.fingerprint && (
         <p>
           Card fingerprint: <code className="break">{data.bingo.fingerprint}</code>.{' '}
