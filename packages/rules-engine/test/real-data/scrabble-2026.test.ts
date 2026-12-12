@@ -32,6 +32,15 @@ const DIR = new URL('data/private/scrabble-2026/', REPO);
 const CTY = new URL('.cache/cty.dat', REPO);
 const available = existsSync(new URL('oracle.json', DIR)) && existsSync(CTY);
 
+/**
+ * The entrant list as the re-run imports it (2026-12-11): a member who logged under another
+ * callsign carries it in `aliases` (F5VKT is G3YBY's), and the log named for it joins their entry.
+ * M7JPJ's log is set aside because every contact in it is also in M9JPJ's, so the oracle's and the
+ * league's M7JPJ rows have no entrant here.
+ */
+const SET_ASIDE = ['M7JPJ'];
+const logFiles = (callsign: string, aliases: readonly string[]) => [callsign, ...aliases].map((c) => new URL(`log-${c}.adi`, DIR)).filter((f) => existsSync(f));
+
 interface Oracle {
   calls: Record<string, { country: string; primaryPrefix: string; continent: string }>;
   qsos: Array<{ w: string; c: string; b: string; m: string; d: string; p?: string; g?: string; k?: string }>;
@@ -49,23 +58,24 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   const ref = refFrom(readFileSync(CTY, 'utf8'), [JSON.parse(read('lists/members.json')) as ListSnapshot], 'cty.dat');
   // Scrabble 2026 had no power category, so the entrant list carries no declarations; the WAP 2019
   // cross-check below puts everyone in its 100 W category, as the club's oracle did.
-  const entrants = (JSON.parse(read('entrants.json')) as Array<{ callsign: string; lists: string[]; declarations?: Record<string, string> }>).map((e) =>
-    entrant(e.callsign, { ...e, declarations: e.declarations ?? { power: '100W' } }),
-  );
+  const entrants = (
+    JSON.parse(read('entrants.json')) as Array<{ callsign: string; lists: string[]; aliases?: string[]; declarations?: Record<string, string> }>
+  ).map((e) => entrant(e.callsign, { ...e, aliases: e.aliases ?? [], declarations: e.declarations ?? { power: '100W' } }));
+  /** The oracle's logger callsign → the entrant it counts for; set-aside loggers count for nobody. */
+  const entrantOf = new Map(entrants.flatMap((e) => [e.callsign, ...e.aliases].map((c) => [c, e.entrantId] as const)));
 
   // Upload as the website will: records radio-kit rejects are counted, not fatal.
   const rejected: Record<string, number> = {};
   const logs = new Map<string, EngineQso[]>();
   for (const e of entrants) {
-    const file = new URL(`log-${e.callsign}.adi`, DIR);
     const out: EngineQso[] = [];
-    for (const r of existsSync(file) ? parseAdif(readFileSync(file, 'utf8')).records : []) {
+    for (const r of logFiles(e.callsign, e.aliases).flatMap((f) => parseAdif(readFileSync(f, 'utf8')).records)) {
       const n = normalizeQso(recordToQsoInput(r, { extended: true }));
       if (!n.ok) {
         rejected[n.reason] = (rejected[n.reason] ?? 0) + 1;
         continue;
       }
-      const s = resolveStation(n.qso, { callsign: e.callsign, aliases: [] });
+      const s = resolveStation(n.qso, { callsign: e.callsign, aliases: e.aliases });
       if (!s.ok) throw new Error(`station mismatch in ${e.callsign}'s log`);
       out.push({ qso: n.qso, stationCall: s.stationCallsign, stationSource: s.source, fingerprint: qsoFingerprint(n.qso, s.stationBase) });
     }
@@ -103,11 +113,12 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
     const add = (board: string, who: string, key: string) => ((sets[board] ??= {})[who] ??= new Set()).add(key);
     for (const q of oracle.qsos) {
       const r = resolved.get(q.c)!;
-      if (r.why === 'rejected-callsign') continue;
-      if (r.continent === 'EU' && !q.c.split('/').includes('G8SRC')) add('wae-2027/overall', q.w, `${r.pp}|${q.b}|${q.m}`);
-      if (q.g) add('was-2023/overall', q.w, q.g);
-      if (q.k) add('wam-2022/overall', q.w, q.k);
-      if (q.p && /^[A-PR-Z1-9]$/.test(q.p)) add(`wap-2019/${q.m === 'DATA' ? 'mgm' : 'cw-phone-100w'}`, q.w, q.p);
+      const w = entrantOf.get(q.w);
+      if (r.why === 'rejected-callsign' || w === undefined) continue;
+      if (r.continent === 'EU' && !q.c.split('/').includes('G8SRC')) add('wae-2027/overall', w, `${r.pp}|${q.b}|${q.m}`);
+      if (q.g) add('was-2023/overall', w, q.g);
+      if (q.k) add('wam-2022/overall', w, q.k);
+      if (q.p && /^[A-PR-Z1-9]$/.test(q.p)) add(`wap-2019/${q.m === 'DATA' ? 'mgm' : 'cw-phone-100w'}`, w, q.p);
     }
     return Object.fromEntries(Object.entries(sets).map(([b, byWho]) => [b, Object.fromEntries(Object.entries(byWho).map(([w, s]) => [w, s.size]))]));
   }
@@ -116,7 +127,8 @@ describe.skipIf(!available)('real data: SDARC Scrabble 2026 logs', () => {
   it('uploads: radio-kit accepts the logs, and the rejections are known', () => {
     const accepted = [...logs.values()].reduce((n, l) => n + l.length, 0);
     console.log(`accepted ${accepted} QSOs; rejected`, rejected);
-    expect(accepted).toBeGreaterThan(41_000);
+    expect(accepted).toBeGreaterThan(40_000);
+    expect(new Set(oracle.qsos.map((q) => q.w).filter((w) => !entrantOf.has(w)))).toEqual(new Set(SET_ASIDE));
     expect(Object.keys(rejected).sort()).toEqual(['INVALID_CALLSIGN', 'INVALID_MODE']);
   });
 
@@ -161,7 +173,11 @@ const LEAGUE = new URL('league.json', DIR);
 describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)))('real data: scrabble-2026 against the published 2026 league', () => {
   if (!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR))) return;
   const league = JSON.parse(readFileSync(LEAGUE, 'utf8')) as { callsign: string; month: string | number; score: number }[];
-  const people = (JSON.parse(readFileSync(new URL('entrants.json', DIR), 'utf8')) as { callsign: string }[]).map((e) => e.callsign);
+  const list = JSON.parse(readFileSync(new URL('entrants.json', DIR), 'utf8')) as { callsign: string; aliases?: string[] }[];
+  const people = list.map((e) => e.callsign);
+  const aliasesOf = new Map(list.map((e) => [e.callsign, e.aliases ?? []]));
+  /** A league row's callsign → the entrant it counts for (an alias counts for its member). */
+  const memberOf = new Map(list.flatMap((e) => [e.callsign, ...(e.aliases ?? [])].map((c) => [c, e.callsign] as const)));
   const contest = JSON.parse(readFileSync(new URL('contests/presets/scrabble-2026.json', REPO), 'utf8')) as Contest;
   const everyone: ListSnapshot[] = ['members', 'invited', 'list-group'].map((name) => ({
     name,
@@ -176,7 +192,7 @@ describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)
   type Best = Record<string, Record<number, number>>;
   const raw: Best = {};
   const accepted: Best = {};
-  const entrants = people.map((c) => entrant(c, { lists: ['members'] }));
+  const entrants = people.map((c) => entrant(c, { lists: ['members'], aliases: aliasesOf.get(c)! }));
   const logs = new Map<string, EngineQso[]>();
   const keep = (b: Best, who: string, t: number, value: number) => {
     const m = new Date(t).getUTCMonth() + 1;
@@ -184,9 +200,8 @@ describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)
     if (value > (row[m] ?? 0)) row[m] = value;
   };
   for (const who of people) {
-    const file = new URL(`log-${who}.adi`, DIR);
     const out: EngineQso[] = [];
-    for (const r of existsSync(file) ? parseAdif(readFileSync(file, 'utf8')).records : []) {
+    for (const r of logFiles(who, aliasesOf.get(who)!).flatMap((f) => parseAdif(readFileSync(f, 'utf8')).records)) {
       const f = (k: string) => r[k] ?? '';
       const call = f('CALL').toUpperCase();
       const date = f('QSO_DATE');
@@ -197,7 +212,7 @@ describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)
       keep(raw, who, t, value);
       const n = normalizeQso(recordToQsoInput(r, { extended: true }));
       if (!n.ok) continue;
-      const s = resolveStation(n.qso, { callsign: who, aliases: [] });
+      const s = resolveStation(n.qso, { callsign: who, aliases: aliasesOf.get(who)! });
       if (!s.ok) continue;
       out.push({ qso: n.qso, stationCall: s.stationCallsign, stationSource: s.source, fingerprint: qsoFingerprint(n.qso, s.stationBase) });
       if (s.stationCallsign.split('/').includes('G8SRC')) continue;
@@ -220,20 +235,27 @@ describe.skipIf(!existsSync(LEAGUE) || !existsSync(new URL('entrants.json', DIR)
 
   it('report: how the raw logs compare with the published league', () => {
     let same = 0;
-    const counts = { rejectedRecords: 0, exportDiffers: 0 };
+    const counts = { rejectedRecords: 0, exportDiffers: 0, setAside: 0 };
     for (const row of league) {
+      const who = memberOf.get(row.callsign);
+      if (who === undefined) {
+        expect(SET_ASIDE).toContain(row.callsign);
+        counts.setAside++;
+        continue;
+      }
       const m = Number(row.month);
-      const fromRaw = raw[row.callsign]?.[m] ?? 0;
-      const fromAccepted = accepted[row.callsign]?.[m] ?? 0;
+      const fromRaw = raw[who]?.[m] ?? 0;
+      const fromAccepted = accepted[who]?.[m] ?? 0;
       if (fromRaw === row.score) {
         same++;
         if (fromAccepted !== row.score) counts.rejectedRecords++;
       } else counts.exportDiffers++;
     }
     console.log(
-      `league rows ${league.length}: ${same} match the raw logs (of which ${counts.rejectedRecords} rest on a record radio-kit rejects); ${counts.exportDiffers} differ from the export`,
+      `league rows ${league.length}: ${same} match the raw logs (of which ${counts.rejectedRecords} rest on a record radio-kit rejects); ${counts.exportDiffers} differ from the export; ${counts.setAside} set aside`,
     );
     expect(league.length).toBe(147);
+    expect(counts.setAside).toBe(5);
     // With the bonus rules the 2026 service actually ran (SdarcFunctions 5f86c284db), every row matches.
     expect(counts.exportDiffers).toBe(0);
   });
