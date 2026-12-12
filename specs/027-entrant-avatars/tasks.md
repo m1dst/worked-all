@@ -21,11 +21,11 @@ and the unsafe set from quickstart.md §1.
 
 ## Phase 1: Setup
 
-- [ ] T001 ADR `docs/decisions/0028-entrant-avatars.md`: pictures in D1 as two browser-made
+- [X] T001 ADR `docs/decisions/0028-entrant-avatars.md`: pictures in D1 as two browser-made
   renditions (R1, R2); the container walk in radio-kit refusing metadata by structure (R3); approval
   before showing (owner decision 2026-12-12); public once approved; versions joined into views and
   the existing per-contest cache bump (R7). Links research R1–R14.
-- [ ] T002 [P] radio-kit (`../radio-kit`, branch `feat/image`): add the `image` module skeleton
+- [X] T002 [P] radio-kit (`../radio-kit`, branch `feat/image`): add the `image` module skeleton
   `src/image/index.ts`, the export `"./image": "./src/image/index.ts"` in `package.json`, and `image`
   in the pure project of `vitest.config.ts`.
 - [ ] T003 [P] Avatar size constants in `apps/worker/src/avatars/limits.ts`: `LARGE = { size: 256,
@@ -39,7 +39,7 @@ and the unsafe set from quickstart.md §1.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T005 radio-kit failing tests `../radio-kit/src/image/inspect.test.ts` for `inspectRaster(bytes)`:
+- [X] T005 radio-kit failing tests `../radio-kit/src/image/inspect.test.ts` for `inspectRaster(bytes)`:
   accepts canvas-style PNG (`IHDR IDAT IEND`, optionally `sRGB gAMA cHRM pHYs PLTE tRNS`), JPEG
   (`SOI APP0(JFIF) DQT SOF0|SOF1|SOF2 DHT DRI SOS … EOI`) and simple WebP (one `VP8 ` or `VP8L`
   chunk), returning type, width and height; refuses with a distinct reason: SVG, HTML, GIF, PDF;
@@ -47,13 +47,13 @@ and the unsafe set from quickstart.md §1.
   truncation, bytes after `IEND`; JPEG `APP1`–`APP15`, `COM`, truncated segments, bytes after
   `EOI`; WebP RIFF size mismatch, `VP8X`, `EXIF`, `XMP `, `ANIM`, more than one chunk. Include a
   64 KB random-bytes case that must return in bounded time.
-- [ ] T006 radio-kit `../radio-kit/src/image/inspect.ts`: implement `inspectRaster` to pass T005
+- [X] T006 radio-kit `../radio-kit/src/image/inspect.ts`: implement `inspectRaster` to pass T005
   (a single forward walk, no recursion, every length checked against the remaining bytes), export
   from `index.ts`; README row "`@sdarc/radio-kit/image` | Checks a PNG, JPEG or WebP is a single
   still picture with no metadata"; `CHANGELOG.md` "## 0.5.0 — <date>"; `package.json` 0.5.0. Run
   `npm run release:check`. **Stop and ask the owner** before pushing, opening the PR, merging and
   tagging v0.5.0.
-- [ ] T007 Pin radio-kit v0.5.0 in `package.json` and `package-lock.json` (`npm run kit:switch`,
+- [X] T007 Pin radio-kit v0.5.0 in `package.json` and `package-lock.json` (`npm run kit:switch`,
   with `npm_config_allow_git=all` on Node 26); `npm run check:kit-pin`.
 - [ ] T008 Failing migration test `apps/worker/test/migration-0015.test.ts`, then
   `migrations/0015_avatars.sql` exactly as data-model.md:
