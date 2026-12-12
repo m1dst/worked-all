@@ -268,10 +268,10 @@ entrant has no flag; certificates have none.
     licences).
   - The Help page: one sentence saying flags come from the callsign's country in the contest's
     country file.
-- [ ] T033 Budget checks: `npm run build` (main chunk ≤ 150 KB; if over, lazy-load a rarely visited
+- [X] T033 Budget checks (done 2026-12-12: main chunk 149.7 KB; the 028-relevant benches pass; the engine-map and real-cty benches fail on main too, unrelated): `npm run build` (main chunk ≤ 150 KB; if over, lazy-load a rarely visited
   page per R10, never raise the budget), and `npm run bench` (score write and My contacts within
   their recorded CPU).
-- [ ] T034 Screenshots: retake the README screenshots that now show flags (leaderboard, entrant,
+- [X] T034 Screenshots (done: leaderboard and entrant; results screenshots unchanged, the rehearsal has no final contest): retake the README screenshots that now show flags (leaderboard, entrant,
   results) from a local rehearsal. Serve the rehearsal state with the 2027 test clock header and
   the club name "Example Radio Club".
 - [ ] T035 Full checks: `npm test`, typecheck, lint, format, `check:*`, build, the whole e2e suite,
