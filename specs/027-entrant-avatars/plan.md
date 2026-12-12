@@ -147,7 +147,7 @@ scripts/admin/help.ts                   # the avatars group
 
 tests/e2e/avatars.spec.ts
 tests/fixtures/avatars/                 # synthetic pictures (no real people)
-docs/FREE_TIER_BUDGET.md, docs/TRACEABILITY.md, docs/decisions/ADR-00xx-avatars.md
+docs/FREE_TIER_BUDGET.md, docs/TRACEABILITY.md, docs/decisions/0028-entrant-avatars.md
 ```
 
 **Structure Decision**: the existing monorepo layout. Worker logic goes in a new
