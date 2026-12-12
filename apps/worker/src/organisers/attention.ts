@@ -49,6 +49,8 @@ export interface StatusReport {
   };
   members: { lastRun: { list: string; status: string; finishedAt: string | null } | null; held: number };
   aliasRequests: number;
+  /** 027: photos waiting for an organiser's approval. */
+  avatarsWaiting: number;
   recoveryCodesOutstanding: number;
   lastBackup: { file: string; createdAt: string; ageDays: number; source: 'file' | 'audit' } | null;
   /** 015: when the scheduled jobs last ran (the heartbeat), and whether that's too long ago. */
@@ -92,7 +94,10 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       db.prepare("SELECT marker, retrieved_at, stage FROM country_file_staging WHERE stage <> 'applied'"),
       db.prepare('SELECT list, status, finished_at FROM sync_runs ORDER BY started_at DESC, id DESC LIMIT 1'),
       db.prepare("SELECT COUNT(*) AS n FROM sync_runs WHERE status = 'held'"),
-      db.prepare("SELECT COUNT(*) AS n FROM alias_requests WHERE status = 'requested'"),
+      // 027: photos waiting for approval ride along (the report stays within its statement budget).
+      db.prepare(
+        "SELECT (SELECT COUNT(*) FROM alias_requests WHERE status = 'requested') AS n, (SELECT COUNT(*) FROM avatars WHERE state = 'waiting') AS avatars",
+      ),
       db
         .prepare(
           "SELECT COUNT(*) AS n FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?1)",
@@ -225,6 +230,10 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
   const aliasRequests = n(aliases);
   if (aliasRequests) act('aliases-waiting', `${plural(aliasRequests, 'alias request')} waiting (aliases pending)`, `npm run admin -- aliases pending${env}`);
 
+  const avatarsWaiting = Number(aliases!.results[0]?.avatars ?? 0);
+  if (avatarsWaiting)
+    act('avatars-waiting', `${plural(avatarsWaiting, 'photo')} waiting for approval (avatars pending)`, `npm run admin -- avatars pending${env}`);
+
   const mine = backups.filter((b) => b.environment === environment).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const newest = mine[0];
   // 015: a backup recorded in the audit log counts too (the scheduled watch has no backups folder).
@@ -256,6 +265,7 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       held: heldRuns,
     },
     aliasRequests,
+    avatarsWaiting,
     recoveryCodesOutstanding: n(codes),
     lastBackup,
     scheduler: { lastRunAt: beatAt === null ? null : iso(beatAt), stopped },
@@ -279,12 +289,15 @@ export function waitingItems(r: StatusReport): WaitingItem[] {
     const site =
       a.code === 'aliases-waiting'
         ? '/organiser#aliases'
-        : a.code === 'members-held'
-          ? '/organiser#members'
-          : contest
-            ? `/organiser/contests/${contest}`
-            : null;
-    const count = a.code === 'aliases-waiting' ? r.aliasRequests : a.code === 'members-held' ? r.members.held : 1;
+        : a.code === 'avatars-waiting'
+          ? '/organiser#avatars'
+          : a.code === 'members-held'
+            ? '/organiser#members'
+            : contest
+              ? `/organiser/contests/${contest}`
+              : null;
+    const count =
+      a.code === 'aliases-waiting' ? r.aliasRequests : a.code === 'avatars-waiting' ? r.avatarsWaiting : a.code === 'members-held' ? r.members.held : 1;
     return { ...a, site, count };
   });
 }

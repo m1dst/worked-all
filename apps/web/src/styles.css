@@ -2862,3 +2862,21 @@ input[type='file']:hover::file-selector-button {
   width: min(12rem, 50vw);
   min-height: 24px;
 }
+
+/* 027: photos waiting on the organiser page. */
+.avatar-review {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.avatar-review__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.avatar-review__item p {
+  margin: 0 0 0.5rem;
+}

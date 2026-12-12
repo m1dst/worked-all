@@ -52,7 +52,7 @@ function checkOne(field: Field, value: unknown): { type: RasterType; bytes: Uint
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)));
   return [...d].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 

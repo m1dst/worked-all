@@ -5,6 +5,7 @@
  * usage error and changes nothing.
  */
 import { addAlias, approveAliasRequest, rejectAliasRequest, revokeAlias } from '../../apps/worker/src/entrants/aliases.js';
+import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src/avatars/store.js';
 import { deleteAccount } from '../../apps/worker/src/entrants/deletion.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
 import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registration.js';
@@ -355,6 +356,63 @@ async function aliases(c: CommandContext, cmd: string | undefined, a: Args): Pro
   }
 }
 
+// ── avatars (027 contracts/cli.md) ───────────────────────────────────────────────────────────
+
+const AVATARS_USAGE = 'avatars commands: pending, approve <id> [--reason "<why>"], reject <id> --reason "<why>", remove <CALL> --reason "<why>"';
+
+async function avatars(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
+  const actor = `organiser:${c.actor}`;
+  const idOf = () => {
+    const id = Number(a.positional[0]);
+    if (!Number.isInteger(id) || id <= 0) throw new UsageError(AVATARS_USAGE);
+    return id;
+  };
+  switch (cmd) {
+    case 'pending': {
+      const rows = (
+        await c.db
+          .prepare(
+            `SELECT a.id, p.callsign, a.submitted_at, a.type, length(a.large) AS large, length(a.small) AS small
+               FROM avatars a JOIN players p ON p.id = a.player_id WHERE a.state = 'waiting' ORDER BY a.submitted_at, a.id`,
+          )
+          .all<{ id: number; callsign: string; submitted_at: number; type: string; large: number; small: number }>()
+      ).results;
+      return ok(
+        rows.length
+          ? `${table(
+              ['ID', 'ENTRANT', 'SENT', 'TYPE', 'BYTES (LARGE / SMALL)'],
+              rows.map((r) => [r.id, r.callsign, fmt(r.submitted_at), r.type, `${r.large} / ${r.small}`]),
+            )}\n\nThe command line can't show a picture: look at each photo on the organiser page (/organiser#avatars) before approving it.`
+          : 'No photos are waiting.',
+        rows.map((r) => ({ id: r.id, callsign: r.callsign, submittedAt: r.submitted_at, type: r.type, bytes: { large: r.large, small: r.small } })),
+      );
+    }
+    case 'approve': {
+      const id = idOf();
+      const given = (flag(a, 'reason') ?? '').trim();
+      const reason = given ? reasonOf(a) : null;
+      const sha = await c.db.prepare("SELECT sha256 FROM avatars WHERE id = ?1 AND state = 'waiting'").bind(id).first<{ sha256: string }>();
+      const r = await approveAvatar(c.db, { id, actor, reason, now: c.now });
+      return ok(`${r.callsign}'s photo is approved (version ${r.version}, SHA-256 ${sha?.sha256 ?? '?'}).`, { ...r, sha256: sha?.sha256 ?? null });
+    }
+    case 'reject': {
+      const id = idOf();
+      const reason = reasonOf(a);
+      const r = await rejectAvatar(c.db, { id, actor, reason, now: c.now });
+      return ok(`${r.callsign}'s photo is rejected; they'll see the reason on their account page.`, r);
+    }
+    case 'remove': {
+      const call = callsignOf(a.positional[0], 'usage: avatars remove <CALL> --reason "<why>"');
+      const reason = reasonOf(a);
+      const p = await mustPlayer(c, call);
+      await removeAvatar(c.db, { playerId: p.id, now: c.now, actor, organiserReason: reason });
+      return ok(`${call}'s photo is removed; they'll see the reason on their account page.`, { callsign: call });
+    }
+    default:
+      throw new UsageError(AVATARS_USAGE);
+  }
+}
+
 // ── entries ──────────────────────────────────────────────────────────────────────────────────
 
 async function entries(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
@@ -555,6 +613,8 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         return await recovery(c, cmd, a);
       case 'aliases':
         return await aliases(c, cmd, a);
+      case 'avatars':
+        return await avatars(c, cmd, a);
       case 'entries':
         return await entries(c, cmd, a);
       case 'registration':
@@ -565,7 +625,7 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         return await settings(c, cmd, a);
       default:
         throw new UsageError(
-          'usage: npm run entrants -- <entrants | recovery | aliases | entries | registration | allowlist | settings> <command> [options]   (see specs/004-entrants-and-entry/contracts/cli.md)',
+          'usage: npm run entrants -- <entrants | recovery | aliases | avatars | entries | registration | allowlist | settings> <command> [options]   (see specs/004-entrants-and-entry/contracts/cli.md)',
         );
     }
   } catch (e) {

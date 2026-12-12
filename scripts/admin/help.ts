@@ -136,6 +136,17 @@ export const GROUPS: readonly Group[] = [
     ],
   },
   {
+    name: 'avatars',
+    line: "Entrants' photos (027)",
+    runner: 'entrants',
+    commands: [
+      { name: 'pending', args: '', line: 'Photos waiting for approval' },
+      { name: 'approve', args: '<id> [--reason "<why>"]', line: 'Approve a waiting photo', writes: true },
+      { name: 'reject', args: `<id> ${R}`, line: 'Reject a waiting photo; the entrant sees the reason', writes: true },
+      { name: 'remove', args: `<CALL> ${R}`, line: "Remove an entrant's photo; they see the reason", writes: true },
+    ],
+  },
+  {
     name: 'entries',
     line: 'Contest entries',
     runner: 'entrants',

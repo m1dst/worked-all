@@ -46,6 +46,15 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
     setMessage('Saved. Your photo is waiting for an organiser to approve it.');
     await onChanged();
   };
+  const dismiss = async () => {
+    setError(null);
+    try {
+      await api.post('/me/avatar/notice/dismiss', {});
+      await onChanged();
+    } catch (err) {
+      setError(api.errorText(err));
+    }
+  };
   const withdraw = async () => {
     setBusy(true);
     setError(null);
@@ -65,6 +74,14 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
       <h2 id="acc-photo">Your photo</h2>
       <ErrorSummary message={error} />
       {message && <Notice tone="ok">{message}</Notice>}
+      {state.notice && (
+        <Notice tone="warn">
+          An organiser {state.notice.kind === 'rejected' ? 'rejected' : 'removed'} your photo on {formatUtc(state.notice.at)}: {state.notice.reason}{' '}
+          <button type="button" className="btn btn--small" onClick={() => void dismiss()}>
+            Dismiss
+          </button>
+        </Notice>
+      )}
       <div className="entrant-head">
         <Avatar callsign={callsign} size="large" version={state.approved} />
         <p>

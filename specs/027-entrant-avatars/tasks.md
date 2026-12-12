@@ -200,19 +200,19 @@ audited.
   tests in `apps/worker/test/public/avatars-views.test.ts`: the version appears after approval, the
   cached board JSON is rebuilt by the bump, and a 200-row board uses the same number of D1 queries
   as before (SC-006). Wire `version` into the web `<Avatar>` calls from T015.
-- [ ] T027 [US5] Attention: `avatarsWaiting` and the `avatars-waiting` item (link
+- [X] T027 [US5] Attention: `avatarsWaiting` and the `avatars-waiting` item (link
   `/organiser#avatars`, command `npm run admin -- avatars pending`) in
   `apps/worker/src/organisers/attention.ts`, counted in `/me/roles`; tests in the existing attention
   test file.
-- [ ] T028 [US5] Organiser page section "Avatars waiting" (id `avatars`) and "Remove a photo" form
+- [X] T028 [US5] Organiser page section "Avatars waiting" (id `avatars`) and "Remove a photo" form
   in `apps/web/src/pages/Organiser.tsx`, with `apps/web/src/organiser/organiser.test.tsx`: each
   waiting photo at the large size (from the organiser image route), callsign, time sent, Approve,
   Reject with a required reason (`ConfirmDialog`), the 409 message shown; remove by callsign with a
   reason.
-- [ ] T029 [US5] Account page notice in `apps/web/src/pages/Account.tsx`: "An organiser rejected /
+- [X] T029 [US5] Account page notice in `apps/web/src/pages/Account.tsx`: "An organiser rejected /
   removed your photo: <reason>" with Dismiss (`POST /me/avatar/notice/dismiss`, route and test in
   `apps/worker/src/http/routes/avatars.ts` / `me.test.ts`).
-- [ ] T030 [P] [US5] Command line: `avatars pending | approve <id> | reject <id> | remove <CALL>` in
+- [X] T030 [P] [US5] Command line: `avatars pending | approve <id> | reject <id> | remove <CALL>` in
   `scripts/entrants/commands.ts` and the group in `scripts/admin/help.ts` (contracts/cli.md), calling
   the T024 services; tests in `scripts/entrants/avatars.test.ts`; `status` line in
   `scripts/admin/status.ts`.

@@ -14,4 +14,6 @@ every other group; writes ask for confirmation against the remote database as us
 - The command line can't show a picture; `pending` says to review photos on the organiser page, and
   `approve` prints the photo's SHA-256 so it can be matched to the audit trail.
 - Refusals use the same messages as the API (already decided, no such photo, no approved photo).
-- `status` gains the line "N avatar photos waiting (avatars pending)" when any are waiting.
+- `status` gains the summary line "Photos waiting for approval: N" and, when any are waiting, the
+  action "N photos waiting for approval (avatars pending)" (code `avatars-waiting`, linked to
+  `/organiser#avatars` on the organiser page).

@@ -102,3 +102,73 @@ describe('Organiser', () => {
     expect(screen.queryByRole('link', { name: /^Organiser/ })).toBeNull();
   });
 });
+
+describe('Photos waiting (027 US5)', () => {
+  const photos = (extra = {}) =>
+    routes({
+      'GET /organiser/avatars': () => ({ json: { waiting: [{ id: 12, callsign: 'M0BBB', submittedAt: '2027-01-10T12:00:00Z' }] } }),
+      ...extra,
+    });
+
+  it('shows each waiting photo large, from the organiser address, with who sent it and when', async () => {
+    fakeApi(photos());
+    render(<App />);
+    const section = await screen.findByRole('region', { name: /Photos waiting/ });
+    const img = await within(section).findByRole('img', { name: 'Photo sent by M0BBB' });
+    expect(img.getAttribute('src')).toBe('/api/v1/organiser/avatars/12/image?size=large');
+    expect(within(section).getByText(/^Sent /)).toBeTruthy();
+    expect(section.id).toBe('avatars');
+  });
+
+  it('approves a photo, and shows the message when it was already decided', async () => {
+    let decided = false;
+    const api = fakeApi(
+      photos({
+        'POST /organiser/avatars/12/approve': () => {
+          if (decided) return apiError(409, 'AVATAR_DECIDED', 'That photo has already been decided or replaced.');
+          decided = true;
+          return { json: { callsign: 'M0BBB', version: 13 } };
+        },
+      }),
+    );
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: "Approve M0BBB's photo" }));
+    expect(await screen.findByText("M0BBB's photo is approved and now shows across the site.")).toBeTruthy();
+    expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/avatars/12/approve', body: {} });
+    await userEvent.click(screen.getByRole('button', { name: "Approve M0BBB's photo" }));
+    expect(await screen.findByText('That photo has already been decided or replaced.')).toBeTruthy();
+  });
+
+  it('rejects with a required reason the entrant will see', async () => {
+    const api = fakeApi(photos({ 'POST /organiser/avatars/12/reject': () => ({ json: { callsign: 'M0BBB' } }) }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: "Reject M0BBB's photo" }));
+    const dialog = screen.getByRole('dialog', { name: "Reject M0BBB's photo?" });
+    expect(within(dialog).getByText(/sees your reason/)).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    expect(within(dialog).getByText('Give a reason; it goes in the audit trail.')).toBeTruthy();
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'Please use a photo of yourself.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/avatars/12/reject', body: { reason: 'Please use a photo of yourself.' } }),
+    );
+    expect(await screen.findByText("M0BBB's photo was rejected; they'll see your reason.")).toBeTruthy();
+  });
+
+  it('removes a photo by callsign with a reason', async () => {
+    const api = fakeApi(photos({ 'POST /organiser/avatars/remove': () => ({ json: { callsign: 'M0CCC' } }) }));
+    render(<App />);
+    const section = await screen.findByRole('region', { name: /Photos waiting/ });
+    const open = within(section).getByRole('button', { name: 'Remove photo' }) as HTMLButtonElement;
+    expect(open.disabled).toBe(true);
+    await userEvent.type(within(section).getByLabelText('Callsign'), 'm0ccc');
+    await userEvent.click(open);
+    const dialog = screen.getByRole('dialog', { name: "Remove M0CCC's photo?" });
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'Not a photo of you.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove photo' }));
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/avatars/remove', body: { callsign: 'm0ccc', reason: 'Not a photo of you.' } }),
+    );
+    expect(await screen.findByText("M0CCC's photo was removed; they'll see your reason.")).toBeTruthy();
+  });
+});

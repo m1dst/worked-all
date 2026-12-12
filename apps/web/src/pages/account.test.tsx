@@ -202,6 +202,41 @@ describe('Your photo (027 US2)', () => {
     await waitFor(() => expect(screen.queryByRole('img', { name: 'Your new photo, waiting for approval' })).toBeNull());
   });
 
+  it("shows an organiser's rejection with its reason, which can be dismissed", async () => {
+    let notice: { kind: string; reason: string; at: string } | null = {
+      kind: 'rejected',
+      reason: 'Please use a photo of yourself.',
+      at: '2027-01-10T13:00:00Z',
+    };
+    const { calls } = fakeApi(
+      routes({
+        'GET /me': () => ({ json: { ...ME, avatar: { approved: null, waiting: null, notice } } }),
+        'POST /me/avatar/notice/dismiss': () => {
+          notice = null;
+          return { json: { ok: true } };
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByText(/An organiser rejected your photo on .*: Please use a photo of yourself\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByText(/An organiser rejected your photo/)).toBeNull());
+    expect(calls).toContainEqual({ method: 'POST', path: '/me/avatar/notice/dismiss', body: {} });
+  });
+
+  it('says when an organiser removed the photo', async () => {
+    fakeApi(
+      routes({
+        'GET /me': () => ({
+          json: { ...ME, avatar: { approved: null, waiting: null, notice: { kind: 'removed', reason: 'Not you.', at: '2027-01-10T13:00:00Z' } } },
+        }),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText(/An organiser removed your photo on .*: Not you\./)).toBeTruthy();
+  });
+
   it("shows the server's refusal and keeps the editor open", async () => {
     fakeApi(
       routes({

@@ -141,3 +141,17 @@ describe('POST /me/avatar/withdraw', () => {
     expect((await c.raw('GET', '/me/avatar/waiting')).status).toBe(404);
   });
 });
+
+describe('POST /me/avatar/notice/dismiss', () => {
+  it("dismisses the entrant's own notice, from the same origin only", async () => {
+    const { c } = await registerAs('M1DST');
+    await env.DB.prepare(
+      "INSERT INTO avatar_notices (player_id, kind, reason, at) SELECT id, 'rejected', 'Not you.', 0 FROM players WHERE callsign = 'M1DST'",
+    ).run();
+    expect((await c.get('/me/avatar')).json.notice).toMatchObject({ kind: 'rejected', reason: 'Not you.' });
+    expect((await c.req('POST', '/me/avatar/notice/dismiss', {}, { Origin: 'https://evil.test' })).json.error.code).toBe('CSRF_REJECTED');
+    expect((await client().post('/me/avatar/notice/dismiss')).json.error.code).toBe('UNAUTHENTICATED');
+    expect((await c.post('/me/avatar/notice/dismiss')).status).toBe(200);
+    expect((await c.get('/me/avatar')).json.notice).toBeNull();
+  });
+});
