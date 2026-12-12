@@ -2725,3 +2725,70 @@ input[type='file']:hover::file-selector-button {
     grid-template-columns: 1fr;
   }
 }
+
+/* 027: avatars beside callsigns: an approved photo or the callsign badge (FR-001, FR-021). */
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--wa-avatar-ink);
+  user-select: none;
+}
+.avatar--small {
+  width: 28px;
+  height: 28px;
+  margin-right: 0.5rem;
+  font-size: 0.62rem;
+}
+.avatar--large {
+  width: 96px;
+  height: 96px;
+  font-size: 1.9rem;
+}
+.avatar--photo {
+  background: var(--wa-sky);
+}
+.avatar--blue {
+  background: var(--wa-avatar-blue);
+}
+.avatar--green {
+  background: var(--wa-avatar-green);
+}
+.avatar--purple {
+  background: var(--wa-avatar-purple);
+}
+.avatar--red {
+  background: var(--wa-avatar-red);
+}
+.avatar--teal {
+  background: var(--wa-avatar-teal);
+}
+.avatar--orange {
+  background: var(--wa-avatar-orange);
+}
+.avatar--slate {
+  background: var(--wa-avatar-slate);
+}
+.avatar--pink {
+  background: var(--wa-avatar-pink);
+}
+.entrant-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.entrant-head p {
+  margin: 0;
+}
+.results__call {
+  white-space: nowrap;
+}

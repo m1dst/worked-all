@@ -90,20 +90,20 @@ route yet.
 **Independent test**: with no photos, the entrant page, a leaderboard and the signed-in header show
 the right badge for G0TST, M0ABC and EA8/M0ABC/P, with AA contrast in both themes.
 
-- [ ] T012 [P] [US1] Failing tests `apps/web/src/avatar/badge.test.ts`, then
+- [X] T012 [P] [US1] Failing tests `apps/web/src/avatar/badge.test.ts`, then
   `apps/web/src/avatar/badge.ts` `badgeOf(callsign)`: `baseCallsign` (radio-kit `ham`), last three
   characters upper-case, the whole base when shorter; colour index FNV-1a(base) mod 8; same input,
   same output.
-- [ ] T013 [P] [US1] Eight badge token pairs per theme in `apps/web/src/theme.css`
+- [X] T013 [P] [US1] Eight badge token pairs per theme in `apps/web/src/theme.css`
   (`--wa-avatar-N-bg`, `--wa-avatar-N-ink`, N = 0–7, light and dark) and eight pairs in
   `apps/web/src/contrast.test.ts` at ≥ 4.5:1.
-- [ ] T014 [US1] Failing tests `apps/web/src/avatar/avatar.test.tsx`, then
+- [X] T014 [US1] Failing tests `apps/web/src/avatar/avatar.test.tsx`, then
   `apps/web/src/avatar/Avatar.tsx` `<Avatar callsign size="large|small" version?>` and classes in
   `apps/web/src/styles.css` (`.avatar`, `.avatar--large` 96 px, `.avatar--small` 28 px,
   `.avatar--c0`…`.avatar--c7`, round, no inline styles): the badge when `version` is null; an
   `<img loading="lazy" width height alt="">` of `/api/v1/avatars/<encoded callsign>?v=&size=`
   otherwise, switching to the badge on `error`; `aria-hidden` whenever it sits beside the callsign.
-- [ ] T015 [US1] Show `<Avatar>` beside the callsign (never replacing it): the signed-in header in
+- [X] T015 [US1] Show `<Avatar>` beside the callsign (never replacing it): the signed-in header in
   `apps/web/src/frame/Layout.tsx`, the entrant page in `apps/web/src/pages/Entrant.tsx`, leaderboard
   rows in `apps/web/src/pages/Leaderboard.tsx` and results rows in `apps/web/src/pages/Results.tsx`;
   update their tests (badge present, callsign text unchanged). Keep tables readable at 320 px.

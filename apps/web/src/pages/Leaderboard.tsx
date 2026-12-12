@@ -3,6 +3,7 @@
  * ranking), a board switcher, a callsign search that never re-ranks, sortable columns and weekly
  * movement in words. Public: no sign-in needed.
  */
+import { Avatar } from '../avatar/Avatar.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
@@ -17,6 +18,8 @@ import { BoardSummary } from '../public/BoardSummary.js';
 interface Row {
   rank: number;
   callsign: string;
+  /** 027: the approved photo's version, or null for the callsign badge. */
+  avatar?: number | null;
   group: string | null;
   total: number;
   breakdown: Record<string, number>;
@@ -190,6 +193,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                       </td>
                     )}
                     <td className="league__call">
+                      <Avatar callsign={r.callsign} size="small" version={r.avatar} />
                       <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>
                         {view.board.tiles ? (
                           <>

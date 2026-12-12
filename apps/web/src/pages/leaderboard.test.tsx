@@ -73,6 +73,17 @@ describe('Leaderboard', () => {
     expect(within(rows[1]!).getByRole('link', { name: 'G4OED' }).getAttribute('href')).toBe('/contests/wae-2027/entrants/G4OED');
   });
 
+  it('puts an avatar beside each callsign: the badge, or the approved photo (027)', async () => {
+    const rows = [{ ...row(1, 'G4OED', 30), avatar: 812 }, row(2, 'M1DST', 20)];
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(rows) }) });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
+    const [, first, second] = within(table).getAllByRole('row');
+    expect(first!.querySelector('img.avatar')!.getAttribute('src')).toBe('/api/v1/avatars/G4OED?v=812&size=small');
+    expect(second!.querySelector('.avatar')!.textContent).toBe('DST');
+    expect(within(second!).getByRole('link', { name: 'M1DST' })).toBeTruthy();
+  });
+
   it('searches without re-ranking, with a polite count, and says when nothing matches', async () => {
     fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(ROWS) }) });
     const user = userEvent.setup();

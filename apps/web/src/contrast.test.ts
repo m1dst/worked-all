@@ -42,6 +42,15 @@ export function contrast(a: string, b: string): number {
 
 /** [foreground, background, minimum ratio, what it is] */
 const PAIRS: [string, string, number, string][] = [
+  // 027: letters on each callsign badge colour
+  ['--wa-avatar-ink', '--wa-avatar-blue', 4.5, 'callsign badge blue'],
+  ['--wa-avatar-ink', '--wa-avatar-green', 4.5, 'callsign badge green'],
+  ['--wa-avatar-ink', '--wa-avatar-purple', 4.5, 'callsign badge purple'],
+  ['--wa-avatar-ink', '--wa-avatar-red', 4.5, 'callsign badge red'],
+  ['--wa-avatar-ink', '--wa-avatar-teal', 4.5, 'callsign badge teal'],
+  ['--wa-avatar-ink', '--wa-avatar-orange', 4.5, 'callsign badge orange'],
+  ['--wa-avatar-ink', '--wa-avatar-slate', 4.5, 'callsign badge slate'],
+  ['--wa-avatar-ink', '--wa-avatar-pink', 4.5, 'callsign badge pink'],
   ['--wa-ink', '--wa-white', 7, 'body text on the page'],
   ['--wa-ink', '--wa-sky', 7, 'body text on panels and cards'],
   ['--wa-ink', '--wa-ok-surface', 7, 'text in a success notice'],
