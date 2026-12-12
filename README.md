@@ -62,7 +62,7 @@ From a local rehearsal of a whole season (`npm run rehearse`), with synthetic en
 | **Published results** | **An entrant's page** |
 | ![The published results and awards](docs/screenshots/results.png) | ![An entrant's score, judges' adjustment and contacts](docs/screenshots/entrant.png) |
 | **Printable certificate** | **Rules playground** |
-| ![A winner's certificate, with a link to verify it](docs/screenshots/certificate.png) | ![The rules playground: a preset's JSON beside its rules page](docs/screenshots/playground.png) |
+| ![A winner's certificate: a navy frame, a faint world map with Europe picked out, a gold rosette and a QR code to verify it](docs/screenshots/certificate.png) | ![The rules playground: a preset's JSON beside its rules page](docs/screenshots/playground.png) |
 
 <p align="center"><img src="docs/screenshots/phone-results.png" alt="The results page on a phone" width="300"></p>
 
