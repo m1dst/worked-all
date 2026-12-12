@@ -178,22 +178,22 @@ everywhere.
 shows on the entrant page, header and leaderboard), remove with a reason (badge returns); all
 audited.
 
-- [ ] T023 [US5] Failing tests `apps/worker/test/avatars/organiser.test.ts` for
+- [X] T023 [US5] Failing tests `apps/worker/test/avatars/organiser.test.ts` for
   `GET /organiser/avatars`, `GET /organiser/avatars/:id/image`, `POST …/:id/approve`,
   `POST …/:id/reject`, `POST /organiser/avatars/remove` (contracts/http.md): 404 for entrants and
   signed-out visitors; approve replaces the approved row with a new id, deletes the waiting row and
   bumps every contest the player is in; approve or reject of a replaced, withdrawn or decided id →
   409 and nothing changes (the whole batch guarded); reject and remove write the notice; reasons
   1–300 characters; each decision audited with the reason.
-- [ ] T024 [US5] `approveAvatar`, `rejectAvatar`, `removeAvatar` in `apps/worker/src/avatars/store.ts`
+- [X] T024 [US5] `approveAvatar`, `rejectAvatar`, `removeAvatar` in `apps/worker/src/avatars/store.ts`
   (one guarded batch each, `bumpPlayerContestsStmt` on approve and remove) and the organiser routes
   in `apps/worker/src/http/routes/avatars.ts` via `requireOrganiser`/`organiserWrite`/`reasonOf`. Pass
   T023.
-- [ ] T025 [US5] Failing tests then `GET /avatars/:callsign` in `apps/worker/src/http/routes/avatars.ts`
+- [X] T025 [US5] Failing tests then `GET /avatars/:callsign` in `apps/worker/src/http/routes/avatars.ts`
   (`apps/worker/test/avatars/public.test.ts`): approved and active only; 404 for none, waiting only,
   suspended, deleted, or stored bytes that no longer pass; a year's cache only with the current `v`;
   `HEAD`; a callsign with `/` encoded; headers from T011.
-- [ ] T026 [US5] Avatar versions in views: `LEFT JOIN avatars a ON a.player_id = p.id AND a.state =
+- [X] T026 [US5] Avatar versions in views: `LEFT JOIN avatars a ON a.player_id = p.id AND a.state =
   'approved'` with `p.status = 'active'`, giving `avatar: a.id | null`, in
   `apps/worker/src/public/boards.ts`, `apps/worker/src/public/entrant.ts` and
   `apps/worker/src/public/results.ts` (joined at response time; the stored revision untouched), with

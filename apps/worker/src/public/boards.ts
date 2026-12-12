@@ -24,7 +24,12 @@ export interface ScoreRow {
   bonuses_json: string;
   /** Judges' points on this board (007), already included in `total`. */
   adjustment: number;
+  /** 027: the approved photo's version (its id), for an active entrant; only `scoreRows` reads it. */
+  avatar?: number | null;
 }
+
+/** 027: joins an entrant's approved photo (null for a suspended entrant), aliased `av`, to `players p`. */
+export const AVATAR_JOIN = "LEFT JOIN avatars av ON av.player_id = p.id AND av.state = 'approved' AND p.status = 'active'";
 
 type StoredRow = Omit<ScoreRow, 'adjustment'>;
 
@@ -36,8 +41,9 @@ export async function scoreRows(db: D1Database, contestId: string, boardId: stri
   const [rows, adjs] = await db.batch([
     db
       .prepare(
-        `SELECT s.player_id, p.callsign, e.grp, e.first_upload_at, s.total, s.entities, s.credits, s.reached_at, s.completed_at, s.breakdown_json, s.bonuses_json
-           FROM scores s JOIN entries e ON e.contest_id = s.contest_id AND e.player_id = s.player_id JOIN players p ON p.id = s.player_id
+        `SELECT s.player_id, p.callsign, e.grp, e.first_upload_at, s.total, s.entities, s.credits, s.reached_at, s.completed_at, s.breakdown_json, s.bonuses_json,
+                av.id AS avatar
+           FROM scores s JOIN entries e ON e.contest_id = s.contest_id AND e.player_id = s.player_id JOIN players p ON p.id = s.player_id ${AVATAR_JOIN}
           WHERE s.contest_id = ?1 AND s.board = ?2 AND e.status = 'active' AND p.status <> 'deleted'`,
       )
       .bind(contestId, boardId),
@@ -143,6 +149,8 @@ export interface BoardView {
     /** Judges' points (007), included in `total`; 0 when none. */
     adjustment: number;
     movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
+    /** 027: the approved photo's version, or null for the badge. */
+    avatar: number | null;
   }[];
 }
 
@@ -156,6 +164,8 @@ export interface RecordRow {
   adjustment: number;
   breakdown_json: string;
   bonuses_json: string;
+  /** 027: the approved photo's version, or null. */
+  avatar: number | null;
 }
 
 /**
@@ -166,9 +176,10 @@ export async function finalRecord(db: D1Database, contestId: string, board?: str
   const rows = (
     await db
       .prepare(
-        `SELECT board, player_id, rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json FROM result_rows
-          WHERE contest_id = ?1 AND revision = (SELECT MAX(revision) FROM result_revisions WHERE contest_id = ?1) ${board ? 'AND board = ?2' : ''}
-          ORDER BY board, rank, callsign`,
+        `SELECT r.board, r.player_id, r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar
+           FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN}
+          WHERE r.contest_id = ?1 AND r.revision = (SELECT MAX(revision) FROM result_revisions WHERE contest_id = ?1) ${board ? 'AND r.board = ?2' : ''}
+          ORDER BY r.board, r.rank, r.callsign`,
       )
       .bind(...(board ? [contestId, board] : [contestId]))
       .all<RecordRow>()
@@ -220,6 +231,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
           breakdown: JSON.parse(r.breakdown_json) as Record<string, number>,
           bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
           adjustment: r.adjustment,
+          avatar: r.avatar ?? null,
         })),
       };
     }
@@ -235,6 +247,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
       .all<{ week: string; player_id: number; rank: number }>(),
   ]);
   const ranked = rankScores(contest, boardId, rows);
+  const avatars = new Map(rows.map((r) => [r.player_id, r.avatar ?? null]));
   const before = new Map(snap.results.map((s) => [s.player_id, s.rank]));
   const week = snap.results[0]?.week ?? null;
   const keys = [...new Set(ranked.flatMap((r) => Object.keys(r.score.breakdown)))].sort();
@@ -264,6 +277,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         bonuses: r.score.bonuses.map((b) => ({ label: b.label, points: b.points })),
         adjustment: r.adjustment,
         ...(movement ? { movement } : {}),
+        avatar: avatars.get(r.playerId) ?? null,
       };
     }),
   };

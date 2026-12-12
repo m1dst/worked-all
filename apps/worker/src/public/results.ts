@@ -6,7 +6,7 @@
 import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
-import { columnLabel } from './boards.js';
+import { AVATAR_JOIN, columnLabel } from './boards.js';
 
 export interface ResultsView {
   contest: { id: string; title: string; status: string };
@@ -169,6 +169,8 @@ export interface ResultsBoardView {
     breakdown: Record<string, number>;
     adjustment: number;
     bonuses: { label: string; points: number }[];
+    /** 027: the approved photo's version, or null for the badge. */
+    avatar: number | null;
   }[];
 }
 
@@ -192,10 +194,21 @@ export async function resultsBoardView(
   const rows = (
     await db
       .prepare(
-        'SELECT rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json FROM result_rows WHERE contest_id = ?1 AND revision = ?2 AND board = ?3 ORDER BY rank, callsign',
+        `SELECT r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar
+           FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN}
+          WHERE r.contest_id = ?1 AND r.revision = ?2 AND r.board = ?3 ORDER BY r.rank, r.callsign`,
       )
       .bind(contestId, n, boardId)
-      .all<{ rank: number; callsign: string; grp: string | null; total: number; adjustment: number; breakdown_json: string; bonuses_json: string }>()
+      .all<{
+        rank: number;
+        callsign: string;
+        grp: string | null;
+        total: number;
+        adjustment: number;
+        breakdown_json: string;
+        bonuses_json: string;
+        avatar: number | null;
+      }>()
   ).results;
   const parsed = rows.map((r) => ({ ...r, breakdown: JSON.parse(r.breakdown_json) as Record<string, number> }));
   const keys = [...new Set(parsed.flatMap((r) => Object.keys(r.breakdown)))].sort();
@@ -210,6 +223,7 @@ export async function resultsBoardView(
       breakdown: r.breakdown,
       adjustment: r.adjustment,
       bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
+      avatar: r.avatar ?? null,
     })),
   };
 }

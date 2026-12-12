@@ -129,7 +129,13 @@ export async function approveAvatar(
       )
       .bind(a.id, a.now, a.actor),
     db.prepare(`DELETE FROM avatar_notices WHERE player_id = ?2 AND ${still}`).bind(a.id, w.playerId),
-    bumpPlayerContestsStmt(db, w.playerId, a.now),
+    // The contests' public caches, only while the photo is still waiting (a refusal changes nothing).
+    db
+      .prepare(
+        `INSERT INTO contest_versions (contest_id, scores_version, updated_at) SELECT contest_id, 1, ?3 FROM entries WHERE player_id = ?2 AND ${still}
+         ON CONFLICT (contest_id) DO UPDATE SET scores_version = scores_version + 1, updated_at = excluded.updated_at`,
+      )
+      .bind(a.id, w.playerId, a.now),
     db.prepare("DELETE FROM avatars WHERE id = ?1 AND state = 'waiting'").bind(a.id),
   ]);
   if (!r[r.length - 1]!.meta.changes) throw decided();
