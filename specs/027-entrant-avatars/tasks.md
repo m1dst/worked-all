@@ -240,10 +240,13 @@ old deleted); remove (badge shows, photo deleted).
   `apps/worker/src/entrants/deletion.ts`; suspension and restore bump the player's contests if they
   don't already; `exportFor` in `apps/worker/src/entrants/export.ts` gains `avatar: { approved,
   waiting }` as data URIs with dates; tests in the existing deletion, suspension and export tests.
-- [ ] T034 End-to-end `tests/e2e/avatars.spec.ts` (desktop and phone projects) following
+- [X] T034 End-to-end `tests/e2e/avatars.spec.ts` (desktop and phone projects) following
   quickstart.md §2, including the orientation fixture opening portrait, axe on the account and
   organiser pages, keyboard-only editing, and 320 px; add the account editor to
   `tests/e2e/a11y.spec.ts`'s page list.
+  *Done: the editor's axe and target-size check runs in `avatars.spec.ts` (it needs a photo chosen
+  first); `/account` itself, with "Your photo", is already in `a11y.spec.ts`. Public pages are checked
+  as a new visitor, since a browser may reuse them for 30 seconds.*
 - [ ] T035 [P] Docs: `docs/FREE_TIER_BUDGET.md` "Avatars" line (research R14); requirement rows
   FR-001–FR-025 in `docs/TRACEABILITY.md`; the help page section on photos in
   `apps/web/src/pages/Help.tsx`; README feature list.

@@ -120,7 +120,7 @@ export function AvatarReview({ onChange }: { onChange: () => void }) {
       <p>Takes an approved photo down at once; the entrant's badge shows instead and they see your reason.</p>
       <div className="form form--inline">
         <Field
-          label="Callsign"
+          label="Callsign whose photo to remove"
           name="avatar-remove"
           autoComplete="off"
           autoCapitalize="characters"

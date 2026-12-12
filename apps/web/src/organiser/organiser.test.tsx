@@ -161,7 +161,7 @@ describe('Photos waiting (027 US5)', () => {
     const section = await screen.findByRole('region', { name: /Photos waiting/ });
     const open = within(section).getByRole('button', { name: 'Remove photo' }) as HTMLButtonElement;
     expect(open.disabled).toBe(true);
-    await userEvent.type(within(section).getByLabelText('Callsign'), 'm0ccc');
+    await userEvent.type(within(section).getByLabelText('Callsign whose photo to remove'), 'm0ccc');
     await userEvent.click(open);
     const dialog = screen.getByRole('dialog', { name: "Remove M0CCC's photo?" });
     await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'Not a photo of you.');
