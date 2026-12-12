@@ -15,6 +15,7 @@ import { REVEALED_SECRETS_SQL } from '../../contests/secrets.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
 import { cardsView } from '../../public/bingo.js';
 import { codes } from '../errors.js';
+import { RULES_TEXT_VERSION } from '@worked-all/rules-engine';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -93,9 +94,10 @@ async function rules(c: RequestContext<WorkerEnv>): Promise<Response> {
   const version = c.env.DB.prepare(
     `SELECT c.rules_hash || ':' || COALESCE((SELECT group_concat(version, ',') FROM (SELECT version FROM contest_refdata_applied WHERE contest_id = c.id ORDER BY id)), '')
             || ':' || ${REVEALED_SQL} || ':' || COALESCE((SELECT fingerprint FROM contest_seeds WHERE contest_id = c.id), '')
-            || ':' || ${REVEALED_SECRETS_SQL} AS v
+            || ':' || ${REVEALED_SECRETS_SQL}
+            || ':' || COALESCE((SELECT max(id) FROM contest_amendments WHERE contest_id = c.id), 0) || ':t' || ?3 AS v
        FROM contests c WHERE c.id = ?1`,
-  ).bind(id, c.now);
+  ).bind(id, c.now, RULES_TEXT_VERSION);
   return serve(c, `rules:${id}`, version, () => rulesView(c.env.DB, createD1RefStore(c.env.DB), id, c.now), 'No such contest.');
 }
 

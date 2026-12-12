@@ -277,6 +277,16 @@ function bonusSentences(cc: CompiledContest, bonuses: Bonus[], label: string): s
   });
 }
 
+/**
+ * The rules page's wording and layout version. Part of the cached rules page's key, so a change to
+ * how rules are written (not what they say) rebuilds every contest's page on deploy. Bump it with
+ * any change here, in phrases or in describe that changes a rendered page.
+ *
+ * 1  as first published.
+ * 2  month-by-month bonus times as one table; revealed secret bonuses as a table.
+ */
+export const RULES_TEXT_VERSION = 2;
+
 export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): RulesView {
   const c = cc.contest;
   const label = c.entity.label;
