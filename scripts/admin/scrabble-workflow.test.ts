@@ -40,7 +40,7 @@ describe('a new Scrabble year from the template', () => {
     for (const r of secrets.scopes.flatMap((s) => s.rules)) expect(plain.text).not.toContain(r.description);
     const revealed = await admin('contest', 'rules', FILE, '--secrets', SECRETS, '--as-revealed');
     const one = secrets.scopes[0]!.rules[0]!;
-    expect(revealed.text).toContain(`${one.label} (×${one.times}): ${one.description}.`);
+    expect(revealed.text).toContain(`| ${one.label} | ${one.description.charAt(0).toUpperCase()}${one.description.slice(1)} | ×${one.times} |`);
 
     // A log with a contact in January's ×3 window: the preview scores it with the secrets file.
     const jan = secrets.scopes.find((s) => s.scope === 'jan')!.rules.find((r) => r.times === 3)!;

@@ -123,7 +123,8 @@ test('scores with the secret bonus, keeps it secret until uploads close, then ch
   await expect(later.getByRole('status')).toHaveText(/^✓ These rules match the fingerprint published with the contest\./);
   await axe(later, 'secret checker (after)');
   await later.goto(`/contests/${ID}/rules`);
-  await expect(later.getByText('Friday at five (×3): Fridays from 17:00 to 17:59 UTC.')).toBeVisible();
+  const revealed = later.getByRole('table', { name: 'Secret bonuses, now revealed' });
+  await expect(revealed.getByRole('row', { name: 'Friday at five Fridays from 17:00 to 17:59 UTC ×3' })).toBeVisible();
 });
 
 test('the playground checks a pasted secrets file against the rules', async ({ page }) => {

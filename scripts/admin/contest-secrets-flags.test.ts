@@ -43,7 +43,7 @@ describe('contest rules --secrets', () => {
       'data/private/contests/secret-test.secrets.json',
       '--as-revealed',
     ]);
-    expect(revealed.text).toContain('Friday at five (×3): Fridays from 17:00 to 17:59 UTC.');
+    expect(revealed.text).toContain('| Friday at five | Fridays from 17:00 to 17:59 UTC | ×3 |');
   });
 
   it('refuses a secrets file git would commit', async () => {
