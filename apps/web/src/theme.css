@@ -116,6 +116,8 @@
   /* 027: callsign badges, the avatar of every entrant without an approved photo. Eight deep
      colours, each carrying white letters at AA contrast; a badge's colour comes from its callsign. */
   --wa-avatar-ink: #ffffff;
+  /* 027: dims the corners outside the round frame in the photo editor. */
+  --wa-avatar-guide: rgb(255 255 255 / 60%);
   --wa-avatar-blue: #1d4ed8;
   --wa-avatar-green: #15803d;
   --wa-avatar-purple: #7e22ce;

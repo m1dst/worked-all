@@ -154,14 +154,14 @@ right way up; previews exactly what is saved.
 **Independent test**: a wide fixture photo zoomed, moved and turned once saves the framed part the
 right way up; the same using only the keyboard.
 
-- [ ] T020 [P] [US3] Failing tests `apps/web/src/avatar/frame.test.ts`, then
+- [X] T020 [P] [US3] Failing tests `apps/web/src/avatar/frame.test.ts`, then
   `apps/web/src/avatar/frame.ts` (pure): `cover(w, h, rotation)` scale; `clamp(state)` so the
   picture always covers the square at any zoom 1–4 and rotation 0/90/180/270; `zoomAt`,
   `move(dx, dy)`, `rotate()`, `reset()`; `drawParams(state, outSize)` for `drawImage`.
-- [ ] T021 [P] [US3] Orientation: load with `createImageBitmap(file, { imageOrientation: 'from-image' })`
+- [X] T021 [P] [US3] Orientation: load with `createImageBitmap(file, { imageOrientation: 'from-image' })`
   in `apps/web/src/avatar/load.ts`, with a test that the EXIF orientation-6 fixture produces a
   portrait bitmap (skipped where the test environment can't decode; covered by T034).
-- [ ] T022 [US3] `apps/web/src/avatar/AvatarEditor.tsx` with `apps/web/src/avatar/editor.test.tsx`:
+- [X] T022 [US3] `apps/web/src/avatar/AvatarEditor.tsx` with `apps/web/src/avatar/editor.test.tsx`:
   a square viewport canvas with the round guide, pointer drag (mouse, pen, touch; `touch-action:
   none` by class), a labelled zoom slider, wheel and `+`/`-`, arrow keys to move, "Turn" and
   "Reset" buttons (and `R`), large and small preview canvases drawn from the same `drawParams`;
