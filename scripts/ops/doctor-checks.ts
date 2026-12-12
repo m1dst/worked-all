@@ -11,6 +11,8 @@ import { accountEnv, nodeVersionOk, UsageError, type OpsContext } from './common
 import { readManifest, type Manifest } from './installation.js';
 import { databaseNameFor, FIRST_MIGRATION, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig } from './product.js';
 import { PORTABILITY } from './rules.js';
+import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
+import { flaglessEntities } from '../../apps/worker/src/refdata/flag-coverage.js';
 
 export type Status = 'ok' | 'advice' | 'fail';
 export interface Check {
@@ -301,6 +303,29 @@ export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts
                 fix: 'npm run deploy',
               },
         );
+      }
+    }
+
+    // 028: a warning, never a failure, when entities of the country file in force have no flag.
+    {
+      const { db: d1, dispose } = await c.openDb(config);
+      try {
+        const v = await createD1RefStore(d1).latestVersion({ compiled: true });
+        const flagless = v?.compiledJson ? flaglessEntities(v.compiledJson) : null;
+        if (flagless)
+          add(
+            flagless.length
+              ? {
+                  section: 'Site',
+                  name: 'Flags',
+                  status: 'advice',
+                  detail: `${flagless.length} entities show the placeholder for want of a table row (${flagless.join(', ')})`,
+                  fix: "update radio-kit's flag table",
+                }
+              : { section: 'Site', name: 'Flags', status: 'ok', detail: 'every entity in the country file in force has a flag' },
+          );
+      } finally {
+        await dispose();
       }
     }
 

@@ -66,6 +66,28 @@ describe('doctor', () => {
     expect(out).toMatch(/✓ Database size: 0\.2 MB of 500 MB \(0%\)/);
   }, 300_000);
 
+  it('028: says whether every entity of the country file in force has a flag; a gap is advice, never a failure', async () => {
+    const { f, c } = await installed();
+    expect(await doctor(c, [])).toBe(0);
+    expect(c.lines.join('\n')).toMatch(/✓ Flags: every entity in the country file in force has a flag/);
+    const { db, dispose } = await f.openDb(join(c.root, 'wrangler.jsonc'));
+    try {
+      // Another entity, as if AD1C added one the flag table doesn't know yet.
+      await db
+        .prepare(
+          "UPDATE country_file_versions SET compiled_json = json_insert(compiled_json, '$.entities[#]', json_set(json_extract(compiled_json, '$.entities[0]'), '$.primaryPrefix', 'QQ9'))",
+        )
+        .run();
+    } finally {
+      await dispose();
+    }
+    c.lines.length = 0;
+    expect(await doctor(c, [])).toBe(0);
+    const out = c.lines.join('\n');
+    expect(out).toMatch(/! Flags: 1 entities show the placeholder for want of a table row \(QQ9\)/);
+    expect(out).toMatch(/update radio-kit's flag table/);
+  }, 300_000);
+
   it.each([
     ['a missing IP_HASH_SALT', (f: FakeAccount) => void f.secrets.delete('IP_HASH_SALT'), /✗ Secrets: IP_HASH_SALT is missing/, 'npm run deploy'],
     [

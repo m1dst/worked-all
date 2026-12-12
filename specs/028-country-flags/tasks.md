@@ -254,7 +254,7 @@ entrant has no flag; certificates have none.
   - `checkPage` (axe) on each page; no sideways scroll at 320 px.
   - Every request stays on the site.
   - Use `WA_E2E_PORT=8790` and run the **whole** e2e suite before pushing.
-- [ ] T031 [P] Import and doctor reporting.
+- [X] T031 [P] Import and doctor reporting.
   - The country-file import report prints `Entities without a flag: …`, in the refdata import code
     under `apps/worker/src/refdata/` and `scripts/refdata.ts`.
   - `scripts/doctor.ts` adds the flags line from contracts/cli.md, as a warning.
