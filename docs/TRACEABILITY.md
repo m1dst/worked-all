@@ -713,3 +713,46 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | SC-004 one A4 page, "Unofficial" | `tests/e2e/fun-awards.spec.ts`; `certificate.test.tsx` | covered |
 | SC-005 rebuilds and reference data change nothing | `finalise.test.ts` | covered |
 | SC-006 the section passes the accessibility check at 320 px | `tests/e2e/fun-awards.spec.ts` (axe, reflow) | covered |
+
+## 027 entrant avatars
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 every entrant has an avatar; a badge of the last three characters without a photo | `apps/web/src/avatar/badge.test.ts`; `avatar.test.tsx`; `entrant.test.tsx`; `leaderboard.test.tsx`; `tests/e2e/avatars.spec.ts` | covered |
+| FR-002 the badge colour from the theme by the callsign alone | `badge.test.ts`; `apps/web/src/contrast.test.ts` (eight colours, 4.5:1) | covered |
+| FR-003 a badge needs no file and no request | `avatar.test.tsx` (a span, no image) | covered |
+| FR-004 choose a photo, or take one on a phone | `apps/web/src/pages/account.test.tsx`; `tests/e2e/avatars.spec.ts` | covered |
+| FR-005 a preview exactly as saved | `apps/web/src/avatar/editor.test.tsx` (the saved drawing equals the previews); `avatars.spec.ts` | covered |
+| FR-006 move, zoom, turn and reset; mouse, touch and keyboard; phone photos the right way up | `frame.test.ts`; `editor.test.tsx`; `load.test.ts`; `avatars.spec.ts` (touch drag, keyboard, sideways photo) | covered |
+| FR-007 a fixed-size square, edge to edge | `frame.test.ts` (500 frames cover the square); `apps/worker/test/avatars/check.test.ts` (exact sizes) | covered |
+| FR-008 Cancel stores nothing | `account.test.tsx`; `avatars.spec.ts` | covered |
+| FR-009 only the entrant changes their own photo | `apps/worker/test/avatars/me.test.ts` (signed out, other entrants, cross-origin, suspended) | covered |
+| FR-010 PNG, JPEG or WebP by content | `check.test.ts`; `me.test.ts` (every unsafe fixture refused); radio-kit `inspectRaster` tests | covered |
+| FR-011 checked on arrival: type, bytes, size | `check.test.ts`; `me.test.ts` (body limit) | covered |
+| FR-012 no hidden details stored | radio-kit `stripMetadata`; `encode.test.ts`; `me.test.ts` (EXIF, GPS, text, profile refused) | covered |
+| FR-013 served from the site with the checked type and strict headers | `serve.test.ts`; `apps/worker/test/avatars/public.test.ts` (stored bytes that no longer pass are not served) | covered |
+| FR-014 a daily limit on saves | `me.test.ts` (the 11th save, the next day) | covered |
+| FR-015 named by the site; no uploaded name kept | `serve.test.ts` (`avatar.<ext>`); `public.test.ts` | covered |
+| FR-016 approval before showing | `organiser.test.ts`; `public.test.ts` (a waiting photo is 404); `avatars.spec.ts` | covered |
+| FR-016a one waiting photo; replacing or withdrawing deletes it | `me.test.ts` | covered |
+| FR-016b organisers see waiting photos and decide | `organiser.test.ts`; `apps/web/src/organiser/organiser.test.tsx`; `scripts/entrants/avatars.test.ts`; attention in `organisers.test.ts` | covered |
+| FR-016c remove an approved photo with a reason | `organiser.test.ts`; `organiser.test.tsx`; `avatars.test.ts` | covered |
+| FR-016d the entrant sees waiting, rejected or removed, and why | `account.test.tsx`; `me.test.ts` (dismiss); `avatars.spec.ts` | covered |
+| FR-016e a late decision changes nothing and says so | `organiser.test.ts` (409, nothing changed, including the contest caches) | covered |
+| FR-017 replaced, withdrawn, rejected or removed photos are deleted | `me.test.ts`; `organiser.test.ts` | covered |
+| FR-018 audited without the picture | `me.test.ts`; `organiser.test.ts`; `apps/worker/test/audit.test.ts` | covered |
+| FR-019 suspended or deleted accounts show no photo; deletion deletes it | `public.test.ts`; `apps/worker/test/public/avatars-views.test.ts`; `deletion.test.ts`; `scripts/entrants/entrants.test.ts` (suspend refreshes the pages) | covered |
+| FR-020 approved photos public; waiting ones private and never shared-cached | `public.test.ts`; `me.test.ts` (`no-store, private`) | covered |
+| FR-021 entrant page, header, leaderboard and results rows | `avatars-views.test.ts`; `entrant.test.tsx`; `leaderboard.test.tsx`; `avatars.spec.ts` | covered |
+| FR-022 a failed picture falls back to the badge | `avatar.test.tsx` | covered |
+| FR-023 a change shows when a page next loads | `avatars-views.test.ts` (the cached board is rebuilt); `avatars.spec.ts`. A browser may reuse a public page it has just loaded for 30 seconds, as for every public page (006) | covered, within 30 seconds for a returning browser |
+| FR-024 not on certificates | no certificate code reads avatars (`apps/web/src/pages/CertificateArt.tsx` unchanged) | covered |
+| FR-025 no extra request per row; within the free plan | `avatars-views.test.ts` (same queries with 200 photos); docs/FREE_TIER_BUDGET.md § 027 | covered |
+| SC-001 every entrant shows an avatar | `avatars.spec.ts` | covered |
+| SC-002 choose, frame and save in under a minute | `avatars.spec.ts` (seconds, both sizes) | covered |
+| SC-003 every unsafe test file refused | `me.test.ts`; `check.test.ts` | covered |
+| SC-004 no hidden details stored | `encode.test.ts`; `me.test.ts`; radio-kit tests | covered |
+| SC-005 no one changes another's photo; waiting photos private | `me.test.ts`; `organiser.test.ts` (404 for entrants) | covered |
+| SC-006 a 200-photo board within the limits | `avatars-views.test.ts`; docs/FREE_TIER_BUDGET.md | covered |
+| SC-007 accessibility, keyboard and 320 px | `avatars.spec.ts` (axe, keyboard, 320 px); `contrast.test.ts` | covered |
+| SC-008 an organiser decides in under 30 seconds | `avatars.spec.ts` (approve and reject from the page) | covered |

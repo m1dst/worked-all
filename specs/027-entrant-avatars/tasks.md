@@ -247,7 +247,7 @@ old deleted); remove (badge shows, photo deleted).
   *Done: the editor's axe and target-size check runs in `avatars.spec.ts` (it needs a photo chosen
   first); `/account` itself, with "Your photo", is already in `a11y.spec.ts`. Public pages are checked
   as a new visitor, since a browser may reuse them for 30 seconds.*
-- [ ] T035 [P] Docs: `docs/FREE_TIER_BUDGET.md` "Avatars" line (research R14); requirement rows
+- [X] T035 [P] Docs: `docs/FREE_TIER_BUDGET.md` "Avatars" line (research R14); requirement rows
   FR-001–FR-025 in `docs/TRACEABILITY.md`; the help page section on photos in
   `apps/web/src/pages/Help.tsx`; README feature list.
 - [ ] T036 [P] Screenshots: retake any README screenshot that now shows avatars (header,
