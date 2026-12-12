@@ -474,6 +474,20 @@ read moved into the existing count.
   certificate adds one for its figure. The print-all page reads the current revision's fun
   certificates, one view each, at most 17 kinds' winners.
 
+## 027 entrant avatars
+
+| What | Cost | Notes |
+|---|---|---|
+| A badge | none | Drawn by the page from the callsign: no request, no row |
+| A photo in a list (leaderboard, results) | one Worker request and one D1 row read per photo, only for a browser without that version | `loading="lazy"`, fixed sizes; a year's cache at the current version (research R6, R14) |
+| A first visit to a 200-entrant board, every entrant with a photo | at most 200 requests, about 600 KB | Later visits cost nothing until a photo changes |
+| The version beside each row | no extra query | A join in the board, entrant and results queries; a 200-row board makes the same number of queries with photos as without (`avatars-views.test.ts`, SC-006) |
+| Saving a photo | one batch (4 statements), at most 10 a day per entrant | About 56 KB per photo; the check reads each byte once (radio-kit `inspectRaster`) |
+| Storage | at most 56 KB approved plus 56 KB waiting per entrant | 1,000 entrants with photos ≈ 112 MB of a 500 MB database |
+| Status report | no extra statement | The waiting count rides in the alias-requests query (budget 15 statements) |
+
+The daily allowance is 100,000 requests; a club site has tens of visitors a day.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -492,6 +506,10 @@ read moved into the existing count.
    board. Shared checks are computed once per QSO and reused across boards (research R11).
 
 ## History
+
+- 2026-12-12: 027 entrant avatars (section above): pictures cost one request and one row read per
+  photo per browser and version; no extra queries for the version; up to 112 KB of storage per
+  entrant.
 
 - 2026-12-11: migration 0014 (credits without rowid): a credit is 1 row written instead of 3, for
   uploads, rescoring and re-runs alike. Every credits query still seeks by the primary key

@@ -3,6 +3,7 @@
  * to everyone. On their own page, the entrant also sees "What you need next" and a link to their
  * explained contacts (005). Never contacts, worked callsigns or times.
  */
+import { Avatar } from '../avatar/Avatar.js';
 import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
@@ -17,6 +18,8 @@ import { QrzLink } from '../frame/QrzLink.js';
 
 interface EntrantView {
   callsign: string;
+  /** 027: the approved photo's version, or null for the callsign badge. */
+  avatar?: number | null;
   group: string | null;
   contest: { id: string; title: string };
   boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number; adjustment?: number }[];
@@ -83,7 +86,10 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
           <QrzLink callsign={view.callsign}>{`View ${view.callsign} on QRZ.com`}</QrzLink>
         </p>
       </PageBanner>
-      {view.group && <p>Club: {view.group}</p>}
+      <div className="entrant-head">
+        <Avatar callsign={view.callsign} size="large" version={view.avatar} />
+        {view.group && <p>Club: {view.group}</p>}
+      </div>
       {view.boards.length === 0 ? (
         <p>No score yet.</p>
       ) : (

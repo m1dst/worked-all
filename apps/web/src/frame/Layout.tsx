@@ -3,6 +3,7 @@
  * logo (or name) and navigation, a menu button at narrow widths, the page, and a dark footer. The
  * session-lost banner offers sign-in and returns the entrant to the same page.
  */
+import { Avatar } from '../avatar/Avatar.js';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { useApp } from '../lib/app-state.js';
@@ -82,6 +83,7 @@ function Header() {
                 </li>
                 <li>
                   <Link to="/account">
+                    <Avatar callsign={principal.callsign} size="small" version={roles?.avatar} />
                     Account <span className="nav-call">({principal.callsign})</span>
                   </Link>
                 </li>

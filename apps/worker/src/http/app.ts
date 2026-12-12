@@ -11,6 +11,7 @@ import { registerHealthRoutes } from './routes/health.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerPlaygroundRoutes } from './routes/playground.js';
 import { registerMeRoutes } from './routes/me.js';
+import { registerAvatarRoutes } from './routes/avatars.js';
 import { registerPublicRoutes } from './routes/public.js';
 import { registerResultsRoutes } from './routes/results.js';
 import { registerCertificateRoutes } from './routes/certificates.js';
@@ -40,6 +41,7 @@ export function buildRouter(): Router<WorkerEnv> {
     registerCertificateRoutes,
     registerPlaygroundRoutes,
     registerOrganiserRoutes,
+    registerAvatarRoutes,
   ])
     register(router);
   return router;

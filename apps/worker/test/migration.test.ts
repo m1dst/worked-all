@@ -86,6 +86,9 @@ describe('migration 0001_refdata', () => {
         // 026 (migration 0013)
         'fun_award_results',
         'fun_award_settings',
+        // 027 (migration 0015)
+        'avatar_notices',
+        'avatars',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

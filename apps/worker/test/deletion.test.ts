@@ -1,5 +1,6 @@
 /** 004 T074 (US7 AS2–AS4; FR-009, FR-030; SC-010): deleting an account. */
 import { env } from 'cloudflare:test';
+import { AVATAR_FIXTURES } from '../../../tests/fixtures/avatars/fixtures.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import wae2027 from '../../../contests/presets/wae-2027.json';
 import { runCommand } from '../../../scripts/entrants/commands.js';
@@ -84,5 +85,28 @@ describe('POST /me/delete', () => {
     const redeem = await client().post('/auth/recover', { callsign: 'M1DST', recoveryCode: (r.json as { code: string }).code });
     expect(redeem.status).toBe(200);
     expect(redeem.json.principal.callsign).toBe('M1DST');
+  });
+});
+
+const avatarPhoto = (ext: 'webp' | 'png', type: string) => ({
+  large: `data:${type};base64,${AVATAR_FIXTURES[`large.${ext}`]!}`,
+  small: `data:${type};base64,${AVATAR_FIXTURES[`small.${ext}`]!}`,
+});
+
+describe('027: photos', () => {
+  it('deleting an account deletes its photos and notice, and the public picture is gone', async () => {
+    await setSetting('registration.mode', 'open');
+    const { c } = await registerAs('M1DST');
+    const id = (await c.post('/me/avatar', avatarPhoto('webp', 'image/webp'))).json.waiting.id;
+    await env.DB.batch([
+      env.DB.prepare("UPDATE avatars SET state = 'approved', approved_at = 1, approved_by = 'test' WHERE id = ?1").bind(id),
+      env.DB.prepare("INSERT INTO avatar_notices (player_id, kind, reason, at) SELECT player_id, 'removed', 'x', 0 FROM avatars WHERE id = ?1").bind(id),
+    ]);
+    await c.post('/me/avatar', avatarPhoto('png', 'image/png'));
+    expect((await client().raw('GET', '/avatars/M1DST')).status).toBe(200);
+    expect((await c.post('/me/delete', { confirmCallsign: 'M1DST' })).status).toBe(200);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM avatars').first<{ n: number }>())!.n).toBe(0);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM avatar_notices').first<{ n: number }>())!.n).toBe(0);
+    expect((await client().raw('GET', '/avatars/M1DST')).status).toBe(404);
   });
 });

@@ -1,7 +1,8 @@
 /** 004 T073 (US7 AS1; FR-029, FR-032): the account view and "download my data". */
 import { env } from 'cloudflare:test';
+import { AVATAR_FIXTURES } from '../../../tests/fixtures/avatars/fixtures.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { client, registerAs, setSetting } from './client.js';
+import { client, registerAs, setSetting, T0 } from './client.js';
 import { wae2027Entry } from './fixtures.js';
 
 beforeEach(() => setSetting('registration.mode', 'open'));
@@ -59,5 +60,26 @@ describe('GET /me/export', () => {
     );
     expect(ipHashes.length).toBeGreaterThan(0);
     for (const h of ipHashes) expect(text).not.toContain(h);
+  });
+});
+
+describe('GET /me/export (027 photos)', () => {
+  it('includes the approved and waiting photos as data URIs with their dates', async () => {
+    const { c } = await registerAs('M1DST');
+    expect((await c.get('/me/export')).json.avatar).toEqual({ approved: null, waiting: null });
+    const uri = (n: string, t: string) => `data:${t};base64,${AVATAR_FIXTURES[n]!}`;
+    const id = (await c.post('/me/avatar', { large: uri('large.webp', 'image/webp'), small: uri('small.webp', 'image/webp') })).json.waiting.id;
+    await env.DB.prepare("UPDATE avatars SET state = 'approved', approved_at = ?2, approved_by = 'test' WHERE id = ?1")
+      .bind(id, T0 + 60)
+      .run();
+    await c.post('/me/avatar', { large: uri('large.png', 'image/png'), small: uri('small.png', 'image/png') });
+    const r = (await c.get('/me/export')).json.avatar;
+    expect(r.approved).toEqual({
+      sentAt: '2027-01-10T12:00:00Z',
+      approvedAt: '2027-01-10T12:01:00Z',
+      large: uri('large.webp', 'image/webp'),
+      small: uri('small.webp', 'image/webp'),
+    });
+    expect(r.waiting).toEqual({ sentAt: '2027-01-10T12:00:00Z', large: uri('large.png', 'image/png'), small: uri('small.png', 'image/png') });
   });
 });

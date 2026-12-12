@@ -1,4 +1,4 @@
-/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, and FAQs. */
+/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, your photo (027), and FAQs. */
 import { Link } from '@sdarc/radio-kit/web';
 import { LOGGERS } from '../lib/loggers.js';
 
@@ -22,6 +22,9 @@ export function Help() {
           </li>
           <li>
             <a href="#custom">Values your log doesn't hold</a>
+          </li>
+          <li>
+            <a href="#photo">Your photo</a>
           </li>
           <li>
             <a href="#faq">Questions</a>
@@ -93,6 +96,26 @@ export function Help() {
         <p>
           Some schemes count things ADIF doesn't record, such as a county. The upload page lists the contacts that need one; you can also add them later from
           "Your contacts".
+        </p>
+      </section>
+
+      <section aria-labelledby="photo">
+        <h2 id="photo" tabIndex={-1}>
+          Your photo
+        </h2>
+        <p>
+          Beside your callsign the site shows a badge with its last three characters. You can show a photo of yourself instead: on{' '}
+          <Link to="/account">your account page</Link>, choose a photo (or take one on a phone), then drag, zoom and turn it until it sits well in the circle.
+          The previews show it exactly as it will appear.
+        </p>
+        <p>
+          An organiser looks at each new photo before anyone else sees it. Until then your badge, or your earlier photo, keeps showing. If they can't accept it,
+          your account page says why. You can withdraw a photo that's waiting, change your photo, or remove it at any time; old photos are deleted.
+        </p>
+        <p>
+          Only the picture is kept: details a camera adds, such as when and where it was taken, are removed before it leaves your device, and the site checks
+          again when it arrives. PNG, JPEG and WebP photos work; some phones save HEIC photos, which not every browser can open, so if yours won't open, save it
+          as JPEG first.
         </p>
       </section>
 

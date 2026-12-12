@@ -3,6 +3,7 @@
  * links to the winners' certificates, per-segment winners, the final table of each board, and the
  * judges' adjustments. Before the results are published it says why there are none yet.
  */
+import { Avatar } from '../avatar/Avatar.js';
 import { useEffect, useState } from 'react';
 import { ApiClientError, Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
@@ -40,7 +41,16 @@ export interface ResultsData {
 interface BoardData {
   board: { id: string; title: string; breakdown: { key: string; label: string }[] };
   revision: number;
-  rows: { rank: number; callsign: string; group: string | null; total: number; breakdown: Record<string, number>; adjustment: number }[];
+  rows: {
+    rank: number;
+    callsign: string;
+    group: string | null;
+    total: number;
+    breakdown: Record<string, number>;
+    adjustment: number;
+    /** 027: the approved photo's version, or null for the callsign badge. */
+    avatar?: number | null;
+  }[];
 }
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -118,7 +128,8 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
               {table.rows.map((r) => (
                 <tr key={r.callsign}>
                   <td>{r.rank <= 3 ? <Place place={r.rank} shared={false} /> : r.rank}</td>
-                  <td>
+                  <td className="results__call">
+                    <Avatar callsign={r.callsign} size="small" version={r.avatar} />
                     <QrzLink callsign={r.callsign} />
                   </td>
                   {groups && <td>{r.group ?? ''}</td>}

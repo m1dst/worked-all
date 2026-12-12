@@ -113,6 +113,19 @@
   --wa-cert-bronze-rim: #8a4b1b;
   --wa-cert-blue: #6db6f0;
   --wa-cert-blue-rim: #1474c4;
+  /* 027: callsign badges, the avatar of every entrant without an approved photo. Eight deep
+     colours, each carrying white letters at AA contrast; a badge's colour comes from its callsign. */
+  --wa-avatar-ink: #ffffff;
+  /* 027: dims the corners outside the round frame in the photo editor. */
+  --wa-avatar-guide: rgb(255 255 255 / 60%);
+  --wa-avatar-blue: #1d4ed8;
+  --wa-avatar-green: #15803d;
+  --wa-avatar-purple: #7e22ce;
+  --wa-avatar-red: #b91c1c;
+  --wa-avatar-teal: #0f766e;
+  --wa-avatar-orange: #c2410c;
+  --wa-avatar-slate: #334155;
+  --wa-avatar-pink: #be185d;
   --wa-cert-ribbon-a: #d7372a;
   --wa-cert-ribbon-b: #1474c4;
   /* classic: the club's navy with blue waves and a gold rule. */

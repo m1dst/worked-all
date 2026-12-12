@@ -5,6 +5,13 @@
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { accountView } from './account.js';
 
+function dataUri(type: string, bytes: ArrayBuffer): string {
+  const u = new Uint8Array(bytes);
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return `data:${type};base64,${btoa(s)}`;
+}
+
 export async function exportFor(db: D1Database, playerId: number, now: number) {
   const p = await db.prepare('SELECT callsign, status FROM players WHERE id = ?1').bind(playerId).first<{ callsign: string; status: string }>();
   if (!p) return null;
@@ -22,6 +29,24 @@ export async function exportFor(db: D1Database, playerId: number, now: number) {
     .prepare('SELECT granted_at, email FROM organisers WHERE player_id = ?1')
     .bind(playerId)
     .first<{ granted_at: number; email: string | null }>();
+  // 027: the entrant's photos, approved and waiting, as they were saved (the data download, 004 FR-029).
+  const photos = (
+    await db
+      .prepare('SELECT state, type, large, small, submitted_at, approved_at FROM avatars WHERE player_id = ?1')
+      .bind(playerId)
+      .all<{ state: 'approved' | 'waiting'; type: string; large: ArrayBuffer; small: ArrayBuffer; submitted_at: number; approved_at: number | null }>()
+  ).results;
+  const photo = (state: 'approved' | 'waiting') => {
+    const r = photos.find((x) => x.state === state);
+    return r
+      ? {
+          sentAt: isoUtc(r.submitted_at),
+          ...(r.approved_at !== null ? { approvedAt: isoUtc(r.approved_at) } : {}),
+          large: dataUri(r.type, r.large),
+          small: dataUri(r.type, r.small),
+        }
+      : null;
+  };
   return {
     exportedAt: isoUtc(now),
     site: 'Worked All',
@@ -44,6 +69,7 @@ export async function exportFor(db: D1Database, playerId: number, now: number) {
     })),
     sessions: view.sessions.map((s) => ({ createdAt: s.createdAt, lastSeenAt: s.lastSeenAt, expiresAt: s.expiresAt })),
     organiser: organiser ? { since: isoUtc(organiser.granted_at), email: organiser.email } : null,
+    avatar: { approved: photo('approved'), waiting: photo('waiting') },
     activity: activity.results.map((a) => ({ at: isoUtc(a.at), action: a.action })),
   };
 }

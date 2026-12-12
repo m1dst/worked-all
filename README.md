@@ -44,6 +44,8 @@ shared service, no licence key, no paid infrastructure. It is the sister project
   ([the scheme library](docs/scheme-library.md)).
 - **A rules playground** (`/playground` on any site): design a scheme in the browser, see its rules
   page and score sample logs against it, without installing anything.
+- **Avatars:** a badge from each member's callsign, or a photo they frame on their phone or computer;
+  an organiser approves each photo before it shows, and hidden details such as location are removed.
 - **No passwords.** Members claim their callsign once and get a private access key. The organiser
   can limit who may register, for example to club members and invited clubs.
 - **The organiser works from the command line** (`npm run admin`), with checks, previews and a

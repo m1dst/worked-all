@@ -73,3 +73,17 @@ describe('entrants commands', () => {
     expect((await run(['entrants', 'show'])).code).toBe(2);
   });
 });
+
+describe('027: suspension and photos', () => {
+  it("suspending and restoring refresh the entrant's contests, so their photo stops and starts showing at once", async () => {
+    await registerAs('M1DST');
+    await wae2027Entry('M1DST');
+    const version = async () =>
+      (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())?.v ?? 0;
+    const v0 = await version();
+    expect((await run(['entrants', 'suspend', 'M1DST', '--reason', 'r'])).code).toBe(0);
+    expect(await version()).toBe(v0 + 1);
+    expect((await run(['entrants', 'restore', 'M1DST', '--reason', 'r'])).code).toBe(0);
+    expect(await version()).toBe(v0 + 2);
+  });
+});

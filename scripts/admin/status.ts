@@ -26,6 +26,7 @@ export function statusText(r: StatusReport, database: string): string {
     `Country file: ${r.countryFile.version ? `${r.countryFile.version}, ${r.countryFile.ageDays} days old` : 'none'}${r.countryFile.staged ? `; update ${r.countryFile.staged.marker} staged` : ''}`,
     `Members sync: ${r.members.lastRun ? `${r.members.lastRun.list} ${r.members.lastRun.status}${r.members.lastRun.finishedAt ? ` ${r.members.lastRun.finishedAt}` : ''}` : 'never run'}${r.members.held ? `; ${r.members.held} held` : ''}`,
     `Alias requests waiting: ${r.aliasRequests}`,
+    `Photos waiting for approval: ${r.avatarsWaiting}`,
     `Recovery codes issued, not yet used: ${r.recoveryCodesOutstanding}`,
     `Last backup: ${r.lastBackup ? `${r.lastBackup.createdAt} (${r.lastBackup.ageDays} days ago), ${r.lastBackup.file}` : 'none'}`,
     `Scheduled jobs: ${r.scheduler.lastRunAt ? `last ran ${r.scheduler.lastRunAt}` : 'never run'}${
