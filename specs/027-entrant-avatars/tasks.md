@@ -55,7 +55,7 @@ and the unsafe set from quickstart.md §1.
   tagging v0.5.0.
 - [X] T007 Pin radio-kit v0.5.0 in `package.json` and `package-lock.json` (`npm run kit:switch`,
   with `npm_config_allow_git=all` on Node 26); `npm run check:kit-pin`.
-- [ ] T008 Failing migration test `apps/worker/test/migration-0015.test.ts`, then
+- [X] T008 Failing migration test `apps/worker/test/migration-0015.test.ts`, then
   `migrations/0015_avatars.sql` exactly as data-model.md:
   - `avatars(id INTEGER PRIMARY KEY AUTOINCREMENT, player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE, state TEXT NOT NULL CHECK (state IN ('waiting','approved')), type TEXT NOT NULL CHECK (type IN ('image/png','image/jpeg','image/webp')), large BLOB NOT NULL CHECK (length(large) BETWEEN 1 AND 48000), small BLOB NOT NULL CHECK (length(small) BETWEEN 1 AND 8000), sha256 TEXT NOT NULL, submitted_at INTEGER NOT NULL, approved_at INTEGER, approved_by TEXT, UNIQUE (player_id, state), CHECK ((state = 'waiting') = (approved_at IS NULL)))`
     and `CREATE INDEX avatars_waiting ON avatars (state, submitted_at)`;
@@ -65,16 +65,16 @@ and the unsafe set from quickstart.md §1.
   both tables to `TABLES` in `apps/worker/test/helpers.ts` and the expected list in
   `apps/worker/test/migration.test.ts`. Header comment: forward-only, rollback by restoring the
   backup or bookmark taken before applying it.
-- [ ] T009 [P] Audit actions `avatar.submit`, `avatar.withdraw`, `avatar.approve`, `avatar.reject`,
+- [X] T009 [P] Audit actions `avatar.submit`, `avatar.withdraw`, `avatar.approve`, `avatar.reject`,
   `avatar.remove` in `apps/worker/src/refdata/audit.ts`; `LIMITS.avatar = { name: 'avatar', max: 10,
   windowSeconds: 86400 }` in `apps/worker/src/identity.ts`.
-- [ ] T010 Failing tests `apps/worker/test/avatars/check.test.ts`, then
+- [X] T010 Failing tests `apps/worker/test/avatars/check.test.ts`, then
   `apps/worker/src/avatars/check.ts` `checkAvatarBody(body)`: both fields are data URIs whose
   declared type matches the bytes and is the same for both; `inspectRaster` passes; large is exactly
   256 × 256 and ≤ 48,000 bytes, small exactly 64 × 64 and ≤ 8,000 bytes; returns
   `{ type, large, small, sha256 }` or a `VALIDATION_FAILED` with `field` and the reason. Uses the
   fixtures from T004.
-- [ ] T011 Failing tests `apps/worker/test/avatars/serve.test.ts`, then
+- [X] T011 Failing tests `apps/worker/test/avatars/serve.test.ts`, then
   `apps/worker/src/avatars/serve.ts` `pictureResponse(row, size, { versioned, private })`: re-runs
   the check on the stored bytes (null → caller answers 404); headers `API_SECURITY_HEADERS`,
   `Content-Type`, `Content-Length`, `Content-Disposition: inline; filename="avatar.<ext>"`,
