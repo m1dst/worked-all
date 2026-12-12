@@ -28,12 +28,12 @@ and the unsafe set from quickstart.md §1.
 - [X] T002 [P] radio-kit (`../radio-kit`, branch `feat/image`): add the `image` module skeleton
   `src/image/index.ts`, the export `"./image": "./src/image/index.ts"` in `package.json`, and `image`
   in the pure project of `vitest.config.ts`.
-- [ ] T003 [P] Avatar size constants in `apps/worker/src/avatars/limits.ts`: `LARGE = { size: 256,
+- [X] T003 [P] Avatar size constants in `apps/worker/src/avatars/limits.ts`: `LARGE = { size: 256,
   maxBytes: 48000 }`, `SMALL = { size: 64, maxBytes: 8000 }`, `MAX_BODY = 80000`,
   `SAVES_PER_DAY = 10`; and the web's copy in `apps/web/src/avatar/limits.ts` (plus
   `MAX_FILE_BYTES = 25 * 1024 * 1024`), with a test keeping the two equal, as
   `apps/web/src/upload/batch-size.ts` does for the upload batch limit.
-- [ ] T004 [P] Fixture generator `tests/fixtures/avatars/make-fixtures.mjs` (Node, no dependency:
+- [X] T004 [P] Fixture generator `tests/fixtures/avatars/make-fixtures.mjs` (Node, no dependency:
   hand-built PNG chunks with zlib, JPEG and WebP from small committed seed files) and the generated
   fixtures in `tests/fixtures/avatars/`, with a README listing what each file is for.
 
