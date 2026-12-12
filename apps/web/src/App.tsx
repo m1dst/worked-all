@@ -6,7 +6,7 @@ import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Account } from './pages/Account.js';
 import { Enter } from './pages/Enter.js';
 import { Home } from './pages/Home.js';
-import { Certificate, FunCertificates, Verify } from './pages/Certificate.js';
+import { Verify } from './pages/Certificate.js';
 import { Contest, type ContestTab } from './pages/Contest.js';
 import { Leaderboard } from './pages/Leaderboard.js';
 import { Entrant } from './pages/Entrant.js';
@@ -30,6 +30,9 @@ const RulesReference = lazy(() => import('./pages/RulesReference.js'));
 // 024: the organiser pages (the contest page carries the engine) load as their own chunks.
 const Organiser = lazy(() => import('./pages/Organiser.js'));
 const OrganiserContest = lazy(() => import('./pages/OrganiserContest.js'));
+// The certificates (artwork, world map, QR encoder) load as their own chunk.
+const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
+const FunCertificates = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.FunCertificates })));
 
 const TITLES: Record<string, string> = {
   '/': 'Contests',
@@ -116,9 +119,19 @@ function Routes() {
   if (board) return <Leaderboard contestId={board.id!} boardId={board.board!} />;
   if (person) return <Entrant contestId={person.id!} callsign={person.callsign!} />;
   if (archived) return <ArchivedScheme id={archived.id!} />;
-  if (cert) return <Certificate certRef={cert.ref!} />;
+  if (cert)
+    return (
+      <Suspense fallback={<p role="status">Loading the certificate…</p>}>
+        <Certificate certRef={cert.ref!} />
+      </Suspense>
+    );
   if (verify) return <Verify certRef={verify.ref!} />;
-  if (funCerts) return <FunCertificates contestId={funCerts.id!} />;
+  if (funCerts)
+    return (
+      <Suspense fallback={<p role="status">Loading the certificates…</p>}>
+        <FunCertificates contestId={funCerts.id!} />
+      </Suspense>
+    );
   if (revision) return <Contest contestId={revision.id!} tab="results" revision={Number(revision.n)} />;
   if (tabMatch?.m) return <Contest contestId={tabMatch.m.id!} tab={tabMatch.t as ContestTab} />;
   switch (path) {

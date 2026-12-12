@@ -95,6 +95,64 @@
   --wa-pill-line: #5a7898;
   --wa-hero-grid: rgb(255 255 255 / 5%);
   --wa-hero-art: #8fb3d9;
+  /* Certificates (owner, 2026-12-12: "really cool designs … lots of colour"). The colour lives in
+     each design's frame and artwork; the words always sit on the light panel, so they read the same
+     in black and white. Rosettes by place: gold, silver, bronze, then the club's blue. */
+  --wa-cert-panel: #ffffff;
+  --wa-cert-panel-line: #d9dee5;
+  --wa-cert-muted: #4b5563;
+  --wa-cert-qr: #111827;
+  --wa-cert-shadow: rgb(0 0 0 / 35%);
+  --wa-cert-map: #e8eef6;
+  --wa-cert-map-own: #b5cfec;
+  --wa-cert-gold: #e9b93c;
+  --wa-cert-gold-rim: #9a6c10;
+  --wa-cert-silver: #cfd6de;
+  --wa-cert-silver-rim: #6b7684;
+  --wa-cert-bronze: #db9358;
+  --wa-cert-bronze-rim: #8a4b1b;
+  --wa-cert-blue: #6db6f0;
+  --wa-cert-blue-rim: #1474c4;
+  --wa-cert-ribbon-a: #d7372a;
+  --wa-cert-ribbon-b: #1474c4;
+  /* classic: the club's navy with blue waves and a gold rule. */
+  --wa-cert-navy: #0b2a4a;
+  --wa-cert-wave-a: #1d5c99;
+  --wa-cert-wave-b: #3d8fd6;
+  --wa-cert-wave-c: #e9b93c;
+  /* tiles: a board of premium squares. */
+  --wa-cert-board: #17624a;
+  --wa-cert-tw: #e0473c;
+  --wa-cert-dw: #f6a9a2;
+  --wa-cert-tl: #2f86c9;
+  --wa-cert-dl: #a9d9ec;
+  --wa-cert-sq: #efe1bd;
+  /* bingo: a purple hall full of coloured balls. */
+  --wa-cert-hall: #3b1a78;
+  --wa-cert-ball-b: #2563eb;
+  --wa-cert-ball-i: #e11d48;
+  --wa-cert-ball-n: #f8fafc;
+  --wa-cert-ball-g: #16a34a;
+  --wa-cert-ball-o: #f59e0b;
+  /* outdoors: a sunrise over the hills. */
+  --wa-cert-sky-a: #ffc25e;
+  --wa-cert-sky-b: #ff7f7a;
+  --wa-cert-sky-c: #8b6fd9;
+  --wa-cert-sun: #fff1a8;
+  --wa-cert-peak-far: #6a58a8;
+  --wa-cert-peak-mid: #2f7f74;
+  --wa-cert-peak-near: #3f9b4f;
+  --wa-cert-snow: #ffffff;
+  --wa-cert-pine: #1d4a30;
+  /* distance: the night sky, a globe and great-circle paths. */
+  --wa-cert-night: #0a1a3f;
+  --wa-cert-night-b: #1c3474;
+  --wa-cert-star: #fff3c4;
+  --wa-cert-ocean: #1e5aa8;
+  --wa-cert-grid: #7cc8f5;
+  --wa-cert-path-a: #22d3ee;
+  --wa-cert-path-b: #f472b6;
+  --wa-cert-path-c: #facc15;
 
   --wa-radius: 12px;
   --wa-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
