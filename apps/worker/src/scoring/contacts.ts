@@ -10,6 +10,9 @@ import { entrantContextFor } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFor } from './contest-cache.js';
 import { storedWinners } from './winners.js';
+import { lookup } from '@sdarc/radio-kit/dxcc';
+import { flagForEntity } from '@sdarc/radio-kit/flags';
+import { countsCountries } from '../public/countries.js';
 
 /** A stored contact, as read from D1 (or the CLI's local copy). */
 export interface ContactRow {
@@ -166,6 +169,8 @@ export interface MyContact {
   /** Required custom fields this contact lacks for the contest. */
   missing: { field: string; label: string }[];
   explanations: Explanation[];
+  /** 028: the worked station's country and flag in a country contest; null when not recognised. */
+  country?: { name: string; flag: string } | null;
 }
 
 export const MY_CONTACTS_PAGE = 100;
@@ -182,7 +187,7 @@ export async function myContacts(
   playerId: number,
   now: number,
   opts: { cursor?: string | null; filter?: 'counted' | 'not-counted' | null } = {},
-): Promise<{ contacts: MyContact[]; next: string | null } | null> {
+): Promise<{ contacts: MyContact[]; next: string | null; countryColumn?: true } | null> {
   const sc = await compiledFor(refStore, db, contestId, now);
   const entrant = sc ? await entrantContextFor(db, contestId, playerId, now) : null;
   if (!sc || !entrant) return null;
@@ -214,6 +219,12 @@ export async function myContacts(
   const required = (sc.cc.contest.customFields ?? []).filter((f) => f.required);
   // 023 (ADR-0024): a secret bonus is named in an explanation only once its period is revealed.
   const revealed = sc.cc.contest.secretBonuses ? revealedScopes(sc.cc.contest, await loadSecretRows(db, contestId), now) : [];
+  // 028: a Country column in a country contest, from the contest's country file.
+  const countries = countsCountries(sc.cc);
+  const countryOf = (call: string): { name: string; flag: string } | null => {
+    const found = lookup(sc.cc.ref.countryTable, call);
+    return found.kind === 'entity' ? { name: found.entity.name, flag: flagForEntity(found.entity.primaryPrefix) } : null;
+  };
   const contacts = page.map((r): MyContact => {
     const eq = engineQsoOf(r, contestId);
     const missing = required.filter((f) => !eq.custom?.[f.id]).map((f) => ({ field: f.id, label: f.label }));
@@ -237,8 +248,13 @@ export async function myContacts(
       excluded: r.excluded === 1,
       missing,
       explanations,
+      ...(countries ? { country: countryOf(r.worked_call) } : {}),
     };
   });
   const last = page.at(-1);
-  return { contacts, next: rows.length > MY_CONTACTS_PAGE && last ? `${last.qso_at}~${last.fingerprint}` : null };
+  return {
+    contacts,
+    next: rows.length > MY_CONTACTS_PAGE && last ? `${last.qso_at}~${last.fingerprint}` : null,
+    ...(countries ? { countryColumn: true as const } : {}),
+  };
 }

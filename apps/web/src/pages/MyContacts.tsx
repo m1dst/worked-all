@@ -9,6 +9,7 @@ import { ErrorSummary, Notice } from '../frame/forms.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
+import { CountryName } from '../frame/Flag.js';
 
 interface Explanation {
   board: string;
@@ -25,6 +26,8 @@ interface Contact {
   handEntered: boolean;
   missing: { field: string; label: string }[];
   explanations: Explanation[];
+  /** 028: the worked station's country (a country contest only); null when not recognised. */
+  country?: { name: string; flag: string } | null;
 }
 type Filter = 'all' | 'counted' | 'not-counted';
 
@@ -80,6 +83,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [rows, setRows] = useState<Contact[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
+  const [countryColumn, setCountryColumn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -87,7 +91,10 @@ export function MyContacts({ contestId }: { contestId: string }) {
     async (cursor: string | null, f: Filter) => {
       try {
         const q = new URLSearchParams({ ...(f !== 'all' ? { filter: f } : {}), ...(cursor ? { cursor } : {}) });
-        const r = await api.get<{ contacts: Contact[]; next: string | null }>(`/contests/${encodeURIComponent(contestId)}/me/contacts?${q}`);
+        const r = await api.get<{ contacts: Contact[]; next: string | null; countryColumn?: true }>(
+          `/contests/${encodeURIComponent(contestId)}/me/contacts?${q}`,
+        );
+        setCountryColumn(r.countryColumn === true);
         setRows((prev) => (cursor && prev ? [...prev, ...r.contacts] : r.contacts));
         setNext(r.next);
         setError(null);
@@ -129,6 +136,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
             <thead>
               <tr>
                 <th scope="col">Callsign</th>
+                {countryColumn && <th scope="col">Country</th>}
                 <th scope="col">Time (UTC)</th>
                 <th scope="col">Band</th>
                 <th scope="col">Mode</th>
@@ -145,6 +153,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
                     {c.workedCall}
                     {c.handEntered && <span className="field__hint"> (added by hand)</span>}
                   </td>
+                  {countryColumn && <td>{c.country ? <CountryName {...c.country} /> : 'Not recognised'}</td>}
                   <td>{formatUtc(c.qsoAt)}</td>
                   <td>{c.band}</td>
                   <td>{c.mode}</td>

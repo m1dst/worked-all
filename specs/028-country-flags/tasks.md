@@ -216,21 +216,21 @@ entrant has no flag; certificates have none.
 "Country" with name and flag, and "Not recognised" for an unknown prefix; no sideways scroll at
 320 px.
 
-- [ ] T025 [P] [US3] Failing tests in `apps/worker/test/flags/contacts.test.ts`.
+- [X] T025 [P] [US3] Failing tests in `apps/worker/test/flags/contacts.test.ts`.
   - `myContacts` returns `countryColumn: true` and `country: { name, flag }` for a WAE contest.
   - It returns `country: null` for an unrecognised callsign.
   - A grid-square contest has no `countryColumn`.
   - The statement count is unchanged.
-- [ ] T026 [US3] `apps/worker/src/scoring/contacts.ts` `myContacts`: when the contest counts
+- [X] T026 [US3] `apps/worker/src/scoring/contacts.ts` `myContacts`: when the contest counts
   countries, add `country` per row from `lookup(sc.cc.ref.countryTable, workedCall)`, and set
   `countryColumn: true`.
-- [ ] T027 [P] [US3] Failing web tests.
+- [X] T027 [P] [US3] Failing web tests.
   - `apps/web/src/pages/my-contacts.test.tsx`: a "Country" column after Callsign, with the flag and
     name, or "Not recognised".
   - `apps/web/src/upload/preview.test.ts`: `CustomNeed.contacts[].country` is set from the country
     table in country contests.
   - `apps/web/src/pages/upload.test.tsx`: a Country column in the custom-values table.
-- [ ] T028 [US3] Show the Country column.
+- [X] T028 [US3] Show the Country column.
   - `apps/web/src/pages/MyContacts.tsx` (column when `countryColumn`).
   - `apps/web/src/upload/preview.ts`: add `country` to `CustomNeed.contacts` with `lookup` and
     `flagForEntity`, imported only here so the table stays in the lazy preview chunk.
@@ -241,7 +241,7 @@ entrant has no flag; certificates have none.
 
 ## Phase 6: User Story 4 — The progress map stays as it is (P4)
 
-- [ ] T029 [US4] Test in `apps/web/src/pages/entrant.test.tsx` that the progress map renders no
+- [X] T029 [US4] Test in `apps/web/src/pages/entrant.test.tsx` that the progress map renders no
   `.flag` and its title and summary are unchanged. Make no change to `apps/web/src/public/map.tsx`.
 
 ## Phase 7: Polish & cross-cutting

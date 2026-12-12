@@ -10,3 +10,13 @@ export function Flag({ code }: { code: string }) {
   if (!CODE.test(code)) return null;
   return <img src={`/flags/${code}.png`} alt="" width="16" height="12" className="flag" loading="lazy" decoding="async" />;
 }
+
+/** 028: a country's name with its flag before it (the flag is decorative). */
+export function CountryName({ name, flag }: { name: string; flag: string }) {
+  return (
+    <>
+      <Flag code={flag} />
+      {name}
+    </>
+  );
+}
