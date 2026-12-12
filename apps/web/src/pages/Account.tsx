@@ -12,6 +12,7 @@ import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
 import { keyDownload } from './keys.js';
+import { YourPhoto, type AvatarStateView } from '../avatar/YourPhoto.js';
 
 interface Me {
   principal: PublicPrincipal;
@@ -28,6 +29,7 @@ interface Me {
     firstUploadAt: string | null;
   }[];
   sessions: { current: boolean; createdAt: string; lastSeenAt: string; expiresAt: string }[];
+  avatar?: AvatarStateView;
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
@@ -114,7 +116,7 @@ function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: (
 
 export function Account() {
   const redirecting = useRequireSignIn();
-  const { setPrincipal } = useApp();
+  const { setPrincipal, refreshRoles } = useApp();
   const { navigate } = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -201,6 +203,15 @@ export function Account() {
           <dd>{me.principal.status === 'active' ? 'Active' : 'Suspended: please contact the organiser'}</dd>
         </dl>
       </section>
+
+      <YourPhoto
+        callsign={me.principal.callsign}
+        state={me.avatar ?? { approved: null, waiting: null, notice: null }}
+        onChanged={async () => {
+          await load();
+          void refreshRoles();
+        }}
+      />
 
       <section aria-labelledby="acc-aliases">
         <h2 id="acc-aliases">Your other callsigns</h2>

@@ -4,6 +4,7 @@
  * services (US2, FR-017), and organiser email (US3) with a fake `send_email` binding.
  */
 import { env } from 'cloudflare:test';
+import { AVATAR_FIXTURES } from '../../../../tests/fixtures/avatars/fixtures.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setFunAwards } from '../../src/results/fun.js';
 import monthly2028 from '../../../../contests/presets/monthly-2028.json';
@@ -89,7 +90,7 @@ describe('the guard', () => {
       expect((await who.get('/organiser/aliases')).status).toBe(404);
       expect((await who.post('/organiser/recovery', { callsign: 'M0BBB', reason: 'x' })).status).toBe(404);
     }
-    expect((await entrant.get('/me/roles')).json).toEqual({ organiser: false });
+    expect((await entrant.get('/me/roles')).json).toEqual({ organiser: false, avatar: null });
   });
 
   it('takes effect on the next request after a removal', async () => {
@@ -108,6 +109,27 @@ describe('the guard', () => {
 });
 
 describe('approvals', () => {
+  it('027: counts photos waiting for approval, linking to the organiser page and the command', async () => {
+    const a = await organiser('M0AAA');
+    const uri = (n: string) => `data:image/webp;base64,${AVATAR_FIXTURES[n]!}`;
+    const photo = { large: uri('large.webp'), small: uri('small.webp') };
+    const before = (await a.get('/me/roles')).json.waiting as number;
+    for (const call of ['M0BBB', 'M0CCC']) expect((await (await registerAs(call)).c.post('/me/avatar', photo)).status).toBe(201);
+    expect((await a.get('/me/roles')).json.waiting).toBe(before + 1);
+    const o = await a.get('/organiser');
+    expect(o.json.waiting).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'avatars-waiting',
+          text: '2 photos waiting for approval (avatars pending)',
+          command: 'npm run admin -- avatars pending --env remote',
+          site: '/organiser#avatars',
+          count: 2,
+        }),
+      ]),
+    );
+  });
+
   it('lists what is waiting, and approves an alias exactly as the command line does', async () => {
     const a = await organiser('M0AAA');
     const { c: b } = await registerAs('M0BBB');

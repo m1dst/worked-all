@@ -55,6 +55,7 @@ describe('Entrant page', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'G4OED', level: 1 })).toBeTruthy();
     expect(screen.getByText('41')).toBeTruthy();
+    expect(document.querySelector('.entrant-head .avatar--large')!.textContent).toBe('OED'); // 027: the badge
     const grid = screen.getByRole('table', { name: /G4OED's progress: 41 of 73 worked/ });
     expect(within(grid).getByText('Germany, 20m · CW: worked')).toBeTruthy();
     expect(within(grid).getByText('Andorra, 40m · Voice: needed')).toBeTruthy();

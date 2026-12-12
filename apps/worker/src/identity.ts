@@ -6,6 +6,7 @@
 import { createAuth, defineProductIdentity, type AuditFact, type AuthPolicy, type Principal } from '@sdarc/radio-kit/auth';
 import { mayRegister, validateEntrantCallsign } from './entrants/registration.js';
 import type { WorkerEnv } from './env.js';
+import { SAVES_PER_DAY } from './avatars/limits.js';
 
 export const IDENTITY = defineProductIdentity({
   productId: 'worked-all',
@@ -32,6 +33,8 @@ export const LIMITS = {
   importBatch: { name: 'import-player', max: 1000, windowSeconds: 3600 },
   // 024 (research R11): an organiser's writes in the site
   organiserWrite: { name: 'organiser-write', max: 300, windowSeconds: 3600 },
+  // 027 (research R9): saving an avatar photo, per entrant
+  avatar: { name: 'avatar', max: SAVES_PER_DAY, windowSeconds: 86400 },
 } as const;
 
 const AUDIT_ACTION: Record<AuditFact['action'], string | null> = {

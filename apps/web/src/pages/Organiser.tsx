@@ -1,6 +1,6 @@
 /**
  * 024 `/organiser` (contracts/ui.md): what an organiser does in the site. Waiting items, alias
- * requests, held members syncs, recovery codes, contests, organisers, notices and their own email.
+ * requests, photos waiting (027), held members syncs, recovery codes, contests, organisers, notices and their own email.
  * Everything goes through the same services as the command line; anything the site can't do shows
  * the command instead. Anyone who isn't an organiser gets "not available" (the API answers 404).
  */
@@ -13,6 +13,7 @@ import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
 import { ConfirmDialog } from '../organiser/ConfirmDialog.js';
+import { AvatarReview } from '../organiser/AvatarReview.js';
 
 export interface WaitingItem {
   code: string;
@@ -519,6 +520,7 @@ export default function Organiser() {
           <>
             <Waiting items={o.waiting} />
             <AliasRequests onChange={changed} />
+            <AvatarReview onChange={changed} />
             <HeldSyncs onChange={changed} />
             <Recovery />
             <Contests contests={o.contests} />

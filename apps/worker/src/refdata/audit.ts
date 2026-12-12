@@ -50,6 +50,12 @@ export const AUDIT_ACTIONS = [
   'rerun.import',
   // 026 (contracts/cli.md): switching a contest's fun awards on or off
   'results.fun',
+  // 027 (data-model.md): avatar photos; detail has the photo's hash and sizes, never the picture
+  'avatar.submit',
+  'avatar.withdraw',
+  'avatar.approve',
+  'avatar.reject',
+  'avatar.remove',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

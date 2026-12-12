@@ -18,4 +18,6 @@ export const codes = defineErrorCodes({
   JOB_RUNNING: 409,
   // 024: an organiser action the service refuses (details.reason names why, e.g. last_organiser)
   ORGANISER_REFUSED: 409,
+  // 027: an avatar photo already approved, rejected, withdrawn or replaced
+  AVATAR_DECIDED: 409,
 });

@@ -12,6 +12,8 @@ import { api, keyStore, type PublicPrincipal, type SiteConfig } from './site.js'
 export interface Roles {
   organiser: boolean;
   waiting?: number;
+  /** 027: the signed-in entrant's approved photo version, for the header (null: their badge). */
+  avatar?: number | null;
 }
 
 const ROLES_EVERY_MS = 5 * 60_000;

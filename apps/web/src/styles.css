@@ -2725,3 +2725,158 @@ input[type='file']:hover::file-selector-button {
     grid-template-columns: 1fr;
   }
 }
+
+/* 027: avatars beside callsigns: an approved photo or the callsign badge (FR-001, FR-021). */
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--wa-avatar-ink);
+  user-select: none;
+}
+.avatar--small {
+  width: 28px;
+  height: 28px;
+  margin-right: 0.5rem;
+  font-size: 0.62rem;
+}
+.avatar--large {
+  width: 96px;
+  height: 96px;
+  font-size: 1.9rem;
+}
+.avatar--photo {
+  background: var(--wa-sky);
+}
+.avatar--blue {
+  background: var(--wa-avatar-blue);
+}
+.avatar--green {
+  background: var(--wa-avatar-green);
+}
+.avatar--purple {
+  background: var(--wa-avatar-purple);
+}
+.avatar--red {
+  background: var(--wa-avatar-red);
+}
+.avatar--teal {
+  background: var(--wa-avatar-teal);
+}
+.avatar--orange {
+  background: var(--wa-avatar-orange);
+}
+.avatar--slate {
+  background: var(--wa-avatar-slate);
+}
+.avatar--pink {
+  background: var(--wa-avatar-pink);
+}
+.entrant-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.entrant-head p {
+  margin: 0;
+}
+.results__call {
+  white-space: nowrap;
+}
+
+/* 027: the photo editor's previews (the large one at the size it's saved, the small at its size). */
+.avatar-editor__previews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+.avatar-preview {
+  margin: 0;
+  text-align: center;
+}
+.avatar-preview figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+.avatar-preview__large,
+.avatar-preview__small {
+  display: block;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--wa-sky);
+}
+.avatar-preview__large {
+  width: min(256px, 60vw);
+  height: auto;
+  aspect-ratio: 1;
+}
+.avatar-preview__small {
+  width: 28px;
+  height: 28px;
+}
+.avatar-editor__frame {
+  position: relative;
+  width: min(320px, 80vw);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--wa-sky);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.avatar-editor__frame:active {
+  cursor: grabbing;
+}
+.avatar-editor__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.avatar-editor__guide {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 100vmax var(--wa-avatar-guide);
+  pointer-events: none;
+}
+.avatar-editor__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.avatar-editor__controls input[type='range'] {
+  width: min(12rem, 50vw);
+  min-height: 24px;
+}
+
+/* 027: photos waiting on the organiser page. */
+.avatar-review {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.avatar-review__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.avatar-review__item p {
+  margin: 0 0 0.5rem;
+}

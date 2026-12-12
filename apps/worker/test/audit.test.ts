@@ -43,6 +43,10 @@ describe('audit', () => {
     expect((await store().audit())[0]).toMatchObject({ action: 'results.fun', target: 'c1' });
   });
 
+  it('knows the avatar actions (027)', () => {
+    expect(audit.AUDIT_ACTIONS).toEqual(expect.arrayContaining(['avatar.submit', 'avatar.withdraw', 'avatar.approve', 'avatar.reject', 'avatar.remove']));
+  });
+
   it('offers no way to change or delete entries, and the table refuses both', async () => {
     expect(Object.keys(audit).sort()).toEqual(['AUDIT_ACTIONS', 'auditStmt', 'recordAudit']);
     await audit.recordAudit(store(), { at: 1, actor: 'system', action: 'country.check', target: 'country' });

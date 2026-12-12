@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { apiError, CONFIG, fakeApi, PRINCIPAL } from '../test-api.js';
 
+// 027 T019: the photo is encoded in the browser; here the encoder gives fixed renditions.
+vi.mock('../avatar/encode.js', () => ({
+  renditions: vi.fn(async () => ({ type: 'image/webp', large: 'data:image/webp;base64,TEFSR0U=', small: 'data:image/webp;base64,U01BTEw=' })),
+}));
+
 const ME = {
   principal: { ...PRINCIPAL, aliases: ['M7OED'] },
   registeredAt: '2027-01-10T12:00:00Z',
@@ -113,5 +118,169 @@ describe('Account', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'G4OED' })).toBeTruthy();
     expect(errors.filter((e) => /hook|Rendered (more|fewer) hooks/i.test(JSON.stringify(e)))).toEqual([]);
     spy.mockRestore();
+  });
+});
+
+describe('Your photo (027 US2)', () => {
+  const photo = () => new File([new Uint8Array([0xff, 0xd8, 0xff])], 'me.jpg', { type: 'image/jpeg' });
+  beforeEach(() => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ width: 800, height: 600, close: () => {} })),
+    );
+    HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];
+  });
+
+  it('shows the badge when there is no photo, and offers to choose one', async () => {
+    fakeApi(routes());
+    render(<App />);
+    const section = (await screen.findByRole('heading', { level: 2, name: 'Your photo' })).closest('section')!;
+    expect(within(section).getByText(/the site shows your badge/)).toBeTruthy();
+    const input = within(section).getByLabelText('Choose a photo') as HTMLInputElement;
+    expect(input.type).toBe('file');
+    expect(input.accept).toBe('image/png,image/jpeg,image/webp,image/*');
+  });
+
+  it('refuses files over 25 MB and files that are not pictures, in plain words', async () => {
+    fakeApi(routes());
+    const user = userEvent.setup({ applyAccept: false });
+    render(<App />);
+    const input = await screen.findByLabelText('Choose a photo');
+    const huge = photo();
+    Object.defineProperty(huge, 'size', { value: 26 * 1024 * 1024 });
+    await user.upload(input, huge);
+    expect(await screen.findByText(/larger than 25 MB/)).toBeTruthy();
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => Promise.reject(new Error('bad'))),
+    );
+    await user.upload(input, new File(['%PDF-1.4'], 'doc.pdf', { type: 'application/pdf' }));
+    expect(await screen.findByText(/couldn't be opened as a picture/)).toBeTruthy();
+  });
+
+  it('previews both sizes; Cancel stores nothing', async () => {
+    const { calls } = fakeApi(routes());
+    const user = userEvent.setup();
+    render(<App />);
+    await user.upload(await screen.findByLabelText('Choose a photo'), photo());
+    expect(await screen.findByRole('img', { name: 'As on your entrant page' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'As beside your callsign' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('img', { name: 'As on your entrant page' })).toBeNull();
+    expect(screen.getByLabelText('Choose a photo')).toBeTruthy();
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+
+  it('saves both renditions, then shows the photo waiting, which can be withdrawn', async () => {
+    let waiting: { id: number; submittedAt: string } | null = null;
+    const { calls } = fakeApi(
+      routes({
+        'GET /me': () => ({ json: { ...ME, avatar: { approved: null, waiting, notice: null } } }),
+        'POST /me/avatar': () => {
+          waiting = { id: 7, submittedAt: '2027-01-10T12:05:00Z' };
+          return { status: 201, json: { waiting } };
+        },
+        'POST /me/avatar/withdraw': () => {
+          waiting = null;
+          return { json: { ok: true } };
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.upload(await screen.findByLabelText('Choose a photo'), photo());
+    await user.click(await screen.findByRole('button', { name: 'Save photo' }));
+    expect(await screen.findByText(/waiting for an organiser to approve it/)).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/me/avatar')?.body).toEqual({
+      large: 'data:image/webp;base64,TEFSR0U=',
+      small: 'data:image/webp;base64,U01BTEw=',
+    });
+    const img = await screen.findByRole('img', { name: 'Your new photo, waiting for approval' });
+    expect(img.getAttribute('src')).toBe('/api/v1/me/avatar/waiting?size=large&id=7');
+    await user.click(screen.getByRole('button', { name: 'Withdraw this photo' }));
+    expect(await screen.findByText('Your waiting photo has been withdrawn.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Your new photo, waiting for approval' })).toBeNull());
+  });
+
+  it("shows an organiser's rejection with its reason, which can be dismissed", async () => {
+    let notice: { kind: string; reason: string; at: string } | null = {
+      kind: 'rejected',
+      reason: 'Please use a photo of yourself.',
+      at: '2027-01-10T13:00:00Z',
+    };
+    const { calls } = fakeApi(
+      routes({
+        'GET /me': () => ({ json: { ...ME, avatar: { approved: null, waiting: null, notice } } }),
+        'POST /me/avatar/notice/dismiss': () => {
+          notice = null;
+          return { json: { ok: true } };
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByText(/An organiser rejected your photo on .*: Please use a photo of yourself\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByText(/An organiser rejected your photo/)).toBeNull());
+    expect(calls).toContainEqual({ method: 'POST', path: '/me/avatar/notice/dismiss', body: {} });
+  });
+
+  it('says when an organiser removed the photo', async () => {
+    fakeApi(
+      routes({
+        'GET /me': () => ({
+          json: { ...ME, avatar: { approved: null, waiting: null, notice: { kind: 'removed', reason: 'Not you.', at: '2027-01-10T13:00:00Z' } } },
+        }),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByText(/An organiser removed your photo on .*: Not you\./)).toBeTruthy();
+  });
+
+  it('with a photo: offers Change photo, and Remove photo after a confirmation; the header avatar follows', async () => {
+    let approved: number | null = 5;
+    const { calls } = fakeApi(
+      routes({
+        'GET /me': () => ({ json: { ...ME, avatar: { approved, waiting: null, notice: null } } }),
+        'GET /me/roles': () => ({ json: { organiser: false, avatar: approved } }),
+        'POST /me/avatar/remove': () => {
+          approved = null;
+          return { json: { ok: true } };
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByLabelText('Change photo')).toBeTruthy();
+    expect(screen.getByText(/This is your photo/)).toBeTruthy();
+    const headerPhoto = () => document.querySelector('header img.avatar');
+    await waitFor(() => expect(headerPhoto()?.getAttribute('src')).toBe('/api/v1/avatars/G4OED?v=5&size=small'));
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    const confirm = screen.getByRole('group', { name: 'Remove your photo?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Keep it' }));
+    expect(calls.filter((c) => c.path === '/me/avatar/remove')).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await user.click(within(screen.getByRole('group', { name: 'Remove your photo?' })).getByRole('button', { name: 'Yes, remove it' }));
+    expect(await screen.findByText('Your photo has been removed. Your badge shows instead.')).toBeTruthy();
+    expect(calls).toContainEqual({ method: 'POST', path: '/me/avatar/remove', body: {} });
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
+    expect(screen.getByLabelText('Choose a photo')).toBeTruthy();
+    await waitFor(() => expect(headerPhoto()).toBeNull());
+  });
+
+  it("shows the server's refusal and keeps the editor open", async () => {
+    fakeApi(
+      routes({
+        'POST /me/avatar': () => apiError(429, 'RATE_LIMITED', "You've saved 10 photos today. Try again tomorrow."),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.upload(await screen.findByLabelText('Choose a photo'), photo());
+    await user.click(await screen.findByRole('button', { name: 'Save photo' }));
+    expect(await screen.findByText(/saved 10 photos today/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save photo' })).toBeTruthy();
   });
 });
