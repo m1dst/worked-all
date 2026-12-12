@@ -36,6 +36,16 @@ export function client(opts: { ip?: string; now?: number; env?: Partial<WorkerEn
     set cookie(v: string) {
       cookie = v;
     },
+    /** 027: a request whose response is read as bytes (pictures). */
+    async raw(method: string, path: string): Promise<{ status: number; headers: Headers; bytes: Uint8Array }> {
+      const headers: Record<string, string> = { Origin: 'https://wa.test', 'CF-Connecting-IP': ip, 'X-WA-Test-Now': String(c.now) };
+      if (cookie) headers.Cookie = cookie;
+      const ctx = createExecutionContext();
+      const request = new Request(`https://wa.test/api/v1${path}`, { method, headers }) as Request<unknown, IncomingRequestCfProperties>;
+      const res = await worker.fetch(request, { ...(env as unknown as WorkerEnv), ...c.envOverrides }, ctx);
+      await waitOnExecutionContext(ctx);
+      return { status: res.status, headers: res.headers, bytes: new Uint8Array(await res.arrayBuffer()) };
+    },
     async req(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<ApiResult> {
       const headers: Record<string, string> = { Origin: 'https://wa.test', 'CF-Connecting-IP': ip, 'X-WA-Test-Now': String(c.now), ...extra };
       if (cookie) headers.Cookie = cookie;

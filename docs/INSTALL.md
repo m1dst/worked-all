@@ -4,11 +4,6 @@ This guide takes a club from a fork of this repository to its own Worked All sit
 Cloudflare account, on the Free plan, without editing any code. It also covers updating the site,
 undoing a bad update, and fixing common problems.
 
-> **Not yet released for other clubs.** Worked All depends on the shared `radio-kit` package,
-> which is still private. Until radio-kit is public (or published), only the project's owner and
-> SDARC can install Worked All. Other clubs will be able to follow this guide unchanged once it is,
-> with nothing to ask of the authors. (Constitution II; 009 FR-016a.)
-
 ## What you need
 
 - A **Cloudflare account** (the free plan is enough). Sign up at <https://dash.cloudflare.com>.
@@ -19,6 +14,10 @@ undoing a bad update, and fixing common problems.
 The installation uses one Worker and one D1 database in your account and enables nothing paid.
 A Free account allows 10 databases and 100 Workers; setup checks the database count before
 creating anything.
+
+Entrants' photos are kept in the same database, not in separate storage: at most 56,000 bytes for
+an approved photo and the same again for one waiting for approval, so even 1,000 entrants with
+photos use about 112 MB of a Free database's 500 MB.
 
 ## radio-kit access
 

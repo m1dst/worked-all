@@ -1,6 +1,8 @@
 /** The account page's data (004 FR-029): the entrant's own rows only. */
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { entrySummaries } from '../entries/store.js';
+import { avatarState } from '../avatars/store.js';
+import { stateJson } from '../http/routes/avatars.js';
 
 const iso = (t: number | null | undefined) => (t === null || t === undefined ? null : isoUtc(t));
 
@@ -22,6 +24,7 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
       .all<{ id: number; created_at: number; last_seen_at: number; expires_at: number }>(),
     entrySummaries(db, playerId, now),
   ]);
+  const avatar = stateJson(await avatarState(db, playerId));
   return {
     registeredAt: iso(player?.created_at),
     aliases: aliases.results,
@@ -34,6 +37,7 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
       ...(r.reason !== null ? { reason: r.reason } : {}),
     })),
     entries,
+    avatar,
     sessions: sessions.results.map((s) => ({
       current: s.id === currentSessionId,
       createdAt: iso(s.created_at),

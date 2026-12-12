@@ -89,7 +89,7 @@ describe('the guard', () => {
       expect((await who.get('/organiser/aliases')).status).toBe(404);
       expect((await who.post('/organiser/recovery', { callsign: 'M0BBB', reason: 'x' })).status).toBe(404);
     }
-    expect((await entrant.get('/me/roles')).json).toEqual({ organiser: false });
+    expect((await entrant.get('/me/roles')).json).toEqual({ organiser: false, avatar: null });
   });
 
   it('takes effect on the next request after a removal', async () => {

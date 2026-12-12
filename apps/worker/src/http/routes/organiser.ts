@@ -42,9 +42,11 @@ const idParam = (c: RequestContext<WorkerEnv>, name = 'id'): number => {
 /** `{organiser:false}` for entrants; organisers also get the number waiting (the header badge). */
 async function roles(c: RequestContext<WorkerEnv>): Promise<Response> {
   const p = await auth.requireSession(c, { allowSuspended: true });
-  if (p.status !== 'active' || !(await isOrganiser(c.env.DB, p.playerId))) return jsonResponse({ organiser: false }, noStore);
+  // 027: the entrant's approved photo version, for the header's avatar.
+  const avatar = (await c.env.DB.prepare("SELECT id FROM avatars WHERE player_id = ?1 AND state = 'approved'").bind(p.playerId).first<{ id: number }>())?.id ?? null;
+  if (p.status !== 'active' || !(await isOrganiser(c.env.DB, p.playerId))) return jsonResponse({ organiser: false, avatar }, noStore);
   const { items } = await siteAttention(c.env.DB, c.now);
-  return jsonResponse({ organiser: true, waiting: items.length }, noStore);
+  return jsonResponse({ organiser: true, waiting: items.length, avatar }, noStore);
 }
 
 async function overview(c: RequestContext<WorkerEnv>): Promise<Response> {

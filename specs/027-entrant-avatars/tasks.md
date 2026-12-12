@@ -117,7 +117,7 @@ the right badge for G0TST, M0ABC and EA8/M0ABC/P, with AA contrast in both theme
 **Independent test**: as a synthetic entrant, save a fixture photo: the account page shows it
 waiting, the public pages still show the badge; Cancel stores nothing; unsafe files are refused.
 
-- [ ] T016 [US2] Failing tests `apps/worker/test/avatars/me.test.ts` for `PUT /me/avatar`,
+- [X] T016 [US2] Failing tests `apps/worker/test/avatars/me.test.ts` for `PUT /me/avatar`,
   `GET /me/avatar/waiting`, `DELETE /me/avatar/waiting` and `GET /me` `avatar` (contracts/http.md):
   201 and one waiting row; saving again replaces it (one row, new id); every unsafe fixture → 422
   with its message and no row or audit; body over 80,000 bytes → refused before parsing; no
@@ -125,7 +125,7 @@ waiting, the public pages still show the badge; Cancel stores nothing; unsafe fi
   message; the waiting picture is `no-store, private` and 404 for anyone else (another entrant's
   session gets their own, never this one); audit `avatar.submit`/`avatar.withdraw` with detail
   `{ id, type, bytes, sha256 }` and no picture.
-- [ ] T017 [US2] `apps/worker/src/avatars/store.ts` `saveAvatar`, `withdrawAvatar` (batches per
+- [X] T017 [US2] `apps/worker/src/avatars/store.ts` `saveAvatar`, `withdrawAvatar` (batches per
   data-model.md, deleting any notice on save) and `apps/worker/src/http/routes/avatars.ts` (`PUT
   /me/avatar` with `assertSameOrigin`, `requireSession`, `readJson(request, MAX_BODY)`,
   `consumeLimit(LIMITS.avatar)`; `GET`/`DELETE /me/avatar/waiting`), registered in the router; `/me`
