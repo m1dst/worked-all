@@ -4,6 +4,7 @@
  * judges' adjustments. Before the results are published it says why there are none yet.
  */
 import { Avatar } from '../avatar/Avatar.js';
+import { Flag } from '../frame/Flag.js';
 import { useEffect, useState } from 'react';
 import { ApiClientError, Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
@@ -29,13 +30,13 @@ export interface ResultsData {
     title: string;
     board: string;
     segment: string | null;
-    places: { place: number; shared: boolean; winners: { callsign: string; score: number; certificate: string | null }[] }[];
+    places: { place: number; shared: boolean; winners: { callsign: string; flag?: string; score: number; certificate: string | null }[] }[];
   }[];
   boards: { id: string; title: string; segment: string | null; entrants: number }[];
-  segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
+  segments: { id: string; title: string; winners: { award: string; callsign: string; flag?: string }[] }[];
   adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
   /** 026 (FR-011): unofficial fun awards; absent from older responses. */
-  funAwards?: { kind: string; label: string; winners: { callsign: string; certificate: string | null }[]; figure: string; joint: boolean }[];
+  funAwards?: { kind: string; label: string; winners: { callsign: string; flag?: string; certificate: string | null }[]; figure: string; joint: boolean }[];
 }
 
 interface BoardData {
@@ -50,6 +51,8 @@ interface BoardData {
     adjustment: number;
     /** 027: the approved photo's version, or null for the callsign badge. */
     avatar?: number | null;
+    /** 028: the entrant's flag, when they have a home country. */
+    flag?: string;
   }[];
 }
 
@@ -130,6 +133,7 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
                   <td>{r.rank <= 3 ? <Place place={r.rank} shared={false} /> : r.rank}</td>
                   <td className="results__call">
                     <Avatar callsign={r.callsign} size="small" version={r.avatar} />
+                    {r.flag && <Flag code={r.flag} />}
                     <QrzLink callsign={r.callsign} />
                   </td>
                   {groups && <td>{r.group ?? ''}</td>}
@@ -214,6 +218,7 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
                       : p.winners.map((w, i) => (
                           <span key={w.callsign}>
                             {i > 0 && ', '}
+                            {w.flag && <Flag code={w.flag} />}
                             {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : <QrzLink callsign={w.callsign} />}
                             {w.certificate && <QrzLink callsign={w.callsign} compact />} ({w.score})
                           </span>
@@ -232,7 +237,16 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
           <ul>
             {data.segments.map((s) => (
               <li key={s.id}>
-                {s.title}: {s.winners.length ? s.winners.map((w) => `${w.callsign} (${w.award})`).join(', ') : 'not awarded'}
+                {s.title}:{' '}
+                {s.winners.length
+                  ? s.winners.map((w, i) => (
+                      <span key={`${w.award}|${w.callsign}`}>
+                        {i > 0 && ', '}
+                        {w.flag && <Flag code={w.flag} />}
+                        {w.callsign} ({w.award})
+                      </span>
+                    ))
+                  : 'not awarded'}
               </li>
             ))}
           </ul>
@@ -288,6 +302,7 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
                   {f.winners.map((w, i) => (
                     <span key={w.callsign}>
                       {i > 0 && (i === f.winners.length - 1 ? ' and ' : ', ')}
+                      {w.flag && <Flag code={w.flag} />}
                       {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : w.callsign}
                     </span>
                   ))}

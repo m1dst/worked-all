@@ -21,6 +21,8 @@ interface EntrantView {
   callsign: string;
   /** 027: the approved photo's version, or null for the callsign badge. */
   avatar?: number | null;
+  /** 028: the entrant's flag, when they have a home country. */
+  flag?: string;
   group: string | null;
   contest: { id: string; title: string };
   boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number; adjustment?: number }[];
@@ -80,7 +82,16 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   const base = `/contests/${encodeURIComponent(view.contest.id)}`;
   return (
     <>
-      <PageBanner art="antenna" pill={view.contest.title} title={view.callsign}>
+      <PageBanner
+        art="antenna"
+        pill={view.contest.title}
+        title={
+          <>
+            {view.flag && <Flag code={view.flag} />}
+            {view.callsign}
+          </>
+        }
+      >
         <p className="crumbs hero__crumbs">
           <Link to={base}>← {view.contest.title}</Link>
           {' · '}

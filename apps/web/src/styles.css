@@ -2899,3 +2899,9 @@ input[type='file']:hover::file-selector-button {
   padding: 0;
   list-style: none;
 }
+
+/* 028: the flag before the entrant's callsign in the page heading, scaled with the text. */
+.hero h1 .flag {
+  width: 0.75em;
+  height: auto;
+}

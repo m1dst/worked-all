@@ -7,13 +7,14 @@ import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
+import { Flag } from '../frame/Flag.js';
 import { Cup } from '../frame/Winner.js';
 import { columnTops, LeagueLegend, numberOf, OverallMark, TopMark } from '../frame/League.js';
 import { api } from '../lib/site.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
 
 type Scheme =
-  | { kind: 'site'; id: string; title: string; status: string; winners?: { table: string; callsigns: string[] }[] }
+  | { kind: 'site'; id: string; title: string; status: string; winners?: { table: string; callsigns: string[]; flags?: (string | null)[] }[] }
   | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[] }[] };
 
 interface Archived {
@@ -28,7 +29,7 @@ interface Archived {
 }
 
 /** A table's winners: each callsign links to QRZ.com (021 US3), with the cup beside the table's name. */
-function Winners({ winners }: { winners: { table: string; callsigns: string[] }[] }) {
+function Winners({ winners }: { winners: { table: string; callsigns: string[]; flags?: (string | null)[] }[] }) {
   return (
     <ul className="winners">
       {winners.map((w) => (
@@ -37,6 +38,7 @@ function Winners({ winners }: { winners: { table: string; callsigns: string[] }[
           {w.callsigns.map((c, i) => (
             <span key={c}>
               {i > 0 && ', '}
+              <Flag code={w.flags?.[i] ?? ''} />
               <QrzLink callsign={c} />
             </span>
           ))}

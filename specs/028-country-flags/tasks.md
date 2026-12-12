@@ -186,13 +186,13 @@ entrant has no flag; certificates have none.
     en.player_id = …` in the `award_results`, `fun_award_results` and `result_rows` queries already
     made; segment winners reuse the award rows.
   - `apps/worker/src/public/hall-of-fame.ts`: the site-winners query.
-- [ ] T022 [P] [US2] Failing web tests: `leaderboard.test.tsx`, `results.test.tsx`,
+- [X] T022 [P] [US2] Failing web tests: `leaderboard.test.tsx`, `results.test.tsx`,
   `results-fun.test.tsx`, `entrant.test.tsx` and `hall-of-fame.test.tsx`.
   - A `.flag` sits beside each callsign that has a flag, after the avatar and before the callsign
     text, and none where the field is absent.
   - The callsign link's accessible name is the callsign alone.
   - `certificate.test.tsx`: no `.flag` on a certificate or its print view.
-- [ ] T023 [US2] Render `<Flag>` beside callsigns.
+- [X] T023 [US2] Render `<Flag>` beside callsigns.
   - Files: `apps/web/src/pages/Leaderboard.tsx`, `Results.tsx`, `Entrant.tsx` (heading),
     `HallOfFame.tsx`, and the shared callsign-cell component if there is one.
   - Keep the flag outside the callsign link so the link's name is unchanged.
