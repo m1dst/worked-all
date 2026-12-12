@@ -151,18 +151,18 @@ entrant's flag, with no extra reads.
 Scotland, Wales, the Union flag and Ireland; the statement count per page is unchanged; a `/MM`
 entrant has no flag; certificates have none.
 
-- [ ] T017 [US2] Failing migration test `apps/worker/test/migration-0016.test.ts`, then
+- [X] T017 [US2] Failing migration test `apps/worker/test/migration-0016.test.ts`, then
   `migrations/0016_entry_home_entity.sql`:
   `ALTER TABLE entries ADD COLUMN home_entity TEXT CHECK (home_entity IS NULL OR length(home_entity) BETWEEN 1 AND 12);`
   - Header comment: forward-only; older Workers never read it; rollback is leaving it or restoring
     the deploy's D1 bookmark.
   - `npm run check:migrations`.
-- [ ] T018 [P] [US2] Failing tests `apps/worker/test/flags/home-entity.test.ts`.
+- [X] T018 [P] [US2] Failing tests `apps/worker/test/flags/home-entity.test.ts`.
   - An upload's score write sets `home_entity` (G4TST → `G`, GM4TST → `GM`, G4TST/MM → NULL).
   - A rebuild, a correction rescore and a re-run (025) set it too.
   - An unchanged value writes no row (`home_entity IS NOT ?3`).
   - Scores are byte-for-byte unchanged against the existing goldens.
-- [ ] T019 [US2] `apps/worker/src/scoring/finish.ts` `writeScoresStmts`: append
+- [X] T019 [US2] `apps/worker/src/scoring/finish.ts` `writeScoresStmts`: append
   `UPDATE entries SET home_entity = ?3 WHERE contest_id = ?1 AND player_id = ?2 AND home_entity IS NOT ?3`.
   - The value comes from `lookup(sc.cc.ref.countryTable, callsign)` (the entity's
     `primaryPrefix`, or null).
@@ -170,7 +170,7 @@ entrant has no flag; certificates have none.
     `rerun/run.ts`), taken from the entrant context or entry row they already load. Add no new
     query; if a caller has no callsign, extend its existing query to select `p.callsign`.
   - Update `rerun/run.ts`'s statement count per step (`+ 1`).
-- [ ] T020 [P] [US2] Failing tests `apps/worker/test/flags/callsign-flags.test.ts`.
+- [X] T020 [P] [US2] Failing tests `apps/worker/test/flags/callsign-flags.test.ts`.
   - The board rows, the entrant view (`flag`), results rows, award winners, segment winners, fun
     award winners and Hall of Fame site winners (`flags`, parallel to `callsigns`) carry the right
     codes.
@@ -178,7 +178,7 @@ entrant has no flag; certificates have none.
   - The `/MM` entrant has no field.
   - The D1 statement count of each view is the same as before this feature (record the counts in
     the test).
-- [ ] T021 [US2] Add the flags to the views.
+- [X] T021 [US2] Add the flags to the views.
   - `apps/worker/src/public/boards.ts`: select `e.home_entity` in the board query and map it
     through `flagForEntity`, only when non-null.
   - `apps/worker/src/public/entrant.ts`: the locate query, `EntrantView.flag`.

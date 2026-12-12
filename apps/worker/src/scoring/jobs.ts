@@ -214,7 +214,7 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
   const newTotal = reduced.score[board] ?? 0;
   const results = await db.batch([
     ...applyDiffStmts(db, job.contest_id, job.player_id, diff),
-    ...writeScoresStmts(db, sc, job.player_id, reduced, now),
+    ...writeScoresStmts(db, sc, job.player_id, reduced, now, entrant?.callsign ?? null),
     db
       .prepare(
         "UPDATE scoring_jobs SET status = 'done', cursor = NULL, state_json = NULL, contacts_done = contacts_done + ?2, old_total = ?3, new_total = ?4, attempts = 0, error = NULL, updated_at = ?5, finished_at = ?5 WHERE id = ?1",

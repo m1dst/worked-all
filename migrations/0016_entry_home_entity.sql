@@ -1,0 +1,11 @@
+-- 0016_entry_home_entity: the entrant's home country (DXCC entity), for the flag beside their
+-- callsign (feature 028, specs/028-country-flags/data-model.md, ADR-0029).
+--
+-- Forward-only. The column is new and older Workers never read it, so leaving it in place after a
+-- code rollback is harmless; to remove it, restore the D1 backup or Time Travel bookmark taken
+-- before applying this migration.
+--
+-- The entity's primary prefix (for example G, GM, GM/s), worked out from the entrant's callsign by
+-- the contest's country file each time their scores are written; NULL when the callsign has no
+-- entity (for example /MM) or before the first score write.
+ALTER TABLE entries ADD COLUMN home_entity TEXT CHECK (home_entity IS NULL OR length(home_entity) BETWEEN 1 AND 12);

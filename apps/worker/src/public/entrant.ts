@@ -10,7 +10,7 @@ import { compiledFor } from '../scoring/contest-cache.js';
 import { effectText } from '../results/adjust.js';
 import { AVATAR_JOIN, cachedStandings } from './boards.js';
 import { cachedJson } from './cache.js';
-import { entityLabel, flagOf, LISTABLE_UP_TO } from './countries.js';
+import { entityLabel, flagOf, homeFlag, LISTABLE_UP_TO } from './countries.js';
 import { contestRow } from './contest.js';
 import { cardView, type CardView, type PublicMark } from './bingo.js';
 
@@ -21,6 +21,8 @@ export interface EntrantView {
   callsign: string;
   /** 027: the approved photo's version, or null for the badge. */
   avatar: number | null;
+  /** 028: the entrant's flag; absent when they have no home country. */
+  flag?: string;
   group: string | null;
   contest: { id: string; title: string };
   boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number; adjustment: number }[];
@@ -47,6 +49,7 @@ interface Located {
   callsign: string;
   group: string | null;
   avatar: number | null;
+  home: string | null;
 }
 
 /** The contest and the entrant, when the entrant has an active entry and a live account. */
@@ -55,12 +58,12 @@ async function locate(db: D1Database, contestId: string, callsign: string): Prom
   if (!contest) return null;
   const p = await db
     .prepare(
-      `SELECT p.id, p.callsign, e.grp, av.id AS avatar FROM players p JOIN entries e ON e.player_id = p.id AND e.contest_id = ?1 ${AVATAR_JOIN}
+      `SELECT p.id, p.callsign, e.grp, av.id AS avatar, e.home_entity AS home FROM players p JOIN entries e ON e.player_id = p.id AND e.contest_id = ?1 ${AVATAR_JOIN}
         WHERE p.callsign = ?2 AND p.status <> 'deleted' AND e.status = 'active'`,
     )
     .bind(contestId, callsign.toUpperCase())
-    .first<{ id: number; callsign: string; grp: string | null; avatar: number | null }>();
-  return p ? { contest, playerId: p.id, callsign: p.callsign, group: contest.contest.entry.groups ? p.grp : null, avatar: p.avatar } : null;
+    .first<{ id: number; callsign: string; grp: string | null; avatar: number | null; home: string | null }>();
+  return p ? { contest, playerId: p.id, callsign: p.callsign, group: contest.contest.entry.groups ? p.grp : null, avatar: p.avatar, home: p.home } : null;
 }
 
 /**
@@ -216,6 +219,7 @@ export async function entrantView(db: D1Database, refStore: RefStore, contestId:
   return {
     callsign: at.callsign,
     avatar: at.avatar,
+    ...homeFlag(at.home),
     group: at.group,
     contest: { id: at.contest.id, title: at.contest.title },
     boards,

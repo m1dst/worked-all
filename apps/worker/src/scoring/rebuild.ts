@@ -283,7 +283,10 @@ export async function rescoreEntrants(db: D1Database, refStore: RefStore, contes
   for (const e of (await entriesOf(db, contestId)).filter((x) => want.has(x.player_id))) {
     const r = await rebuildEntrant(db, sc, e, now);
     const before = await storedWinners(db, contestId, e.player_id);
-    stmts.push(...applyDiffStmts(db, contestId, e.player_id, diffWinners(before, r.winners)), ...writeScoresStmts(db, sc, e.player_id, r.reduced, now));
+    stmts.push(
+      ...applyDiffStmts(db, contestId, e.player_id, diffWinners(before, r.winners)),
+      ...writeScoresStmts(db, sc, e.player_id, r.reduced, now, e.callsign),
+    );
   }
   for (let i = 0; i < stmts.length; i += 500) await db.batch(stmts.slice(i, i + 500));
   return stmts.length;
@@ -296,7 +299,7 @@ export async function applyRebuild(db: D1Database, rebuilt: Awaited<ReturnType<t
     const before: Winners = new Map(e.credits.map((c) => [winnerKey(c), c]));
     const after = rebuilt.winners.get(e.playerId) ?? new Map();
     stmts.push(...applyDiffStmts(db, rebuilt.contestId, e.playerId, diffWinners(before, after)));
-    stmts.push(...writeScoresStmts(db, rebuilt.sc, e.playerId, rebuilt.reduced.get(e.playerId) ?? { score: {}, scores: [] }, now));
+    stmts.push(...writeScoresStmts(db, rebuilt.sc, e.playerId, rebuilt.reduced.get(e.playerId) ?? { score: {}, scores: [] }, now, e.callsign));
   }
   stmts.push(
     db

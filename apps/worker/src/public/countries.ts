@@ -42,3 +42,14 @@ export function countriesList(cc: CompiledContest): CountryItem[] | undefined {
     .map((id) => ({ id, name: entityLabel(cc, id), flag: flagForEntity(id) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'en-GB') || a.id.localeCompare(b.id));
 }
+
+/**
+ * `{ flag }` for an entrant whose entry has a home country (`entries.home_entity`), `{}` otherwise,
+ * for spreading beside their callsign.
+ */
+export function homeFlag(home: string | null | undefined): { flag?: string } {
+  return home ? { flag: flagForEntity(home) } : {};
+}
+
+/** Joins the entrant's entry, aliased `he`, to a results row `r` (for `he.home_entity`). */
+export const HOME_JOIN = 'LEFT JOIN entries he ON he.contest_id = r.contest_id AND he.player_id = r.player_id';

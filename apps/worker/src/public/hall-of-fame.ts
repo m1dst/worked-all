@@ -3,14 +3,22 @@
  * published winners; this site's contests show their state until 007 finalises them.
  */
 import { getArchive } from '../archive/store.js';
+import { homeFlag } from './countries.js';
 
 export type SiteState = 'In progress' | 'Results pending' | 'Final';
+
+/** A site table's winners; 028: `flags` is parallel to `callsigns` (null where a winner has no home country). */
+export interface SiteWinners {
+  table: string;
+  callsigns: string[];
+  flags: (string | null)[];
+}
 
 export interface HallOfFame {
   years: {
     year: number;
     schemes: (
-      | { kind: 'site'; id: string; title: string; status: SiteState; winners?: { table: string; callsigns: string[] }[] }
+      | { kind: 'site'; id: string; title: string; status: SiteState; winners?: SiteWinners[] }
       | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[] }[] }
     )[];
   }[];
@@ -29,21 +37,25 @@ export async function hallOfFameView(db: D1Database, now: number): Promise<HallO
     ),
     // 007: a final contest's award winners, from its current results revision.
     db.prepare(
-      `SELECT a.contest_id, a.award_id, a.title, a.callsign FROM award_results a
+      `SELECT a.contest_id, a.award_id, a.title, a.callsign, he.home_entity AS home FROM award_results a
+        LEFT JOIN entries he ON he.contest_id = a.contest_id AND he.player_id = a.player_id
         WHERE a.player_id IS NOT NULL AND a.place = 1
           AND a.revision = (SELECT MAX(revision) FROM result_revisions r WHERE r.contest_id = a.contest_id)
         ORDER BY a.contest_id, a.award_id, a.seq`,
     ),
   ]);
-  const sw = siteWinners!.results as { contest_id: string; award_id: string; title: string; callsign: string }[];
+  const sw = siteWinners!.results as { contest_id: string; award_id: string; title: string; callsign: string; home: string | null }[];
   const byYear = new Map<number, HallOfFame['years'][number]['schemes']>();
   const add = (year: number, s: HallOfFame['years'][number]['schemes'][number]) => (byYear.get(year) ?? byYear.set(year, []).get(year)!).push(s);
   for (const c of contests!.results as { id: string; title: string; status: string; starts_at: number; uploads_close_at: number }[]) {
     const status: SiteState =
       c.status === 'final' ? 'Final' : c.status === 'judging' || (c.status === 'closed' && now >= c.uploads_close_at) ? 'Results pending' : 'In progress';
-    const tables = new Map<string, { table: string; callsigns: string[] }>();
-    for (const x of sw.filter((x) => x.contest_id === c.id))
-      (tables.get(x.award_id) ?? tables.set(x.award_id, { table: x.title, callsigns: [] }).get(x.award_id)!).callsigns.push(x.callsign);
+    const tables = new Map<string, SiteWinners>();
+    for (const x of sw.filter((x) => x.contest_id === c.id)) {
+      const t = tables.get(x.award_id) ?? tables.set(x.award_id, { table: x.title, callsigns: [], flags: [] }).get(x.award_id)!;
+      t.callsigns.push(x.callsign);
+      t.flags.push(homeFlag(x.home).flag ?? null);
+    }
     add(new Date(c.starts_at * 1000).getUTCFullYear(), {
       kind: 'site',
       id: c.id,

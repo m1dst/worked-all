@@ -395,7 +395,8 @@ async function rebuildUnderBudget(
     }
     if (canonicalJson(stored.get(r.playerId)?.scores ?? []) !== canonicalJson(r.scores)) {
       const reduced = rebuilt.reduced.get(r.playerId) ?? { score: {}, scores: [] };
-      await step((reduced.scores.length + 1) * ROWS_PER_SCORE + 2, writeScoresStmts(db, rebuilt.sc, r.playerId, reduced, now));
+      // 028: + 1 for the home-country statement.
+      await step((reduced.scores.length + 1) * ROWS_PER_SCORE + 3, writeScoresStmts(db, rebuilt.sc, r.playerId, reduced, now, r.callsign));
       touched = true;
     }
     if (touched) counts.rebuilt++;
