@@ -197,7 +197,7 @@ entrant has no flag; certificates have none.
     `HallOfFame.tsx`, and the shared callsign-cell component if there is one.
   - Keep the flag outside the callsign link so the link's name is unchanged.
   - The certificate components are untouched.
-- [ ] T024 [US2] Backfill command.
+- [X] T024 [US2] Backfill command.
   - First, failing tests `scripts/entrants/home-countries.test.ts`: a dry run writes nothing and
     reports set, changed and right counts; `--apply` writes only changes, bumps the contest's public
     version, and audits `entrants.home_countries` with contest, rows and reason; a second run
