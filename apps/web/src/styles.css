@@ -2792,3 +2792,39 @@ input[type='file']:hover::file-selector-button {
 .results__call {
   white-space: nowrap;
 }
+
+/* 027: the photo editor's previews (the large one at the size it's saved, the small at its size). */
+.avatar-editor__previews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+.avatar-preview {
+  margin: 0;
+  text-align: center;
+}
+.avatar-preview figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+.avatar-preview__large,
+.avatar-preview__small {
+  display: block;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--wa-sky);
+}
+.avatar-preview__large {
+  width: min(256px, 60vw);
+  height: auto;
+  aspect-ratio: 1;
+}
+.avatar-preview__small {
+  width: 28px;
+  height: 28px;
+}
+.avatar-editor__status:empty {
+  display: none;
+}

@@ -4,14 +4,29 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AVATAR_FIXTURES } from '../../../../tests/fixtures/avatars/fixtures.js';
 import { client, registerAs, setSetting } from '../client.js';
 
-const TYPE: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', html: 'text/html', pdf: 'application/pdf', gif: 'image/gif' };
+const TYPE: Record<string, string> = {
+  webp: 'image/webp',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+  html: 'text/html',
+  pdf: 'application/pdf',
+  gif: 'image/gif',
+};
 const uri = (name: string, type = TYPE[name.split('.').pop()!]!) => `data:${type};base64,${AVATAR_FIXTURES[name]!}`;
 const good = (ext = 'webp') => ({ large: uri(`large.${ext}`), small: uri(`small.${ext}`) });
 const bytesOf = (name: string) => Uint8Array.from(atob(AVATAR_FIXTURES[name]!), (ch) => ch.charCodeAt(0));
 
 const rows = async () => (await env.DB.prepare('SELECT player_id, state, type, length(large) AS l, length(small) AS s FROM avatars ORDER BY id').all()).results;
 const audits = async () =>
-  (await env.DB.prepare("SELECT actor, action, target, detail_json FROM audit_log WHERE action LIKE 'avatar.%' ORDER BY id").all<{ actor: string; action: string; target: string; detail_json: string }>()).results;
+  (
+    await env.DB.prepare("SELECT actor, action, target, detail_json FROM audit_log WHERE action LIKE 'avatar.%' ORDER BY id").all<{
+      actor: string;
+      action: string;
+      target: string;
+      detail_json: string;
+    }>()
+  ).results;
 
 beforeEach(() => setSetting('registration.mode', 'open'));
 
@@ -21,13 +36,19 @@ describe('POST /me/avatar', () => {
     const r = await c.post('/me/avatar', good());
     expect(r.status).toBe(201);
     expect(r.json.waiting).toMatchObject({ id: expect.any(Number), submittedAt: expect.stringMatching(/Z$/) });
-    expect(await rows()).toEqual([{ player_id: expect.any(Number), state: 'waiting', type: 'image/webp', l: bytesOf('large.webp').length, s: bytesOf('small.webp').length }]);
+    expect(await rows()).toEqual([
+      { player_id: expect.any(Number), state: 'waiting', type: 'image/webp', l: bytesOf('large.webp').length, s: bytesOf('small.webp').length },
+    ]);
     expect((await c.get('/me/avatar')).json).toMatchObject({ approved: null, waiting: { id: r.json.waiting.id }, notice: null });
     expect((await c.get('/me')).json.avatar).toMatchObject({ approved: null, waiting: { id: r.json.waiting.id } });
     const [a] = await audits();
     expect(a).toMatchObject({ action: 'avatar.submit', target: 'M1DST' });
     const detail = JSON.parse(a!.detail_json);
-    expect(detail).toMatchObject({ type: 'image/webp', bytes: { large: bytesOf('large.webp').length, small: bytesOf('small.webp').length }, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(detail).toMatchObject({
+      type: 'image/webp',
+      bytes: { large: bytesOf('large.webp').length, small: bytesOf('small.webp').length },
+      sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
     expect(a!.detail_json.length).toBeLessThan(400);
   });
 

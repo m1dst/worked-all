@@ -13,7 +13,15 @@ import type { CheckedAvatar } from './check.js';
 const decided = () => codes.fail('AVATAR_DECIDED', 'That photo was already decided, withdrawn or replaced. Reload to see the latest.');
 
 /** An audit row for the avatar row(s) the `where` clause picks (`a` is avatars, `p` players). */
-function auditFrom(db: D1Database, action: AuditAction, at: number, actor: string, reason: string | null, where: string, ...binds: unknown[]): D1PreparedStatement {
+function auditFrom(
+  db: D1Database,
+  action: AuditAction,
+  at: number,
+  actor: string,
+  reason: string | null,
+  where: string,
+  ...binds: unknown[]
+): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO audit_log (at, actor, action, target, reason, detail_json)
@@ -70,10 +78,7 @@ export async function withdrawAvatar(db: D1Database, a: { playerId: number; now:
  * Removes an approved photo: by the entrant themselves, or by an organiser with a reason, which
  * the entrant then sees (FR-016c, FR-016d).
  */
-export async function removeAvatar(
-  db: D1Database,
-  a: { playerId: number; now: number; actor: string; organiserReason?: string },
-): Promise<void> {
+export async function removeAvatar(db: D1Database, a: { playerId: number; now: number; actor: string; organiserReason?: string }): Promise<void> {
   const reason = a.organiserReason ?? null;
   const r = await db.batch([
     auditFrom(db, 'avatar.remove', a.now, a.actor, reason, "a.player_id = ?5 AND a.state = 'approved'", a.playerId),

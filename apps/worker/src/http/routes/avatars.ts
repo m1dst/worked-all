@@ -11,7 +11,16 @@ import { isoUtc } from '@sdarc/radio-kit/ham';
 import { checkAvatarBody } from '../../avatars/check.js';
 import { MAX_BODY } from '../../avatars/limits.js';
 import { pictureResponse, type PictureCache, type StoredPicture } from '../../avatars/serve.js';
-import { approveAvatar, avatarState, dismissNoticeStmt, rejectAvatar, removeAvatar, saveAvatar, withdrawAvatar, type AvatarState } from '../../avatars/store.js';
+import {
+  approveAvatar,
+  avatarState,
+  dismissNoticeStmt,
+  rejectAvatar,
+  removeAvatar,
+  saveAvatar,
+  withdrawAvatar,
+  type AvatarState,
+} from '../../avatars/store.js';
 import type { WorkerEnv } from '../../env.js';
 import { auth, LIMITS } from '../../identity.js';
 import { organiserWrite, reasonOf, REASON_MAX, requireOrganiser } from '../../organisers/guard.js';

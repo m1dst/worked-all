@@ -130,16 +130,19 @@ waiting, the public pages still show the badge; Cancel stores nothing; unsafe fi
   /me/avatar` with `assertSameOrigin`, `requireSession`, `readJson(request, MAX_BODY)`,
   `consumeLimit(LIMITS.avatar)`; `GET`/`DELETE /me/avatar/waiting`), registered in the router; `/me`
   gains `avatar` in `apps/worker/src/entrants/account.ts`. Pass T016.
-- [ ] T018 [P] [US2] Failing tests `apps/web/src/avatar/encode.test.ts`, then
+- [X] T018 [P] [US2] Failing tests `apps/web/src/avatar/encode.test.ts`, then
   `apps/web/src/avatar/encode.ts` `renditions(drawFn)`: draws 256 and 64 canvases, `toBlob('image/webp',
   q)` falling back to `image/jpeg` when the blob's type isn't WebP, stepping q from 0.85 to 0.5 until
   each fits its limit (error if not), returns two data URIs of the same type.
-- [ ] T019 [US2] "Your photo" section in `apps/web/src/pages/Account.tsx` (with
+- [X] T019 [US2] "Your photo" section in `apps/web/src/pages/Account.tsx` (with
   `apps/web/src/pages/account.test.tsx`): current avatar, "Choose a photo" (`<input type="file"
   accept="image/png,image/jpeg,image/webp,image/*" capture="user">` with a visible label), files over
   25 MB or undecodable → plain message; the editor (T022) opens with both previews; Save (disabled
   while saving, with a status message) and Cancel; after saving, "Waiting for approval" with the
   waiting picture and a Withdraw button; server messages shown through `ErrorSummary`.
+  *Done without `capture="user"`: on many Android phones it opens the camera with no way to pick
+  an existing photo; without it phones offer both. The section is `apps/web/src/avatar/YourPhoto.tsx`;
+  `AvatarEditor.tsx` starts with the centred frame and both previews, and T022 adds the controls.*
 
 **Checkpoint**: photos can be saved and withdrawn; they wait (US5 makes them show).
 
