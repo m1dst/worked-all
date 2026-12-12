@@ -32,7 +32,7 @@ export { allocateAwards, explainAwards, type AwardDecision, type AwardSkip } fro
 export { reclassify } from './score/reclassify.js';
 export { checkDeclarationChange, checkEntry } from './compile/entry.js';
 export { explainQso, creditLabel, type ExplainOptions, type WinnerLookup } from './explain/explain.js';
-export { renderRules, type RenderOptions } from './rules-text/render.js';
+export { renderRules, RULES_TEXT_VERSION, type RenderOptions } from './rules-text/render.js';
 export { rulesViewToMarkdown } from './rules-text/markdown.js';
 export { describePredicate, describeEntrantPredicate } from './rules-text/describe.js';
 export type { Block, RulesSection, RulesView } from './rules-text/view.js';

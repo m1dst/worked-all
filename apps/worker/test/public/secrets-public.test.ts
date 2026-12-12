@@ -31,7 +31,7 @@ describe('GET /contests/:id/rules', () => {
     const jan = r.json.secretBonuses[0];
     expect(jan.revealed).toEqual({ salt: secretsFile().scopes[0]!.salt, rules: secretsFile().scopes[0]!.rules });
     expect(await secretFingerprint(SECRET_ID, { scope: 'jan', ...jan.revealed })).toBe(jan.fingerprint);
-    expect(JSON.stringify(r.json)).toContain('Friday at five (×3): Fridays from 17:00 to 17:59 UTC.');
+    expect(JSON.stringify(r.json)).toContain('["Friday at five","Fridays from 17:00 to 17:59 UTC","×3"]');
   });
 });
 

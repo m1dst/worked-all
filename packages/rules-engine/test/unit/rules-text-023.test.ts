@@ -112,14 +112,81 @@ describe('rules text: secret bonuses (023 T025)', () => {
 
   it('lists the revealed rules under their periods', () => {
     const md = render(secretContest([{ scope: 'jan', fingerprint: FP }]), [secretsFile().scopes[0]!]);
-    expect(md).toContain('Secret bonuses, now revealed:');
-    expect(md).toContain('Friday at five (×3): Fridays from 17:00 to 17:59 UTC.');
-    expect(md).toContain('Nine o’clock (×2): 09:00 UTC, every day.');
+    // Owner, 2026-12-12: a table, one row per bonus.
+    expect(md).toContain('**Secret bonuses, now revealed**');
+    expect(md).toContain('| Bonus | When | Points |');
+    expect(md).toContain('| Friday at five | Fridays from 17:00 to 17:59 UTC | ×3 |');
+    expect(md).toContain('| Nine o’clock | 09:00 UTC, every day | ×2 |');
     // February has no rules of its own, but its revealed bonus still gets a section.
-    expect(render(secretContest([{ scope: 'feb', fingerprint: FP }]), [secretsFile().scopes[1]!])).toContain('Valentine’s Day (×2): the 14th, all day.');
+    expect(render(secretContest([{ scope: 'feb', fingerprint: FP }]), [secretsFile().scopes[1]!])).toContain('| Valentine’s Day | The 14th, all day | ×2 |');
   });
 
   it('says when the bonuses are still to be drawn', () => {
     expect(render(secretContest([]))).toContain("The secret bonuses haven't been drawn yet.");
+  });
+});
+
+describe('rules text: bonus times by month (owner, 2026-12-12)', () => {
+  const scrabble2026 = (): Contest => JSON.parse(readFileSync(new URL('contests/presets/scrabble-2026.json', REPO), 'utf8')) as Contest;
+
+  it('shows month-by-month bonuses as one table: a row per month, a column per multiplier', () => {
+    const md = page(scrabble2026());
+    expect(md).toContain('**Bonus times (UTC)**');
+    expect(md).toContain('| Month | Treble points (×3) | Double points (×2) |');
+    expect(md).toContain('| January | Friday at five: on a Friday between 17:00 and 17:59 | Nine o’clock: at 09:00 |');
+    // Several bonuses for one multiplier share a cell; a name that only repeats the time is left out.
+    expect(md).toContain(
+      '| July | Independence Day: on the 4th | A 7 in the hour: the hour is 7 or 17; A 7 in the minute: the minute is 7, 17, 27, 37, 47 or 57 |',
+    );
+    expect(md).toContain('| April | On the 15th | On the first Sunday of the month |');
+    expect(md).toContain('If several multipliers apply, only the largest counts.');
+    expect(md).not.toContain('points are multiplied by');
+    // Eleven months, eleven rows, in order.
+    const rows = md
+      .slice(md.indexOf('**Bonus times (UTC)**'))
+      .split('\n\n')[1]!
+      .split('\n')
+      .filter((l) => /^\| (January|February|March|April|May|June|July|August|September|October|November|December) \|/.test(l));
+    expect(rows.map((r) => r.split(' | ')[0]!.slice(2))).toEqual([
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+    ]);
+  });
+
+  it('a month with no bonus of one multiplier shows a dash, and a third multiplier gets its own column', () => {
+    const c = withLetters();
+    c.points.multipliers = [
+      { when: { month: { eq: 2 }, day: { eq: 14 } }, times: 2, label: 'February: Valentine’s Day' },
+      { when: { month: { eq: 1 } }, times: 5, label: 'January' },
+    ];
+    const md = page(c);
+    expect(md).toContain('| Month | Points ×5 | Double points (×2) |');
+    expect(md).toContain('| January | All month | — |');
+    expect(md).toContain('| February | — | Valentine’s Day: on the 14th |');
+  });
+
+  it('keeps the sentences when any multiplier isn’t limited to one month, or there is only one', () => {
+    const c = withLetters();
+    c.points.multipliers = [
+      { when: { month: { eq: 1 }, hour: { eq: 9 }, minute: { eq: 0 } }, times: 2, label: 'A' },
+      { when: { weekday: { eq: 'MON' }, nthWeekdayOfMonth: { eq: 1 } }, times: 3, label: 'B' },
+    ];
+    let md = page(c);
+    expect(md).not.toContain('Bonus times');
+    expect(md).toContain('A: points are multiplied by 2 when in January at 09:00 UTC.');
+    c.points.multipliers = [{ when: { month: { in: [1, 2] } }, times: 2, label: 'C' }, c.points.multipliers[0]!];
+    md = page(c);
+    expect(md).not.toContain('Bonus times');
+    c.points.multipliers = [c.points.multipliers[1]!];
+    expect(page(c)).not.toContain('Bonus times');
   });
 });

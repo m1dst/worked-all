@@ -24,6 +24,7 @@ import {
   formatEndInclusive,
   formatStart,
   joinAnd,
+  MONTHS,
   plural,
   PROPAGATION,
 } from './phrases.js';
@@ -132,13 +133,68 @@ function letterValueBlocks(lv: LetterValues): Block[] {
   ];
 }
 
-/** Each multiplier's sentence, and how several combine. */
+/** Each multiplier's sentence (or, when each belongs to one month, a table of them), and how several combine. */
 function multiplierBlocks(points: Points, cc: CompiledContest): Block[] {
   // 023: secret rules (tagged by withSecrets) are never listed here; revealed ones come through `revealed`.
   const shown = (points.multipliers ?? []).filter((m) => !m.secret);
-  const out = shown.map((m) => p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
+  const table = monthTable(shown, cc);
+  const out = table ? [table] : shown.map((m) => p(`${m.label}: points are multiplied by ${m.times} when ${describePredicate(m.when, cc)}.`));
   if (shown.length > 1) out.push(p(points.stack ? 'Multipliers combine when several apply.' : 'If several multipliers apply, only the largest counts.'));
   return out;
+}
+
+type Multiplier = NonNullable<Points['multipliers']>[number];
+
+/** A multiplier's month, when its condition is a plain `month = N` plus other conditions; otherwise null. */
+function monthOf(when: unknown): number | null {
+  if (!when || typeof when !== 'object' || Array.isArray(when)) return null;
+  const m = (when as Record<string, unknown>).month;
+  if (!m || typeof m !== 'object' || Object.keys(m).length !== 1) return null;
+  const eq = (m as { eq?: unknown }).eq;
+  return typeof eq === 'number' && Number.isInteger(eq) && eq >= 1 && eq <= 12 ? eq : null;
+}
+
+const TIMES_HEAD: Record<number, string> = { 2: 'Double points (×2)', 3: 'Treble points (×3)' };
+const squash = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/\b(the|on|at|utc)\b/g, '')
+    .replace(/[^a-z0-9:]+/g, ' ')
+    .trim();
+
+/**
+ * Owner, 2026-12-12: the month-by-month bonus times (Scrabble's) as one table, a row per month and a
+ * column per multiplier, instead of a sentence each. Used when there are at least two multipliers
+ * and every one is limited to a single month; each cell gives the bonus's name and when it applies
+ * (the month is the row), or only when, if the name just repeats it ("The 15th").
+ */
+function monthTable(shown: readonly Multiplier[], cc: CompiledContest): Block | null {
+  if (shown.length < 2) return null;
+  const months = shown.map((m) => monthOf(m.when));
+  if (months.some((m) => m === null)) return null;
+  const times = [...new Set(shown.map((m) => m.times))].sort((a, b) => b - a);
+  const cell = (m: Multiplier, month: number) => {
+    const rest = { ...(m.when as Record<string, unknown>) };
+    delete rest.month;
+    // The caption says UTC, so the cells don't.
+    const when = (Object.keys(rest).length ? describePredicate(rest, cc) : 'all month').replace(/ \(UTC\)| UTC\b/g, '');
+    const label = m.label.replace(new RegExp(`^${MONTHS[month - 1]}(\\s*:\\s*|$)`), '').trim();
+    return !label || squash(when).includes(squash(label)) ? capitalise(when) : `${label}: ${when}`;
+  };
+  const rows = [...new Set(months as number[])]
+    .sort((a, b) => a - b)
+    .map((month) => [
+      MONTHS[month - 1]!,
+      ...times.map(
+        (t) =>
+          shown
+            .filter((m, i) => months[i] === month && m.times === t)
+            .map((m) => cell(m, month))
+            .join('; ') || '—',
+      ),
+    ]);
+  return { kind: 'table', caption: 'Bonus times (UTC)', head: ['Month', ...times.map((t) => TIMES_HEAD[t] ?? `Points ×${t}`)], rows };
 }
 
 /** 023 (ADR-0024): what the public rules say about secret bonuses: that they exist, what they do, when they are revealed. */
@@ -168,7 +224,14 @@ function secretBonusBlocks(c: Contest): Block[] {
 function revealedBlocks(scopes: readonly SecretScope[] | undefined, scope: string): Block[] {
   const s = scopes?.find((x) => x.scope === scope);
   if (!s) return [];
-  return [p('Secret bonuses, now revealed:'), ...s.rules.map((r) => p(`${r.label} (×${r.times}): ${r.description}.`))];
+  return [
+    {
+      kind: 'table',
+      caption: 'Secret bonuses, now revealed',
+      head: ['Bonus', 'When', 'Points'],
+      rows: s.rules.map((r) => [r.label, capitalise(r.description), `×${r.times}`]),
+    },
+  ];
 }
 
 /** "Your score is …" for an aggregate (not segments or bingo). */
@@ -213,6 +276,16 @@ function bonusSentences(cc: CompiledContest, bonuses: Bonus[], label: string): s
       : `${b.label}: ${plural(b.points, 'bonus point')} for the first entrant to complete the set.`;
   });
 }
+
+/**
+ * The rules page's wording and layout version. Part of the cached rules page's key, so a change to
+ * how rules are written (not what they say) rebuilds every contest's page on deploy. Bump it with
+ * any change here, in phrases or in describe that changes a rendered page.
+ *
+ * 1  as first published.
+ * 2  month-by-month bonus times as one table; revealed secret bonuses as a table.
+ */
+export const RULES_TEXT_VERSION = 2;
 
 export function renderRules(cc: CompiledContest, opts: RenderOptions = {}): RulesView {
   const c = cc.contest;

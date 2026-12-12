@@ -70,55 +70,21 @@ Digits score their face value; any other character scores nothing.
 
 For example, K1ABC = 5 + 1 + 1 + 3 + 3 = 13 points.
 
-January: Friday at five: points are multiplied by 3 when in January on a Friday between 17:00 and 17:59 UTC.
+**Bonus times (UTC)**
 
-January: Nine o’clock: points are multiplied by 2 when in January at 09:00 UTC.
-
-February: The last day (the 28th): points are multiplied by 3 when in February on the 28th.
-
-February: Valentine’s Day: points are multiplied by 2 when in February on the 14th.
-
-March: The first Monday: points are multiplied by 3 when in March on the first Monday of the month.
-
-March: A 3 in the hour: points are multiplied by 2 when the hour (UTC) is 3, 13 or 23, in March.
-
-March: A 3 in the minute: points are multiplied by 2 when the minute is 3, 13, 23, 43 or 53, in March.
-
-March: A 3 in the minute (the thirties): points are multiplied by 2 when the minute is between 30 and 39, in March.
-
-April: The 15th: points are multiplied by 3 when in April on the 15th.
-
-April: The first Sunday: points are multiplied by 2 when in April on the first Sunday of the month.
-
-May: Minutes divisible by 13: points are multiplied by 3 when the minute is a multiple of 13, in May.
-
-May: Prime minutes: points are multiplied by 2 when the minute is 3, 7 or 11, in May.
-
-June: Noon: points are multiplied by 3 when in June at 12:00 UTC.
-
-June: The longest day: points are multiplied by 2 when in June on the 21st.
-
-July: Independence Day: points are multiplied by 3 when in July on the 4th.
-
-July: A 7 in the hour: points are multiplied by 2 when the hour (UTC) is 7 or 17, in July.
-
-July: A 7 in the minute: points are multiplied by 2 when the minute is 7, 17, 27, 37, 47 or 57, in July.
-
-August: 08:08: points are multiplied by 3 when in August at 08:08 UTC.
-
-August: Any Thursday: points are multiplied by 2 when in August on a Thursday.
-
-September: Friday the 13th: points are multiplied by 3 when in September on a Friday the 13th.
-
-September: Monday’s midnight hour (00:00–00:59): points are multiplied by 2 when in September on a Monday between 00:00 and 00:59 UTC.
-
-October: Midnight: points are multiplied by 3 when in October at 00:00 UTC.
-
-October: Halloween: points are multiplied by 2 when in October on the 31st.
-
-November: The 30th: points are multiplied by 3 when in November on the 30th.
-
-November: Thursday at 11:11: points are multiplied by 2 when in November on a Thursday at 11:11 UTC.
+| Month | Treble points (×3) | Double points (×2) |
+|---|---|---|
+| January | Friday at five: on a Friday between 17:00 and 17:59 | Nine o’clock: at 09:00 |
+| February | The last day (the 28th): on the 28th | Valentine’s Day: on the 14th |
+| March | On the first Monday of the month | A 3 in the hour: the hour is 3, 13 or 23; A 3 in the minute: the minute is 3, 13, 23, 43 or 53; A 3 in the minute (the thirties): the minute is between 30 and 39 |
+| April | On the 15th | On the first Sunday of the month |
+| May | Minutes divisible by 13: the minute is a multiple of 13 | Prime minutes: the minute is 3, 7 or 11 |
+| June | Noon: at 12:00 | The longest day: on the 21st |
+| July | Independence Day: on the 4th | A 7 in the hour: the hour is 7 or 17; A 7 in the minute: the minute is 7, 17, 27, 37, 47 or 57 |
+| August | At 08:08 | Any Thursday: on a Thursday |
+| September | On a Friday the 13th | Monday’s midnight hour (00:00–00:59): on a Monday between 00:00 and 00:59 |
+| October | Midnight: at 00:00 | Halloween: on the 31st |
+| November | On the 30th | On a Thursday at 11:11 |
 
 If several multipliers apply, only the largest counts.
 
