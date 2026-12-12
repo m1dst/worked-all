@@ -12,6 +12,8 @@ export interface CertificateTheme {
   name: ThemeName;
   /** The tiles theme: the letter table the contest scores by (the same as the leaderboards' tiles). */
   tiles?: { values: Record<string, number>; digits: 'face' | 'table' };
+  /** The classic theme: the continents the contest's countries must be in, for its map (empty = the world). */
+  continents?: string[];
 }
 
 type Points = Contest['points'];
@@ -37,5 +39,18 @@ export function certificateTheme(contest: Contest): CertificateTheme {
   const rules = JSON.stringify(contest, (key, value: unknown) => (prose.has(key) ? undefined : value));
   if (REFERENCE_FIELDS.test(rules)) return { name: 'outdoors' };
   if (points.some((p) => fnOf(p.value) === 'distanceKm')) return { name: 'distance' };
-  return { name: 'classic' };
+  return { name: 'classic', continents: continentsOf(contest) };
+}
+
+/** The continents the rules' valid sets name (`countryFile.continent`), sorted, without repeats. */
+function continentsOf(contest: Contest): string[] {
+  const found = new Set<string>();
+  JSON.stringify(contest, (key, value: unknown) => {
+    if (key === 'countryFile' && value && typeof value === 'object') {
+      const c = (value as { continent?: string | string[] }).continent;
+      for (const x of c === undefined ? [] : Array.isArray(c) ? c : [c]) found.add(x);
+    }
+    return value;
+  });
+  return [...found].sort();
 }

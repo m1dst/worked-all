@@ -189,11 +189,43 @@ describe('certificate themes (026 US6)', () => {
     expect(within(cert).getByText('THE GRINDER').className).toBe('visually-hidden');
   });
 
-  it('the classic theme is the certificate as it was, with no artwork', async () => {
-    const cert = await show(AWARD);
+  it('the classic theme has its frame and a faint world map, its continents picked out (2026-12-12)', async () => {
+    const cert = await show({ ...AWARD, theme: { name: 'classic', continents: ['EU'] } });
     expect(cert.classList.contains('certificate--classic')).toBe(true);
-    expect(cert.querySelector('.certificate__art')).toBeNull();
+    expect(cert.querySelector('.certificate__art')?.getAttribute('aria-hidden')).toBe('true');
+    const map = cert.querySelector('.certificate__map');
+    expect(map?.getAttribute('aria-hidden')).toBe('true');
+    expect(map?.querySelectorAll('.cert-map-own')).toHaveLength(1);
+    expect(map?.querySelectorAll('.cert-map-land')).toHaveLength(5);
     expect(cert.querySelector('.tiles')).toBeNull();
+  });
+
+  it('only the classic theme has the map', async () => {
+    const cert = await show({ ...AWARD, theme: { name: 'bingo' } });
+    expect(cert.querySelector('.certificate__map')).toBeNull();
+  });
+
+  it('every certificate has a QR code for its verify page and a rosette with the place', async () => {
+    const cert = await show({ ...AWARD, place: 2 });
+    expect(within(cert).getByRole('img', { name: 'QR code for the verification page' })).toBeTruthy();
+    expect(within(cert).getByText('Scan to verify')).toBeTruthy();
+    const rosette = cert.querySelector('.certificate__rosette');
+    expect(rosette?.closest('[aria-hidden="true"]')).toBeTruthy();
+    expect(rosette?.querySelector('.cert-metal-silver')).toBeTruthy();
+    expect(rosette?.textContent).toContain('2nd');
+  });
+
+  it('shows the club logo when the site has one, with the club name still in text', async () => {
+    window.history.replaceState(null, '', '/certificates/CDEFGHJKMNPQ');
+    fakeApi({
+      ...signedOut,
+      'GET /config': () => ({ json: { ...CONFIG, clubLogoUrl: '/api/v1/club/logo?v=7' } }),
+      'GET /certificates/CDEFGHJKMNPQ': () => ({ json: AWARD }),
+    });
+    render(<App />);
+    const cert = await screen.findByRole('article');
+    expect(cert.querySelector('img.certificate__logo')?.getAttribute('src')).toBe('/api/v1/club/logo?v=7');
+    expect(within(cert).getByText('Test Radio Club')).toBeTruthy();
   });
 });
 

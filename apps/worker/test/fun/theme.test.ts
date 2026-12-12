@@ -6,6 +6,7 @@ import bingo from '../../../../contests/presets/bingo-2028.json';
 import parks from '../../../../contests/presets/parks-peaks-2028.json';
 import kilometre from '../../../../contests/presets/kilometre-2028.json';
 import monthly from '../../../../contests/presets/monthly-2028.json';
+import wae from '../../../../contests/presets/wae-2027.json';
 import { certificateTheme } from '../../src/public/theme.js';
 
 const theme = (c: unknown) => certificateTheme(c as Contest);
@@ -22,7 +23,11 @@ describe('certificateTheme', () => {
     expect(theme(bingo)).toEqual({ name: 'bingo' });
     expect(theme(parks)).toEqual({ name: 'outdoors' });
     expect(theme(kilometre)).toEqual({ name: 'distance' });
-    expect(theme(monthly)).toEqual({ name: 'classic' });
+    expect(theme(monthly)).toEqual({ name: 'classic', continents: [] });
+  });
+
+  it("classic carries the continents the rules' valid sets name, for its map", () => {
+    expect(theme(wae)).toEqual({ name: 'classic', continents: ['EU'] });
   });
 
   it('takes the first match: letter values before distance', () => {

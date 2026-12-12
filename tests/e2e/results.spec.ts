@@ -71,16 +71,18 @@ test('results, a printed certificate, verification and your certificates', async
   await expect(cert).toBeVisible();
   const ref = /\/certificates\/([0-9A-Z]{12})$/.exec(visitor.url())![1]!;
 
-  // Printed: exactly one A4 landscape page, black on white (SC-006).
+  // Printed: exactly one A4 landscape page (SC-006). The colourful frame prints, and every word sits
+  // on the panel in black on white, so it still reads printed in black and white (2026-12-12 redesign).
   const pdf = await visitor.pdf({ format: 'A4', landscape: true, printBackground: true });
   const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
   expect(pages).toBe(1);
   await visitor.emulateMedia({ media: 'print' });
-  const colours = await cert.evaluate((el) => {
+  const colours = await cert.locator('.certificate__panel').evaluate((el) => {
     const s = getComputedStyle(el);
-    return { color: s.color, background: s.backgroundColor, border: s.borderTopColor };
+    return { color: s.color, background: s.backgroundColor };
   });
-  expect(colours).toEqual({ color: 'rgb(0, 0, 0)', background: 'rgb(255, 255, 255)', border: 'rgb(0, 0, 0)' });
+  expect(colours).toEqual({ color: 'rgb(0, 0, 0)', background: 'rgb(255, 255, 255)' });
+  await expect(cert.getByRole('img', { name: 'QR code for the verification page' })).toBeVisible();
   await expect(visitor.getByRole('button', { name: 'Print' })).toBeHidden();
   await visitor.emulateMedia({ media: 'screen' });
 
