@@ -237,6 +237,39 @@ describe('Your photo (027 US2)', () => {
     expect(await screen.findByText(/An organiser removed your photo on .*: Not you\./)).toBeTruthy();
   });
 
+  it('with a photo: offers Change photo, and Remove photo after a confirmation; the header avatar follows', async () => {
+    let approved: number | null = 5;
+    const { calls } = fakeApi(
+      routes({
+        'GET /me': () => ({ json: { ...ME, avatar: { approved, waiting: null, notice: null } } }),
+        'GET /me/roles': () => ({ json: { organiser: false, avatar: approved } }),
+        'POST /me/avatar/remove': () => {
+          approved = null;
+          return { json: { ok: true } };
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await screen.findByLabelText('Change photo')).toBeTruthy();
+    expect(screen.getByText(/This is your photo/)).toBeTruthy();
+    const headerPhoto = () => document.querySelector('header img.avatar');
+    await waitFor(() => expect(headerPhoto()?.getAttribute('src')).toBe('/api/v1/avatars/G4OED?v=5&size=small'));
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    const confirm = screen.getByRole('group', { name: 'Remove your photo?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Keep it' }));
+    expect(calls.filter((c) => c.path === '/me/avatar/remove')).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo' }));
+    await user.click(within(screen.getByRole('group', { name: 'Remove your photo?' })).getByRole('button', { name: 'Yes, remove it' }));
+    expect(await screen.findByText('Your photo has been removed. Your badge shows instead.')).toBeTruthy();
+    expect(calls).toContainEqual({ method: 'POST', path: '/me/avatar/remove', body: {} });
+    expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull();
+    expect(screen.getByLabelText('Choose a photo')).toBeTruthy();
+    await waitFor(() => expect(headerPhoto()).toBeNull());
+  });
+
   it("shows the server's refusal and keeps the editor open", async () => {
     fakeApi(
       routes({

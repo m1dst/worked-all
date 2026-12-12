@@ -7,6 +7,7 @@
 import { addAlias, approveAliasRequest, rejectAliasRequest, revokeAlias } from '../../apps/worker/src/entrants/aliases.js';
 import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src/avatars/store.js';
 import { deleteAccount } from '../../apps/worker/src/entrants/deletion.js';
+import { bumpPlayerContestsStmt } from '../../apps/worker/src/public/versions.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
 import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registration.js';
 import { enter, setDeclarations, setGroup, withdraw, type EntryActor } from '../../apps/worker/src/entries/service.js';
@@ -248,6 +249,8 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
         await c.db.batch([
           c.db.prepare("UPDATE players SET status = 'suspended', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now),
           auth.revokeAllSessionsStatement(c.db, p.id, c.now),
+          // 027: public pages stop showing a suspended entrant's photo at once.
+          bumpPlayerContestsStmt(c.db, p.id, c.now),
           audit(c, 'entrant.suspend', call, reason),
         ]);
         return ok(`${call} is suspended: signed out everywhere, and can't sign in, recover or upload until restored. Standings are unchanged.`, {
@@ -259,6 +262,7 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
       if (p.status !== 'suspended') return refused(`${call} isn't suspended.`);
       await c.db.batch([
         c.db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now),
+        bumpPlayerContestsStmt(c.db, p.id, c.now),
         audit(c, 'entrant.restore', call, reason),
       ]);
       return ok(`${call} is active again.`, { callsign: call, status: 'active' });

@@ -2,7 +2,9 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AVATAR_FIXTURES } from '../../../../tests/fixtures/avatars/fixtures.js';
-import { client, registerAs, setSetting } from '../client.js';
+import { addOrganiser } from '../../src/organisers/role.js';
+import { client, registerAs, setSetting, T0 } from '../client.js';
+import { wae2027Entry } from '../fixtures.js';
 
 const TYPE: Record<string, string> = {
   webp: 'image/webp',
@@ -153,5 +155,66 @@ describe('POST /me/avatar/notice/dismiss', () => {
     expect((await client().post('/me/avatar/notice/dismiss')).json.error.code).toBe('UNAUTHENTICATED');
     expect((await c.post('/me/avatar/notice/dismiss')).status).toBe(200);
     expect((await c.get('/me/avatar')).json.notice).toBeNull();
+  });
+});
+
+describe('changing or removing a photo (US4; FR-017)', () => {
+  async function organiser() {
+    const { c } = await registerAs('G0ORG');
+    await addOrganiser(env.DB, { callsign: 'G0ORG', actor: 'organiser:cli', reason: 'test', now: T0 });
+    return c;
+  }
+  const states = async () =>
+    (await env.DB.prepare('SELECT id, state, type FROM avatars ORDER BY id').all<{ id: number; state: string; type: string }>()).results;
+  const scoresVersion = async () =>
+    (await env.DB.prepare("SELECT scores_version AS v FROM contest_versions WHERE contest_id = 'wae-2027'").first<{ v: number }>())?.v ?? 0;
+
+  it('a new photo waits while the approved one keeps showing; approval replaces it and the old bytes go', async () => {
+    const o = await organiser();
+    const { c } = await registerAs('M1DST');
+    const first = (await c.post('/me/avatar', good())).json.waiting.id;
+    const v1 = (await o.post(`/organiser/avatars/${first}/approve`, {})).json.version;
+    const second = (await c.post('/me/avatar', good('png'))).json.waiting.id;
+    expect(await states()).toEqual([
+      { id: v1, state: 'approved', type: 'image/webp' },
+      { id: second, state: 'waiting', type: 'image/png' },
+    ]);
+    expect((await client().raw('GET', `/avatars/M1DST?v=${v1}`)).headers.get('Content-Type')).toBe('image/webp');
+    expect((await c.get('/me/avatar')).json).toMatchObject({ approved: v1, waiting: { id: second } });
+
+    const v2 = (await o.post(`/organiser/avatars/${second}/approve`, {})).json.version;
+    expect(await states()).toEqual([{ id: v2, state: 'approved', type: 'image/png' }]);
+    expect((await client().raw('GET', '/avatars/M1DST')).headers.get('Content-Type')).toBe('image/png');
+  });
+
+  it('withdrawing a replacement keeps the approved photo', async () => {
+    const o = await organiser();
+    const { c } = await registerAs('M1DST');
+    const v = (await o.post(`/organiser/avatars/${(await c.post('/me/avatar', good())).json.waiting.id}/approve`, {})).json.version;
+    await c.post('/me/avatar', good('png'));
+    await c.post('/me/avatar/withdraw');
+    expect(await states()).toEqual([{ id: v, state: 'approved', type: 'image/webp' }]);
+  });
+
+  it("removing deletes the approved photo, keeps one waiting, bumps the entrant's contests and audits the entrant", async () => {
+    const o = await organiser();
+    const { c } = await registerAs('M1DST');
+    await wae2027Entry('M1DST');
+    await o.post(`/organiser/avatars/${(await c.post('/me/avatar', good())).json.waiting.id}/approve`, {});
+    const waitingId = (await c.post('/me/avatar', good('png'))).json.waiting.id;
+    const before = await scoresVersion();
+    expect((await c.req('POST', '/me/avatar/remove', {}, { Origin: 'https://evil.test' })).json.error.code).toBe('CSRF_REJECTED');
+    expect((await c.post('/me/avatar/remove')).status).toBe(200);
+    expect(await states()).toEqual([{ id: waitingId, state: 'waiting', type: 'image/png' }]);
+    expect(await scoresVersion()).toBe(before + 1);
+    expect((await client().raw('GET', '/avatars/M1DST')).status).toBe(404);
+    const pid = (await env.DB.prepare("SELECT id FROM players WHERE callsign = 'M1DST'").first<{ id: number }>())!.id;
+    expect(await env.DB.prepare("SELECT actor, target, reason FROM audit_log WHERE action = 'avatar.remove'").first()).toEqual({
+      actor: `entrant:${pid}`,
+      target: 'M1DST',
+      reason: null,
+    });
+    expect((await c.get('/me/avatar')).json.notice).toBeNull();
+    expect((await c.post('/me/avatar/remove')).json.error.message).toBe('You have no photo to remove.');
   });
 });

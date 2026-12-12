@@ -116,7 +116,7 @@ function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: (
 
 export function Account() {
   const redirecting = useRequireSignIn();
-  const { setPrincipal } = useApp();
+  const { setPrincipal, refreshRoles } = useApp();
   const { navigate } = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -204,7 +204,14 @@ export function Account() {
         </dl>
       </section>
 
-      <YourPhoto callsign={me.principal.callsign} state={me.avatar ?? { approved: null, waiting: null, notice: null }} onChanged={load} />
+      <YourPhoto
+        callsign={me.principal.callsign}
+        state={me.avatar ?? { approved: null, waiting: null, notice: null }}
+        onChanged={async () => {
+          await load();
+          void refreshRoles();
+        }}
+      />
 
       <section aria-labelledby="acc-aliases">
         <h2 id="acc-aliases">Your other callsigns</h2>

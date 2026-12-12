@@ -227,16 +227,16 @@ one, or remove the approved one.
 **Independent test**: with an approved photo, save another (old still shows), approve (new shows,
 old deleted); remove (badge shows, photo deleted).
 
-- [ ] T031 [US4] Failing tests then `DELETE /me/avatar` (`removeAvatar` by the entrant, bump,
+- [X] T031 [US4] Failing tests then `DELETE /me/avatar` (`removeAvatar` by the entrant, bump,
   audit actor `entrant:<id>`) in `apps/worker/src/http/routes/avatars.ts`, extending
   `apps/worker/test/avatars/me.test.ts`: replacing keeps the approved row until approval; old rows
   are gone after replace, withdraw and remove (FR-017).
-- [ ] T032 [US4] Account page: "Change photo", "Remove photo" (confirm) and "Withdraw" in
+- [X] T032 [US4] Account page: "Change photo", "Remove photo" (confirm) and "Withdraw" in
   `apps/web/src/pages/Account.tsx`, with tests; after any change the header avatar updates from `/me`.
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T033 [P] Account states: `deleteAccount` deletes `avatars` and `avatar_notices` in
+- [X] T033 [P] Account states: `deleteAccount` deletes `avatars` and `avatar_notices` in
   `apps/worker/src/entrants/deletion.ts`; suspension and restore bump the player's contests if they
   don't already; `exportFor` in `apps/worker/src/entrants/export.ts` gains `avatar: { approved,
   waiting }` as data URIs with dates; tests in the existing deletion, suspension and export tests.

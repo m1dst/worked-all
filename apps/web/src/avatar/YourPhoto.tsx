@@ -22,6 +22,7 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const close = () => {
     picture?.close?.();
@@ -53,6 +54,20 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
       await onChanged();
     } catch (err) {
       setError(api.errorText(err));
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/me/avatar/remove', {});
+      setConfirming(false);
+      setMessage('Your photo has been removed. Your badge shows instead.');
+      await onChanged();
+    } catch (err) {
+      setError(api.errorText(err));
+    } finally {
+      setBusy(false);
     }
   };
   const withdraw = async () => {
@@ -90,6 +105,26 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
             : 'You have no photo, so the site shows your badge: the last three characters of your callsign.'}
         </p>
       </div>
+      {state.approved &&
+        (confirming ? (
+          <div className="notice notice--warn" role="group" aria-label="Remove your photo?">
+            <p>Remove your photo? It is deleted from the site and everyone sees your badge instead.</p>
+            <div className="row">
+              <button type="button" className="btn btn--danger btn--small" disabled={busy} onClick={() => void remove()}>
+                Yes, remove it
+              </button>
+              <button type="button" className="btn btn--small" disabled={busy} onClick={() => setConfirming(false)}>
+                Keep it
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p>
+            <button type="button" className="btn btn--small" onClick={() => setConfirming(true)}>
+              Remove photo
+            </button>
+          </p>
+        ))}
 
       {state.waiting && (
         <div className="entrant-head">
@@ -114,7 +149,7 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
         <AvatarEditor picture={picture} onSave={save} onCancel={close} onError={(e) => setError(api.errorText(e))} />
       ) : (
         <div className="field">
-          <label htmlFor={inputId}>{state.approved || state.waiting ? 'Choose a new photo' : 'Choose a photo'}</label>
+          <label htmlFor={inputId}>{state.approved || state.waiting ? 'Change photo' : 'Choose a photo'}</label>
           <p className="field__hint" id={`${inputId}-hint`}>
             A photo of yourself, PNG, JPEG or WebP. An organiser approves it before others see it. Details such as where it was taken are removed.
           </p>
