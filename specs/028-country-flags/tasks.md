@@ -246,7 +246,7 @@ entrant has no flag; certificates have none.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T030 [P] E2E `tests/e2e/flags.spec.ts`, desktop and phone, as quickstart.md §3.
+- [X] T030 [P] E2E `tests/e2e/flags.spec.ts`, desktop and phone, as quickstart.md §3.
   - `/flags/gb-eng.png` is a PNG with the cache header.
   - Flags on the leaderboard, results, entrant page, grid, next list and rules list.
   - The map has none; the Country column appears in My contacts and the upload preview.
@@ -259,7 +259,7 @@ entrant has no flag; certificates have none.
     under `apps/worker/src/refdata/` and `scripts/refdata.ts`.
   - `scripts/doctor.ts` adds the flags line from contracts/cli.md, as a warning.
   - Tests for both, with a fixture file that adds an entity.
-- [ ] T032 [P] Docs.
+- [X] T032 [P] Docs.
   - `docs/FREE_TIER_BUDGET.md` "## 028 country flags": static files without the Worker, the one
     `UPDATE` per score write, no read statements added, and the measured bytes for a 200-row
     leaderboard.

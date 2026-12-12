@@ -31,7 +31,7 @@ No other table changes. No new audit action except the backfill command's
 ### Flag code
 
 A string naming one picture: an ISO 3166-1 alpha-2 code in lower case (`fr`, `de`, `pt`), a
-flag-icons regional code (`gb-eng`, `gb-sct`, `gb-wls`), `un`, or `xx` (the placeholder). Each code has
+flag-icons regional code (`gb-eng`, `gb-sct`, `gb-wls`), `un`, or `xx` (the placeholder, drawn by radio-kit itself, research R3). Each code has
 exactly one file `src/flags/png/<code>.png`, 32 × 24.
 
 ### Entity flag table (`ENTITY_FLAGS`)

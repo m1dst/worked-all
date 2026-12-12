@@ -46,6 +46,7 @@ shared service, no licence key, no paid infrastructure. It is the sister project
   page and score sample logs against it, without installing anything.
 - **Avatars:** a badge from each member's callsign, or a photo they frame on their phone or computer;
   an organiser approves each photo before it shows, and hidden details such as location are removed.
+- **Country flags** beside country names and members' callsigns, served by the site itself.
 - **No passwords.** Members claim their callsign once and get a private access key. The organiser
   can limit who may register, for example to club members and invited clubs.
 - **The organiser works from the command line** (`npm run admin`), with checks, previews and a
@@ -147,3 +148,7 @@ Designed and written by **M1DST** for the
 ## Licence
 
 [MIT](LICENSE).
+
+Bundled third-party material keeps its own licence, served with the site under `/licences/`: the
+Inter and Roboto fonts (SIL Open Font License) and the flag designs of
+[flag-icons](https://github.com/lipis/flag-icons) (MIT), drawn as small pictures by radio-kit.

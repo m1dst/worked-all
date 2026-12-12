@@ -756,3 +756,36 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | SC-006 a 200-photo board within the limits | `avatars-views.test.ts`; docs/FREE_TIER_BUDGET.md | covered |
 | SC-007 accessibility, keyboard and 320 px | `avatars.spec.ts` (axe, keyboard, 320 px); `contrast.test.ts` | covered |
 | SC-008 an organiser decides in under 30 seconds | `avatars.spec.ts` (approve and reject from the page) | covered |
+
+## 028 country flags
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 every entity maps to its own flag, another's (with the reason) or the placeholder | radio-kit `src/flags/flags.test.ts` (completeness, `why` rules) | covered |
+| FR-002 the mapping and pictures live in radio-kit | radio-kit `src/flags/`; `apps/web/vite.config.ts` copies them at build; no copy in this repository | covered |
+| FR-003 a check fails, naming the entity, when the bundled file has an unmapped entity | radio-kit `flags.test.ts` (against the snapshot); `scripts/refdata/commands.test.ts` and `scripts/ops/doctor.node.test.ts` (report on a newer file) | covered |
+| FR-004 the placeholder is visibly a placeholder, flag-sized | radio-kit `placeholder.svg`, `flags.test.ts` (`inspectRaster` 32 × 24) | covered |
+| FR-005 licences compatible and listed | flag-icons (MIT) served at `/licences/flag-icons-MIT.txt`; README "Licence" | covered |
+| FR-006 served by the site; no request elsewhere | `tests/e2e/flags.spec.ts` (every request on the site; the PNG and its cache header) | covered |
+| FR-007 decorative (`alt=""`); names unchanged | `apps/web/src/frame/flag.test.tsx`; `apps/web/src/flags/callsigns.test.tsx` (link and heading names); `flags.spec.ts` (axe) | covered |
+| FR-008 only for DXCC entities | `apps/worker/test/flags/lists.test.ts` (grid-square contest has no flag fields); `contacts.test.ts` | covered |
+| FR-009 one small size with a thin edge | `.flag` in `styles.css` (16 × 12, outline `--wa-flag-edge`); `contrast.test.ts` (edge ≥ 3:1) | covered |
+| FR-010 no sideways scroll at 320 px; no jump on load | `flags.spec.ts` (320 px); fixed `width`/`height` on every flag | covered |
+| FR-011 no flags on certificates | `apps/web/src/pages/certificate.test.tsx` (none even when the data has one); `flags.spec.ts` | covered |
+| FR-012 grid rows | `lists.test.ts`; `apps/web/src/flags/lists.test.tsx`; `flags.spec.ts` | covered |
+| FR-013 "What you need next" | `lists.test.ts`; `lists.test.tsx` | covered |
+| FR-014 rules page list: sorted, counted, closed when long | `lists.test.ts`; `lists.test.tsx`; `flags.spec.ts` | covered |
+| FR-015 Country column in My contacts and the upload preview, "Not recognised" | `apps/worker/test/flags/contacts.test.ts`; `apps/web/src/flags/contacts.test.tsx`; `apps/web/src/upload/preview.test.ts`; `custom-values.test.tsx` | covered |
+| FR-016 callsign flags on leaderboards, results, entrant pages and the Hall of Fame | `apps/worker/test/flags/callsign-flags.test.ts`, `home-entity.test.ts`; `apps/web/src/flags/callsigns.test.tsx`; `flags.spec.ts` | covered |
+| FR-017 no flag when the callsign has no country | `home-entity.test.ts` (/MM → none); `callsign-flags.test.ts` (field absent) | covered |
+| FR-018 no flags on the map | `apps/web/src/pages/entrant.test.tsx`; `lists.test.ts`; `flags.spec.ts` | covered |
+| FR-019 no added database reads | `callsign-flags.test.ts`, `lists.test.ts`, `contacts.test.ts` (statement counts recorded before the change) | covered |
+| FR-020 only the flags shown; 200 rows within 50 KB | `loading="lazy"`; docs/FREE_TIER_BUDGET.md § 028 (489 bytes a flag on average, 1.8 KB at most) | covered for boards of up to 27 countries at the largest size, about 100 on average |
+| FR-021 cached by browsers | `apps/web/public/_headers` (`/flags/*` a week); `flags.spec.ts` | covered |
+| SC-001 every entity mapped; the check fails otherwise | radio-kit `flags.test.ts`; `unmappedEntities` | covered |
+| SC-002 every name and callsign on the listed pages has its flag | `callsigns.test.tsx`; `lists.test.tsx`; `flags.spec.ts` | covered |
+| SC-003 the same database reads | as FR-019 | covered |
+| SC-004 a 200-row board within 50 KB; nothing on a second visit | as FR-020 and FR-021 | covered, as FR-020 |
+| SC-005 accessibility checks pass; names read once | `flags.spec.ts` (axe on each page); `callsigns.test.tsx` | covered |
+| SC-006 no sideways scroll at 320 px | `flags.spec.ts` | covered |
+| SC-007 no request to another site | `flags.spec.ts` | covered |

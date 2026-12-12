@@ -58,8 +58,12 @@ codes from entity names (fails on most exceptions).
 
 ## R3. The placeholder
 
-**Decision**: flag-icons' `xx` design: white with a thin grey border and a grey diagonal cross. It
-is visibly not a flag, and is the same size as the rest.
+**Decision**: our own drawing, radio-kit `src/flags/placeholder.svg`, served as `xx`: pale grey
+(`#eef0f3`) with a darker grey (`#6b7280`) diagonal cross. It is visibly not a flag, and is the same
+size as the rest.
+
+**Changed during implementation (2026-12-12)**: the plan was flag-icons' own `xx` design, but at
+32 × 24 its thin grey lines nearly vanished, so radio-kit draws its own.
 
 **Note**: the placeholder is for an entity with no suitable flag. A callsign whose country can't be
 worked out shows **no picture at all** (FR-017).
