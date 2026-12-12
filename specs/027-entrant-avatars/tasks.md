@@ -258,7 +258,10 @@ old deleted); remove (badge shows, photo deleted).
   editor lazy-loaded with the account page if needed), `check:no-duplicates`, `check:kit-pin`,
   e2e; then `/speckit-converge`. The PR carries a `## Rollback` section (migration 0015); ask the
   owner before pushing and before merging (merging deploys).
-  (All passed: 2,366 unit tests, e2e, every check; largest chunk 149.0 KB of 150 KB. Converge not
+  (2,366 unit tests and every check passed; largest chunk 149.0 KB of 150 KB. Only the avatars e2e
+  ran locally at first; CI's full e2e then caught two failures: the photo chooser overflowed
+  /account at 320 px (file inputs now `min-width: 0`), and organiser.spec's "Waiting" heading
+  also matched "Photos waiting" (now exact). Full e2e rerun locally before merging. Converge not
   run. The owner approved push and merge once tests pass.)
 
 ## Dependencies

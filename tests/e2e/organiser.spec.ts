@@ -68,5 +68,5 @@ test('an organiser approves an alias, makes an organiser and publishes a contest
 
   // The other organiser's next request sees the organiser page.
   await p2.goto('/organiser');
-  await expect(p2.getByRole('heading', { level: 2, name: 'Waiting' })).toBeVisible();
+  await expect(p2.getByRole('heading', { level: 2, name: 'Waiting', exact: true })).toBeVisible();
 });

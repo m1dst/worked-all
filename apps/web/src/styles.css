@@ -2147,6 +2147,8 @@ th[aria-sort='descending'] button.sort::after {
 
 /* 021: every file picker gets the site's button (the upload page's own is styled with its drop area). */
 input[type='file'] {
+  /* A grid item (.field) won't shrink below its natural width otherwise (027: 320 px). */
+  min-width: 0;
   max-width: 100%;
   padding: 0.35rem;
   color: var(--wa-muted);
