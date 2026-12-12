@@ -2882,3 +2882,13 @@ input[type='file']:hover::file-selector-button {
 .avatar-review__item p {
   margin: 0 0 0.5rem;
 }
+
+/* 028: a flag beside a country name or callsign (decoration; the text beside it is unchanged). */
+.flag {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.1em;
+  margin-inline-end: 0.35em;
+  outline: 1px solid var(--wa-flag-edge);
+  outline-offset: -1px;
+}

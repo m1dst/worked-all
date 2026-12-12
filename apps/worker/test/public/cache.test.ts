@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countingDb, resetDb } from '../helpers.js';
-import { cachedJson, clearPublicMemo } from '../../src/public/cache.js';
+import { cachedJson, clearPublicMemo, PUBLIC_VIEWS_FORMAT } from '../../src/public/cache.js';
 
 const NOW = 1_800_000_000;
 let v = '1';
@@ -31,7 +31,7 @@ describe('cachedJson', () => {
     v = '2';
     expect(await cachedJson(env.DB, 'board:x:y', versionStmt(env.DB), compute, NOW)).toBe('{"n":2}');
     expect(compute).toHaveBeenCalledTimes(2);
-    expect(await env.DB.prepare("SELECT version FROM public_cache WHERE key = 'board:x:y'").first()).toEqual({ version: '2' });
+    expect(await env.DB.prepare("SELECT version FROM public_cache WHERE key = 'board:x:y'").first()).toEqual({ version: `${PUBLIC_VIEWS_FORMAT}|2` });
   });
 
   it('serves an oversize response uncached and logs only a count', async () => {

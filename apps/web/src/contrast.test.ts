@@ -84,6 +84,9 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-focus', '--wa-sky', 3, 'focus ring on panels'],
   ['--wa-on-navy', '--wa-navy', 3, 'focus ring in the header'],
   ['--wa-control', '--wa-white', 3, 'input borders'],
+  // 028: the edge round a flag, against the white and page backgrounds
+  ['--wa-flag-edge', '--wa-white', 3, 'flag edge'],
+  ['--wa-flag-edge', '--wa-page', 3, 'flag edge on the page background'],
   ['--wa-control', '--wa-sky', 3, 'input borders on panels'],
   ['--wa-gold', '--wa-white', 3, 'gold medal dot'],
   // 021: the club look (page background, header, banner, tables, call to action, footer).

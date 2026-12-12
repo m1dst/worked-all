@@ -12,3 +12,7 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# 028: flag pictures (from radio-kit, copied at build). A changed design reaches visitors within a week.
+/flags/*
+  Cache-Control: public, max-age=604800

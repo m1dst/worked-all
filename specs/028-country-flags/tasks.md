@@ -16,7 +16,7 @@ the country file fixtures.
 
 ## Phase 1: Setup
 
-- [ ] T001 ADR `docs/decisions/0029-country-flags.md`. It records:
+- [X] T001 ADR `docs/decisions/0029-country-flags.md`. It records:
   - flag-icons rasterised to 32 × 24 PNGs in radio-kit (R1);
   - the table keyed by primary prefix, with the borrowing rules and Northern Ireland → Union flag
     (owner, 2026-12-12) (R2);
@@ -26,13 +26,13 @@ the country file fixtures.
   - the cache format constant (R13).
 
   Link research R1–R13.
-- [ ] T002 [P] radio-kit (`../radio-kit`, new branch `feat/flags`): the skeleton.
+- [X] T002 [P] radio-kit (`../radio-kit`, new branch `feat/flags`): the skeleton.
   - Add `src/flags/index.ts`, the exports `"./flags": "./src/flags/index.ts"` and
     `"./flags/png/*": "./src/flags/png/*"` in `package.json`, and `flags` in the pure project of
     `vitest.config.ts`.
   - Add dev dependencies `flag-icons@7.8.0` and `@resvg/resvg-js`, with the justification from R1
     in the PR body.
-- [ ] T003 [P] radio-kit `scripts/flags-snapshot.ts` (`npm run flags:snapshot -- <cty.dat>`).
+- [X] T003 [P] radio-kit `scripts/flags-snapshot.ts` (`npm run flags:snapshot -- <cty.dat>`).
   - It parses the file with `parseCountryFile` and writes `src/flags/entities.snapshot.json` as
     `{ source, date, entities: { prefix, name, dxcc }[] }`, sorted by prefix.
   - Run it on the current AD1C `cty.dat`, downloaded to a scratch folder and not committed; commit
@@ -40,7 +40,7 @@ the country file fixtures.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 radio-kit: failing tests `src/flags/flags.test.ts`, for the invariants in data-model.md:
+- [X] T004 radio-kit: failing tests `src/flags/flags.test.ts`, for the invariants in data-model.md:
   1. every snapshot entity has a row in `ENTITY_FLAGS`;
   2. every `flag` has `src/flags/png/<code>.png`, and every PNG is used or is `xx`;
   3. every PNG passes `inspectRaster` and is exactly 32 × 24;
@@ -54,14 +54,14 @@ the country file fixtures.
   - `flagForCallsign(table, 'G4TST')` gives England's flag, `'G4TST/MM'` gives `null`, and an
     invalid callsign gives `null`;
   - `unmappedEntities` lists an entity added to a fixture table.
-- [ ] T005 radio-kit `src/flags/table.ts`: `ENTITY_FLAGS` for every snapshot entity.
+- [X] T005 radio-kit `src/flags/table.ts`: `ENTITY_FLAGS` for every snapshot entity.
   - Follow R2's rules, written in the file header: own flag; nation's flag with a `why`; UN flag for
     the UN and ITU entities; `xx` with a `why` otherwise.
   - Northern Ireland (`GI`) → `gb`, `why: "No official flag of its own; Union flag (owner,
     2026-12-12)"`.
   - Antarctica → `xx`.
   - The owner may review the borrowed rows in the PR.
-- [ ] T006 radio-kit `scripts/flags-render.ts` (`npm run flags:render`).
+- [X] T006 radio-kit `scripts/flags-render.ts` (`npm run flags:render`).
   - It rasterises `node_modules/flag-icons/flags/4x3/<code>.svg` with `@resvg/resvg-js` to
     `src/flags/png/<code>.png` at 32 × 24, for every code `ENTITY_FLAGS` uses plus `xx`.
   - It deletes PNGs that aren't used.
@@ -75,18 +75,18 @@ the country file fixtures.
   - **Stop and ask the owner** before pushing, opening the PR, merging and tagging v0.6.0.
 - [ ] T008 Pin radio-kit v0.6.0 in `package.json` and `package-lock.json` (`npm run kit:switch`, with
   `npm_config_allow_git=all` on Node 26); `npm run check:kit-pin`.
-- [ ] T009 [P] Failing test `apps/worker/test/public/cache-format.test.ts`: a `public_cache` row stored
+- [X] T009 [P] Failing test `apps/worker/test/public/cache-format.test.ts`: a `public_cache` row stored
   under the previous format is recomputed, not served. Then add `PUBLIC_VIEWS_FORMAT` (first value
   `'f1'`) to the version compared in `cachedJson`, in `apps/worker/src/public/cache.ts`. It is
   applied to both the isolate memo and the stored row (R13).
-- [ ] T010 [P] Flag pictures on the site, in `apps/web/vite.config.ts` (no new package).
+- [X] T010 [P] Flag pictures on the site, in `apps/web/vite.config.ts` (no new package).
   - A plugin that copies `@sdarc/radio-kit/flags/png/*.png` into `dist/flags/` on `writeBundle`, and
     the licence to `dist/licences/flag-icons-MIT.txt`.
   - A `configureServer` middleware serving `/flags/<code>.png` in development, refusing anything
     that doesn't match `^[a-z]{2}(-[a-z]{3})?$`.
   - Add `/flags/*` with `Cache-Control: public, max-age=604800` to `apps/web/public/_headers`.
   - The copy is checked end to end: T030 fetches `/flags/gb-eng.png` from a built site.
-- [ ] T011 [P] The `Flag` component.
+- [X] T011 [P] The `Flag` component.
   - First, failing tests `apps/web/src/frame/flag.test.tsx`: renders
     `<img src="/flags/<code>.png" alt="" width="16" height="12" class="flag" loading="lazy"
     decoding="async">`; it has no accessible name; an invalid code renders nothing.

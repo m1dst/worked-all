@@ -8,6 +8,14 @@
 import { API_SECURITY_HEADERS } from '@sdarc/radio-kit/http';
 
 const MAX_CACHED_BYTES = 1_048_576;
+
+/**
+ * The shape of the public responses (028 research R13). It is part of every cached version, so a
+ * deploy that changes what a response holds rebuilds what was cached before, instead of serving it
+ * until the data next changes. Bump it whenever a public response gains, loses or changes a field.
+ * f1: 028 country flags.
+ */
+export const PUBLIC_VIEWS_FORMAT = 'f1';
 const memo = new Map<string, { version: string; json: string; at: number }>();
 const MAX_MEMO = 200;
 
@@ -22,7 +30,7 @@ export function clearPublicMemo(): void {
  * served uncached and counted in the log (a count and the key's kind, never contents).
  */
 export async function cachedJson(db: D1Database, key: string, versionStmt: D1PreparedStatement, compute: () => Promise<unknown>, now: number): Promise<string> {
-  const version = String((await versionStmt.first<{ v?: unknown }>())?.v ?? '');
+  const version = `${PUBLIC_VIEWS_FORMAT}|${String((await versionStmt.first<{ v?: unknown }>())?.v ?? '')}`;
   const hit = memo.get(key);
   if (hit && hit.version === version) return hit.json;
   const stored = (await db.prepare('SELECT version, json FROM public_cache WHERE key = ?1').bind(key).first<{ version: string; json: string }>()) ?? undefined;
