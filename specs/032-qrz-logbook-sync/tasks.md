@@ -269,7 +269,7 @@ and sends the contacts.
     empty lists, so the pull is audited (FR-017).
 - [X] T028 [P] [US1] Web tests in `apps/web/src/upload/qrz/panel.test.tsx` for adding, pulling,
   previewing, sending, the not-remembered note, Remove, and error messages.
-- [ ] T029 [US1] Write the no-key test `apps/worker/test/qrz/no-key.test.ts` (SC-005). After a device
+- [X] T029 [US1] Write the no-key test `apps/worker/test/qrz/no-key.test.ts` (SC-005). After a device
   add, a relay pull and a records call, search every table dump, captured log lines and audit rows
   for the key. It must appear nowhere.
 - [ ] T030 [US1] Playwright `tests/e2e/qrz.spec.ts`, with the relay stubbed through the e2e QRZ
