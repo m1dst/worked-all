@@ -134,7 +134,7 @@ mirrors going back. Holding → shows every card in turn with focus on each head
 
 ### Tests for User Story 2
 
-- [ ] T011 [P] [US2] Test `apps/web/src/wrapped/player-transitions.test.tsx` (new; fails first):
+- [X] T011 [P] [US2] Test `apps/web/src/wrapped/player-transitions.test.tsx` (new; fails first):
   - **Forward:** moving forward sets `data-transition` to `transitionFor(id)` and
     `data-direction="forward"` on the arriving card. Back sets `data-direction="back"`.
   - **Ghost markup:** the leaving card is rendered as `.wrap-ghost` with `aria-hidden="true"` and
@@ -149,7 +149,7 @@ mirrors going back. Holding → shows every card in turn with focus on each head
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] In `apps/web/src/wrapped/Player.tsx`:
+- [X] T012 [US2] In `apps/web/src/wrapped/Player.tsx`:
   - track the direction of the last move, and keep `ghost: { card, transition, direction } | null`
     state, set on every move when motion is on;
   - render the ghost before the arriving card as
@@ -160,7 +160,7 @@ mirrors going back. Holding → shows every card in turn with focus on each head
   - the arriving card keeps `key={card.id}` and gets `data-transition` and `data-direction`.
 
   Make T011 pass.
-- [ ] T013 [US2] Write the transition keyframes in `apps/web/src/wrapped/wrapped.css`, under
+- [X] T013 [US2] Write the transition keyframes in `apps/web/src/wrapped/wrapped.css`, under
   `.wrap--animate`, one pair (forward and back) for each of `zoom`, `sweep`, `wipe`, `flip`,
   `rise` and `slide`, following research R5:
   - `sweep` uses `clip-path: inset()` and `wipe` uses `clip-path: circle()`;
@@ -195,12 +195,12 @@ never requests the track.
 
 ### Tests for User Story 3
 
-- [ ] T015 [P] [US3] Migration test `apps/worker/test/wrapped/migration-0019.test.ts` (fails
+- [X] T015 [P] [US3] Migration test `apps/worker/test/wrapped/migration-0019.test.ts` (fails
   first):
   - the `soundtrack_chunks` table exists;
   - `seq` rejects values outside `CHECK (seq BETWEEN 0 AND 20)`;
   - `bytes` rejects an empty blob and one over `CHECK (length(bytes) BETWEEN 1 AND 98304)`.
-- [ ] T016 [P] [US3] Worker test `apps/worker/test/wrapped/music.test.ts` (fails first), with a
+- [X] T016 [P] [US3] Worker test `apps/worker/test/wrapped/music.test.ts` (fails first), with a
   helper that stores a synthetic 250,000-byte `audio/wav` in 3 chunks plus the `wrapped.music`
   setting. Cases, following contracts/http.md:
   - `200` with the whole file, byte for byte, and the headers `Accept-Ranges: bytes`,
@@ -214,7 +214,7 @@ never requests the track.
   - `HEAD` reads no chunks;
   - ≤ 2 statements per request (`countingDb`), and a single range reads only the chunks it touches;
   - an invalid setting (for example, `size` not matching the chunks) gives `404`.
-- [ ] T017 [P] [US3] Worker test `apps/worker/test/wrapped/music-config.test.ts` (new; fails first):
+- [X] T017 [P] [US3] Worker test `apps/worker/test/wrapped/music-config.test.ts` (new; fails first):
   - `config.music` is `null` with no setting;
   - with the setting, it is
     `{ url: '/api/v1/wrapped/music?v=<version>', title, artist, licence }`;
@@ -269,7 +269,7 @@ never requests the track.
 
 ### Implementation for User Story 3
 
-- [ ] T021 [US3] Migration `migrations/0019_soundtrack.sql`, exactly as in data-model.md:
+- [X] T021 [US3] Migration `migrations/0019_soundtrack.sql`, exactly as in data-model.md:
   - `soundtrack_chunks (seq INTEGER PRIMARY KEY CHECK (seq BETWEEN 0 AND 20), bytes BLOB NOT NULL CHECK (length(bytes) BETWEEN 1 AND 98304))`;
   - the header comment gives the rollback (restore the D1 backup; the table is harmless left in
     place) and references 033 and ADR-0032.
@@ -288,7 +288,7 @@ never requests the track.
   `settings.music`, and add `music: { url, title, artist, licence } | null` in
   `apps/worker/src/http/routes/config.ts`, plus the matching type in the web app's config type
   (`apps/web/src/lib/`). Make T017 pass.
-- [ ] T023 [US3] `apps/worker/src/wrapped/music.ts`:
+- [X] T023 [US3] `apps/worker/src/wrapped/music.ts`:
   - `parseRange(header, size)` returns whole, `{start, end}` or unsatisfiable (single ranges only;
     multi-range or malformed gives whole);
   - `readMusic(db, settings, v, range)` queries

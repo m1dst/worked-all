@@ -3,6 +3,7 @@ import { assertSameOrigin, jsonResponse, readJson, requireObject, type RequestCo
 import type { WorkerEnv } from '../../env.js';
 import { auth } from '../../identity.js';
 import { parseChoice, previewPicture, setChoice } from '../../wrapped/choice.js';
+import { readMusic } from '../../wrapped/music.js';
 import { clubView, memberView, ownView, parsePath } from '../../wrapped/view.js';
 import { codes } from '../errors.js';
 import { MAX_BODY_BYTES } from '../limits.js';
@@ -38,6 +39,11 @@ async function picture(c: RequestContext<WorkerEnv>): Promise<Response> {
   });
 }
 
+/** 033: the stories' soundtrack (HEAD is answered by this GET route too). */
+function music(c: RequestContext<WorkerEnv>): Promise<Response> {
+  return readMusic(c.env.DB, new URL(c.request.url).searchParams.get('v'), c.request.headers.get('Range'), c.request.method);
+}
+
 async function choose(c: RequestContext<WorkerEnv>): Promise<Response> {
   assertSameOrigin(c);
   const p = await auth.requireSession(c);
@@ -56,6 +62,8 @@ async function own(c: RequestContext<WorkerEnv>): Promise<Response> {
 }
 
 export function registerWrappedRoutes(router: Router<WorkerEnv>): void {
+  // 033: before the year route, so "music" isn't taken for a year.
+  router.get('/wrapped/music', music);
   router.get('/wrapped/:year', club);
   // Before the member route: "preview.png" isn't a callsign.
   router.get('/wrapped/:year/preview.png', picture);

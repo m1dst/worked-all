@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { MotionContext, useMotion } from './count-up.js';
-import { FINALE } from './motion.js';
+import { FINALE, transitionFor } from './motion.js';
 
 export interface Card {
   id: string;
@@ -19,10 +19,23 @@ export interface Card {
 
 export const PLAY_MS = 6000;
 const SWIPE_PX = 40;
+/** 033 (R5): the longest a leaving card stays behind the arriving one. */
+export const GHOST_MS = 700;
+
+/** Where the story is, where it came from and which way it went (`n` counts the moves). */
+interface Position {
+  index: number;
+  from: number | null;
+  direction: 'forward' | 'back';
+  n: number;
+}
 
 export function Player({ label, cards, start = 0, onShare }: { label: string; cards: Card[]; start?: number; onShare?: (card: Card) => void }) {
   const motion = useMotion();
-  const [index, setIndex] = useState(Math.min(start, cards.length - 1));
+  const [pos, setPos] = useState<Position>(() => ({ index: Math.max(0, Math.min(start, cards.length - 1)), from: null, direction: 'forward', n: 0 }));
+  const index = pos.index;
+  // The move whose ghost has finished (its animation ended or GHOST_MS passed).
+  const [ghostDone, setGhostDone] = useState(0);
   const [playing, setPlaying] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -33,10 +46,35 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
   const finaleShown = useRef(false);
   const finale = useRef<string | null>(null);
 
+  /** Moves to the card `to` gives; every move, however quick, takes effect at once (FR-005). */
+  const step = (to: (i: number) => number) =>
+    setPos((p) => {
+      const next = Math.max(0, Math.min(last, to(p.index)));
+      if (next === p.index) return p;
+      return { index: next, from: p.index, direction: next > p.index ? 'forward' : 'back', n: p.n + 1 };
+    });
   const go = (i: number) => {
     setPlaying(false);
-    setIndex(Math.max(0, Math.min(last, i)));
+    step(() => i);
   };
+
+  const ghostRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pos.n === 0) return;
+    const n = pos.n;
+    const done = () => setGhostDone(n);
+    const t = setTimeout(done, GHOST_MS);
+    // The ghost's own animation ending (not one inside it) removes it straight away.
+    const el = ghostRef.current;
+    const ended = (e: Event) => {
+      if (e.target === el) done();
+    };
+    el?.addEventListener('animationend', ended);
+    return () => {
+      clearTimeout(t);
+      el?.removeEventListener('animationend', ended);
+    };
+  }, [pos.n]);
 
   useEffect(() => {
     if (!moved.current) {
@@ -52,7 +90,7 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
       setPlaying(false);
       return;
     }
-    const t = setTimeout(() => setIndex((i) => Math.min(last, i + 1)), PLAY_MS);
+    const t = setTimeout(() => step((i) => i + 1), PLAY_MS);
     return () => clearTimeout(t);
   }, [playing, index, last]);
 
@@ -109,6 +147,8 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
     finale.current = card.id;
   }
   const finaleNow = finale.current === card.id;
+  const moving = motion && pos.from !== null;
+  const ghost = moving && ghostDone !== pos.n ? cards[pos.from!] : undefined;
   return (
     <MotionContext.Provider value={motion}>
       <div className={`wrap${motion ? ' wrap--animate' : ''}`} role="region" aria-label={label} ref={root}>
@@ -120,21 +160,46 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
         <p className="visually-hidden" aria-live="off">
           Card {index + 1} of {cards.length}
         </p>
-        <div
-          key={card.id}
-          className={`wrap-card wrap-card--${card.theme}${finaleNow ? ' wrap-card--finale' : ''}`}
-          data-card={card.id}
-          onPointerDown={onDown}
-          onPointerUp={onUp}
-        >
-          <div className="wrap-half wrap-half--back" aria-hidden="true" onClick={half(-1)} />
-          <div className="wrap-half wrap-half--next" aria-hidden="true" onClick={half(1)} />
-          <div className="wrap-card-content">
-            <h2 ref={heading} tabIndex={-1} className="wrap-title">
-              {card.title}
-            </h2>
-            {card.body}
+        <div className="wrap-stage">
+          <div
+            key={card.id}
+            className={`wrap-card wrap-card--${card.theme}${finaleNow ? ' wrap-card--finale' : ''}`}
+            data-card={card.id}
+            data-transition={moving ? transitionFor(card.id) : undefined}
+            data-direction={moving ? pos.direction : undefined}
+            onPointerDown={onDown}
+            onPointerUp={onUp}
+          >
+            <div className="wrap-half wrap-half--back" aria-hidden="true" onClick={half(-1)} />
+            <div className="wrap-half wrap-half--next" aria-hidden="true" onClick={half(1)} />
+            <div className="wrap-card-content">
+              <h2 ref={heading} tabIndex={-1} className="wrap-title">
+                {card.title}
+              </h2>
+              {card.body}
+            </div>
           </div>
+          {ghost && (
+            // 033 (R5): the card just left, fading behind the new one. Hidden from everyone but the
+            // eye, never focusable or clickable, gone when its animation ends or after GHOST_MS.
+            <div
+              key={`ghost-${pos.n}`}
+              className={`wrap-card wrap-card--${ghost.theme} wrap-ghost`}
+              data-card={ghost.id}
+              data-transition={transitionFor(card.id)}
+              data-direction={pos.direction}
+              aria-hidden="true"
+              inert
+              ref={ghostRef}
+            >
+              <MotionContext.Provider value={false}>
+                <div className="wrap-card-content">
+                  <p className="wrap-title">{ghost.title}</p>
+                  {ghost.body}
+                </div>
+              </MotionContext.Provider>
+            </div>
+          )}
         </div>
         <div className="wrap-controls">
           <button type="button" className="wrap-button" onClick={() => go(index - 1)} disabled={index === 0}>

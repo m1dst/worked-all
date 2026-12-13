@@ -63,7 +63,20 @@
   touch-action: pan-y;
   user-select: none;
 }
-.wrap--animate .wrap-card {
+/* 033 (R5): the arriving card and the leaving one (the ghost) share one grid cell, the new card on top. */
+.wrap-stage {
+  display: grid;
+}
+.wrap-stage > .wrap-card {
+  grid-area: 1 / 1;
+  z-index: 1;
+}
+.wrap-stage > .wrap-ghost {
+  z-index: 0;
+  pointer-events: none;
+}
+/* The first card of a visit simply slides in, as in 029. */
+.wrap--animate .wrap-card:not([data-transition], .wrap-ghost) {
   animation: wrap-in 0.35s ease-out;
 }
 @keyframes wrap-in {
@@ -1058,7 +1071,8 @@
   opacity: 0;
 }
 .wrap-card--finale .wrap-burst-bit {
-  animation: wrap-burst 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  /* backwards, not both: once done, the bits wait unseen at the centre, not off the card's edge. */
+  animation: wrap-burst 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
   animation-delay: calc(var(--wrap-i, 0) * 25ms);
 }
 .wrap-card--finale .wrap-burst-bit:nth-child(n + 13) {
@@ -1140,6 +1154,140 @@
   }
   .wrap-confetti,
   .wrap-burst {
+    display: none;
+  }
+}
+
+/* ── 033: transitions between cards (research R5). Forward and back mirror each other through
+   --wrap-dir; every one is over in under 0.7 s, and the ghost goes after 0.6 s at most. ── */
+[data-direction='forward'] {
+  --wrap-dir: 1;
+}
+[data-direction='back'] {
+  --wrap-dir: -1;
+}
+.wrap--animate .wrap-card[data-transition='slide']:not(.wrap-ghost) {
+  animation: wrap-t-slide 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='zoom']:not(.wrap-ghost) {
+  animation: wrap-t-zoom 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='rise']:not(.wrap-ghost) {
+  animation: wrap-t-rise 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='flip']:not(.wrap-ghost) {
+  backface-visibility: hidden;
+  animation: wrap-t-flip 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='sweep'][data-direction='forward']:not(.wrap-ghost) {
+  animation: wrap-t-sweep 0.55s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='sweep'][data-direction='back']:not(.wrap-ghost) {
+  animation: wrap-t-sweep-back 0.55s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='wipe'][data-direction='forward']:not(.wrap-ghost) {
+  animation: wrap-t-wipe 0.6s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.wrap--animate .wrap-card[data-transition='wipe'][data-direction='back']:not(.wrap-ghost) {
+  animation: wrap-t-wipe-back 0.6s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes wrap-t-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--wrap-dir, 1) * 3rem));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wrap-t-zoom {
+  from {
+    opacity: 0;
+    transform: scale(calc(1 - var(--wrap-dir, 1) * 0.15));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wrap-t-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--wrap-dir, 1) * 2.5rem));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wrap-t-flip {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) rotateY(calc(var(--wrap-dir, 1) * -80deg));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wrap-t-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wrap-t-sweep-back {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wrap-t-wipe {
+  from {
+    clip-path: circle(0% at 100% 50%);
+  }
+  to {
+    clip-path: circle(150% at 100% 50%);
+  }
+}
+@keyframes wrap-t-wipe-back {
+  from {
+    clip-path: circle(0% at 0% 50%);
+  }
+  to {
+    clip-path: circle(150% at 0% 50%);
+  }
+}
+
+/* The leaving card fades away behind the new one, drawn as it was left: nothing inside it moves. */
+.wrap--animate .wrap-ghost {
+  animation: wrap-t-leave 0.6s ease-in both;
+}
+.wrap--animate .wrap-ghost *,
+.wrap--animate .wrap-ghost *::before,
+.wrap--animate .wrap-ghost *::after {
+  animation: none !important;
+}
+.wrap-ghost :is(.wrap-confetti, .wrap-burst) {
+  display: none;
+}
+@keyframes wrap-t-leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--wrap-dir, 1) * -1.5rem)) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrap-ghost {
     display: none;
   }
 }

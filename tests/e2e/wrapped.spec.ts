@@ -5,6 +5,10 @@
  * share picture (a 1080 × 1920 PNG, no request to another origin), private and unknown links, the
  * alias redirect, the club card, and the link-preview tags in the served HTML. The edition is turned
  * off at the end so the other specs never see the banner.
+ *
+ * 033 T014 (US1, US2): each arriving card carries its transition; every entrance ends within 3 s and
+ * the leaving card's within 0.7 s; quick moves never queue; with reduced motion nothing animates on
+ * any card, the member's or the club's.
  */
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -68,6 +72,22 @@ const cardOf = async (page: Page) => {
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
 
+/**
+ * 033: every animation on the page now, with whether it belongs to the leaving card and when it
+ * ends (delay included). The progress bar's Play fill (6 s) is 029's and isn't an entrance.
+ */
+const animations = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => (a as CSSAnimation).animationName !== 'wrap-fill')
+      .map((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+        return { name: (a as CSSAnimation).animationName, ghost: !!target?.closest('.wrap-ghost'), end: Number(a.effect?.getComputedTiming().endTime) };
+      }),
+  );
+const arriving = (page: Page) => page.locator('.wrap-card:not(.wrap-ghost)');
+
 /** PNG width and height from its IHDR chunk. */
 const pngSize = (b: Buffer) => ({ width: b.readUInt32BE(16), height: b.readUInt32BE(20) });
 
@@ -129,14 +149,28 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
       await axe(page, `story card ${i}`);
       if (phone) expect((await reflow(page, `story card ${i} at 360 px`)).failures).toEqual([]);
       if (i === of) break;
-      if (phone) await page.locator('.wrap-half--next').tap();
+      if (phone) await page.locator('.wrap-card:not(.wrap-ghost) .wrap-half--next').tap();
       else await page.keyboard.press('ArrowRight');
-      await expect(page.locator('.wrap-title')).toBeFocused();
+      await expect(page.locator('h2.wrap-title')).toBeFocused();
+      // 033: the new card arrives with its transition; nothing runs past 3 s, the old card past 0.7 s.
+      await expect(arriving(page)).toHaveAttribute('data-transition', /^(zoom|sweep|wipe|flip|rise|slide)$/);
+      await expect(arriving(page)).toHaveAttribute('data-direction', 'forward');
+      for (const a of await animations(page)) expect(a.end, `${a.name} on card ${i + 1}`).toBeLessThanOrEqual(a.ghost ? 700 : 3000);
     }
-    if (phone) await page.locator('.wrap-half--back').tap();
+    if (phone) await page.locator('.wrap-card:not(.wrap-ghost) .wrap-half--back').tap();
     else await page.keyboard.press('ArrowLeft');
     expect((await cardOf(page)).n).toBe(of - 1);
+    await expect(arriving(page)).toHaveAttribute('data-direction', 'back');
     await page.getByRole('button', { name: 'Next' }).click();
+  });
+
+  await test.step('quick moves never queue: every card in turn, focus on the last heading', async () => {
+    const { of } = await cardOf(page);
+    await page.keyboard.press('Home');
+    for (let i = 1; i < of; i++) await page.keyboard.press('ArrowRight');
+    expect((await cardOf(page)).n).toBe(of);
+    await expect(page.locator('h2.wrap-title')).toBeFocused();
+    await expect(page.locator('.wrap-ghost')).toHaveCount(0, { timeout: 2_000 });
   });
 
   await test.step('the share picture: a 1080 × 1920 PNG made on the page', async () => {
@@ -149,11 +183,17 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
     expect([...origins].filter((o) => o !== base && !o.startsWith('blob:') && o !== 'null')).toEqual([]);
   });
 
-  await test.step('reduced motion: no animation class', async () => {
+  await test.step('reduced motion: nothing moves on any card', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.reload();
     await expect(page.getByRole('region', { name: `${me}'s 2027 on the air` })).toBeVisible();
     await expect(page.locator('.wrap--animate')).toHaveCount(0);
+    const { of } = await cardOf(page);
+    for (let i = 1; i <= of; i++) {
+      expect(await animations(page), `card ${i}`).toEqual([]);
+      await expect(page.locator('.wrap-ghost')).toHaveCount(0);
+      if (i < of) await page.keyboard.press('ArrowRight');
+    }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
 
@@ -177,6 +217,19 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
     const club = visitor.getByRole('region', { name: /'s 2027 on the air$/ });
     await expect(club).toBeVisible();
     await axe(visitor, 'club card');
+    // 033: the club's cards have their transitions too.
+    for (let i = 1; i < (await cardOf(visitor)).of; i++) {
+      await visitor.keyboard.press('ArrowRight');
+      await expect(arriving(visitor)).toHaveAttribute('data-transition', /^(zoom|sweep|wipe|flip|rise|slide)$/);
+    }
+    await expect(arriving(visitor)).toHaveClass(/wrap-card--finale/);
+    await visitor.emulateMedia({ reducedMotion: 'reduce' });
+    await visitor.keyboard.press('Home');
+    for (let i = 1; i <= (await cardOf(visitor)).of; i++) {
+      expect(await animations(visitor), `club card ${i}`).toEqual([]);
+      await visitor.keyboard.press('ArrowRight');
+    }
+    await visitor.emulateMedia({ reducedMotion: 'no-preference' });
     await visitor.keyboard.press('End');
     const members = visitor.getByRole('list', { name: 'Members who shared their year' });
     await expect(members.getByRole('link', { name: me })).toBeVisible();

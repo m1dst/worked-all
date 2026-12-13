@@ -62,6 +62,8 @@ const TABLES = [
   'import_batches',
   'imports',
   'usage_daily',
+  // 033
+  'soundtrack_chunks',
   // 004 (children first)
   'entries',
   'alias_requests',
