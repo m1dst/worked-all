@@ -133,14 +133,16 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   `QRZ_UNAVAILABLE` (502), `QRZ_UNREADABLE` (502) and `QRZ_SITE_KEYS_OFF` (409) to
   `apps/worker/src/errors.ts`. Add the `LIMITS` `qrzRelay` (120 / hour / member), `qrzLink`
   (20 / day / member) and `qrzPullNow` (6 / hour / member) to `apps/worker/src/identity.ts`.
-- [ ] T016 Add the optional variable `QRZ_API_URL?: string` to `WorkerEnv` and a helper
+- [X] T016 Add the optional variable `QRZ_API_URL?: string` to `WorkerEnv` and a helper
   `qrzEndpoint(env, requestUrl)` in `apps/worker/src/qrz/endpoint.ts`. It returns the stand-in URL only
   when the request's host is `localhost` or `127.0.0.1`, and QRZ's documented address otherwise. The
   job has no request, so it always uses QRZ's address. Write failing tests first in
   `apps/worker/test/qrz/endpoint.test.ts`, covering a live host, a local host and an unset variable.
   Add a small stand-in server `tests/e2e/qrz-stand-in.ts`. It serves the fixtures from T002 (or the
   hand-made ones), is started by the Playwright config next to the dev server, and has its URL set
-  through `.dev.vars` for e2e.
+  through `.dev.vars` for e2e. (Done: `scripts/e2e-server.ts` starts it on the e2e port + 1000 and
+  passes `--var QRZ_API_URL:…` to `wrangler dev`, so no `.dev.vars` file is written. Keys of the form
+  `E2E-<CALL>-<COUNT>` hold a synthetic log; `BAD-…` is refused and `DOWN-…` gives a 503.)
 - [X] T017 Write failing tests in `apps/worker/test/qrz/links.test.ts` for
   `apps/worker/src/qrz/links.ts`:
   - `callsignsHeld(db, playerId)` returns the registered callsign plus the approved aliases;
@@ -272,7 +274,7 @@ and sends the contacts.
 - [X] T029 [US1] Write the no-key test `apps/worker/test/qrz/no-key.test.ts` (SC-005). After a device
   add, a relay pull and a records call, search every table dump, captured log lines and audit rows
   for the key. It must appear nowhere.
-- [ ] T030 [US1] Playwright `tests/e2e/qrz.spec.ts`, with the relay stubbed through the e2e QRZ
+- [X] T030 [US1] Playwright `tests/e2e/qrz.spec.ts`, with the relay stubbed through the e2e QRZ
   fixture: add a device key, pull, preview and send, at desktop and 320 px, with axe. Add
   `/upload` with the panel open to `tests/acceptance/views.ts` if the views list pins panels.
 
