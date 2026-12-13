@@ -478,6 +478,22 @@ changed". Any other change in the same file is refused in judging and final.
 See [results.md](results.md): adjust, check with `results awards`, then `results correct`. Each
 correction is a new revision. The published one never changes.
 
+### Filling in month detail for contests scored before 034
+
+Month tables show each entrant's contacts, bonus counts and best contact (034). Contests scored
+after the deploy get this as uploads are scored. For one scored before it, such as Scrabble 2026,
+fill it once. Take a backup first, then preview, then write. Writing needs the owner's OK, like
+every write to the live site:
+
+```sh
+npm run results -- detail scrabble-2026 --env remote
+npm run results -- detail scrabble-2026 --apply --reason "Month detail for 034" --yes --env remote
+```
+
+It fills only the detail: no total, place, award, certificate or published revision changes, and it
+writes one audit entry. It refuses while scoring is in progress. Running it again finds nothing to
+fill. `--all` does every contest that isn't a draft.
+
 ### You've lost a backup passphrase
 
 That backup can't be read; nobody can recover it. Take a new encrypted backup now, and keep the

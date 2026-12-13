@@ -7,7 +7,9 @@ import { awardsInShowingOrder } from './award-order.js';
 import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
-import { AVATAR_JOIN, columnLabel, columnOrder, tookPart } from './boards.js';
+import { AVATAR_JOIN, columnLabel, columnOrder, detailParts, tookPart } from './boards.js';
+import { publicSecrets } from '../contests/secrets.js';
+import { periodView, type BoardBonuses, type RowDetail } from './period-detail.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ResultsView {
@@ -182,7 +184,7 @@ export async function resultsView(
 }
 
 export interface ResultsBoardView {
-  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  board: { id: string; title: string; breakdown: { key: string; label: string }[]; bonuses?: BoardBonuses };
   revision: number;
   rows: {
     rank: number;
@@ -196,6 +198,7 @@ export interface ResultsBoardView {
     avatar: number | null;
     /** 028: the entrant's flag; absent when they have no home country. */
     flag?: string;
+    detail?: RowDetail;
   }[];
 }
 
@@ -219,7 +222,7 @@ export async function resultsBoardView(
   const rows = (
     await db
       .prepare(
-        `SELECT r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar, he.home_entity AS home
+        `SELECT r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar, he.home_entity AS home, r.detail_json AS detail
            FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN} ${HOME_JOIN}
           WHERE r.contest_id = ?1 AND r.revision = ?2 AND r.board = ?3 ORDER BY r.rank, r.callsign`,
       )
@@ -234,6 +237,7 @@ export async function resultsBoardView(
         bonuses_json: string;
         avatar: number | null;
         home: string | null;
+        detail: string | null;
       }>()
   ).results;
   const parsed = rows
@@ -243,8 +247,10 @@ export async function resultsBoardView(
     contest,
     parsed.flatMap((r) => Object.keys(r.breakdown)),
   );
+  // Results are final: every secret is shown; its revealed rules (if any) name secret bonuses.
+  const parts = detailParts(periodView(contest, boardId, 'final', board.segment ? await publicSecrets(db, contest, Math.floor(Date.now() / 1000)) : null));
   return {
-    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
+    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...parts.board },
     revision: n,
     rows: parsed.map((r) => ({
       rank: r.rank,
@@ -256,6 +262,7 @@ export async function resultsBoardView(
       bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
       avatar: r.avatar ?? null,
       ...homeFlag(r.home),
+      ...parts.row(r.detail),
     })),
   };
 }

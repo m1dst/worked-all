@@ -551,6 +551,18 @@ week reads a few thousand rows each time, about 1% of the daily read allowance.
 **Estimate:** 20 members each watching their story a few times, and visitors to the club's, is a
 few hundred track requests a year, each at most 17 rows read: nothing next to 5 million a day.
 
+## 034 month bonus detail
+
+| What | Cost | Notes |
+|---|---|---|
+| Scoring an upload | no extra statement | The detail is worked out from the credits already in memory and written in the same `scores` upsert |
+| A period table | no extra statement | The detail is read in the same query as the scores (`period-detail.test.ts` compares a month's statement count with the whole-contest table's). A contest with secret bonuses reads its secrets once more on a rebuild |
+| Finalise and correct | no extra statement | `result_rows` copies each row's detail inside its insert |
+| Storage | at most 2,048 characters a row | Scrabble 2026: 220 month rows of about 120 characters, some 26 KB |
+| The one-off backfill | the contest's credits read once; under 500 rows written | `results detail scrabble-2026 --apply`: one guarded update per month row (220 scores and 220 result rows), the version bump and one audit row |
+
+**Estimate:** nothing a day beyond today's; the backfill once.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

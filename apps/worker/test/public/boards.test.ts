@@ -73,8 +73,8 @@ describe('GET /contests/:id/boards/:board', () => {
     clearPublicMemo();
     const counted = countingDb(env.DB);
     const { cachedJson } = await import('../../src/public/cache.js');
-    const { contestVersionStmt } = await import('../../src/public/versions.js');
-    await cachedJson(counted.db, 'board:wae-2027:overall', contestVersionStmt(counted.db, 'wae-2027'), async () => ({}), NOW);
+    const { boardVersionStmt } = await import('../../src/public/versions.js');
+    await cachedJson(counted.db, 'board:wae-2027:overall', boardVersionStmt(counted.db, 'wae-2027', NOW), async () => ({}), NOW);
     expect(counted.queries()).toBeLessThanOrEqual(2);
   });
 });

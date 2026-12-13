@@ -876,3 +876,31 @@ command's in `scripts/wrapped/`. The end-to-end checks are in `tests/e2e/wrapped
 | SC-005 no track on other pages; the story's download | `wrapped.spec.ts`; FREE_TIER_BUDGET.md § 033 | covered |
 | SC-006 smooth on a phone | checked by eye (quickstart.md § 2) | not automated |
 | SC-007 the share picture unchanged | `git diff` of `share.ts` against 029 is empty | covered |
+
+## 034 month bonus detail
+
+Engine tests are in `packages/rules-engine/test/unit/`; Worker tests in `apps/worker/test/`; page
+tests in `apps/web/src/public/period-detail.test.tsx`. The end-to-end checks are in
+`tests/e2e/period-detail.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 contacts per period | `period-detail.test.ts` (engine); `scoring/period-detail-writer.test.ts` (equal to a recount); `period-detail.spec.ts` | covered |
+| FR-002 a count per bonus size, smallest first, zeros shown | `period-detail.test.ts` (engine, zeros kept); `period-detail.test.tsx` | covered |
+| FR-003 the best contact, ties to the earliest | `period-detail.test.ts` (engine ties); `period-detail.test.tsx` (the cell text) | covered |
+| FR-004 one worked callsign per entrant per period, nothing else | `period-detail.test.ts` (engine: only call, points, times, label stored) | covered |
+| FR-005 the introduction, largest first, or "no bonuses" | `period-bonuses.test.ts` (25 for Scrabble 2026); `period-detail.test.tsx` | covered |
+| FR-006 the same on Leaderboard and Results | `public/period-detail.test.ts` (both views); `period-detail.test.tsx` | covered |
+| FR-007 nothing about unrevealed secret bonuses | `public/period-detail-secrets.test.ts`; `period-detail.spec.ts` (page and every board response) | covered |
+| FR-008 frozen with each revision | `scoring/period-detail-writer.test.ts` (finalise, then a correction) | covered |
+| FR-009 Scrabble 2026 by the backfill, nothing else changed | `results/detail.test.ts`; `scripts/results/detail.test.ts`; `scripts/admin/detail.real-data.node.test.ts` (local data only) | covered |
+| FR-010 other tables unchanged | `public/period-detail.test.ts` (the year table); `period-detail.test.tsx` (no detail, no columns) | covered |
+| FR-011 WCAG 2.1 AA, 320 px | `period-detail.spec.ts` (axe, 320 px); tokens only | covered |
+| FR-012 no slower, within budget | `public/period-detail.test.ts` (statement counts); FREE_TIER_BUDGET.md § 034 | covered |
+| SC-001 Scrabble 2026 matches a recount | `scripts/admin/detail.real-data.node.test.ts` (20 entrants × 11 months) | covered (local) |
+| SC-002 25 bonuses across 11 months | `period-bonuses.test.ts` | covered |
+| SC-003 the secret sweep | `period-detail.spec.ts`; `public/period-detail-secrets.test.ts` | covered |
+| SC-004 no result changes | `results/detail.test.ts`; `detail.real-data.node.test.ts` | covered |
+| SC-005 as quick as today | statement counts as above | covered |
+| SC-006 a member can answer from the table | checked by eye (quickstart.md) | not automated |
+| SC-007 axe at 320 px and on desktop | `period-detail.spec.ts` | covered |

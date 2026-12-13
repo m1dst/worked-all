@@ -50,6 +50,7 @@ export const USAGE = [
   '  correct <contest> --note "…" --reason "…"   publish pending corrections as a new revision',
   '  fun <contest>                           the fun awards preview (026); writes nothing',
   '  fun <contest> on [--leave-out k1,k2] --reason "…" | off --reason "…"   switch fun awards on or off',
+  '  detail <contest>|--all [--apply --reason "…"]   fill period tables\' detail for contests scored before it (034); a dry run without --apply',
 ].join('\n');
 
 /** Commands that write (the CLI asks before writing to the live database). */
@@ -59,6 +60,7 @@ export const WRITES = new Set(['advance', 'adjust', 'undo', 'finalise', 'correct
 export function isWrite(a: Args): boolean {
   const cmd = a.positional[0] ?? '';
   if (cmd === 'fun') return a.positional[2] === 'on' || a.positional[2] === 'off';
+  if (cmd === 'detail') return a.flags.get('apply') === 'true';
   return WRITES.has(cmd);
 }
 
@@ -78,7 +80,7 @@ export function parseArgs(argv: readonly string[]): Args {
     const x = argv[i]!;
     if (x === '--json') json = true;
     else if (x === '--yes') yes = true;
-    else if (x === '--all' || x === '--force-public') flags.set(x.slice(2), 'true');
+    else if (x === '--all' || x === '--force-public' || x === '--apply') flags.set(x.slice(2), 'true');
     else if (x.startsWith('--')) {
       const v = argv[++i];
       if (v === undefined) throw new UsageError(`${x} needs a value`);
@@ -450,6 +452,9 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         return await correctCmd(c, a);
       case 'fun':
         return await funCmd(c, a);
+      case 'detail':
+        // 034: loaded only when used, so the other commands never wait on it.
+        return await (await import('./detail.js')).detailCmd(c, a);
       default:
         throw new UsageError(USAGE);
     }

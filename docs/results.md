@@ -121,6 +121,20 @@ landscape page (the Print button, or "Save as PDF" in the print dialog to keep a
 certificates keep their reference; one the correction changes verifies as "changed by revision N"
 with the current result.
 
+## Month detail (034)
+
+A period's table (a month of Scrabble) shows, for each entrant, the contacts that counted, how many
+earned each bonus size (Doubles, Triples), and their best contact: the station worked, its points
+and its bonus. Above the table, the month's bonuses are listed, largest first, or "There were no
+bonuses". Whole-contest tables are unchanged.
+
+While a contest runs, a month with unrevealed secret bonuses shows only contacts and best contacts,
+with no bonus, and says when its bonuses are revealed. Everything shows once they are revealed or the
+contest is final.
+
+A final contest shows the detail frozen with the revision shown. A correction freezes the detail as
+it is then. Contests finalised before 034 get it with `results detail` (see OPERATIONS.md).
+
 ## Fun awards
 
 Fun awards are **unofficial**, just for fun, and change nothing in the results (spec 026). There are

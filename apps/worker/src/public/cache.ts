@@ -15,8 +15,9 @@ const MAX_CACHED_BYTES = 1_048_576;
  * until the data next changes. Bump it whenever a public response gains, loses or changes a field.
  * f1: 028 country flags.
  * f2: awards in showing order, the whole-contest awards last (owner, 2026-12-13).
+ * f3: 034 period tables' bonus detail and introductions.
  */
-export const PUBLIC_VIEWS_FORMAT = 'f2';
+export const PUBLIC_VIEWS_FORMAT = 'f3';
 const memo = new Map<string, { version: string; json: string; at: number }>();
 const MAX_MEMO = 200;
 

@@ -9,7 +9,7 @@ import { archivedSchemeView, hallOfFameView } from '../../public/hall-of-fame.js
 import type { WorkerEnv } from '../../env.js';
 import { boardView } from '../../public/boards.js';
 import { cachedJson, publicJson } from '../../public/cache.js';
-import { contestVersionStmt, SITE_VERSION_SQL } from '../../public/versions.js';
+import { boardVersionStmt, contestVersionStmt, SITE_VERSION_SQL } from '../../public/versions.js';
 import { activityView, changelogView, contestView, homeView, rulesView, secretsView } from '../../public/contest.js';
 import { REVEALED_SECRETS_SQL } from '../../contests/secrets.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
@@ -53,7 +53,7 @@ async function serve(
 async function board(c: RequestContext<WorkerEnv>): Promise<Response> {
   const { id, board: b } = c.params as { id: string; board: string };
   if (!ID.test(id) || !ID.test(b)) throw codes.fail('NOT_FOUND', 'No such leaderboard.');
-  return serve(c, `board:${id}:${b}`, contestVersionStmt(c.env.DB, id), () => boardView(c.env.DB, id, b), 'No such leaderboard.');
+  return serve(c, `board:${id}:${b}`, boardVersionStmt(c.env.DB, id, c.now), () => boardView(c.env.DB, id, b, c.now), 'No such leaderboard.');
 }
 
 const contestId = (c: RequestContext<WorkerEnv>) => {
