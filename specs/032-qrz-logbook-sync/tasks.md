@@ -83,9 +83,9 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 - [X] T007 Implement `src/qrz/{options,reply,client,errors,index}.ts` and `src/auth/seal.ts` in
   radio-kit to pass T003–T006. Export `./qrz` in `package.json` and `seal` from `./auth`. Run tsc,
   eslint, prettier and the whole kit test suite (radio-kit has no CI).
-- [ ] T008 Before the release, confirm the kit tests pass against T002's real replies. Update radio-kit's CHANGELOG under `## 0.9.0` and set `package.json` to 0.9.0. Ask the
+- [X] T008 Before the release, confirm the kit tests pass against T002's real replies. Update radio-kit's CHANGELOG under `## 0.9.0` and set `package.json` to 0.9.0. Ask the
   owner before pushing the kit branch, merging its PR and tagging `v0.9.0`; each step needs their OK.
-- [ ] T009 Pin radio-kit v0.9.0 in WorkedAll with
+- [X] T009 Pin radio-kit v0.9.0 in WorkedAll with
   `npm_config_allow_git=all npm run kit:switch -- --tag v0.9.0`. Commit `package.json` and
   `package-lock.json`.
 - [ ] T010 [P] Write the ADR `docs/decisions/0035-qrz-logbook-sync.md`. It covers:
