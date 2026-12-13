@@ -129,8 +129,6 @@ export async function dryRun(db: D1Database, refStore: RefStore, input: RerunInp
   };
 }
 
-export const defaultNote = (year: string) => `Played on the club's earlier scoring service in ${year}; re-run on this site from the members' logs.`;
-
 export interface ImportInput extends RerunInput {
   organiser: string;
   reason: string;
@@ -199,16 +197,18 @@ export async function runImport(db: D1Database, refStore: RefStore, input: Impor
   try {
     for (const e of plan.entrants) await importEntrant(db, refStore, plan, e, input, meter, counts, chunkSize);
     await rebuildUnderBudget(db, refStore, contestId, now, step, counts, creditChunk);
-    const year = plan.loaded.contest.period.start.slice(0, 4);
-    // The note is on the public contest page, cached by the contest's scores version: bump it.
+    // A public note only when the organiser gives one with --note (owner, 2026-12-13: no default
+    // note). It is on the public contest page, cached by the contest's scores version: bump it.
     await step(6, [
       bumpScoresStmt(db, contestId, now),
-      db
-        .prepare(
-          `INSERT INTO contest_reruns (contest_id, note, first_imported_at, last_imported_at) VALUES (?1, ?2, ?3, ?3)
-           ON CONFLICT (contest_id) DO UPDATE SET last_imported_at = excluded.last_imported_at, note = COALESCE(?4, contest_reruns.note)`,
-        )
-        .bind(contestId, input.note ?? defaultNote(year), now, input.note ?? null),
+      input.note
+        ? db
+            .prepare(
+              `INSERT INTO contest_reruns (contest_id, note, first_imported_at, last_imported_at) VALUES (?1, ?2, ?3, ?3)
+               ON CONFLICT (contest_id) DO UPDATE SET last_imported_at = excluded.last_imported_at, note = excluded.note`,
+            )
+            .bind(contestId, input.note, now)
+        : db.prepare('UPDATE contest_reruns SET last_imported_at = ?2 WHERE contest_id = ?1').bind(contestId, now),
       db
         .prepare(
           "UPDATE scoring_jobs SET status = 'done', state_json = NULL, cursor = NULL, finished_at = ?2, updated_at = ?2 WHERE contest_id = ?1 AND status IN ('pending', 'running')",

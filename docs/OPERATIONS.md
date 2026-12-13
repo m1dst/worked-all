@@ -416,8 +416,8 @@ uploaded them, then the contest goes through results night like any other (spec 
    exits with code 4: **run the same command after 00:00 UTC** to carry on. Scrabble 2026's 41,000
    contacts take **three days**: about 164,000 rows, half of them the winning credits. Each run
    takes seconds. A run that finds nothing left to do writes almost nothing, so running it again is
-   safe. The last run rebuilds the contest and puts a note on its Overview and Results tabs; give
-   your own with `--note "…"`.
+   safe. The last run rebuilds the contest. To put a note on its Overview and Results tabs, give
+   one with `--note "…"`; without it, no note is shown.
 6. **Results night as usual:** adjustments, awards, `results finalise`.
 
 Members' records are created **without an access key**. A member claims theirs with an organiser

@@ -76,11 +76,9 @@ describe('runImport', () => {
     });
   });
 
-  it('records the public note and one audit row, and writes no activity (FR-016)', async () => {
+  it('records no public note unless given one, one audit row, and writes no activity (FR-016)', async () => {
     await runImport(env.DB, refStore(), await input());
-    expect((await env.DB.prepare('SELECT note FROM contest_reruns WHERE contest_id = ?1').bind(CONTEST).first<{ note: string }>())?.note).toMatch(
-      /^Played on the club's earlier scoring service in 2026; re-run on this site from the members' logs\.$/,
-    );
+    expect(await count('SELECT count(*) AS n FROM contest_reruns')).toBe(0);
     const audit = (await env.DB.prepare("SELECT actor, target, reason, detail_json FROM audit_log WHERE action = 'rerun.import'").all<Record<string, string>>())
       .results;
     expect(audit).toHaveLength(1);
