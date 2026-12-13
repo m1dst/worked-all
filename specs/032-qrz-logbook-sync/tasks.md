@@ -88,7 +88,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 - [X] T009 Pin radio-kit v0.9.0 in WorkedAll with
   `npm_config_allow_git=all npm run kit:switch -- --tag v0.9.0`. Commit `package.json` and
   `package-lock.json`.
-- [ ] T010 [P] Write the ADR `docs/decisions/0035-qrz-logbook-sync.md`. It covers:
+- [X] T010 [P] Write the ADR `docs/decisions/0035-qrz-logbook-sync.md`. It covers:
   - the two places a key can be kept;
   - the relay (R2);
   - sealing with `QRZ_KEY_SECRET` (R4);
