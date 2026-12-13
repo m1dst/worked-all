@@ -3,7 +3,7 @@
  * Play buttons, the card's halves, swipes and the keyboard move between cards; focus follows the
  * card's heading. Nothing moves on by itself until Play is pressed.
  */
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { MotionContext, useMotion } from './count-up.js';
 
 export interface Card {
@@ -52,19 +52,30 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
     return () => clearTimeout(t);
   }, [playing, index, last]);
 
-  const onKey = (e: KeyboardEvent) => {
+  // Keys work from anywhere on the page (focus starts on the page, not in the player), except in a
+  // field or with a modifier held; Home, End and Space only when focus is in the player or on the
+  // page itself, so they still scroll and press buttons elsewhere.
+  const root = useRef<HTMLDivElement>(null);
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
+  onKey.current = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const target = e.target as HTMLElement;
-    // Typing in a field (the link to copy) never moves the story.
-    if (target.closest('input, textarea, select')) return;
-    const onControl = target.closest('button, a');
+    if (target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const ours = target === document.body || target === document.documentElement || !!root.current?.contains(target);
+    const onControl = target.closest?.('button, a');
     if (e.key === 'ArrowRight') go(index + 1);
     else if (e.key === 'ArrowLeft') go(index - 1);
-    else if (e.key === 'Home') go(0);
-    else if (e.key === 'End') go(last);
-    else if (e.key === ' ' && !onControl) setPlaying((p) => !p);
+    else if (e.key === 'Home' && ours) go(0);
+    else if (e.key === 'End' && ours) go(last);
+    else if (e.key === ' ' && ours && !onControl) setPlaying((p) => !p);
     else return;
     e.preventDefault();
   };
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => onKey.current(e);
+    document.addEventListener('keydown', listen);
+    return () => document.removeEventListener('keydown', listen);
+  }, []);
 
   const onDown = (e: PointerEvent) => {
     down.current = { x: e.clientX, y: e.clientY };
@@ -90,7 +101,7 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
   const card = cards[index]!;
   return (
     <MotionContext.Provider value={motion}>
-      <div className={`wrap${motion ? ' wrap--animate' : ''}`} role="region" aria-label={label} onKeyDown={onKey}>
+      <div className={`wrap${motion ? ' wrap--animate' : ''}`} role="region" aria-label={label} ref={root}>
         <div className="wrap-progress" aria-hidden="true">
           {cards.map((c, i) => (
             <span key={c.id} className={i < index ? 'wrap-progress--done' : i === index ? (playing ? 'wrap-progress--playing' : 'wrap-progress--now') : ''} />

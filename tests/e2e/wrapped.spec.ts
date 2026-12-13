@@ -1,0 +1,192 @@
+/**
+ * 029 T035 (US1–US5; quickstart §4): Year on the Air end to end. Publishes 2027 on the e2e database
+ * through the admin command, then: the home banner, every card in order by keyboard (desktop) or by
+ * tapping the card's halves (phone), no automatic advance, reduced motion, axe on every card, the
+ * share picture (a 1080 × 1920 PNG, no request to another origin), private and unknown links, the
+ * alias redirect, the club card, and the link-preview tags in the served HTML. The edition is turned
+ * off at the end so the other specs never see the banner.
+ */
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
+import { axe } from './a11y-helpers.js';
+import { reflow } from './a11y-checklist.js';
+import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
+
+const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
+const dir = mkdtempSync(join(tmpdir(), 'wa-wrapped-'));
+
+function registerCopy(project: string): string {
+  try {
+    cli('refdata', ['country', 'import', 'packages/refdata/test/fixtures/cty-newer.dat']);
+  } catch {
+    /* already imported */
+  }
+  const id = `wrap-${project.split('-')[0]}`;
+  const rules = JSON.parse(readFileSync('contests/presets/wae-2027.json', 'utf8')) as Record<string, unknown>;
+  const file = join(dir, `${id}.json`);
+  writeFileSync(file, JSON.stringify({ ...rules, id, title: `Wrapped Test 2027 (${project})` }));
+  try {
+    cli('refdata', ['contest', 'register', file, '--status', 'open', '--reason', 'e2e']);
+  } catch {
+    /* registered by an earlier run */
+  }
+  setRegistrationMode('lists');
+  return id;
+}
+
+async function entrantWithLog(page: Page, seed: number, count: number): Promise<string> {
+  const call = uniqueCallsign('G');
+  sql(`INSERT INTO list_periods (list, value, grp, valid_from, opened_rev, opened_by) VALUES ('members', '${call}', '', 0, 1, 'e2e')`);
+  await useClock(page, NOW);
+  await registerViaUi(page, call);
+  await useClock(page, NOW);
+  const file = join(dir, `${call}.adi`);
+  writeFileSync(file, toAdif(makeTestRecords({ count, seed, call })));
+  await page.goto('/upload');
+  await expect(page.getByLabel('Log file (ADIF)')).toBeEnabled();
+  await page.getByLabel('Log file (ADIF)').setInputFiles(file);
+  await page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
+  return call;
+}
+
+const cardText = (page: Page) => page.locator('.wrap .visually-hidden', { hasText: /^Card \d+ of \d+$/ });
+const cardOf = async (page: Page) => {
+  const m = /Card (\d+) of (\d+)/.exec((await cardText(page).textContent()) ?? '');
+  return { n: Number(m?.[1]), of: Number(m?.[2]) };
+};
+
+/** Waits for the card's entry animations (slide, count-up, pop); looping decorations don't count. */
+const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
+
+/** PNG width and height from its IHDR chunk. */
+const pngSize = (b: Buffer) => ({ width: b.readUInt32BE(16), height: b.readUInt32BE(20) });
+
+test.afterAll(() => {
+  try {
+    cli('admin', ['wrapped', '2027', 'off', '--reason', 'e2e done']);
+  } catch {
+    /* never published */
+  }
+});
+
+test('Year on the Air: publish, watch, share, privacy, the club card and link previews', async ({ page, browser, request }, info) => {
+  test.setTimeout(240_000);
+  const phone = info.project.name.startsWith('phone');
+  registerCopy(info.project.name);
+  const me = await entrantWithLog(page, 51, 260);
+  const shy = await (await browser.newContext()).newPage();
+  const shyCall = await entrantWithLog(shy, 52, 120);
+  const third = await (await browser.newContext()).newPage();
+  await entrantWithLog(third, 53, 90);
+  const alias = uniqueCallsign('M');
+  sql(`INSERT INTO player_aliases (player_id, callsign, status, created_at) SELECT id, '${alias}', 'approved', 0 FROM players WHERE callsign = '${me}'`);
+  sql(`UPDATE players SET wrapped_choice = 'private' WHERE callsign = '${shyCall}'`);
+
+  await test.step('publish 2027 through the admin command', () => {
+    const out = cli('admin', ['wrapped', '2027', 'publish', '--reason', 'e2e']);
+    expect(out).toMatch(/Year on the Air 2027/);
+  });
+
+  // The share picture is a download here: no share sheet, and every request stays on the site.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+  const origins = new Set<string>();
+  page.on('request', (r) => origins.add(new URL(r.url()).origin));
+
+  await test.step('the home banner leads to the story', async () => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Your 2027 on the air is here' }).click();
+    await expect(page).toHaveURL(new RegExp(`/wrapped/2027/${me}$`));
+    await expect(page.getByRole('region', { name: `${me}'s 2027 on the air` })).toBeVisible();
+  });
+
+  await test.step('nothing moves on by itself', async () => {
+    expect((await cardOf(page)).n).toBe(1);
+    await page.waitForTimeout(6_500);
+    expect((await cardOf(page)).n).toBe(1);
+  });
+
+  await test.step('every card in order, each passing axe, focus on its heading', async () => {
+    const { of } = await cardOf(page);
+    expect(of).toBeGreaterThanOrEqual(5);
+    for (let i = 1; i <= of; i++) {
+      expect((await cardOf(page)).n).toBe(i);
+      await settled(page);
+      await axe(page, `story card ${i}`);
+      if (phone) expect((await reflow(page, `story card ${i} at 360 px`)).failures).toEqual([]);
+      if (i === of) break;
+      if (phone) await page.locator('.wrap-half--next').tap();
+      else await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.wrap-title')).toBeFocused();
+    }
+    if (phone) await page.locator('.wrap-half--back').tap();
+    else await page.keyboard.press('ArrowLeft');
+    expect((await cardOf(page)).n).toBe(of - 1);
+    await page.getByRole('button', { name: 'Next' }).click();
+  });
+
+  await test.step('the share picture: a 1080 × 1920 PNG made on the page', async () => {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Share my year' }).click()]);
+    expect(download.suggestedFilename()).toBe(`${me.toLowerCase()}-2027.png`);
+    const png = readFileSync((await download.path())!);
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect(pngSize(png)).toEqual({ width: 1080, height: 1920 });
+    const base = new URL(page.url()).origin;
+    expect([...origins].filter((o) => o !== base && !o.startsWith('blob:') && o !== 'null')).toEqual([]);
+  });
+
+  await test.step('reduced motion: no animation class', async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(page.getByRole('region', { name: `${me}'s 2027 on the air` })).toBeVisible();
+    await expect(page.locator('.wrap--animate')).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  });
+
+  const visitor = await (await browser.newContext()).newPage();
+  await useClock(visitor, NOW);
+
+  await test.step('a visitor opens the link, an alias link, a private one and an unknown one', async () => {
+    await visitor.goto(`/wrapped/2027/${me}`);
+    await expect(visitor.getByRole('region', { name: `${me}'s 2027 on the air` })).toBeVisible();
+    await visitor.goto(`/wrapped/2027/${alias}`);
+    await expect(visitor).toHaveURL(new RegExp(`/wrapped/2027/${me}$`));
+    await visitor.goto(`/wrapped/2027/${shyCall}`);
+    await expect(visitor.getByRole('heading', { name: "This one's private" })).toBeVisible();
+    await axe(visitor, 'private story');
+    await visitor.goto('/wrapped/2027/G9ZZZ');
+    await expect(visitor.getByRole('heading', { name: 'Nothing to see here' })).toBeVisible();
+  });
+
+  await test.step('the club card', async () => {
+    await visitor.goto('/wrapped/2027');
+    const club = visitor.getByRole('region', { name: /'s 2027 on the air$/ });
+    await expect(club).toBeVisible();
+    await axe(visitor, 'club card');
+    await visitor.keyboard.press('End');
+    const members = visitor.getByRole('list', { name: 'Members who shared their year' });
+    await expect(members.getByRole('link', { name: me })).toBeVisible();
+    await expect(members.getByRole('link', { name: shyCall })).toHaveCount(0);
+  });
+
+  await test.step('link previews in the served HTML', async () => {
+    const html = await (await request.get(`/wrapped/2027/${me}`)).text();
+    expect(html).toContain(`<meta property="og:title" content="${me}'s 2027 on the air">`);
+    expect(html).toMatch(/<meta property="og:image" content="http[^"]+\/api\/v1\/wrapped\/2027\/preview\.png\?v=\d+">/);
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+    const priv = await (await request.get(`/wrapped/2027/${shyCall}`)).text();
+    // A private link's preview names only the club (its og:url is just the address already shared).
+    expect(priv).toMatch(/<meta property="og:title" content="[^"]+'s 2027 on the air">/);
+    expect(priv).not.toContain(`content="${shyCall}'s`);
+    expect(priv.match(/og:description" content="([^"]*)"/)![1]).not.toContain(shyCall);
+    const img = await request.get(html.match(/og:image" content="([^"]+)"/)![1]!);
+    expect(img.headers()['content-type']).toBe('image/png');
+  });
+});

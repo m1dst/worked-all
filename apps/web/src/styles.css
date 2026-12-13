@@ -2931,7 +2931,7 @@ input[type='file']:hover::file-selector-button {
   margin: 0 0 1rem;
   padding: 0.9rem 1.25rem;
   border-radius: var(--wa-radius);
-  background: linear-gradient(120deg, var(--wa-wrap-1-from), var(--wa-wrap-5-to));
+  background: linear-gradient(120deg, var(--wa-wrap-1-from), var(--wa-wrap-5-to)) var(--wa-wrap-1-from);
   color: var(--wa-on-wrap);
 }
 .wrap-banner a {

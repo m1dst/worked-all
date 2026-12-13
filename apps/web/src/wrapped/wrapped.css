@@ -11,6 +11,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  /* The card slides in from the right: never let that widen the page. */
+  overflow-x: clip;
 }
 
 .wrap-progress {
@@ -196,7 +198,7 @@
   margin: 0;
 }
 .wrap-summary > div {
-  background: var(--wa-wrap-softer);
+  border: 2px solid var(--wa-wrap-soft);
   border-radius: var(--wa-radius);
   padding: 0.75rem;
 }
@@ -212,57 +214,58 @@
 
 .wrap-controls {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 .wrap-button {
-  min-width: 5.5rem;
+  min-width: 4.5rem;
   min-height: 2.75rem;
 }
 .wrap-card--1 {
-  background: linear-gradient(160deg, var(--wa-wrap-1-from), var(--wa-wrap-1-to));
+  background: linear-gradient(160deg, var(--wa-wrap-1-from), var(--wa-wrap-1-to)) var(--wa-wrap-1-from);
 }
 .wrap-card--2 {
-  background: linear-gradient(160deg, var(--wa-wrap-2-from), var(--wa-wrap-2-to));
+  background: linear-gradient(160deg, var(--wa-wrap-2-from), var(--wa-wrap-2-to)) var(--wa-wrap-2-from);
 }
 .wrap-card--3 {
-  background: linear-gradient(160deg, var(--wa-wrap-3-from), var(--wa-wrap-3-to));
+  background: linear-gradient(160deg, var(--wa-wrap-3-from), var(--wa-wrap-3-to)) var(--wa-wrap-3-from);
 }
 .wrap-card--4 {
-  background: linear-gradient(160deg, var(--wa-wrap-4-from), var(--wa-wrap-4-to));
+  background: linear-gradient(160deg, var(--wa-wrap-4-from), var(--wa-wrap-4-to)) var(--wa-wrap-4-from);
 }
 .wrap-card--5 {
-  background: linear-gradient(160deg, var(--wa-wrap-5-from), var(--wa-wrap-5-to));
+  background: linear-gradient(160deg, var(--wa-wrap-5-from), var(--wa-wrap-5-to)) var(--wa-wrap-5-from);
 }
 .wrap-card--6 {
-  background: linear-gradient(160deg, var(--wa-wrap-6-from), var(--wa-wrap-6-to));
+  background: linear-gradient(160deg, var(--wa-wrap-6-from), var(--wa-wrap-6-to)) var(--wa-wrap-6-from);
 }
 .wrap-card--7 {
-  background: linear-gradient(160deg, var(--wa-wrap-7-from), var(--wa-wrap-7-to));
+  background: linear-gradient(160deg, var(--wa-wrap-7-from), var(--wa-wrap-7-to)) var(--wa-wrap-7-from);
 }
 .wrap-card--8 {
-  background: linear-gradient(160deg, var(--wa-wrap-8-from), var(--wa-wrap-8-to));
+  background: linear-gradient(160deg, var(--wa-wrap-8-from), var(--wa-wrap-8-to)) var(--wa-wrap-8-from);
 }
 .wrap-card--9 {
-  background: linear-gradient(160deg, var(--wa-wrap-9-from), var(--wa-wrap-9-to));
+  background: linear-gradient(160deg, var(--wa-wrap-9-from), var(--wa-wrap-9-to)) var(--wa-wrap-9-from);
 }
 .wrap-card--10 {
-  background: linear-gradient(160deg, var(--wa-wrap-10-from), var(--wa-wrap-10-to));
+  background: linear-gradient(160deg, var(--wa-wrap-10-from), var(--wa-wrap-10-to)) var(--wa-wrap-10-from);
 }
 .wrap-card--11 {
-  background: linear-gradient(160deg, var(--wa-wrap-11-from), var(--wa-wrap-11-to));
+  background: linear-gradient(160deg, var(--wa-wrap-11-from), var(--wa-wrap-11-to)) var(--wa-wrap-11-from);
 }
 .wrap-card--12 {
-  background: linear-gradient(160deg, var(--wa-wrap-12-from), var(--wa-wrap-12-to));
+  background: linear-gradient(160deg, var(--wa-wrap-12-from), var(--wa-wrap-12-to)) var(--wa-wrap-12-from);
 }
 .wrap-card--13 {
-  background: linear-gradient(160deg, var(--wa-wrap-13-from), var(--wa-wrap-13-to));
+  background: linear-gradient(160deg, var(--wa-wrap-13-from), var(--wa-wrap-13-to)) var(--wa-wrap-13-from);
 }
 .wrap-card--14 {
-  background: linear-gradient(160deg, var(--wa-wrap-14-from), var(--wa-wrap-14-to));
+  background: linear-gradient(160deg, var(--wa-wrap-14-from), var(--wa-wrap-14-to)) var(--wa-wrap-14-from);
 }
 .wrap-card--15 {
-  background: linear-gradient(160deg, var(--wa-wrap-15-from), var(--wa-wrap-15-to));
+  background: linear-gradient(160deg, var(--wa-wrap-15-from), var(--wa-wrap-15-to)) var(--wa-wrap-15-from);
 }
 
 /* US2 cards. */
@@ -470,7 +473,7 @@
 .wrap-buddy > span:not(.wrap-buddy-link) {
   padding: 0.6rem 0.9rem;
   border-radius: 999px;
-  background: var(--wa-wrap-softer);
+  border: 2px solid var(--wa-wrap-soft);
 }
 .wrap-buddy-link {
   width: 2.5rem;
@@ -493,7 +496,7 @@
 .wrap-squares li {
   padding: 0.2rem 0.3rem;
   border-radius: 3px;
-  background: var(--wa-wrap-softer);
+  border: 2px solid var(--wa-wrap-soft);
 }
 .wrap--animate .wrap-squares li {
   animation: wrap-pop 0.4s ease-out both;
@@ -552,7 +555,7 @@
   gap: 0.2rem;
   padding: 0.75rem;
   border-radius: var(--wa-radius);
-  background: var(--wa-wrap-softer);
+  border: 2px solid var(--wa-wrap-soft);
 }
 .wrap-schemes a {
   color: var(--wa-on-wrap);
@@ -697,7 +700,7 @@
   min-height: 2.75rem;
   padding: 0.6rem 0.9rem;
   border-radius: 999px;
-  background: var(--wa-wrap-softer);
+  border: 2px solid var(--wa-wrap-soft);
   color: var(--wa-on-wrap);
   font-weight: 700;
 }

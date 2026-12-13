@@ -63,6 +63,16 @@ describe('the story player', () => {
     expect(screen.getByText('Card 1 of 5')).toBeTruthy();
   });
 
+  it('the arrow keys work before anything in the player has focus, but not while typing in a field', () => {
+    player();
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
+    const field = document.body.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 'ArrowRight' });
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
+    field.remove();
+  });
+
   it('the left and right halves of the card act as Back and Next', () => {
     player();
     fireEvent.click(document.querySelector('.wrap-half--next')!);
