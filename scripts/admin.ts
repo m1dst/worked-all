@@ -164,6 +164,7 @@ async function runAdmin(group: string, command: string | null, input: readonly s
     environment: o.environment,
     database,
     readFile: (p: string) => readFile(p, 'utf8'),
+    readBytes: async (p: string) => new Uint8Array(await readFile(p)),
     files: nodeFiles,
     progress: (line: string) => console.error(line),
     fetch,

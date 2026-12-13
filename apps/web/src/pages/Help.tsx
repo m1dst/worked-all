@@ -1,8 +1,10 @@
-/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, your photo (027), Year on the Air (029), and FAQs. */
+/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, your photo (027), Year on the Air (029; its music's credit, 033), and FAQs. */
 import { Link } from '@sdarc/radio-kit/web';
 import { LOGGERS } from '../lib/loggers.js';
+import { useConfig } from '../lib/app-state.js';
 
 export function Help() {
+  const music = useConfig()?.music ?? null;
   return (
     <>
       <h1 tabIndex={-1}>Help</h1>
@@ -144,6 +146,12 @@ export function Help() {
           To make yours private, choose Private under Year on the Air on <Link to="/account">your account page</Link>. It is hidden at once, from your link and
           from the club's card, and you can still see it yourself when signed in. Choose "Don't make one" if you'd rather not have one at all.
         </p>
+        {music && (
+          <p>
+            The stories play &ldquo;{music.title}&rdquo; by {music.artist} ({music.licence}). The music starts when you first move through a story; turn it off
+            with the Music button above the cards, and your choice is remembered on this device.
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="faq">

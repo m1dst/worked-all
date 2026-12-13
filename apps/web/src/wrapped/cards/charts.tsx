@@ -1,6 +1,7 @@
 /** 029: the cards' drawings. All decorative (aria-hidden): each card gives the same figures in words. */
 import { WORLD_DOTS, WORLD_MAP_SIZE, type Continent } from '../../pages/world-map.js';
 import { useMotion } from '../count-up.js';
+import { lonBucket } from '../motion.js';
 
 /** A donut of shares, slice colours from --wa-wrap-series-1…6 (the rest share the last). */
 export function Donut({ parts }: { parts: [label: string, n: number][] }) {
@@ -16,6 +17,7 @@ export function Donut({ parts }: { parts: [label: string, n: number][] }) {
           <circle
             key={label}
             className={`wrap-slice wrap-slice--${Math.min(i, 5) + 1}`}
+            data-slice={Math.min(i, 11)}
             cx="50"
             cy="50"
             r={R}
@@ -41,7 +43,7 @@ export function WorldDots({ points, spotlight }: { points: [string, number, numb
       {(Object.keys(WORLD_DOTS) as Continent[]).map((k) => (
         <path key={k} className="wrap-map-land" d={WORLD_DOTS[k]} />
       ))}
-      {points.map(([prefix, lat, lon], i) => {
+      {points.map(([prefix, lat, lon]) => {
         const [x, y] = toMap(lat, lon);
         return (
           <circle
@@ -50,7 +52,7 @@ export function WorldDots({ points, spotlight }: { points: [string, number, numb
             cx={x}
             cy={y}
             r={prefix === spotlight ? 2.2 : 1.1}
-            data-i={i % 8}
+            data-lon={lonBucket(lon)}
           />
         );
       })}
@@ -64,7 +66,7 @@ export function Arc() {
     <svg className="wrap-arc" viewBox="0 0 200 80" aria-hidden="true" focusable="false">
       <circle className="wrap-arc-end" cx="16" cy="66" r="5" />
       <path className="wrap-arc-path" d="M16 66 Q100 -20 184 66" pathLength={1} />
-      <circle className="wrap-arc-end" cx="184" cy="66" r="5" />
+      <circle className="wrap-arc-end wrap-arc-far" cx="184" cy="66" r="5" />
     </svg>
   );
 }
@@ -77,6 +79,19 @@ export function Confetti() {
     <div className="wrap-confetti" aria-hidden="true">
       {Array.from({ length: 18 }, (_, i) => (
         <span key={i} className={`wrap-confetti-bit wrap-confetti-bit--${(i % 6) + 1}`} />
+      ))}
+    </div>
+  );
+}
+
+/** 033: the finale's burst of colour from the centre; none at all with reduced motion. */
+export function Burst() {
+  const motion = useMotion();
+  if (!motion) return null;
+  return (
+    <div className="wrap-burst" aria-hidden="true">
+      {Array.from({ length: 24 }, (_, i) => (
+        <span key={i} className={`wrap-burst-bit wrap-confetti-bit--${(i % 6) + 1}`} data-i={i % 12} />
       ))}
     </div>
   );
@@ -97,7 +112,7 @@ export function Badge({ id }: { id: string }) {
   return (
     <svg className="wrap-badge" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <circle className="wrap-badge-ring" cx="50" cy="50" r="46" />
-      <path className="wrap-badge-symbol" d={SYMBOL[id] ?? SYMBOL['all-rounder']} />
+      <path className="wrap-badge-symbol" d={SYMBOL[id] ?? SYMBOL['all-rounder']} pathLength={1} />
     </svg>
   );
 }

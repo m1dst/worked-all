@@ -24,6 +24,8 @@ export interface AdminContext {
   /** The database's name, for confirmations. */
   database: string;
   readFile(path: string): Promise<string>;
+  /** 033: a file's bytes (the Year on the Air music). */
+  readBytes?(path: string): Promise<Uint8Array>;
   files?: AdminFiles;
   /** Yes/no question; absent with `--yes` or when nobody can answer. */
   confirm?(question: string): Promise<boolean>;

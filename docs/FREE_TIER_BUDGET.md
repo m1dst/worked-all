@@ -536,6 +536,21 @@ about 100 rows; each view of a story or of a link preview costs one request and 
 **Estimate:** each upload writes about 5 more rows; an organiser looking at Activity a few times a
 week reads a few thousand rows each time, about 1% of the daily read allowance.
 
+## 033 year on the air motion and music
+
+| What | Cost | Notes |
+|---|---|---|
+| The motion | none on the site | CSS in the story's lazy chunk; nothing new is fetched |
+| Uploading the music | about 18 rows written, once | `npm run admin -- wrapped music set` runs locally and writes the chunks, the setting and the audit in one batch, within the day's write budget (`scripts/wrapped/music.test.ts`). The live track is 1.5 MB: 16 chunks |
+| Playing a story's music | one request, at most 2 statements; 17 rows read for the whole live track | `GET /api/v1/wrapped/music?v=…` reads the setting, then only the chunks a byte range touches (a 2-byte range reads 2 rows; `music.test.ts`). Cached for a year by version, so a visitor downloads it once |
+| `/config` | unchanged: still 1 statement | The music's details ride in the settings read it already makes |
+| Storage | the track's size, at most 2 MB | Of a 500 MB database |
+| The main page bundle | +0.1 KB (146.3 KB) | The Help credit and the config type; the music and motion are in the story's lazy chunk |
+| The story's chunks | about 3.8 KB more, gzipped | Measured against main: the story's script 5.8 → 7.9 KB and its styles 2.5 → 4.1 KB; the member and club pages +0.1 KB (SC-005 allows 15 KB) |
+
+**Estimate:** 20 members each watching their story a few times, and visitors to the club's, is a
+few hundred track requests a year, each at most 17 rows read: nothing next to 5 million a day.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

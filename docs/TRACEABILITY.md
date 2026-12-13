@@ -844,3 +844,35 @@ backfill's in `scripts/activity/`.
 | SC-002 every figure matches a direct query | `overview.test.ts`, `scheme.test.ts`; rehearsal step 14 | covered |
 | SC-003 under 1 second, under 8 ms CPU, under 5,000 rows | rows: the cost tests above (2,249 / 2,413 / 653); FREE_TIER_BUDGET.md § 030 | rows covered; time and CPU not measured on the live site |
 | SC-004 unreachable by anyone else | the 404 tests above; `activity.spec.ts` | covered |
+
+## 033 year on the air motion and music
+
+Page tests are in `apps/web/src/wrapped/`; Worker tests in `apps/worker/test/wrapped/`; the
+command's in `scripts/wrapped/`. The end-to-end checks are in `tests/e2e/wrapped.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 every card has its own entrance | `cards.test.tsx` (the entrance hooks on each card); `motion.test.ts`; `wrapped.spec.ts` (every card, member's and club's) | covered |
+| FR-002 entrances within 3 s; text there from the start | `cards.test.tsx` (the words at first render); `wrapped.spec.ts` (every animation ends by 3,000 ms) | covered |
+| FR-003 the finale, once a visit | `player-motion.test.tsx`; `wrapped.spec.ts` (the club's members card) | covered |
+| FR-004 a transition per card, reversed going back, under 0.7 s | `motion.test.ts`; `player-transitions.test.tsx`; `wrapped.spec.ts` (`data-transition`, `data-direction`, the leaving card by 700 ms) | covered |
+| FR-005 moves take effect at once, nothing queues or skips | `player-transitions.test.tsx` (quick moves); `wrapped.spec.ts` (holding → to the last card) | covered |
+| FR-006 reduced motion: no motion | `player-motion.test.tsx`, `player-transitions.test.tsx`; `wrapped.spec.ts` (no animations on any card, member's and club's) | covered |
+| FR-007 no automatic advance (Play only) | `story.test.tsx` (029); `player-transitions.test.tsx` (Play) | covered |
+| FR-008 music only from the first tap, click or key press, fading in | `sound.test.ts`; `player-sound.test.tsx`; `wrapped.spec.ts` (`idle` until the first move) | covered |
+| FR-009 a Music button on every card, state in words; none without music | `player-sound.test.tsx`; `wrapped.spec.ts` (keyboard, axe) | covered |
+| FR-010 the mute kept on the device only | `sound.test.ts` (storage, and memory when blocked); `wrapped.spec.ts` (reload) | covered |
+| FR-011 fades out at the end, on leaving and on muting; pauses when hidden; loops | `sound.test.ts` | covered; the loop is the element's own |
+| FR-012 from the site, at most 2 MB, only when a story opens | `music.test.ts` (ranges, versions, statements); `scripts/wrapped/music.test.ts` (the cap); `wrapped.spec.ts` (none from the home page) | covered |
+| FR-012a installation data, set and cleared with an audited command | `scripts/wrapped/music.test.ts`; `migration-0019.test.ts` | covered; the live upload waits for the owner |
+| FR-013 the story works without the music | `sound.test.ts` (`error`, `blocked`); `player-sound.test.tsx` ("Music unavailable") | covered |
+| FR-014 the share picture unchanged | `share.ts` untouched since 029; `share.test.ts`, `share-buttons.test.tsx` | covered |
+| FR-015 Help credits the music | `help.test.tsx` | covered |
+| FR-016 the site's rules: tokens, no inline styles, nothing from elsewhere, the bundle | `contrast.test.ts` (029's pairs; the button is on the page, not the card); `wrapped.spec.ts` (no other origin); `scripts/check-bundle.ts` | covered |
+| SC-001 every card has an entrance and a transition | `motion.test.ts`; `wrapped.spec.ts` | covered |
+| SC-002 under 0.7 s and 3 s | `wrapped.spec.ts` | covered |
+| SC-003 nothing moves with reduced motion | `wrapped.spec.ts` | covered |
+| SC-004 no sound before the first move; the button by keyboard; axe | `wrapped.spec.ts` | covered |
+| SC-005 no track on other pages; the story's download | `wrapped.spec.ts`; FREE_TIER_BUDGET.md § 033 | covered |
+| SC-006 smooth on a phone | checked by eye (quickstart.md § 2) | not automated |
+| SC-007 the share picture unchanged | `git diff` of `share.ts` against 029 is empty | covered |

@@ -24,6 +24,49 @@ export interface Settings {
   sourceUrl: string | null;
   /** When the logo last changed (unix seconds), or null when none is set. */
   clubLogoVersion: number | null;
+  /** 033: the Year on the Air soundtrack's details, or null when none is set (or it fails its rules). */
+  music: MusicDetails | null;
+}
+
+/** 033 (data-model.md): what the `wrapped.music` setting holds; the bytes are in `soundtrack_chunks`. */
+export interface MusicDetails {
+  version: number;
+  type: MusicType;
+  size: number;
+  chunks: number;
+  sha256: string;
+  title: string;
+  artist: string;
+  licence: string;
+}
+export type MusicType = 'audio/mpeg' | 'audio/ogg' | 'audio/wav' | 'audio/mp4';
+export const MUSIC_TYPES: readonly MusicType[] = ['audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mp4'];
+export const MUSIC_KEY = 'wrapped.music';
+export const MUSIC_CHUNK_BYTES = 98_304;
+export const MUSIC_MAX_BYTES = 2_000_000;
+export const MUSIC_TEXT_MAX = 120;
+
+const text = (v: unknown): string | null => {
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  return t.length >= 1 && t.length <= MUSIC_TEXT_MAX ? t : null;
+};
+
+/** The stored details if every field keeps its rule (data-model.md), else null. */
+export function parseMusic(value: unknown): MusicDetails | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const { version, type, size, chunks, sha256 } = v;
+  if (!Number.isSafeInteger(version) || (version as number) < 0) return null;
+  if (!MUSIC_TYPES.includes(type as MusicType)) return null;
+  if (!Number.isSafeInteger(size) || (size as number) < 1 || (size as number) > MUSIC_MAX_BYTES) return null;
+  if (chunks !== Math.ceil((size as number) / MUSIC_CHUNK_BYTES)) return null;
+  if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) return null;
+  const title = text(v.title);
+  const artist = text(v.artist);
+  const licence = text(v.licence);
+  if (!title || !artist || !licence) return null;
+  return { version: version as number, type: type as MusicType, size: size as number, chunks: chunks as number, sha256, title, artist, licence };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clubInvite: null,
   sourceUrl: null,
   clubLogoVersion: null,
+  music: null,
 };
 
 const KEYS = {
@@ -75,6 +119,10 @@ export async function loadSettings(db: D1Database): Promise<Settings> {
     if (r.key === KEYS.clubUrl && isValidClubUrl(parsed)) v.clubUrl = parsed;
     if (r.key === KEYS.sourceUrl && isValidClubUrl(parsed)) v.sourceUrl = parsed;
     if (r.key === KEYS.clubInvite) v.clubInvite = parseInvite(parsed);
+    if (r.key === MUSIC_KEY) {
+      v.music = parseMusic(parsed);
+      if (!v.music) console.log(JSON.stringify({ event: 'wrapped.music_invalid' }));
+    }
   }
   return v;
 }
@@ -93,7 +141,7 @@ export async function loadClubLogo(db: D1Database): Promise<{ check: LogoCheck &
   return check.ok ? { check, version: row.updated_at } : null;
 }
 
-type Storable = Omit<Settings, 'clubLogoVersion' | 'clubInvite'> & { clubInvite: string };
+type Storable = Omit<Settings, 'clubLogoVersion' | 'clubInvite' | 'music'> & { clubInvite: string };
 
 export function setSettingStmt<K extends keyof Storable>(db: D1Database, key: K, value: Storable[K], now: number): D1PreparedStatement {
   return setRawSettingStmt(db, KEYS[key], value, now);

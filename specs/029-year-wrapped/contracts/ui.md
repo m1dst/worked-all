@@ -21,6 +21,8 @@ An alias link replaces the address with the registered callsign's (`history.repl
   other control pauses it.
 - `prefers-reduced-motion: reduce`: no slide between cards, no count-up, no confetti; final states
   shown at once.
+- 033 adds each card's entrance, the transitions between cards, the finale, and the Music button
+  above the cards: see [033's UI contract](../../033-wrapped-motion-music/contracts/ui.md).
 - Each chart has a visually hidden text version (a list or table) next to it.
 - Last card: Share (picture), Copy my link, and for visitors "See the club's year" and, when signed
   in, "See your own".

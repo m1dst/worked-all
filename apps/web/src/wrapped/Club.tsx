@@ -6,9 +6,10 @@ import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import type { ClubYear } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
+import { useApp } from '../lib/app-state.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { MONTHS } from './cards.js';
-import { Donut, WorldDots } from './cards/charts.js';
+import { Burst, Donut, WorldDots } from './cards/charts.js';
 import { CountUp, fmt } from './count-up.js';
 import { Player, type Card } from './Player.js';
 import './wrapped.css';
@@ -76,8 +77,8 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
             </tbody>
           </table>
           <ul className="wrap-split">
-            {groups.map(([label, n]) => (
-              <li key={label}>
+            {groups.map(([label, n], i) => (
+              <li key={label} data-i={i}>
                 <span className="wrap-split-label">
                   {label} {pct(n, f.contacts)}
                 </span>
@@ -96,13 +97,16 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
       theme: 15,
       title: 'Watch their years',
       body: f.publicMembers.length ? (
-        <ul className="wrap-members" aria-label="Members who shared their year">
-          {f.publicMembers.map((c) => (
-            <li key={c}>
-              <Link to={`/wrapped/${year}/${c}`}>{c}</Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <Burst />
+          <ul className="wrap-members" aria-label="Members who shared their year">
+            {f.publicMembers.map((c, i) => (
+              <li key={c} data-i={Math.min(i, 11)}>
+                <Link to={`/wrapped/${year}/${c}`}>{c}</Link>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <p className="wrap-line">No one has shared their year yet.</p>
       ),
@@ -111,6 +115,7 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
 }
 
 export function ClubStory({ year }: { year: string }) {
+  const { config } = useApp();
   const [data, setData] = useState<ClubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -139,7 +144,7 @@ export function ClubStory({ year }: { year: string }) {
       <h1 className="visually-hidden">
         {name}'s {data.year} on the air
       </h1>
-      <Player label={`${name}'s ${data.year} on the air`} cards={clubCards(data.figures, data.year, name)} />
+      <Player label={`${name}'s ${data.year} on the air`} cards={clubCards(data.figures, data.year, name)} music={config?.music ?? null} />
     </section>
   );
 }

@@ -25,7 +25,7 @@ export function bands(m: MemberYear): Card | null {
         <Donut parts={b.share} />
         <ul className="wrap-legend" aria-hidden="true">
           {b.share.map(([band], i) => (
-            <li key={band}>
+            <li key={band} data-i={Math.min(i, 11)}>
               <span className={`wrap-key wrap-slice--${Math.min(i, 5) + 1}`} />
               {band}
             </li>
@@ -70,8 +70,8 @@ export function modes(m: MemberYear): Card | null {
         <ul className="wrap-split">
           {rows
             .filter(([, n], i) => i < 3 || n > 0)
-            .map(([label, n]) => (
-              <li key={label}>
+            .map(([label, n], i) => (
+              <li key={label} data-i={i}>
                 <span className="wrap-split-label">
                   {label} {pct(n, m.contacts)}
                 </span>
@@ -109,8 +109,8 @@ export function world(m: MemberYear): Card | null {
         </p>
         {w.allContinents && <p className="wrap-pill">Worked all continents</p>}
         <ol className="wrap-top" aria-label="Your top countries">
-          {w.top.map((t) => (
-            <li key={t.prefix}>
+          {w.top.map((t, i) => (
+            <li key={t.prefix} data-i={Math.min(i, 11)}>
               <CountryName name={t.name} flag={t.flag} /> <span className="wrap-top-n">{fmt(t.n)}</span>
             </li>
           ))}
@@ -138,8 +138,10 @@ export function newForYou(m: MemberYear): Card | null {
       <>
         {points.length > 0 && <WorldDots points={points} />}
         <ul className="wrap-facts">
-          {parts.map((p) => (
-            <li key={p}>{p}</li>
+          {parts.map((p, i) => (
+            <li key={p} data-i={i}>
+              {p}
+            </li>
           ))}
         </ul>
         <Line text={m.lines.newForYou} />
@@ -186,7 +188,7 @@ export function rarest(m: MemberYear): Card | null {
     body: (
       <>
         {point && <WorldDots points={[point]} spotlight={r.prefix} />}
-        <p className="wrap-lead wrap-country">
+        <p className="wrap-lead wrap-country wrap-drop">
           <Flag code={r.flag} />
           {r.name}
         </p>
@@ -207,9 +209,9 @@ export function buddy(m: MemberYear): Card | null {
     body: (
       <>
         <p className="wrap-buddy" aria-hidden="true">
-          <span>{m.callsign}</span>
+          <span className="wrap-buddy-me">{m.callsign}</span>
           <span className="wrap-buddy-link" />
-          <span>{b.call}</span>
+          <span className="wrap-buddy-them">{b.call}</span>
         </p>
         <p className="wrap-lead">
           {b.call}: {plural(b.n, 'contact')}
@@ -273,8 +275,10 @@ export function outdoors(m: MemberYear): Card | null {
         <ul className="wrap-facts">
           {facts
             .filter(([n]) => n > 0)
-            .map(([n, one, many]) => (
-              <li key={one}>{plural(n, one, many)}</li>
+            .map(([n, one, many], i) => (
+              <li key={one} data-i={i}>
+                {plural(n, one, many)}
+              </li>
             ))}
         </ul>
         <Line text={m.lines.outdoors} />
@@ -294,8 +298,8 @@ export function schemes(m: MemberYear): Card | null {
       <>
         <Confetti />
         <ul className="wrap-schemes">
-          {s.map((x) => (
-            <li key={x.contest}>
+          {s.map((x, i) => (
+            <li key={x.contest} data-i={Math.min(i, 11)}>
               <Link to={`/contests/${x.contest}/results`}>{x.title}</Link>
               {x.place !== undefined && <span className="wrap-medal">{ORDINAL(x.place)}</span>}
               {x.award && <span>{x.award}</span>}

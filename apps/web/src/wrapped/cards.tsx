@@ -7,6 +7,7 @@ import type { MemberYear } from '@worked-all/rules-engine';
 import { Avatar } from '../avatar/Avatar.js';
 import { CountUp, fmt } from './count-up.js';
 import type { Card } from './Player.js';
+import { Burst } from './cards/charts.js';
 import { bands, buddy, furthest, grids, modes, newForYou, outdoors, personality, rarest, schemes, world } from './cards/more.js';
 
 export interface StoryData {
@@ -42,7 +43,7 @@ function hello(m: MemberYear, d: StoryData): Card {
           <Waves />
           <Avatar callsign={m.callsign} size="large" version={d.avatar?.version} />
         </div>
-        <p className="wrap-lead">
+        <p className="wrap-lead wrap-rise">
           Your {d.year} in {club} schemes
         </p>
         <p className="wrap-line">This covers your contacts in the club's schemes this year.</p>
@@ -99,6 +100,7 @@ function rhythm(m: MemberYear): Card | null {
               <rect
                 key={i}
                 className={i + 1 === m.rhythm.top ? 'wrap-bar wrap-bar--top' : 'wrap-bar'}
+                data-i={i}
                 x={i * W + 3}
                 y={100 - h}
                 width={W - 6}
@@ -137,7 +139,7 @@ function short(m: MemberYear): Card {
     theme: 2,
     title: 'A quiet year',
     body: (
-      <p className="wrap-lead">
+      <p className="wrap-lead wrap-rise">
         A quiet year, but you were there: {plural(m.contacts, 'contact')}
         {countries ? `, ${plural(countries, 'country', 'countries')}` : ''}.
       </p>
@@ -166,9 +168,10 @@ function summary(m: MemberYear, d: StoryData, actions?: ReactNode): Card {
     title: `Your ${d.year} in one picture`,
     body: (
       <>
+        <Burst />
         <dl className="wrap-summary">
-          {figures.map(([k, v]) => (
-            <div key={k}>
+          {figures.map(([k, v], i) => (
+            <div key={k} data-i={i}>
               <dt>{k}</dt>
               <dd>{v}</dd>
             </div>

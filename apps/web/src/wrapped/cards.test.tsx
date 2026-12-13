@@ -195,3 +195,67 @@ describe('the cards', () => {
     expect(b.querySelector('.wrap-confetti')).toBeNull();
   });
 });
+
+/** 033 T005 (contracts/ui.md "Entrances"): the hooks the entrance keyframes use, and the words there from the start. */
+describe('the cards’ entrance hooks', () => {
+  beforeEach(() => vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const indexes = (els: NodeListOf<Element>) => [...els].map((e) => e.getAttribute('data-i'));
+
+  it('rhythm: the month bars are numbered 0–11', () => {
+    const b = show('rhythm');
+    expect(indexes(b.querySelectorAll('.wrap-bar'))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
+  });
+
+  it('bands: the slices and legend items are numbered', () => {
+    const b = show('bands');
+    expect([...b.querySelectorAll('.wrap-slice')].map((e) => e.getAttribute('data-slice'))).toEqual(['0', '1', '2']);
+    expect(indexes(b.querySelectorAll('.wrap-legend li'))).toEqual(['0', '1', '2']);
+  });
+
+  it('modes: the split bars are numbered', () => {
+    const b = show('modes');
+    expect(indexes(b.querySelectorAll('.wrap-split li'))).toEqual(['0', '1', '2']);
+  });
+
+  it('world: each worked place carries its west-to-east band', () => {
+    const b = show('world');
+    // F at 2°E → band 12, DL at 10°E → 12, JA at 138°E → 21
+    expect([...b.querySelectorAll('.wrap-map-worked')].map((e) => e.getAttribute('data-lon'))).toEqual(['12', '12', '21']);
+    expect(indexes(b.querySelectorAll('.wrap-top li'))).toEqual(['0', '1']);
+  });
+
+  it('new for you and outdoors: the facts are numbered', () => {
+    expect(indexes(show('newForYou').querySelectorAll('.wrap-facts li'))).toEqual(['0', '1', '2']);
+  });
+
+  it('schemes: the entries are numbered', () => {
+    expect(indexes(show('schemes').querySelectorAll('.wrap-schemes li'))).toEqual(['0']);
+  });
+
+  it('summary: the figures are numbered, with a burst behind them', () => {
+    const b = show('summary');
+    expect(indexes(b.querySelectorAll('.wrap-summary > div'))).toEqual(['0', '1', '2', '3', '4', '5']);
+    expect(b.querySelector('.wrap-burst')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('buddy: the two callsigns come from either side', () => {
+    const b = show('buddy');
+    expect(b.querySelector('.wrap-buddy-me')?.textContent).toBe('G4WRA');
+    expect(b.querySelector('.wrap-buddy-them')?.textContent).toBe('M0AAA');
+    expect(b.querySelector('.wrap-buddy-link')).not.toBeNull();
+  });
+
+  it('the words are on every card from the start, before any timer runs', () => {
+    for (const id of ['big', 'world', 'furthest', 'grids']) {
+      const b = show(id);
+      // The count-up hides its moving digits; the final figure is there for screen readers at once.
+      expect(b.querySelector('.wrap-figure .visually-hidden')?.textContent).toMatch(/\d/);
+      b.innerHTML = '';
+    }
+    const s = show('summary');
+    expect(s.textContent).toContain('1,500');
+    expect(s.textContent).toContain('42');
+  });
+});

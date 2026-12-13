@@ -125,6 +125,7 @@ export function MemberStory({ year, callsign }: { year: string; callsign: string
           <StoryActions year={data.year} callsign={data.member.callsign} viewer={principal?.callsign ?? null} onShareYear={shareYear} />,
         )}
         onShare={shareCard}
+        music={config?.music ?? null}
       />
       <p role="status" className="wrap-note">
         {sharing}

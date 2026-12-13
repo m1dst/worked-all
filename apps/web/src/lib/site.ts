@@ -31,6 +31,15 @@ export interface SiteConfig {
   clubLogoUrl?: string | null;
   clubInvite?: { kind: 'email' | 'url'; value: string } | null;
   sourceUrl?: string | null;
+  /** 033: the Year on the Air soundtrack and its credit, or null when none is set. */
+  music?: SiteMusic | null;
+}
+
+export interface SiteMusic {
+  url: string;
+  title: string;
+  artist: string;
+  licence: string;
 }
 
 /** Times as the site shows them: "2 Jan 2027, 14:05 UTC". */

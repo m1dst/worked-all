@@ -5,6 +5,14 @@
  * share picture (a 1080 × 1920 PNG, no request to another origin), private and unknown links, the
  * alias redirect, the club card, and the link-preview tags in the served HTML. The edition is turned
  * off at the end so the other specs never see the banner.
+ *
+ * 033 T014 (US1, US2): each arriving card carries its transition; every entrance ends within 3 s and
+ * the leaving card's within 0.7 s; quick moves never queue; with reduced motion nothing animates on
+ * any card, the member's or the club's.
+ *
+ * 033 T028 (US3): with music uploaded through the admin command, the home page never asks for the
+ * track; the story's Music button shows on every card; the music starts on the first move, not
+ * before; a mute is kept across a reload with nothing downloaded; the track comes in byte ranges.
  */
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -68,12 +76,52 @@ const cardOf = async (page: Page) => {
 const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
 
+/**
+ * 033: every animation on the page now, with whether it belongs to the leaving card and when it
+ * ends (delay included). The progress bar's Play fill (6 s) is 029's and isn't an entrance.
+ */
+const animations = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => (a as CSSAnimation).animationName !== 'wrap-fill')
+      .map((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target as Element | null;
+        return { name: (a as CSSAnimation).animationName, ghost: !!target?.closest('.wrap-ghost'), end: Number(a.effect?.getComputedTiming().endTime) };
+      }),
+  );
+const arriving = (page: Page) => page.locator('.wrap-card:not(.wrap-ghost)');
+
+/** 033: a second of silence as a WAV file (8 kHz, mono, 16-bit). */
+function silentWav(): Buffer {
+  const data = 16_000;
+  const b = Buffer.alloc(44 + data);
+  b.write('RIFF', 0, 'latin1');
+  b.writeUInt32LE(36 + data, 4);
+  b.write('WAVEfmt ', 8, 'latin1');
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24);
+  b.writeUInt32LE(16_000, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36, 'latin1');
+  b.writeUInt32LE(data, 40);
+  return b;
+}
+
 /** PNG width and height from its IHDR chunk. */
 const pngSize = (b: Buffer) => ({ width: b.readUInt32BE(16), height: b.readUInt32BE(20) });
 
 test.afterAll(() => {
   // Other specs upload in this database: a contest left open would show on their upload pages.
   if (contestId) sql(`UPDATE contests SET status = 'judging' WHERE id = '${contestId}'`);
+  try {
+    cli('admin', ['wrapped', 'music', 'clear', '--reason', 'e2e done']);
+  } catch {
+    /* never set */
+  }
   try {
     cli('admin', ['wrapped', '2027', 'off', '--reason', 'e2e done']);
   } catch {
@@ -99,6 +147,30 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
     expect(out).toMatch(/Year on the Air 2027/);
   });
 
+  await test.step('033: music for the stories, through the admin command', () => {
+    const file = join(dir, 'tune.wav');
+    writeFileSync(file, silentWav());
+    const out = cli('admin', [
+      'wrapped',
+      'music',
+      'set',
+      file,
+      '--title',
+      'Test tune',
+      '--artist',
+      'Test band',
+      '--licence',
+      'Test licence',
+      '--reason',
+      'e2e',
+    ]);
+    expect(out).toMatch(/Stories now play "Test tune"/);
+  });
+  const music: { url: string; status: number }[] = [];
+  page.on('response', (r) => {
+    if (r.url().includes('/api/v1/wrapped/music')) music.push({ url: page.url(), status: r.status() });
+  });
+
   // The share picture is a download here: no share sheet, and every request stays on the site.
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
@@ -109,15 +181,20 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
 
   await test.step('the home banner leads to the story', async () => {
     await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Your 2027 on the air is here' })).toBeVisible();
+    expect(music, 'the home page never asks for the track').toEqual([]);
     await page.getByRole('link', { name: 'Your 2027 on the air is here' }).click();
     await expect(page).toHaveURL(new RegExp(`/wrapped/2027/${me}$`));
     await expect(page.getByRole('region', { name: `${me}'s 2027 on the air` })).toBeVisible();
   });
 
-  await test.step('nothing moves on by itself', async () => {
+  const story = page.getByRole('region', { name: `${me}'s 2027 on the air` });
+  await test.step('nothing moves on by itself, and no music plays before the first move', async () => {
     expect((await cardOf(page)).n).toBe(1);
+    await expect(page.getByRole('button', { name: 'Music on' })).toHaveAttribute('aria-pressed', 'true');
     await page.waitForTimeout(6_500);
     expect((await cardOf(page)).n).toBe(1);
+    await expect(story).toHaveAttribute('data-sound', 'idle');
   });
 
   await test.step('every card in order, each passing axe, focus on its heading', async () => {
@@ -129,14 +206,53 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
       await axe(page, `story card ${i}`);
       if (phone) expect((await reflow(page, `story card ${i} at 360 px`)).failures).toEqual([]);
       if (i === of) break;
-      if (phone) await page.locator('.wrap-half--next').tap();
+      if (phone) await page.locator('.wrap-card:not(.wrap-ghost) .wrap-half--next').tap();
       else await page.keyboard.press('ArrowRight');
-      await expect(page.locator('.wrap-title')).toBeFocused();
+      await expect(page.locator('h2.wrap-title')).toBeFocused();
+      // 033: the music started with the first move (and fades out on the last card).
+      await expect(story).toHaveAttribute('data-sound', i + 1 === of ? /^(playing|ended)$/ : 'playing');
+      await expect(page.getByRole('button', { name: /^Music/ })).toBeVisible();
+      // 033: the new card arrives with its transition; nothing runs past 3 s, the old card past 0.7 s.
+      await expect(arriving(page)).toHaveAttribute('data-transition', /^(zoom|sweep|wipe|flip|rise|slide)$/);
+      await expect(arriving(page)).toHaveAttribute('data-direction', 'forward');
+      for (const a of await animations(page)) expect(a.end, `${a.name} on card ${i + 1}`).toBeLessThanOrEqual(a.ghost ? 700 : 3000);
     }
-    if (phone) await page.locator('.wrap-half--back').tap();
+    if (phone) await page.locator('.wrap-card:not(.wrap-ghost) .wrap-half--back').tap();
     else await page.keyboard.press('ArrowLeft');
     expect((await cardOf(page)).n).toBe(of - 1);
+    await expect(arriving(page)).toHaveAttribute('data-direction', 'back');
     await page.getByRole('button', { name: 'Next' }).click();
+  });
+
+  await test.step('033: the Music button, a mute kept across a reload, the track in byte ranges', async () => {
+    expect(music.some((m) => m.status === 206)).toBe(true);
+    const button = page.getByRole('button', { name: /^Music/ });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(story).toHaveAttribute('data-sound', /^(playing|loading)$/);
+    await expect(button).toHaveText('Music on');
+    await page.keyboard.press('Enter');
+    await expect(story).toHaveAttribute('data-sound', 'off');
+    await expect(button).toHaveText('Music off');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    const before = music.length;
+    await page.reload();
+    await expect(story).toHaveAttribute('data-sound', 'off');
+    await page.keyboard.press('ArrowRight');
+    await expect(story).toHaveAttribute('data-sound', 'off');
+    expect(music.length, 'muted: nothing downloaded').toBe(before);
+    await axe(page, 'story with the Music button');
+    await page.getByRole('button', { name: 'Music off' }).click();
+    await expect(story).toHaveAttribute('data-sound', /^(playing|loading)$/);
+  });
+
+  await test.step('quick moves never queue: every card in turn, focus on the last heading', async () => {
+    const { of } = await cardOf(page);
+    await page.keyboard.press('Home');
+    for (let i = 1; i < of; i++) await page.keyboard.press('ArrowRight');
+    expect((await cardOf(page)).n).toBe(of);
+    await expect(page.locator('h2.wrap-title')).toBeFocused();
+    await expect(page.locator('.wrap-ghost')).toHaveCount(0, { timeout: 2_000 });
   });
 
   await test.step('the share picture: a 1080 × 1920 PNG made on the page', async () => {
@@ -149,11 +265,17 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
     expect([...origins].filter((o) => o !== base && !o.startsWith('blob:') && o !== 'null')).toEqual([]);
   });
 
-  await test.step('reduced motion: no animation class', async () => {
+  await test.step('reduced motion: nothing moves on any card', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.reload();
     await expect(page.getByRole('region', { name: `${me}'s 2027 on the air` })).toBeVisible();
     await expect(page.locator('.wrap--animate')).toHaveCount(0);
+    const { of } = await cardOf(page);
+    for (let i = 1; i <= of; i++) {
+      expect(await animations(page), `card ${i}`).toEqual([]);
+      await expect(page.locator('.wrap-ghost')).toHaveCount(0);
+      if (i < of) await page.keyboard.press('ArrowRight');
+    }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
 
@@ -177,6 +299,19 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
     const club = visitor.getByRole('region', { name: /'s 2027 on the air$/ });
     await expect(club).toBeVisible();
     await axe(visitor, 'club card');
+    // 033: the club's cards have their transitions too.
+    for (let i = 1; i < (await cardOf(visitor)).of; i++) {
+      await visitor.keyboard.press('ArrowRight');
+      await expect(arriving(visitor)).toHaveAttribute('data-transition', /^(zoom|sweep|wipe|flip|rise|slide)$/);
+    }
+    await expect(arriving(visitor)).toHaveClass(/wrap-card--finale/);
+    await visitor.emulateMedia({ reducedMotion: 'reduce' });
+    await visitor.keyboard.press('Home');
+    for (let i = 1; i <= (await cardOf(visitor)).of; i++) {
+      expect(await animations(visitor), `club card ${i}`).toEqual([]);
+      await visitor.keyboard.press('ArrowRight');
+    }
+    await visitor.emulateMedia({ reducedMotion: 'no-preference' });
     await visitor.keyboard.press('End');
     const members = visitor.getByRole('list', { name: 'Members who shared their year' });
     await expect(members.getByRole('link', { name: me })).toBeVisible();

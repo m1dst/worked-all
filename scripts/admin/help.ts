@@ -274,7 +274,7 @@ export const GROUPS: readonly Group[] = [
   // 029: Year on the Air (the year is the first argument; preview reads only).
   {
     name: 'wrapped',
-    line: 'Year on the Air: <year> to preview, then publish|off|preview-picture --reason "…" [--from YYYY-MM-DD] [--to YYYY-MM-DD]',
+    line: 'Year on the Air: <year> to preview, then publish|off|preview-picture --reason "…" [--from YYYY-MM-DD] [--to YYYY-MM-DD]; music set <file> --title --artist --licence | show | clear: the stories’ music (MP3, Ogg, WAV or M4A, up to 2 MB)',
     runner: 'admin',
     commands: [],
   },

@@ -38,6 +38,8 @@ export async function runAdminCommand(
     }
     // 029
     if (group === 'wrapped') {
+      // 033: the stories' music.
+      if (argv[0] === 'music') return await (await import('../wrapped/music.js')).musicCommand(c, argv.slice(1));
       const { wrappedCommand } = await import('../wrapped/commands.js');
       return await wrappedCommand(c, argv, deps.wrappedPicture ? { picture: deps.wrappedPicture } : {});
     }

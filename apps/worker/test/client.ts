@@ -37,8 +37,8 @@ export function client(opts: { ip?: string; now?: number; env?: Partial<WorkerEn
       cookie = v;
     },
     /** 027: a request whose response is read as bytes (pictures). */
-    async raw(method: string, path: string): Promise<{ status: number; headers: Headers; bytes: Uint8Array }> {
-      const headers: Record<string, string> = { Origin: 'https://wa.test', 'CF-Connecting-IP': ip, 'X-WA-Test-Now': String(c.now) };
+    async raw(method: string, path: string, extra: Record<string, string> = {}): Promise<{ status: number; headers: Headers; bytes: Uint8Array }> {
+      const headers: Record<string, string> = { Origin: 'https://wa.test', 'CF-Connecting-IP': ip, 'X-WA-Test-Now': String(c.now), ...extra };
       if (cookie) headers.Cookie = cookie;
       const ctx = createExecutionContext();
       const request = new Request(`https://wa.test/api/v1${path}`, { method, headers }) as Request<unknown, IncomingRequestCfProperties>;
