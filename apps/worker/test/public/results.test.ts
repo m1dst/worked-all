@@ -9,6 +9,7 @@ import { makeAdjustment } from '../../src/results/adjust.js';
 import { finalise } from '../../src/results/finalise.js';
 import { correct } from '../../src/results/correct.js';
 import { clearPublicMemo } from '../../src/public/cache.js';
+import { columnOrder } from '../../src/public/boards.js';
 import { createD1RefStore } from '../../src/refdata/d1-store.js';
 
 const LATER = JUDGING_NOW + 86_400;
@@ -141,10 +142,15 @@ describe('results endpoints', () => {
     ]);
     expect(seg.awards.find((a: { id: string }) => a.id === 'p2-winner').places).toEqual([{ place: 1, shared: false, winners: [] }]);
     expect(seg.awards.map((a: { id: string }) => a.id)).toEqual(['p1-winner', 'p2-winner', 'overall']);
+    const segHof = (await get('/hall-of-fame')).json.years.flatMap((y: { schemes: unknown[] }) => y.schemes).find((x: { id: string }) => x.id === 'seg-2027');
+    expect(segHof.winners.map((w: { table: string; whole: boolean }) => [w.table, w.whole])).toEqual([
+      ['Period 1 winner', false],
+      ['Overall winner', true],
+    ]);
     const segHome = (await get('/home')).json.winners.find((w: { id: string }) => w.id === 'seg-2027');
     expect(segHome.awards).toEqual([
-      { title: 'Period 1 winner', callsigns: ['G4OED'], whole: false },
-      { title: 'Overall winner', callsigns: ['G4OED'], whole: true },
+      { title: 'Period 1 winner', callsigns: ['G4OED'], flags: [null], whole: false },
+      { title: 'Overall winner', callsigns: ['G4OED'], flags: [null], whole: true },
     ]);
   });
 });
@@ -193,6 +199,14 @@ describe('a period table lists only those who took part (owner, 2026-12-13)', ()
     expect(calls((await get('/contests/seg-2027/results/boards/p2')).json.rows)).toEqual(['G4OED']);
     expect(calls((await get('/contests/seg-2027/results/boards/all')).json.rows)).toEqual(['G4OED', 'M1DST']);
     const boards = (await get('/contests/seg-2027/results')).json.boards as { id: string; entrants: number }[];
+    // Month columns in the periods' order, not alphabetically.
+    expect(columnOrder({ period: { segments: [{ id: 'jan' }, { id: 'feb' }, { id: 'mar' }] } } as never, ['mar', 'CW', 'feb', 'jan', 'apr'])).toEqual([
+      'jan',
+      'feb',
+      'mar',
+      'CW',
+      'apr',
+    ]);
     expect(Object.fromEntries(boards.map((b) => [b.id, b.entrants]))).toEqual({ p1: 2, p2: 1, all: 2 });
   });
 });

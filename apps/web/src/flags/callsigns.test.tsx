@@ -151,7 +151,8 @@ describe('the results', () => {
     expect(srcs(awards)).toEqual(['/flags/gb-eng.png']);
     expect(within(awards).getByRole('link', { name: 'G4OED' })).toBeTruthy();
     expect(srcs(screen.getByRole('region', { name: 'Period winners' }))).toEqual(['/flags/gb-sct.png']);
-    expect(screen.getByText('GW4XYZ').closest('p')!.querySelector('img.flag')!.getAttribute('src')).toBe('/flags/gb-wls.png');
+    // A fun award's winners are one per line (owner, 2026-12-13).
+    expect(screen.getByText('GW4XYZ').closest('li')!.querySelector('img.flag')!.getAttribute('src')).toBe('/flags/gb-wls.png');
   });
 });
 

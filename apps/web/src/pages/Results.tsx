@@ -358,15 +358,15 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
                   </span>
                   <h3 className="fun-card__label">{f.label}</h3>
                 </div>
-                <p className="fun-card__callsign">
-                  {f.winners.map((w, i) => (
-                    <span key={w.callsign}>
-                      {i > 0 && (i === f.winners.length - 1 ? ' and ' : ', ')}
+                {/* One winner per line, so joint winners line up (owner, 2026-12-13). */}
+                <ul className="fun-card__callsign">
+                  {f.winners.map((w) => (
+                    <li key={w.callsign}>
                       {w.flag && <Flag code={w.flag} />}
                       {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : w.callsign}
-                    </span>
+                    </li>
                   ))}
-                </p>
+                </ul>
                 <p className="fun-card__figure">
                   <FunFigure text={f.figure} />
                 </p>

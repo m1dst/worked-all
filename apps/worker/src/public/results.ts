@@ -7,7 +7,7 @@ import { awardsInShowingOrder } from './award-order.js';
 import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
-import { AVATAR_JOIN, columnLabel, tookPart } from './boards.js';
+import { AVATAR_JOIN, columnLabel, columnOrder, tookPart } from './boards.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ResultsView {
@@ -239,7 +239,10 @@ export async function resultsBoardView(
   const parsed = rows
     .map((r) => ({ ...r, breakdown: JSON.parse(r.breakdown_json) as Record<string, number> }))
     .filter((r) => tookPart(board, r.total, r.breakdown));
-  const keys = [...new Set(parsed.flatMap((r) => Object.keys(r.breakdown)))].sort();
+  const keys = columnOrder(
+    contest,
+    parsed.flatMap((r) => Object.keys(r.breakdown)),
+  );
   return {
     board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
     revision: n,

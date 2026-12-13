@@ -187,6 +187,12 @@ describe('winners elsewhere', () => {
     render(<App />);
     const section = await screen.findByRole('region', { name: 'Winners announced' });
     expect(within(section).getByRole('link', { name: 'Worked All Europe 2027' }).getAttribute('href')).toBe('/contests/wae-2027/results');
-    expect(within(section).getByText('Overall Winner: G4OED, M1DST')).toBeTruthy();
+    // The Hall of Fame's card: the cup, the award's name and each winner linking to QRZ.com.
+    const item = within(section)
+      .getByText(/Overall Winner:/)
+      .closest('li')!;
+    expect(within(item).getByRole('link', { name: 'G4OED on QRZ.com (opens in a new tab)' })).toBeTruthy();
+    expect(within(item).getByRole('link', { name: 'M1DST on QRZ.com (opens in a new tab)' })).toBeTruthy();
+    expect(within(section).getByRole('link', { name: 'Full results' }).getAttribute('href')).toBe('/contests/wae-2027/results');
   });
 });

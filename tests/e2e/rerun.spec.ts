@@ -55,7 +55,11 @@ test('a finished contest re-run from members’ logs, finalised, and claimed', a
   expect(dry.problems, JSON.stringify(dry.otherContests)).toEqual([]);
   expect(dry.entrants.map((e) => e.account)).toEqual(['new', 'new', 'new']);
 
-  const out = cliAt('admin', ['contest', 'rerun', ID, '--from', source, '--reason', 'e2e re-run', '--note', 'Scored again on this site from the members’ logs.', '--yes'], LATER);
+  const out = cliAt(
+    'admin',
+    ['contest', 'rerun', ID, '--from', source, '--reason', 'e2e re-run', '--note', 'Scored again on this site from the members’ logs.', '--yes'],
+    LATER,
+  );
   expect(out).toMatch(/Rebuilt .*: 3 entrants scored\./);
 
   await page.goto(`/contests/${ID}`);

@@ -759,6 +759,9 @@ input[type='radio'] {
   margin: 0.25rem 0 0.75rem;
 }
 /* Whole-contest awards (the overall winner) come last, set apart from the period awards. */
+.winners .winners__whole {
+  margin-top: 1.25rem;
+}
 .winners-whole {
   margin-top: 2rem;
 }
@@ -2982,6 +2985,11 @@ input[type='file']:hover::file-selector-button {
   font-weight: 700;
 }
 .fun-card__callsign {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.15rem;
   font-family: var(--wa-font-heading);
   font-size: 1.6rem;
   font-weight: 700;

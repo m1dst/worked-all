@@ -29,11 +29,12 @@ interface Archived {
 }
 
 /** A table's winners: each callsign links to QRZ.com (021 US3), with the cup beside the table's name. */
-function Winners({ winners }: { winners: { table: string; callsigns: string[]; flags?: (string | null)[] }[] }) {
+export function Winners({ winners }: { winners: { table: string; callsigns: string[]; flags?: (string | null)[]; whole?: boolean }[] }) {
   return (
     <ul className="winners">
-      {winners.map((w) => (
-        <li key={w.table}>
+      {winners.map((w, i) => (
+        // The first whole-contest award after the period awards is set apart (owner, 2026-12-13).
+        <li key={w.table} className={w.whole && i > 0 && !winners[i - 1]!.whole ? 'winners__whole' : undefined}>
           <Cup /> {w.table}:{' '}
           {w.callsigns.map((c, i) => (
             <span key={c}>
