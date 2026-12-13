@@ -3,11 +3,12 @@
  * devices, replacing the key, downloading your data and deleting the account. Every hook runs before
  * any conditional return (research R13).
  */
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
 import { YourCertificates } from './Certificate.js';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
 import { Tick } from '../frame/Tick.js';
+import { ColumnHeader } from '../frame/InfoTip.js';
 import { useApp } from '../lib/app-state.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
@@ -284,29 +285,50 @@ export function Account() {
             {me.entries.map((e) => (
               <li key={e.contestId} className="card">
                 <h3>{e.title}</h3>
-                <p>{ENTRY_STATUS[e.status] ?? e.status}</p>
-                {e.group && <p>Club: {e.group}</p>}
-                {Object.entries(e.declarations).map(([k, v]) => (
-                  <p key={k}>
-                    {k}: {v}
-                  </p>
-                ))}
-                {e.firstUploadAt && <p>First log accepted {formatUtc(e.firstUploadAt)}</p>}
-                <Link to={`/contests/${encodeURIComponent(e.contestId)}/enter`}>Manage your entry in {e.title}</Link>
-                {e.status === 'active' && (
-                  <>
-                    {' · '}
-                    <Link to={`/contests/${encodeURIComponent(e.contestId)}/entrants/${encodeURIComponent(me.principal.callsign)}`}>
-                      Your progress in {e.title}
+                <dl className="facts">
+                  <dt>Entry</dt>
+                  <dd>{ENTRY_STATUS[e.status] ?? e.status}</dd>
+                  {e.group && (
+                    <>
+                      <dt>Club</dt>
+                      <dd>{e.group}</dd>
+                    </>
+                  )}
+                  {Object.entries(e.declarations).map(([k, v]) => (
+                    <Fragment key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </Fragment>
+                  ))}
+                  {e.firstUploadAt && (
+                    <>
+                      <dt>First log accepted</dt>
+                      <dd>{formatUtc(e.firstUploadAt)}</dd>
+                    </>
+                  )}
+                </dl>
+                {/* Short visible link text, one link a line; the contest name completes each link's name for screen readers. */}
+                <ul className="entry-links">
+                  <li>
+                    <Link to={`/contests/${encodeURIComponent(e.contestId)}/enter`}>
+                      Manage your entry <span className="visually-hidden">in {e.title}</span>
                     </Link>
-                  </>
-                )}
-                {e.firstUploadAt && (
-                  <>
-                    {' · '}
-                    <Link to={`/contests/${encodeURIComponent(e.contestId)}/my-contacts`}>Your contacts in {e.title}</Link>
-                  </>
-                )}
+                  </li>
+                  {e.status === 'active' && (
+                    <li>
+                      <Link to={`/contests/${encodeURIComponent(e.contestId)}/entrants/${encodeURIComponent(me.principal.callsign)}`}>
+                        Your progress <span className="visually-hidden">in {e.title}</span>
+                      </Link>
+                    </li>
+                  )}
+                  {e.firstUploadAt && (
+                    <li>
+                      <Link to={`/contests/${encodeURIComponent(e.contestId)}/my-contacts`}>
+                        Your contacts <span className="visually-hidden">in {e.title}</span>
+                      </Link>
+                    </li>
+                  )}
+                </ul>
                 {e.status === 'active' && <YourCertificates contestId={e.contestId} title={e.title} />}
               </li>
             ))}
@@ -419,13 +441,19 @@ function Uploads() {
             <caption className="visually-hidden">Your last {rows.length} uploads</caption>
             <thead>
               <tr>
-                <th scope="col">When (UTC)</th>
-                <th scope="col">How</th>
-                <th scope="col">Received</th>
-                <th scope="col">New</th>
-                <th scope="col">Already held</th>
-                <th scope="col">Refused</th>
-                <th scope="col">Removed</th>
+                <ColumnHeader label="When (UTC)" info="When you sent the log, in UTC." />
+                <ColumnHeader
+                  label="How"
+                  info="Added: the contacts were added to the ones you already had. Replace: the log replaced your earlier contacts in the contests named. Added by hand: contacts you typed in on the site."
+                />
+                <ColumnHeader label="Received" info="How many contacts were in the log you sent." />
+                <ColumnHeader label="New" info="Contacts the site didn’t have from you before. These are stored and scored." />
+                <ColumnHeader label="Already held" info="Contacts you’d sent before. Each is kept once, so these change nothing." />
+                <ColumnHeader
+                  label="Refused"
+                  info="Contacts the site couldn’t use, for example a record that couldn’t be read or a contact with a missing time, band or callsign."
+                />
+                <ColumnHeader label="Removed" info="Contacts from your earlier uploads that a Replace upload took away." />
               </tr>
             </thead>
             <tbody>
