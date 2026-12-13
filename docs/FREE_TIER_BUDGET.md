@@ -577,6 +577,16 @@ few hundred track requests a year, each at most 17 rows read: nothing next to 5 
 **Estimate:** about 20,000 rows read and 10 written a week for 300 members; negligible beside the
 daily allowance.
 
+## 032 QRZ logbook sync
+
+| What | Cost | Notes |
+|---|---|---|
+| A page of 125 QRZ records, cold | 7 ms CPU median (max 10), 17 queries | `bench/qrz-page.bench-test.ts`: decode, parse and store through the upload path, 5,000 members, three contests. Under 8 ms, so the page stays at 125 (research R3) |
+| The same, warm | 3 ms CPU median, 14 queries | |
+| The first page for a member | 19 ms CPU, 35 queries | It also enters them in the open contests, as a first upload batch does; reported, not budgeted |
+
+Measured 2026-12-13. The job's own run (two links, one reply each) is added with US2.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

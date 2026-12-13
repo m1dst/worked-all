@@ -180,7 +180,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 
   Golden test: the credits for a fixture page equal the credits for the same records uploaded as
   ADIF through `POST /imports` (SC-002). Then implement.
-- [ ] T020 Add a "QRZ page 125" case to the bench project (cold and warm): decode + parse + store
+- [X] T020 Add a "QRZ page 125" case to the bench project (cold and warm): decode + parse + store
   125 records. If the cold case is over 8 ms, set the job's page size to 100 in
   `apps/worker/src/qrz/pull.ts` and note it in research R3 and FREE_TIER_BUDGET.md (FR-006).
 

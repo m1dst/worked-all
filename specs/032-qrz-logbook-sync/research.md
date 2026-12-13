@@ -50,6 +50,8 @@ from search summaries of those pages and from open-source clients that call the 
   - The job asks for `MAX:125` (`RECORDS_PER_BATCH`), so a page is one import batch.
   - `npm run bench` gains a case "QRZ page 125": decode + parse + store, cold and warm.
   - If the cold case is over 8 ms, the page size drops to 100 (FR-006).
+  - Measured 2026-12-13 (T020): cold 7 ms CPU median, 17 queries; warm 3 ms, 14 queries. The page
+    stays at 125.
 - **Rationale**: one parser everywhere keeps pulled contacts identical to uploaded ones (FR-008).
   The parser is pure TS on `TextDecoder`. A 125-record page is roughly 30–40 KB.
 - **Alternatives**: parsing a whole logbook in one run was rejected (Principle I). A hand-written
