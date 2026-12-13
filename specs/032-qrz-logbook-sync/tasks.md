@@ -168,7 +168,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
     for fingerprints no `qrz_records` row and no non-QRZ import still points at.
   - `queueQrzRescore` uses `playerRescoreStmt` with cause `qrz`. It covers only entries in schemes
     open for uploads.
-- [ ] T019 Write failing tests in `apps/worker/test/qrz/pull.test.ts` for
+- [X] T019 Write failing tests in `apps/worker/test/qrz/pull.test.ts` for
   `processPage(db, refStore, link, decoded, ctx)` in `apps/worker/src/qrz/pull.ts`, which:
   - parses with `parseAdif` + `recordToQsoInput({extended:true})`;
   - gives records with neither `STATION_CALLSIGN` nor `OPERATOR` the link's callsign;

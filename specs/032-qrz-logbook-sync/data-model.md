@@ -77,7 +77,8 @@ the list once 0021 has run.
 
 ## Existing tables used, unchanged
 
-- `imports`: one per pull that sends records. `source = 'qrz:<callsign>'`, mode `merge`. A
+- `imports`: one per page of records (one batch each, so a page completes on its own and the
+  number of pages needn't be known in advance). `source = 'qrz:<callsign>'`, mode `merge`. A
   whole-log device pull may use `replace`, as in 005.
 - `contacts`, `credits`, `contact_exclusions`: written only through the scoring store and the
   exclusion statements replace already uses.
