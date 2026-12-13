@@ -61,3 +61,10 @@ data/natural-earth/
 # 004: generated dev/e2e configs (no real ids)
 apps/worker/wrangler.dev.jsonc
 *.generated.jsonc
+
+# 033: a Year on the Air soundtrack is installation data, uploaded with `wrapped music set`; its
+# licence doesn't allow handing the file out, so audio files are never committed.
+*.mp3
+*.ogg
+*.m4a
+*.wav

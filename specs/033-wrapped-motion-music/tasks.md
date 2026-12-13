@@ -24,7 +24,7 @@ migration, the endpoint and the command. US4 (credit, P3) reads what US3 stores.
 - [ ] T001 Rebase `033-wrapped-motion-music` onto `main` once 030 (PR #27) has merged. Then confirm
   that `migrations/0018_activity.sql` and `docs/decisions/0031-organiser-activity.md` exist, so this
   feature takes 0019 and 0032. If 030 hasn't merged yet, carry on and rebase before the PR.
-- [ ] T002 [P] ADR `docs/decisions/0032-year-on-the-air-motion-and-music.md` covering:
+- [X] T002 [P] ADR `docs/decisions/0032-year-on-the-air-motion-and-music.md` covering:
   - CSS-only motion under `.wrap--animate`, with `data-*` buckets and no inline styles (R1);
   - the six transitions and the inert ghost card (R5);
   - music through `<audio>` and a Web Audio gain node, started on the first activating event (R6,
@@ -36,7 +36,7 @@ migration, the endpoint and the command. US4 (credit, P3) reads what US3 stores.
 
 ## Phase 2: Foundational (blocks US1 and US2)
 
-- [ ] T003 [P] Test `apps/web/src/wrapped/motion.test.ts` (fails first):
+- [X] T003 [P] Test `apps/web/src/wrapped/motion.test.ts` (fails first):
   - `TRANSITION` gives a transition from `'zoom' | 'sweep' | 'wipe' | 'flip' | 'rise' | 'slide'`
     for every member card id (hello, big, rhythm, bands, modes, world, newForYou, furthest, rarest,
     buddy, grids, outdoors, schemes, personality, short, summary) and every club card id (club,
@@ -44,7 +44,7 @@ migration, the endpoint and the command. US4 (credit, P3) reads what US3 stores.
   - `transitionFor('unknown')` is `'slide'`;
   - `FINALE` is exactly `summary` and `members`;
   - `lonBucket` gives 0 for −180, 23 for 180 (clamped), 12 for 0, and clamps out-of-range values.
-- [ ] T004 Implement `apps/web/src/wrapped/motion.ts` with `Transition`, `TRANSITION`,
+- [X] T004 Implement `apps/web/src/wrapped/motion.ts` with `Transition`, `TRANSITION`,
   `transitionFor(id)`, `FINALE` and `lonBucket(lon)` (`floor((lon + 180) / 15)`, clamped 0–23), as
   in data-model.md "Card motion". Make T003 pass.
 
