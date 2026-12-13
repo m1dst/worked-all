@@ -35,6 +35,7 @@ const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => 
 const Upload = lazy(() => import('./pages/Upload.js').then((m) => ({ default: m.Upload })));
 // 029: Year on the Air (the story player and its cards) loads as its own chunk.
 const MemberStory = lazy(() => import('./wrapped/Story.js'));
+const ClubStory = lazy(() => import('./wrapped/Club.js'));
 const FunCertificates = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.FunCertificates })));
 
 const TITLES: Record<string, string> = {
@@ -68,40 +69,48 @@ function Routes() {
   const orgContest = matchPath('/organiser/contests/:id', path);
   const secrets = matchPath('/contests/:id/secrets', path);
   const wrapped = matchPath('/wrapped/:year/:callsign', path);
+  const wrappedClub = matchPath('/wrapped/:year', path);
   const tabMatch =
     (['rules', 'leaderboards', 'results', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
     (matchPath('/contests/:id', path) ? { t: 'overview' as const, m: matchPath('/contests/:id', path) } : null);
-  const page = wrapped
-    ? 'Year on the Air'
-    : orgContest
-      ? 'Organisers'
-      : secrets
-        ? 'Check the secret bonuses'
-        : cards
-          ? 'Check the Bingo cards'
-          : enter
-            ? 'Enter a contest'
-            : mine
-              ? 'Your contacts'
-              : board
-                ? 'Leaderboard'
-                : person
-                  ? 'Entrant'
-                  : archived
-                    ? 'Hall of Fame'
-                    : cert
-                      ? 'Certificate'
-                      : funCerts
-                        ? 'Fun certificates'
-                        : verify || path === '/verify'
-                          ? 'Verify a certificate'
-                          : revision || tabMatch
-                            ? 'Contest'
-                            : (TITLES[path] ?? 'Not found');
+  const page =
+    wrapped || wrappedClub
+      ? 'Year on the Air'
+      : orgContest
+        ? 'Organisers'
+        : secrets
+          ? 'Check the secret bonuses'
+          : cards
+            ? 'Check the Bingo cards'
+            : enter
+              ? 'Enter a contest'
+              : mine
+                ? 'Your contacts'
+                : board
+                  ? 'Leaderboard'
+                  : person
+                    ? 'Entrant'
+                    : archived
+                      ? 'Hall of Fame'
+                      : cert
+                        ? 'Certificate'
+                        : funCerts
+                          ? 'Fun certificates'
+                          : verify || path === '/verify'
+                            ? 'Verify a certificate'
+                            : revision || tabMatch
+                              ? 'Contest'
+                              : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
 
+  if (wrappedClub)
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <ClubStory key={wrappedClub.year} year={wrappedClub.year!} />
+      </Suspense>
+    );
   if (wrapped)
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>

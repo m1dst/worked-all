@@ -223,11 +223,11 @@ no request leaves the site (quickstart §4).
 **Independent Test**: publish with ≥ 3 members → the club card shows totals and the map; with 2 →
 no club card (quickstart §2, §4).
 
-- [ ] T033 [P] [US5] Worker test (fail first) in `apps/worker/test/wrapped/view.test.ts` for
+- [X] T033 [P] [US5] Worker test (fail first) in `apps/worker/test/wrapped/view.test.ts` for
   `GET /api/v1/wrapped/:year`: `{ status: 'ok', …, figures: ClubYear }` with
   `Cache-Control: public, max-age=300`; `{ status: 'none' }` without a club row; `publicMembers`
   lists only members whose choice is `public`.
-- [ ] T034 [US5] Club route in `apps/worker/src/wrapped/view.ts`; club card page
+- [X] T034 [US5] Club route in `apps/worker/src/wrapped/view.ts`; club card page
   `apps/web/src/wrapped/Club.tsx` (totals, top month, bands, modes, world map, links to public
   members' stories). Test in `apps/web/src/wrapped/club.test.tsx`.
 

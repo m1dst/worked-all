@@ -95,12 +95,23 @@ export async function clubView(db: D1Database, year: number): Promise<ClubView> 
     .bind(year)
     .first<{ period_from: number; period_to: number; figures_json: string; club: string | null; logo: string | null }>();
   if (!r) return { status: 'none', year };
+  const figures = JSON.parse(r.figures_json) as { publicMembers?: string[] };
+  // Publish recorded who was public then; link only those whose story is public now (R13, FR-016).
+  if (figures.publicMembers?.length) {
+    const now = await db
+      .prepare(
+        "SELECT callsign FROM players WHERE status = 'active' AND wrapped_choice = 'public' AND callsign IN (SELECT value FROM json_each(?1)) ORDER BY callsign",
+      )
+      .bind(JSON.stringify(figures.publicMembers))
+      .all<{ callsign: string }>();
+    figures.publicMembers = now.results.map((x) => x.callsign);
+  }
   return {
     status: 'ok',
     year,
     period: { from: r.period_from, to: r.period_to },
     club: { name: parseName(r.club), logoUrl: parseName(r.logo) },
-    figures: JSON.parse(r.figures_json) as unknown,
+    figures,
   };
 }
 

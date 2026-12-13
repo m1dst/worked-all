@@ -128,12 +128,40 @@ describe('GET /wrapped/:year (the club card)', () => {
       topMonth: 3,
       bands: [],
       modes: { cw: 0, phone: 0, digital: 0, other: 0 },
-      publicMembers: ['G4WRA'],
+      publicMembers: [] as string[],
     };
     await db().prepare('INSERT INTO wrapped_club (year, figures_json) VALUES (2026, ?1)').bind(JSON.stringify(fig)).run();
     const r = await client().get('/wrapped/2026');
     expect(r.json).toEqual({ status: 'ok', year: 2026, period: { from: 1, to: 2 }, club: { name: 'Example Radio Club', logoUrl: null }, figures: fig });
     expect(r.headers.get('Cache-Control')).toBe('public, max-age=300');
+  });
+
+  it('links only members whose story is public now, even if they changed their mind after publish', async () => {
+    await db().batch([
+      db().prepare(
+        "INSERT INTO players (id, callsign, status, wrapped_choice, created_at, updated_at) VALUES (1, 'G4WRA', 'active', 'public', 0, 0), (2, 'G4WRB', 'active', 'private', 0, 0), (3, 'G4WRC', 'suspended', 'public', 0, 0), (4, 'G4WRD', 'active', 'none', 0, 0)",
+      ),
+      db()
+        .prepare('INSERT INTO wrapped_club (year, figures_json) VALUES (2026, ?1)')
+        .bind(
+          JSON.stringify({
+            v: 1,
+            members: 4,
+            contacts: 9,
+            countries: 1,
+            points: [],
+            topMonth: 1,
+            bands: [],
+            modes: { cw: 0, phone: 0, digital: 0, other: 0 },
+            publicMembers: ['G4WRA', 'G4WRB', 'G4WRC', 'G4WRD'],
+          }),
+        ),
+    ]);
+    const c = countingDb(db());
+    const { clubView } = await import('../../src/wrapped/view.js');
+    const v = await clubView(c.db, 2026);
+    expect(v.status === 'ok' && (v.figures as { publicMembers: string[] }).publicMembers).toEqual(['G4WRA']);
+    expect(c.queries()).toBeLessThanOrEqual(2);
   });
 });
 

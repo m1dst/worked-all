@@ -683,3 +683,25 @@
   margin: 0 0 0.75rem;
   font-weight: 600;
 }
+.wrap-members {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wrap-members a {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 999px;
+  background: var(--wa-wrap-softer);
+  color: var(--wa-on-wrap);
+  font-weight: 700;
+}
+.wrap-members a:focus-visible {
+  outline: 3px solid var(--wa-on-wrap);
+  outline-offset: 2px;
+}
