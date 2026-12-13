@@ -5,7 +5,8 @@
 import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
 import { activityOverview } from '../../activity/overview.js';
 import { activityMembers, filterMembers, membersCsv, STATUSES, type Status } from '../../activity/members.js';
-import { activitySchemeView } from '../../activity/scheme.js';
+import { activitySchemeView, nearlyThere } from '../../activity/scheme.js';
+import { createD1RefStore } from '../../refdata/d1-store.js';
 import { parseQuietDays, QUIET_MAX, QUIET_MIN, setQuietDaysStmts } from '../../activity/settings.js';
 import type { WorkerEnv } from '../../env.js';
 import { organiserWrite, REASON_MAX, reasonOf, requireOrganiser } from '../../organisers/guard.js';
@@ -23,6 +24,13 @@ async function scheme(c: RequestContext<WorkerEnv>): Promise<Response> {
   const view = await activitySchemeView(c.env.DB, String(c.params.id ?? ''), c.now);
   if (!view) throw codes.fail('NOT_FOUND', 'Not found.');
   return jsonResponse(view, noStore);
+}
+
+async function nearly(c: RequestContext<WorkerEnv>): Promise<Response> {
+  await requireOrganiser(c);
+  const r = await nearlyThere(c.env.DB, createD1RefStore(c.env.DB), String(c.params.id ?? ''), c.now);
+  if (!r) throw codes.fail('NOT_FOUND', 'Not found.');
+  return jsonResponse(r, noStore);
 }
 
 async function members(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -72,6 +80,7 @@ async function settings(c: RequestContext<WorkerEnv>): Promise<Response> {
 export function registerOrganiserActivityRoutes(router: Router<WorkerEnv>): void {
   router.get('/organiser/activity', overview);
   router.get('/organiser/activity/schemes/:id', scheme);
+  router.get('/organiser/activity/schemes/:id/nearly', nearly);
   router.get('/organiser/activity/members', members);
   router.post('/organiser/activity/members.csv', download);
   router.post('/organiser/activity/settings', settings);

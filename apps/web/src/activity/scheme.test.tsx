@@ -25,8 +25,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+let nearly: unknown = { kind: 'none', items: [] };
 const open = (path: string) => {
   fakeApi({
+    'GET /organiser/activity/schemes/b/nearly': () => ({ json: nearly }),
     'GET /config': () => ({ json: CONFIG }),
     'GET /auth/me': () => ({ json: { authenticated: true, principal: PRINCIPAL } }),
     'GET /me/roles': () => ({ json: { organiser: true, waiting: 0 } }),
@@ -87,5 +89,44 @@ describe('the scheme page', () => {
       ['22 Nov 2027', '20', '9', '60', '7', '1', '0'],
       ['29 Nov 2027', '10', '6', '40', '4', '0', '2'],
     ]);
+  });
+});
+
+describe('Nearly there', () => {
+  it('lists who needs 1 or 2 more, and what', async () => {
+    nearly = {
+      kind: 'sets',
+      items: [
+        { callsign: 'G4ACA', target: 'All counties', needed: 1, missing: [{ label: 'Rutland' }] },
+        {
+          callsign: 'G4BBB',
+          target: 'All countries',
+          needed: 2,
+          missing: [
+            { label: 'Iceland', flag: '🇮🇸' },
+            { label: 'Malta', flag: '🇲🇹' },
+          ],
+        },
+      ],
+    };
+    open('/organiser/activity/schemes/b');
+    const region = await screen.findByRole('region', { name: 'Nearly there' });
+    const items = await within(region).findAllByRole('listitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      'G4ACA needs 1 more for All counties: Rutland',
+      'G4BBB needs 2 more for All countries: 🇮🇸Iceland, 🇲🇹Malta',
+    ]);
+  });
+
+  it('says when there is nothing to show, and when no one is close yet', async () => {
+    nearly = { kind: 'none', items: [] };
+    open('/organiser/activity/schemes/b');
+    expect(await screen.findByText('Nothing to show for this scheme: it has no complete-the-set bonus or bingo card.')).toBeTruthy();
+  });
+
+  it('says when no one is within 2 yet', async () => {
+    nearly = { kind: 'sets', items: [] };
+    open('/organiser/activity/schemes/b');
+    expect(await screen.findByText('No one is within 2 yet.')).toBeTruthy();
   });
 });

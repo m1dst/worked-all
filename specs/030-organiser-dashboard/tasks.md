@@ -197,18 +197,18 @@ contest fixtures.
 
 ## Phase 7: User Story 5 - Who's nearly there? (P2)
 
-- [ ] T028 [P] [US5] Worker tests `apps/worker/test/activity/nearly.test.ts` (fail first):
+- [X] T028 [P] [US5] Worker tests `apps/worker/test/activity/nearly.test.ts` (fail first):
   - **Complete sets:** a `completeSet` scheme with members 1, 2 and 3 short lists the first two,
     closest first, each with the missing entity labels and flags, read from their own credits;
   - **Bingo:** a bingo scheme lists members within 2 of a full card;
   - **Nothing to show:** a scheme with neither gives `kind: 'none'`;
   - **Limits:** at most 20 items; reads only `scores` and those members' credits (`countingDb`);
   - **No re-scoring:** no engine reduce is called.
-- [ ] T029 [US5] Nearly there in `apps/worker/src/activity/scheme.ts`, with its route `GET
+- [X] T029 [US5] Nearly there in `apps/worker/src/activity/scheme.ts`, with its route `GET
   /organiser/activity/schemes/:id/nearly`. `NEARLY_THERE = 2` is a named constant.
-- [ ] T030 [P] [US5] Web test, extending `scheme.test.tsx` (fails first): the list reads "G4ACA
+- [X] T030 [P] [US5] Web test, extending `scheme.test.tsx` (fails first): the list reads "G4ACA
   needs 1 more for All counties: Rutland"; it shows both "nothing to show" messages.
-- [ ] T031 [US5] The Nearly there section in `Scheme.tsx`.
+- [X] T031 [US5] The Nearly there section in `Scheme.tsx`.
 
 ## Phase 8: Polish & cross-cutting
 

@@ -77,6 +77,49 @@ function Weekly({ weeks }: { weeks: SchemeView['weeks'] }) {
   );
 }
 
+interface Nearly {
+  kind: 'sets' | 'none';
+  items: { callsign: string; target: string; needed: number; missing: { label: string; flag?: string }[] }[];
+}
+
+/** US5: who is 1 or 2 short of a whole set or a full card, and what they still need. */
+function NearlyThere({ schemeId }: { schemeId: string }) {
+  const [nearly, setNearly] = useState<Nearly | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api.get<Nearly>(`/organiser/activity/schemes/${encodeURIComponent(schemeId)}/nearly`).then(setNearly, (e) => setError(api.errorText(e)));
+  }, [schemeId]);
+  return (
+    <section className="card activity-section" aria-labelledby="activity-nearly">
+      <h2 id="activity-nearly">Nearly there</h2>
+      {error && <ErrorSummary message={error} />}
+      {!nearly && !error && <p>Loading…</p>}
+      {nearly?.kind === 'none' && <p>Nothing to show for this scheme: it has no complete-the-set bonus or bingo card.</p>}
+      {nearly?.kind === 'sets' && nearly.items.length === 0 && <p>No one is within 2 yet.</p>}
+      {nearly?.kind === 'sets' && nearly.items.length > 0 && (
+        <ul className="activity-nearly">
+          {nearly.items.map((i) => (
+            <li key={`${i.callsign}|${i.target}`}>
+              <strong>{i.callsign}</strong> needs {i.needed} more for {i.target}:{' '}
+              {i.missing.map((m, k) => (
+                <span key={m.label}>
+                  {k > 0 && ', '}
+                  {m.flag && (
+                    <span className="activity-flag" aria-hidden="true">
+                      {m.flag}
+                    </span>
+                  )}
+                  {m.label}
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function Scheme({ schemeId }: { schemeId: string }) {
   const redirecting = useRequireSignIn();
   const [s, setS] = useState<SchemeView | null>(null);
@@ -113,6 +156,7 @@ export default function Scheme({ schemeId }: { schemeId: string }) {
           <>
             <Figures s={s} />
             <Weekly weeks={s.weeks} />
+            <NearlyThere schemeId={schemeId} />
           </>
         )}
       </div>

@@ -162,3 +162,11 @@
   stroke-dasharray: 3 2;
   vector-effect: non-scaling-stroke;
 }
+
+.activity-nearly {
+  padding-left: 1.25rem;
+}
+
+.activity-flag {
+  margin-right: 0.25rem;
+}
