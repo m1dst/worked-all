@@ -3,7 +3,8 @@
 These rules apply to every endpoint below:
 
 - Each one needs a signed-in session.
-- Every POST and DELETE runs `assertSameOrigin`, then `requireSession`, then `consumeLimit`.
+- Every POST runs `assertSameOrigin`, then `requireSession`, then `consumeLimit`. Changes and removals
+  are POSTs too, as elsewhere on the site (the site's API client sends only GET and POST).
 - Bodies are JSON and at most 4 KiB, except `/records`, which may be up to 64 KiB.
 - No response ever contains a key, a sealed key or a key hash.
 
@@ -75,7 +76,7 @@ The server:
 
 Response: `201 {link}`.
 
-## PATCH /me/qrz/links/:id
+## POST /me/qrz/links/:id (change)
 
 Request: `{storage?, key?, callsign?}`. This one endpoint covers:
 
@@ -87,7 +88,7 @@ Request: `{storage?, key?, callsign?}`. This one endpoint covers:
 
 It is audited.
 
-## DELETE /me/qrz/links/:id
+## POST /me/qrz/links/:id/remove
 
 Deletes the link and its `qrz_records` rows. It is audited. Contacts already recorded stay, as
 uploads do when a file is forgotten.

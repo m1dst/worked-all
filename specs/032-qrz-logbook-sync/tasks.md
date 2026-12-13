@@ -197,7 +197,7 @@ and sends the contacts.
 4. The key is found nowhere in D1, logs or audit.
 
 - [X] T021 [P] [US1] Write failing tests in `apps/worker/test/qrz/routes.test.ts` for
-  `GET /me/qrz`, `POST /me/qrz/links`, `PATCH /me/qrz/links/:id`, `DELETE /me/qrz/links/:id` and
+  `GET /me/qrz`, `POST /me/qrz/links`, `POST /me/qrz/links/:id`, `POST /me/qrz/links/:id/remove` and
   `POST /me/qrz/fetch`, following contracts/http.md:
   - each route checks same-origin, session and limits;
   - adding proves the key with one `FETCH MAX:1,TYPE:LOGIDS`, and a refusal stores nothing;
@@ -306,7 +306,7 @@ Account page shows what each pull added.
 - [ ] T032 [US2] Implement `apps/worker/src/qrz/job.ts`, add the `qrz` handler to `JOBS` in
   `apps/worker/src/refdata/registry.ts`, and add the schedule entry after `scoring` in
   `apps/worker/src/refdata/jobs.ts`. Update the job stubs in the jobs and watch-health tests.
-- [ ] T033 [US2] Extend `POST /me/qrz/links` and `PATCH` in `apps/worker/src/http/routes/qrz.ts`:
+- [ ] T033 [US2] Extend `POST /me/qrz/links` and `POST /me/qrz/links/:id` in `apps/worker/src/http/routes/qrz.ts`:
   - storage `site` (sealed key, random due times, `QRZ_SITE_KEYS_OFF` without the secret);
   - switching device↔site (a key is needed to switch to site; `sealed_key` and the due times are
     set or cleared; `qrz.link.storage` audited);
@@ -387,7 +387,7 @@ every contact counts under the callsign it was made with.
     `paused_at=now` on the member's link for that callsign;
   - the prune job (`apps/worker/src/refdata/prune.ts`) deletes site links paused for an alias for
     more than 30 days, with their `qrz_records`;
-  - `PATCH /me/qrz/links/:id {callsign}` moves a link to another held callsign with no link and
+  - `POST /me/qrz/links/:id {callsign}` moves a link to another held callsign with no link and
     clears `paused='alias'`, audited as `qrz.link.move`.
 
   Tests are written first.

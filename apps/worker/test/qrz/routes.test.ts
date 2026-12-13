@@ -108,12 +108,12 @@ describe('/me/qrz', () => {
   it('switches storage, moves callsign and removes, each audited', async () => {
     await db().prepare("INSERT INTO player_aliases (player_id, callsign, status, created_at) VALUES (?1, 'G9XYZ', 'approved', 0)").bind(pid).run();
     const id = (await addDevice()).json.link.id;
-    expect((await c.req('PATCH', `/me/qrz/links/${id}`, { storage: 'site' })).json.error.code).toBe('VALIDATION_FAILED');
-    expect((await c.req('PATCH', `/me/qrz/links/${id}`, { storage: 'site', key: KEY })).json.link).toMatchObject({ storage: 'site', keyTail: '5678' });
-    expect((await c.req('PATCH', `/me/qrz/links/${id}`, { callsign: 'G9XYZ' })).json.link).toMatchObject({ callsign: 'G9XYZ' });
-    expect((await c.req('PATCH', `/me/qrz/links/${id}`, { storage: 'device' })).json.link).toMatchObject({ storage: 'device', keyTail: null, nextDueAt: null });
-    expect((await c.req('DELETE', `/me/qrz/links/${id}`)).status).toBe(200);
-    expect((await c.req('DELETE', `/me/qrz/links/${id}`)).json.error.code).toBe('NOT_FOUND');
+    expect((await c.post(`/me/qrz/links/${id}`, { storage: 'site' })).json.error.code).toBe('VALIDATION_FAILED');
+    expect((await c.post(`/me/qrz/links/${id}`, { storage: 'site', key: KEY })).json.link).toMatchObject({ storage: 'site', keyTail: '5678' });
+    expect((await c.post(`/me/qrz/links/${id}`, { callsign: 'G9XYZ' })).json.link).toMatchObject({ callsign: 'G9XYZ' });
+    expect((await c.post(`/me/qrz/links/${id}`, { storage: 'device' })).json.link).toMatchObject({ storage: 'device', keyTail: null, nextDueAt: null });
+    expect((await c.post(`/me/qrz/links/${id}/remove`)).status).toBe(200);
+    expect((await c.post(`/me/qrz/links/${id}/remove`)).json.error.code).toBe('NOT_FOUND');
     const actions = (await db().prepare("SELECT action FROM audit_log WHERE action LIKE 'qrz.%' ORDER BY id").all<{ action: string }>()).results.map(
       (a) => a.action,
     );
@@ -123,7 +123,7 @@ describe('/me/qrz', () => {
   it('a re-entered key clears a refusal', async () => {
     const id = (await addDevice()).json.link.id;
     await db().prepare("UPDATE qrz_links SET paused = 'refused', paused_at = 1 WHERE id = ?1").bind(id).run();
-    expect((await c.req('PATCH', `/me/qrz/links/${id}`, { key: OTHER })).json.link).toMatchObject({ paused: null });
+    expect((await c.post(`/me/qrz/links/${id}`, { key: OTHER })).json.link).toMatchObject({ paused: null });
     expect(qrz).toHaveBeenCalledTimes(2);
   });
 

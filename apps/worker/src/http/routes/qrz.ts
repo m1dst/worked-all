@@ -1,5 +1,5 @@
 /**
- * 032: a member's QRZ logbook links (contracts/http.md). Every POST, PATCH and DELETE checks the
+ * 032: a member's QRZ logbook links (contracts/http.md). Every POST checks the
  * origin, the session and a limit. No response carries a key, a sealed key or a key's hash, and no
  * key is logged. The relay (`/me/qrz/fetch`) makes exactly one read of QRZ, built only from the
  * kit's option grammar, for a device link whose key the browser holds.
@@ -282,8 +282,8 @@ async function logids(c: RequestContext<WorkerEnv>): Promise<Response> {
 export function registerQrzRoutes(router: Router<WorkerEnv>): void {
   router.get('/me/qrz', overview);
   router.post('/me/qrz/links', add);
-  router.on('PATCH', '/me/qrz/links/:id', change);
-  router.on('DELETE', '/me/qrz/links/:id', remove);
+  router.post('/me/qrz/links/:id', change);
+  router.post('/me/qrz/links/:id/remove', remove);
   router.post('/me/qrz/fetch', relay);
   router.post('/me/qrz/links/:id/records', records);
   router.get('/me/qrz/links/:id/logids', logids);
