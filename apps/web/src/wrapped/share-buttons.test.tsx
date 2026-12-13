@@ -56,6 +56,8 @@ describe('sharing pictures', () => {
     render(<App />);
     const region = await screen.findByRole('region', { name: "G4WRA's 2026 on the air" });
     fireEvent.keyDown(region, { key: 'ArrowRight' });
+    // The cover has its own share button: wait for the second card before pressing it.
+    await screen.findByText(/^Card 2 of \d+$/);
     const card = await screen.findByRole('button', { name: 'Share this card' });
     await act(async () => void fireEvent.click(card));
     expect(share.drawCardPicture).toHaveBeenCalledWith({

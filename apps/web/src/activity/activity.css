@@ -170,3 +170,18 @@
 .activity-flag {
   margin-right: 0.25rem;
 }
+
+/* Long scheme titles mustn't push the page sideways on a phone. */
+.activity-filters > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.activity-filters .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.activity-filters select {
+  width: 100%;
+  max-width: 100%;
+}

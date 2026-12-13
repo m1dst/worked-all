@@ -212,7 +212,7 @@ contest fixtures.
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T032 [P] e2e `tests/e2e/activity.spec.ts`, on desktop and on a 360 px phone:
+- [X] T032 [P] e2e `tests/e2e/activity.spec.ts`, on desktop and on a 360 px phone:
   - an organiser and two uploading members; the overview's figures; the schemes table sorted;
   - the members filtered by Gone quiet after moving the clock 31 days;
   - changing quiet days; Download (the CSV's rows);
