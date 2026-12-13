@@ -67,6 +67,8 @@ export interface AddLinkInput {
   now: number;
   /** [0, 1); spreads site links' first pull over a day and first check over a week (R6). */
   random?: () => number;
+  /** Proves the key with QRZ (contracts/http.md step 4), after every check here and before storing. */
+  prove?: (key: string) => Promise<void>;
 }
 
 interface LinkRow {
@@ -117,10 +119,7 @@ async function getLink(db: D1Database, playerId: number, id: number): Promise<Pu
 const keyLinked = () => codes.fail('QRZ_KEY_LINKED', 'That logbook key is already linked on this site.');
 const unique = (e: unknown, column: string) => e instanceof Error && e.message.includes('UNIQUE') && e.message.includes(column);
 
-/**
- * Checks and stores a new link. The caller proves the key with QRZ first (contracts/http.md step 4);
- * nothing here talks to QRZ.
- */
+/** Checks and stores a new link; `prove` (QRZ) runs once the cheap checks have passed. */
 export async function addLink(
   db: D1Database,
   env: Pick<WorkerEnv, 'QRZ_KEY_SECRET' | 'IP_HASH_SALT' | 'INSTALLATION_ID'>,
@@ -142,6 +141,7 @@ export async function addLink(
   ]);
   if (taken) throw codes.fail('QRZ_LINK_LIMIT', `${callsign} already has a logbook linked.`);
   if (await db.prepare('SELECT 1 AS x FROM qrz_links WHERE key_hash = ?1').bind(hash).first()) throw keyLinked();
+  await input.prove?.(key);
 
   // A site key is sealed to its row's id, so the row starts as a device link and gains its sealed
   // key straight after; both CHECKs hold at every step.
@@ -195,4 +195,103 @@ export async function removeLink(db: D1Database, playerId: number, linkId: numbe
     audit(db, now, playerId, 'qrz.link.remove', r.callsign, { link: linkId, storage: r.storage }),
   ]);
   return true;
+}
+
+/** What the relay and the records call need of a member's own link; null if it isn't theirs. */
+export async function ownLink(
+  db: D1Database,
+  playerId: number,
+  linkId: number,
+): Promise<{ id: number; player_id: number; callsign: string; storage: Storage; key_hash: string; paused: string | null } | null> {
+  return db.prepare('SELECT id, player_id, callsign, storage, key_hash, paused FROM qrz_links WHERE id = ?1 AND player_id = ?2').bind(linkId, playerId).first();
+}
+
+export interface UpdateLinkInput {
+  playerId: number;
+  linkId: number;
+  storage?: unknown;
+  key?: unknown;
+  callsign?: unknown;
+  now: number;
+  random?: () => number;
+  prove?: (key: string) => Promise<void>;
+}
+
+/**
+ * PATCH (contracts/http.md): move to another callsign held (clears an alias pause), give the key
+ * again or a new one (clears a refusal), or switch where the key is kept. A switch to the site
+ * needs the key, since a device link's key was never held here. Each change is audited.
+ */
+export async function updateLink(
+  db: D1Database,
+  env: Pick<WorkerEnv, 'QRZ_KEY_SECRET' | 'IP_HASH_SALT' | 'INSTALLATION_ID'>,
+  input: UpdateLinkInput,
+): Promise<PublicLink | null> {
+  const link = await db
+    .prepare('SELECT id, callsign, storage, key_hash, paused FROM qrz_links WHERE id = ?1 AND player_id = ?2')
+    .bind(input.linkId, input.playerId)
+    .first<{ id: number; callsign: string; storage: Storage; key_hash: string; paused: string | null }>();
+  if (!link) return null;
+  if (input.storage !== undefined && input.storage !== 'device' && input.storage !== 'site')
+    throw codes.fail('VALIDATION_FAILED', 'Choose where the key is kept.', { field: 'storage' });
+  const storage = (input.storage as Storage | undefined) ?? link.storage;
+  const key = input.key === undefined ? null : normaliseKey(input.key);
+  if (input.key !== undefined && !key) throw codes.fail('VALIDATION_FAILED', 'A logbook key is 8 to 64 letters, digits and dashes.', { field: 'key' });
+  if (storage === 'site' && link.storage === 'device' && !key)
+    throw codes.fail('VALIDATION_FAILED', 'Give the key again to keep it on the site.', { field: 'key' });
+  if (storage === 'site' && !siteKeysOn(env)) throw codes.fail('QRZ_SITE_KEYS_OFF', 'Keys can’t be kept on the site at the moment.');
+
+  const sets: string[] = [];
+  const binds: unknown[] = [];
+  // Numbered placeholders after ?1 (the link id), in the order the values are given.
+  const set = (sql: string, ...v: unknown[]) => {
+    let k = 0;
+    sets.push(sql.replace(/\?/g, () => `?${binds.length + 2 + k++}`));
+    binds.push(...v);
+  };
+  const writes: D1PreparedStatement[] = [];
+
+  let callsign = link.callsign;
+  if (input.callsign !== undefined) {
+    callsign = typeof input.callsign === 'string' ? input.callsign.trim().toUpperCase() : '';
+    if (callsign !== link.callsign) {
+      if (!(await callsignsHeld(db, input.playerId)).some((h) => h.callsign === callsign))
+        throw codes.fail('VALIDATION_FAILED', 'Link a logbook for your own callsign or one of your approved aliases.', { field: 'callsign' });
+      if (await db.prepare('SELECT 1 AS x FROM qrz_links WHERE player_id = ?1 AND callsign = ?2').bind(input.playerId, callsign).first())
+        throw codes.fail('QRZ_LINK_LIMIT', `${callsign} already has a logbook linked.`);
+      set('callsign = ?', callsign);
+      writes.push(audit(db, input.now, input.playerId, 'qrz.link.move', callsign, { link: link.id, from: link.callsign }));
+    }
+  }
+  const clearPause = (link.paused === 'alias' && callsign !== link.callsign) || (link.paused === 'refused' && key !== null);
+
+  if (key) {
+    const hash = await keyHash(env, key);
+    if (hash !== link.key_hash) {
+      if (await db.prepare('SELECT 1 AS x FROM qrz_links WHERE key_hash = ?1 AND id <> ?2').bind(hash, link.id).first()) throw keyLinked();
+      set('key_hash = ?', hash);
+    }
+    await input.prove?.(key);
+  }
+  if (storage === 'site' && key) {
+    const random = input.random ?? Math.random;
+    set("storage = 'site', sealed_key = ?, key_tail = ?", await sealKey(env, link.id, key), keyTail(key));
+    if (link.storage === 'device') set('next_due_at = ?, check_due_at = ?', input.now + Math.floor(random() * DAY), input.now + Math.floor(random() * 7 * DAY));
+  } else if (storage === 'device' && link.storage === 'site') {
+    set("storage = 'device', sealed_key = NULL, key_tail = NULL, next_due_at = NULL, check_due_at = NULL, pull_state = NULL");
+  }
+  if (storage !== link.storage) writes.push(audit(db, input.now, input.playerId, 'qrz.link.storage', callsign, { link: link.id, storage }));
+  if (clearPause) set('paused = NULL, paused_at = NULL, failures = 0');
+
+  if (sets.length) {
+    const sql = `UPDATE qrz_links SET ${sets.join(', ')} WHERE id = ?1`;
+    try {
+      await db.batch([db.prepare(sql).bind(link.id, ...binds), ...writes]);
+    } catch (e) {
+      if (unique(e, 'key_hash')) throw keyLinked();
+      if (unique(e, 'callsign')) throw codes.fail('QRZ_LINK_LIMIT', `${callsign} already has a logbook linked.`);
+      throw e;
+    }
+  }
+  return getLink(db, input.playerId, link.id);
 }

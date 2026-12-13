@@ -11,7 +11,7 @@ import { qrzRecords } from '@sdarc/radio-kit/qrz';
 import type { RefStore } from '../refdata/d1-store.js';
 import { RECORDS_PER_BATCH } from '../scoring/limits.js';
 import { createScoringStore, type ContestOutcome } from '../scoring/store.js';
-import { excludeIfOrphaned, linkRecords, queueQrzRescore, type LogidPair } from './records.js';
+import { excludeIfOrphaned, linkRecords, queueQrzRescore, replacedFingerprints, type LogidPair } from './records.js';
 
 /** Records asked of QRZ per request: one page is one import batch (R3; T020 may lower it). */
 export const QRZ_PAGE = RECORDS_PER_BATCH;
@@ -102,14 +102,7 @@ export async function processPage(db: D1Database, refStore: RefStore, link: Page
     if (fp) pairs.push([x.logid, fp]);
   });
   if (!pairs.length) return { ...base, changed: 0 };
-  const before = (
-    await db
-      .prepare("SELECT logid, fingerprint FROM qrz_records WHERE link_id = ?1 AND logid IN (SELECT json_extract(value, '$[0]') FROM json_each(?2))")
-      .bind(link.id, JSON.stringify(pairs))
-      .all<{ logid: number; fingerprint: string }>()
-  ).results;
-  const now = new Map(pairs);
-  const old = [...new Set(before.filter((b) => now.get(b.logid) !== b.fingerprint).map((b) => b.fingerprint))];
+  const old = await replacedFingerprints(db, link.id, pairs);
   const writes = [linkRecords(db, link, pairs)];
   if (old.length) writes.push(excludeIfOrphaned(db, link.player_id, old, r.status.id, ctx.now), queueQrzRescore(db, link.player_id, ctx.now));
   await db.batch(writes);

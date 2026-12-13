@@ -50,3 +50,29 @@ export function excludeIfOrphaned(
 
 /** An `entrant` re-score (cause `qrz`) for the member's entries in schemes still open for uploads. */
 export const queueQrzRescore = (db: D1Database, playerId: number, now: number): D1PreparedStatement => playerRescoreStmt(db, playerId, 'qrz', now, true);
+
+/** The fingerprints these log ids held before, where the new pairs give them another (an edit, R7). */
+export async function replacedFingerprints(db: D1Database, linkId: number, pairs: readonly LogidPair[]): Promise<string[]> {
+  if (!pairs.length) return [];
+  const before = (
+    await db
+      .prepare("SELECT logid, fingerprint FROM qrz_records WHERE link_id = ?1 AND logid IN (SELECT json_extract(value, '$[0]') FROM json_each(?2))")
+      .bind(linkId, JSON.stringify(pairs))
+      .all<{ logid: number; fingerprint: string }>()
+  ).results;
+  const now = new Map(pairs);
+  return [...new Set(before.filter((b) => now.get(b.logid) !== b.fingerprint).map((b) => b.fingerprint))];
+}
+
+/** The fingerprints of log ids QRZ no longer has (deleted there), for excluding once their rows are gone. */
+export async function removedFingerprints(db: D1Database, linkId: number, logids: readonly number[]): Promise<string[]> {
+  if (!logids.length) return [];
+  const r = await db
+    .prepare('SELECT DISTINCT fingerprint FROM qrz_records WHERE link_id = ?1 AND logid IN (SELECT value FROM json_each(?2))')
+    .bind(linkId, JSON.stringify(logids))
+    .all<{ fingerprint: string }>();
+  return r.results.map((x) => x.fingerprint);
+}
+
+export const deleteLogidsStmt = (db: D1Database, linkId: number, logids: readonly number[]): D1PreparedStatement =>
+  db.prepare('DELETE FROM qrz_records WHERE link_id = ?1 AND logid IN (SELECT value FROM json_each(?2))').bind(linkId, JSON.stringify(logids));

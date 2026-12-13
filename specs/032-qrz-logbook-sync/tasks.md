@@ -196,7 +196,7 @@ and sends the contacts.
 3. After sending, the leaderboard matches.
 4. The key is found nowhere in D1, logs or audit.
 
-- [ ] T021 [P] [US1] Write failing tests in `apps/worker/test/qrz/routes.test.ts` for
+- [X] T021 [P] [US1] Write failing tests in `apps/worker/test/qrz/routes.test.ts` for
   `GET /me/qrz`, `POST /me/qrz/links`, `PATCH /me/qrz/links/:id`, `DELETE /me/qrz/links/:id` and
   `POST /me/qrz/fetch`, following contracts/http.md:
   - each route checks same-origin, session and limits;
@@ -210,7 +210,7 @@ and sends the contacts.
     `qrz_records.logid`, or 0) for every link;
   - bodies are limited to 4 KiB;
   - no response contains a key, a sealed key or a hash.
-- [ ] T022 [P] [US1] Write failing tests for `POST /me/qrz/links/:id/records` in the same file. It is
+- [X] T022 [P] [US1] Write failing tests for `POST /me/qrz/links/:id/records` in the same file. It is
   called at the end of every device pull, including an empty one (`pairs: []`), and audits that
   pull once:
   - at most 500 pairs and 500 removed logids;
@@ -219,10 +219,13 @@ and sends the contacts.
   - the response is `{linked, excluded, removed}`;
   - an audit entry `qrz.pull` with `{link, trigger: 'button', fetched, added, changed, removed,
     outcome}`.
-- [ ] T023 [US1] Implement `apps/worker/src/http/routes/qrz.ts` (all `/me/qrz/*` routes except
+- [X] T023 [US1] Implement `apps/worker/src/http/routes/qrz.ts` (all `/me/qrz/*` routes except
   pull-now) and register it with the entrant routes. The outgoing fetch comes from the request's
   `deps`, so tests can stub it. The User-Agent comes from `qrzUserAgent('WorkedAll', version,
   "<club callsign>; +<origin>")`.
+  *Done as:* the global `fetch`, stubbed in tests with `vi.stubGlobal` as the Turnstile tests do
+  (requests carry no `deps`); the contact is `+<origin>`, since no club-callsign setting exists.
+  Also `GET /me/qrz/links/:id/logids` (contracts/http.md) for the device deletion check.
 - [ ] T024 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/device-keys.test.ts` for
   the browser store:
   - the key `wa.qrz.<player id>.<link id>` holds `{key, lastLogid, lastPullAt}`;
