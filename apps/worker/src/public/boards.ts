@@ -210,6 +210,15 @@ function tilesOf(contest: Contest, board: Contest['leaderboards'][number]): { ti
 }
 
 /** The board as the public sees it, or null when the contest or board isn't public. */
+/**
+ * Owner, 2026-12-13: a period's table (a month) lists only entrants who took part in that period.
+ * A row with nothing scored (a zero total and a zero breakdown) is left out; zeros rank last, so no
+ * one else's place changes. The whole-contest tables still list every entrant.
+ */
+export function tookPart(board: { segment?: string | undefined }, total: number, breakdown: Record<string, number>): boolean {
+  return !board.segment || total !== 0 || Object.values(breakdown).some((v) => v !== 0);
+}
+
 export async function boardView(db: D1Database, contestId: string, boardId: string): Promise<BoardView | null> {
   const c = await db
     .prepare("SELECT id, title, status, rules_json FROM contests WHERE id = ?1 AND status <> 'draft'")
@@ -230,17 +239,19 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
         boards: visible.map((b) => ({ id: b.id, title: b.title })),
         snapshotWeek: null,
-        rows: rows.map((r) => ({
-          rank: r.rank,
-          callsign: r.callsign,
-          group: contest.entry.groups ? r.grp : null,
-          total: r.total,
-          breakdown: JSON.parse(r.breakdown_json) as Record<string, number>,
-          bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
-          adjustment: r.adjustment,
-          avatar: r.avatar ?? null,
-          ...homeFlag(r.home),
-        })),
+        rows: rows
+          .filter((r) => tookPart(board, r.total, JSON.parse(r.breakdown_json) as Record<string, number>))
+          .map((r) => ({
+            rank: r.rank,
+            callsign: r.callsign,
+            group: contest.entry.groups ? r.grp : null,
+            total: r.total,
+            breakdown: JSON.parse(r.breakdown_json) as Record<string, number>,
+            bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
+            adjustment: r.adjustment,
+            avatar: r.avatar ?? null,
+            ...homeFlag(r.home),
+          })),
       };
     }
   }
@@ -254,7 +265,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
       .bind(contestId, boardId)
       .all<{ week: string; player_id: number; rank: number }>(),
   ]);
-  const ranked = rankScores(contest, boardId, rows);
+  const ranked = rankScores(contest, boardId, rows).filter((r) => tookPart(board, r.score.total, r.score.breakdown));
   const avatars = new Map(rows.map((r) => [r.player_id, r.avatar ?? null]));
   const homes = new Map(rows.map((r) => [r.player_id, r.home]));
   const before = new Map(snap.results.map((s) => [s.player_id, s.rank]));

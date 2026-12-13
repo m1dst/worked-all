@@ -149,6 +149,54 @@ describe('results endpoints', () => {
   });
 });
 
+describe('a period table lists only those who took part (owner, 2026-12-13)', () => {
+  beforeEach(async () => {
+    await resetDb();
+    await seasonInJudging();
+  });
+
+  it('leaves out a zero row on a period table, live and final, and in its count; the whole tables keep everyone', async () => {
+    await registerContest(
+      {
+        ...segmentedRules,
+        leaderboards: [...segmentedRules.leaderboards, { ...segmentedRules.leaderboards[0]!, id: 'all', title: 'The year', segment: undefined }],
+      },
+      'open',
+    );
+    const score = (pid: number, board: string, total: number, breakdown: Record<string, number>) =>
+      env.DB.prepare(
+        "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', ?2, ?1, ?3, ?3, ?3, 1, NULL, ?4, '[]', '{}', 'x', 'h', 0)",
+      ).bind(pid, board, total, JSON.stringify(breakdown));
+    const [g, m] = [await playerId('G4OED'), await playerId('M1DST')];
+    await env.DB.batch([
+      ...[g, m].map((pid) =>
+        env.DB.prepare(
+          "INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at) VALUES ('seg-2027', ?1, 'active', 0, 'entrant', 0)",
+        ).bind(pid),
+      ),
+      score(g, 'p1', 5, { CW: 5 }),
+      score(g, 'p2', 3, { CW: 3 }),
+      score(g, 'all', 8, { CW: 8 }),
+      score(m, 'p1', 4, { CW: 4 }),
+      score(m, 'p2', 0, { CW: 0 }),
+      score(m, 'all', 4, { CW: 4 }),
+    ]);
+    const calls = (rows: { callsign: string }[]) => rows.map((r) => r.callsign);
+    expect(calls((await get('/contests/seg-2027/boards/p2')).json.rows)).toEqual(['G4OED']);
+    expect(calls((await get('/contests/seg-2027/boards/p1')).json.rows)).toEqual(['G4OED', 'M1DST']);
+    expect(calls((await get('/contests/seg-2027/boards/all')).json.rows)).toEqual(['G4OED', 'M1DST']);
+
+    await setStatus('seg-2027', 'judging');
+    await finalise(env.DB, { contestId: 'seg-2027', actor: 'j', reason: 'r', now: JUDGING_NOW });
+    clearPublicMemo();
+    expect(calls((await get('/contests/seg-2027/boards/p2')).json.rows)).toEqual(['G4OED']);
+    expect(calls((await get('/contests/seg-2027/results/boards/p2')).json.rows)).toEqual(['G4OED']);
+    expect(calls((await get('/contests/seg-2027/results/boards/all')).json.rows)).toEqual(['G4OED', 'M1DST']);
+    const boards = (await get('/contests/seg-2027/results')).json.boards as { id: string; entrants: number }[];
+    expect(Object.fromEntries(boards.map((b) => [b.id, b.entrants]))).toEqual({ p1: 2, p2: 1, all: 2 });
+  });
+});
+
 describe('results with ties', () => {
   it('shows a shared place', async () => {
     await resetDb();
