@@ -68,7 +68,8 @@ A member opens their story. Each card plays its own short entrance:
 
 - the big number counts up and lands with a bounce;
 - the bands and modes grow from nothing to their size, one after another;
-- the world map lights up place by place, in the order they were first worked;
+- the world map lights up place by place, sweeping from west to east (the published figures don't
+  record which place was worked first);
 - flags drop in one after another on the new-for-you and rarest cards;
 - the furthest contact's line draws from home to the far end, and the distance counts up beside it;
 - the buddy card brings the two callsigns together;
@@ -232,11 +233,12 @@ Cloudsystem and the Pixabay licence.
   Motion never queues, and no card is skipped or shown twice.
 - **FR-006**: With reduced motion asked for, the story MUST show no entrance, transition or finale
   motion. Cards appear in their final state, as in 029.
-- **FR-007**: The story MUST NOT advance on its own. Moving on is always the visitor's choice
-  (029 FR-012).
+- **FR-007**: The story MUST NOT advance on its own. It moves on only when the visitor asks:
+  a move, or pressing Play, as in 029 (029 FR-012).
 - **FR-008**: Background music MUST start only on the visitor's first tap, click or key press
   within the story, and only if they haven't muted it on this device. It MUST fade in.
-- **FR-009**: A sound button MUST be visible on the story at all times. It mutes and unmutes the
+- **FR-009**: When the installation has a soundtrack, a sound button MUST be visible on the story
+  at all times. With no soundtrack set, there is no music and no button. The button mutes and unmutes the
   music, can be used with a keyboard, says its state in words, and has an accessible name. This
   meets WCAG 1.4.2 (Audio Control).
 - **FR-010**: The mute choice MUST be remembered on the device for later stories, and MUST NOT be
@@ -248,12 +250,17 @@ Cloudsystem and the Pixabay licence.
 
   It MUST pause while the tab is hidden. If the story outlasts the track, it MUST play again from
   the start.
-- **FR-012**: The track MUST be served by the site itself, at 96 kbps or less, and MUST be fetched
-  only when a story is opened, never with other pages.
+- **FR-012**: The track MUST be served by the site itself, at most 2 MB, and MUST be fetched only
+  when a story is opened, never with other pages.
+- **FR-012a**: The soundtrack MUST be installation data, not part of the open-source code. The
+  organiser sets it, replaces it or removes it with an audited command, giving the file, the title,
+  the artist and the licence. The track's licence doesn't allow handing out the file on its own,
+  and other clubs may choose other music.
 - **FR-013**: If the track can't be loaded or played, the story MUST work fully, and the sound
   button MUST say the music isn't available.
 - **FR-014**: The share picture (029 FR-014) MUST be unchanged.
-- **FR-015**: The Help page MUST credit the music's title, artist and licence.
+- **FR-015**: When a soundtrack is set, the Help page MUST credit the music's title, artist and
+  licence, as the organiser gave them.
 - **FR-016**: Everything MUST keep the site's rules:
   - colours from the site's own palette, meeting AA contrast;
   - no styles written into the page;
@@ -262,8 +269,8 @@ Cloudsystem and the Pixabay licence.
 
 ### Key Entities
 
-- **Soundtrack**: one audio file for every story, with its title, artist and licence for the
-  credit.
+- **Soundtrack**: at most one per installation, set by the organiser: one audio file for every
+  story, with its title, artist and licence for the credit.
 - **Sound setting**: the visitor's on or off choice, kept on their own device only.
 - **Card motion**: for each kind of card, its entrance and its transition (forward and reversed).
 
@@ -300,5 +307,9 @@ Cloudsystem and the Pixabay licence.
   card, the members, gets the same finale as the member's summary.
 - **The track's licence** is Pixabay's Content Licence, which allows free use on a website without
   attribution. The owner confirmed the track is royalty free.
-- **Nothing on the server changes.** Published editions, the stored figures and the share picture
-  stay as they are. This feature changes only how the story is played in the browser.
+- **The track's licence and the open-source repository.** The repository is public under MIT, but
+  Pixabay's licence doesn't allow handing out a track on its own. So the file is never committed:
+  the organiser uploads it to their own installation (FR-012a), as they do the club's logo.
+- **Little changes on the server.** Published editions, the stored figures and the share picture
+  stay as they are. The server only stores the soundtrack and serves it. Everything else is how
+  the story plays in the browser.
