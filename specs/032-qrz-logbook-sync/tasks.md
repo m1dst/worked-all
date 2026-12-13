@@ -343,7 +343,7 @@ Account page shows what each pull added.
     the same records (SC-002);
   - extend `no-key.test.ts` to show the key appears only as `sealed_key`, after an add, a job pull,
     Pull now and a refusal (SC-005).
-- [ ] T037 [US2] Load test for SC-004 in `apps/worker/test/qrz/load.test.ts`:
+- [X] T037 [US2] Load test for SC-004 in `apps/worker/test/qrz/load.test.ts`:
   - 100 site links with random due times, against a stub that answers each with one page of 20
     records;
   - the test clock steps through a day of five-minute runs, with the CPU budget enforced by an
