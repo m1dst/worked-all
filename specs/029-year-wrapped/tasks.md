@@ -35,25 +35,25 @@ before the member's (US1–US4), then the club card (US5, P2).
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 Migration test `apps/worker/test/wrapped/migration-0017.test.ts` (fails first): the three
+- [X] T004 Migration test `apps/worker/test/wrapped/migration-0017.test.ts` (fails first): the three
   tables and the column exist; `wrapped_members.figures_json` rejects `length > 8192`;
   `wrapped_club.figures_json` rejects `length > 16384`; `players.wrapped_choice` defaults to
   `'public'` and rejects anything but `'public' | 'private' | 'none'`; `wrapped_years.year` must be
   `BETWEEN 2000 AND 2999` and `period_to > period_from`; deleting a `wrapped_years` row cascades to
   its member and club rows; deleting a player cascades to their member rows.
-- [ ] T005 `migrations/0017_year_wrapped.sql` exactly as in data-model.md, with the rollback note as
+- [X] T005 `migrations/0017_year_wrapped.sql` exactly as in data-model.md, with the rollback note as
   a header comment. `npm run check:migrations` passes.
-- [ ] T006 [P] Engine types `packages/rules-engine/src/wrapped/types.ts`: `MemberYear` (v: 1) and
+- [X] T006 [P] Engine types `packages/rules-engine/src/wrapped/types.ts`: `MemberYear` (v: 1) and
   `ClubYear` (v: 1) as in data-model.md, the input types (`WrappedContact`, `MemberInput` with
   contacts in period and earlier contacts, `ClubContext`), and `PersonalityId`. Export from the
   engine's index under `wrapped`.
-- [ ] T007 Contacts that count, test first `apps/worker/test/wrapped/read.test.ts`: in the period
+- [X] T007 Contacts that count, test first `apps/worker/test/wrapped/read.test.ts`: in the period
   and in some contest's period; excluded from that contest (Replace removal) → not counted unless
   another contest covers it; disallowed (adjustment `disallow`) → not counted; station callsign a
   revoked alias → not counted; approved alias → counted; organiser-imported contacts (025) →
   counted; deleted and suspended members → none; paging returns every contact for a member with
   12,001 contacts in pages of 5,000.
-- [ ] T008 `apps/worker/src/wrapped/read.ts`: `membersForYear(db)`, `contactsThatCount(db, playerId,
+- [X] T008 `apps/worker/src/wrapped/read.ts`: `membersForYear(db)`, `contactsThatCount(db, playerId,
   from, to)` and `earlierContacts(db, playerId, before)` per R2 and R3, paged by `qso_at` (5,000 a
   page) using `CONTACT_COLUMNS`; returns engine `WrappedContact`s.
 
@@ -69,7 +69,7 @@ before the member's (US1–US4), then the club card (US5, P2).
 - [ ] T009 [P] [US6] Engine tests `packages/rules-engine/test/wrapped/figures.test.ts` for the
   core figures (fail first): `contacts`, `short` when < 10, `rhythm.months` and `top` (earliest on a
   tie), `bands` (site band order on a tie), `modes` with `modeGroup`, determinism (contacts shuffled
-  → byte-identical JSON), and the 8 KB limit (a member with 400 countries and 200 squares stays
+  → byte-identical JSON), and the 8 KB limit (a member with 340 countries and 500 squares stays
   under 8192 bytes of JSON).
 - [ ] T010 [US6] `packages/rules-engine/src/wrapped/figures.ts`: `memberYear(input, ctx)` for the
   figures in T009, enriching with the compiled country table (R4); the other blocks come in US2.
@@ -141,9 +141,9 @@ is left out when unsupported.
 - [ ] T021 [P] [US2] Engine golden tests `packages/rules-engine/test/wrapped/cards.test.ts` with one
   fixture log per card in `packages/rules-engine/test/wrapped/fixtures/` and hand-worked expected
   JSON: world (countries, continents, `allContinents` needs AF, AS, EU, NA, OC, SA; top 5 by
-  contacts then name; points to 1 dp), newForYou (absent without earlier contacts), furthest (exact
+  contacts then name; points in whole degrees), newForYou (absent without earlier contacts), furthest (exact
   distances only, earliest on a tie, `kmPerWatt` from a positive `tx_pwr`), buddy (≥ 2 contacts,
-  alphabetical on a tie, club members worked), grids (≤ 200 squares, sorted), outdoors (absent when
+  alphabetical on a tie, club members worked), grids (≤ 100 squares, sorted), outdoors (absent when
   all zero; satellite by `prop_mode = 'SAT'` or `sat_name`), schemes (finalised results in the year:
   best place, award, fun awards, certificates), lastYear (absent without contacts in the previous
   period).

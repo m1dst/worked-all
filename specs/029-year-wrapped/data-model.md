@@ -75,12 +75,12 @@ interface MemberYear {
   modes?: { top: string; groups: { cw: number; phone: number; digital: number; other: number }; newModes?: string[] };
   world?: { countries: number; continents: string[]; allContinents: boolean; zones: number;
             top: { prefix: string; name: string; flag: string; n: number }[];  // up to 5
-            points: [prefix: string, lat: number, lon: number][] };           // map, 1 dp
+            points: [prefix: string, lat: number, lon: number][] };           // map, whole degrees
   newForYou?: { countries: string[]; zones: number[]; grids: number };        // only when earlier contacts exist
   furthest?: { km: number; call: string; band: string; prefix?: string; kmPerWatt?: number };
   rarest?: { prefix: string; name: string; flag: string; members?: number };  // members absent = no one else
   buddy?: { call: string; n: number; clubMembersWorked: number };
-  grids?: { count: number; squares: string[] /* up to 200, sorted */ };
+  grids?: { count: number; squares: string[] /* up to 100, sorted */ };
   outdoors?: { pota: number; sota: number; wwff: number; iota: number; satellite: number };
   schemes?: { contest: string; title: string; place?: number; award?: string; fun: string[]; certificates: number }[];
   personality: { id: PersonalityId };
