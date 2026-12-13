@@ -254,6 +254,9 @@ export default function Overview() {
             <Headline o={o} />
             <Weekly weeks={o.weeks} />
             <SchemesTable schemes={o.schemes} />
+            <p>
+              <Link to="/organiser/activity/members">Members</Link>: who's active, who has gone quiet, and who entered but never uploaded.
+            </p>
           </>
         )}
       </div>

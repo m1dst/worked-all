@@ -27,6 +27,7 @@ import {
   setSettingStmt,
   type RegistrationMode,
 } from '../../apps/worker/src/settings.js';
+import { loadQuietDays, parseQuietDays, QUIET_MAX, QUIET_MIN, setQuietDaysStmts } from '../../apps/worker/src/activity/settings.js';
 
 export interface CommandContext {
   db: D1Database;
@@ -573,7 +574,7 @@ async function allowlist(c: CommandContext, cmd: string | undefined, a: Args): P
 }
 
 const SETTINGS_USAGE =
-  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear';
+  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear, quiet-days [<7–365>]';
 
 /** An address setting (021): set after its check, or cleared with --clear; both audited. */
 async function addressSetting(
@@ -662,6 +663,17 @@ async function settings(c: CommandContext, cmd: string | undefined, a: Args): Pr
       what: 'invitation contact',
       check: (v) => (parseInvite(v) ? null : `${v} isn't an email address or an http(s) address.`),
     });
+  // 030 research R6: when a member counts as gone quiet on the Activity page.
+  if (cmd === 'quiet-days') {
+    const given = a.positional[0];
+    if (given === undefined)
+      return ok(`Members count as gone quiet after ${await loadQuietDays(c.db)} days without an upload.`, { quietDays: await loadQuietDays(c.db) });
+    const days = parseQuietDays(Number(given));
+    if (days === null || !/^\d+$/.test(given)) throw new UsageError(`usage: settings quiet-days <${QUIET_MIN}–${QUIET_MAX}> --reason "<why>"`);
+    const reason = reasonOf(a);
+    await c.db.batch(setQuietDaysStmts(c.db, days, { actor: `organiser:${c.actor}`, reason, now: c.now }));
+    return ok(`Members now count as gone quiet after ${days} days without an upload.`, { quietDays: days });
+  }
   if (cmd === 'logo') {
     const [sub, ...rest] = a.positional;
     return logoCommand(c, sub, { ...a, positional: rest });

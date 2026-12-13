@@ -152,7 +152,7 @@ contest fixtures.
 
 **Goal**: the member list with statuses, filters, the quiet-days setting and an audited CSV.
 
-- [ ] T020 [P] [US3] Worker tests `apps/worker/test/activity/members.test.ts` (fail first):
+- [X] T020 [P] [US3] Worker tests `apps/worker/test/activity/members.test.ts` (fail first):
   - **Statuses:**
     - Active, Gone quiet (by `quietDays`, per still-open scheme) and Entered never uploaded (with
       `enteredAt`);
@@ -170,18 +170,18 @@ contest fixtures.
     quoted cells, `'` before a leading `= + - @`, and the audit row `organiser.activity_download`.
   - **Access and cost:** 404 for non-organisers on all three; one batch; fewer than 5,000 rows for
     300 members.
-- [ ] T021 [US3] `apps/worker/src/activity/members.ts` (statuses and CSV) and the settings write.
+- [X] T021 [US3] `apps/worker/src/activity/members.ts` (statuses and CSV) and the settings write.
   Routes: `GET /organiser/activity/members`, `POST …/members.csv` and `POST …/settings`, through the
   organiser guard (`organisers/guard.ts`: same origin, rate limit, write allowance and reason). Add
   `npm run admin -- settings quiet-days` with its test in the settings group.
-- [ ] T022 [P] [US3] Web tests `apps/web/src/activity/members.test.tsx` (fail first):
+- [X] T022 [P] [US3] Web tests `apps/web/src/activity/members.test.tsx` (fail first):
   - **Filters:** by status and by scheme, with the polite live region count;
   - **Sorting:** by last upload;
   - **Statuses:** shown in words;
   - **Quiet-days form:** the number and a reason, which saves and refreshes;
   - **Download:** posts the filter and saves the file; the "recorded in the audit log" note is
     shown.
-- [ ] T023 [US3] `apps/web/src/activity/Members.tsx` and its route `/organiser/activity/members`.
+- [X] T023 [US3] `apps/web/src/activity/Members.tsx` and its route `/organiser/activity/members`.
 
 ## Phase 6: User Story 4 - Are we within the Free plan? (P2)
 
