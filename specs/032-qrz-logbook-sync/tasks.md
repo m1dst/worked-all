@@ -31,7 +31,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 
 ## Phase 1: Setup
 
-- [ ] T001 Rebase `032-qrz-logbook-sync` onto `main` once 031 has merged. Confirm with
+- [X] T001 Rebase `032-qrz-logbook-sync` onto `main` once 031 has merged. Confirm with
   `ls migrations docs/decisions` that the next free migration is `0022` and the next ADR is `0035`,
   and renumber every reference in `specs/032-qrz-logbook-sync/` if not.
 - [ ] T002 Real-API check (quickstart.md § 4), with the owner present and their test logbook key

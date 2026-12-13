@@ -25,4 +25,11 @@ export const codes = defineErrorCodes({
   ALREADY_SENT: 409,
   EMAIL_UNAVAILABLE: 409,
   NO_EMAIL: 409,
+  // 032: QRZ logbook links (contracts/http.md)
+  QRZ_LINK_LIMIT: 409,
+  QRZ_KEY_LINKED: 409,
+  QRZ_REFUSED: 422,
+  QRZ_UNAVAILABLE: 502,
+  QRZ_UNREADABLE: 502,
+  QRZ_SITE_KEYS_OFF: 409,
 });
