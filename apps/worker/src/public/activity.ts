@@ -2,7 +2,8 @@
  * Recent activity (006 research R5): when an upload is finished for a contest, up to 10 lines for
  * the credits on the entrant's main board that this upload's contacts newly hold, as the engine's
  * credit label ("Andorra · 6m · Voice"). Never a worked callsign or a contact time. Rebuilds and
- * jobs write none; the last 200 lines per contest are kept.
+ * jobs write none; the last 200 lines per contest are kept. 031: each line also keeps its credit's
+ * key on the board (`activity.key`, for the newsletter's Catch of the week); it is never served.
  */
 import { creditLabel, type CompiledContest, type Scalar } from '@worked-all/rules-engine';
 
@@ -22,19 +23,21 @@ export async function activityStmts(
   const credits = (
     await db
       .prepare(
-        `SELECT c.dims_json FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
+        `SELECT c.key, c.dims_json FROM credits c JOIN contacts k ON k.player_id = c.player_id AND k.fingerprint = c.fingerprint
           WHERE c.contest_id = ?1 AND c.board = ?2 AND c.player_id = ?3 AND k.first_import_id = ?4 AND c.key NOT LIKE '#%'
           ORDER BY c.qso_at DESC, c.key LIMIT ?5`,
       )
       .bind(contestId, board, playerId, importId, PER_UPLOAD)
-      .all<{ dims_json: string }>()
+      .all<{ key: string; dims_json: string }>()
   ).results;
   if (!credits.length) return [];
-  const labels = credits.map((c) => creditLabel(cc, board, JSON.parse(c.dims_json) as Record<string, Scalar>).slice(0, 120));
+  const lines = credits.map((c) => ({ l: creditLabel(cc, board, JSON.parse(c.dims_json) as Record<string, Scalar>).slice(0, 120), k: c.key.slice(0, 200) }));
   return [
     db
-      .prepare('INSERT INTO activity (contest_id, player_id, at, label) SELECT ?1, ?2, ?3, value FROM json_each(?4)')
-      .bind(contestId, playerId, now, JSON.stringify(labels.reverse())),
+      .prepare(
+        "INSERT INTO activity (contest_id, player_id, at, label, key) SELECT ?1, ?2, ?3, json_extract(value, '$.l'), json_extract(value, '$.k') FROM json_each(?4)",
+      )
+      .bind(contestId, playerId, now, JSON.stringify(lines.reverse())),
     db
       .prepare('DELETE FROM activity WHERE contest_id = ?1 AND id NOT IN (SELECT id FROM activity WHERE contest_id = ?1 ORDER BY at DESC, id DESC LIMIT ?2)')
       .bind(contestId, KEEP),

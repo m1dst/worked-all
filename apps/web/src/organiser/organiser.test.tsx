@@ -41,6 +41,19 @@ const routes = (extra = {}) => ({
   'GET /organiser': () => ({ json: OVERVIEW }),
   'GET /organiser/aliases': () => ({ json: { requests: [{ id: 7, callsign: 'M0BBB', alias: 'M7BBB', requestedAt: 1_800_000_000 }] } }),
   'GET /organiser/members/held': () => ({ json: { runs: [] } }),
+  // 031
+  'GET /organiser/newsletter': () => ({
+    json: {
+      email: { available: false },
+      address: { set: false, masked: null, status: null },
+      quiet: 'skip',
+      note: null,
+      noteWeek: '2027-W02',
+      issue: null,
+      last: null,
+      nextSend: '2027-01-11T07:00:00Z',
+    },
+  }),
   ...extra,
 });
 

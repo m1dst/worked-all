@@ -14,6 +14,7 @@ import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
 import { ConfirmDialog } from '../organiser/ConfirmDialog.js';
 import { AvatarReview } from '../organiser/AvatarReview.js';
+import { NewsletterSection } from '../organiser/NewsletterSection.js';
 
 export interface WaitingItem {
   code: string;
@@ -532,6 +533,7 @@ export default function Organiser() {
             <Organisers o={o} onChange={changed} />
             <Notices notices={o.notices} />
             <YourEmail key={o.you.email ?? ''} o={o} onChange={changed} />
+            <NewsletterSection />
           </>
         )}
       </div>

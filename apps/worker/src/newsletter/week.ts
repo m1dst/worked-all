@@ -39,3 +39,13 @@ export function nextNewsletterRun(now: number): number {
   const times = [prepareAt(m - 7 * DAY), sendAt(m - 7 * DAY), prepareAt(m), sendAt(m), prepareAt(m + 7 * DAY)];
   return Math.min(...times.filter((t) => t > now));
 }
+
+/** The Monday 00:00 UTC of an ISO week ("2027-W09"), or null when it isn't one. */
+export function mondayOfWeek(week: string): number | null {
+  const m = /^(\d{4})-W(\d{2})$/.exec(week);
+  if (!m) return null;
+  const n = Number(m[2]);
+  // 4 January is always in week 1.
+  const monday = mondayOf(Date.UTC(Number(m[1]), 0, 4) / 1000) + (n - 1) * 7 * DAY;
+  return n >= 1 && weekOf(monday) === week ? monday : null;
+}

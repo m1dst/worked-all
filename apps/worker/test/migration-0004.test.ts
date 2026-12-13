@@ -27,7 +27,8 @@ describe('migration 0004_public', () => {
 
   it('the public cache holds only a key, a version, the JSON and a time', async () => {
     expect(await cols('public_cache')).toEqual(['key', 'version', 'json', 'created_at']);
-    expect(await cols('activity')).toEqual(['id', 'contest_id', 'player_id', 'at', 'label']);
+    // 031 (migration 0021) adds the credit's key, never served publicly.
+    expect(await cols('activity')).toEqual(['id', 'contest_id', 'player_id', 'at', 'label', 'key']);
   });
 
   it('archived rows go with their scheme', async () => {

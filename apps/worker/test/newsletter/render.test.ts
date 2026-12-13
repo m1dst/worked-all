@@ -114,7 +114,8 @@ describe('renderIssue', () => {
   });
 
   it('leaves out empty sections', () => {
-    const { newOnBoard: _n, catch: _c, welcome: _w, complete: _s, nearly: _y, ...rest } = fullFacts({ moves: [], comingUp: [], results: [] });
+    const rest = fullFacts({ moves: [], comingUp: [], results: [] });
+    for (const k of ['newOnBoard', 'catch', 'welcome', 'complete', 'nearly'] as const) delete rest[k];
     const r = renderIssue(rest, null, club, ORIGIN);
     for (const h of [
       'From the organiser',

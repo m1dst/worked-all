@@ -303,6 +303,60 @@ They're shown masked to other organisers, included in the organiser's data downl
 to the audit trail, and deleted when the role or the account goes. A failed send shows as a notice
 on the organiser page. The season watch carries on as before.
 
+## Weekly newsletter
+
+Feature 031. Every Monday at 07:00 UTC the site emails a round-up of the week to the club's mailing
+list: the week in numbers, who is on the move, new countries on the board, the catch of the week,
+first uploads, completed sets, who is nearly there, what's coming up, and new results. Each part
+appears only when it has something to say. The site emails one address, the list's. It never holds
+a member's own address.
+
+**What it needs.** Email set up for the site (the `EMAIL` binding and `ORGANISER_EMAIL_FROM`, as for
+organiser email), and the list's posting address, verified with Cloudflare (below).
+
+**Setting it up.** On the Organiser page, open *Weekly newsletter*, then *Set it up*:
+
+1. Enter the list's posting address (for Groups.io, `yourgroup@groups.io`) and a reason, and Save.
+2. Press *Send test*. "Delivered." means it's working. "Cloudflare needs to verify this address
+   first" means: do the steps below, then send another test.
+3. Choose what a quiet week does: send nothing (the default), or a short issue with what's coming up
+   and the leaderboards.
+
+From then on the issue is gathered on Sunday at 20:00 UTC. Organisers can preview it on the
+newsletter page, add a note for the top of it, hold it, or send it straight away. On Monday at 07:00
+UTC the figures are gathered again and it goes to the list once. If sending fails twice, the issue
+is marked failed, and the organiser notices and the daily digest say so.
+
+`npm run admin -- newsletter show` shows the settings (the address masked) and this week's issue.
+`npm run admin -- newsletter preview [--week 2027-W09]` writes a week's issue to
+`data/private/newsletter-<week>.html` (and `.txt`) without storing or sending anything.
+
+### Verifying a mailing list without emailing every member
+
+On the Free plan, Cloudflare only delivers to addresses verified in the account. Verifying sends a
+confirmation email to the address, here the whole list. With Groups.io you can catch that email
+before it reaches anyone:
+
+1. In Groups.io, **Admin › Settings › Message Policies**: allow non-members to post, and make sure
+   messages from non-members are moderated. This is for a moment only.
+2. In the Cloudflare dashboard, **Email › Email Routing › Destination addresses** (or the Email
+   Service's destination addresses): add the list's posting address. Cloudflare sends its
+   confirmation email.
+3. In Groups.io, **Admin › Pending**: open the held message from Cloudflare, click the verification
+   link in it, then **Delete** the message (not Reject). Nothing reaches the members.
+4. Turn the non-member setting back to what it was.
+5. Subscribe the site's From address (`ORGANISER_EMAIL_FROM`) to the group, with its posts not
+   moderated (or make it a moderator if the group is announcement-only) and its delivery set to
+   **No Email**.
+6. In **Admin › Settings › Message Formatting**, leave **Plain Text Only** and **Normalize HTML
+   Emails** off, or the newsletter loses its design.
+
+Then press *Send test* on the newsletter page again.
+
+Groups.io adds its own footer to every message, with the unsubscribe link, so the newsletter has
+none of its own. If the From address's domain has a strict DMARC policy, Groups.io shows the sender
+as "… via Groups.io". That is normal.
+
 ## What to do when…
 
 ### The scheduled jobs stopped

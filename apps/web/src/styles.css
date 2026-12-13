@@ -2602,6 +2602,23 @@ input[type='file']:hover::file-selector-button {
   margin-top: 0;
 }
 .organiser-waiting,
+.newsletter-preview {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: 900px;
+  border: 1px solid var(--wa-line);
+  border-radius: var(--wa-radius);
+  background: var(--wa-white);
+  margin: 1rem 0;
+}
+.newsletter-text pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  max-height: 30rem;
+  overflow: auto;
+}
 .organiser-list {
   display: grid;
   gap: 0.6rem;

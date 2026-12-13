@@ -53,6 +53,7 @@ export const VIEWS: readonly View[] = [
   { route: '/organiser/contests/:id#new', name: 'A new contest (organiser)', needs: 'signed-in', path: () => '/organiser/contests/new' },
   // 030: the organiser Activity pages.
   { route: '/organiser/activity', name: 'Organiser activity', needs: 'signed-in', path: () => '/organiser/activity' },
+  { route: '/organiser/newsletter', name: 'Weekly newsletter', needs: 'signed-in', path: () => '/organiser/newsletter' },
   { route: '/organiser/activity/members', name: 'Organiser activity: members', needs: 'signed-in', path: () => '/organiser/activity/members' },
   {
     route: '/organiser/activity/schemes/:id',

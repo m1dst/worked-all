@@ -291,6 +291,16 @@ export const GROUPS: readonly Group[] = [
     runner: 'admin',
     commands: [{ name: 'backfill', args: `[${R}]`, line: 'Rebuild the weekly summaries from past uploads (a preview without --reason)' }],
   },
+  // 031: the weekly newsletter (reads only; the address, note, hold and send are on the Organiser page).
+  {
+    name: 'newsletter',
+    line: 'The weekly newsletter',
+    runner: 'admin',
+    commands: [
+      { name: 'show', args: '', line: 'The settings (address masked) and this week’s issue' },
+      { name: 'preview', args: '[--week 2027-W09] [--out <file.html>]', line: 'Gather and render a week’s issue to a local file, storing and sending nothing' },
+    ],
+  },
   { name: 'backup', line: 'Back up the database to data/private/backups/ [--encrypt] [--out <dir>]', runner: 'admin', commands: [] },
   { name: 'restore', line: 'Restore a backup: --file <backup> [--force-overwrite --confirm <database>] [--dry-run]', runner: 'admin', commands: [] },
 ];

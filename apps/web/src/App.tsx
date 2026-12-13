@@ -33,6 +33,8 @@ const OrganiserContest = lazy(() => import('./pages/OrganiserContest.js'));
 const ActivityOverview = lazy(() => import('./activity/Overview.js'));
 const ActivityScheme = lazy(() => import('./activity/Scheme.js'));
 const ActivityMembers = lazy(() => import('./activity/Members.js'));
+// 031: the weekly newsletter's page.
+const Newsletter = lazy(() => import('./organiser/Newsletter.js'));
 // The certificates (artwork, world map, QR encoder) load as their own chunk.
 const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
 // The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
@@ -56,6 +58,7 @@ const TITLES: Record<string, string> = {
   '/rules-reference': 'Rules reference',
   '/organiser': 'Organisers',
   '/organiser/activity': 'Organiser activity',
+  '/organiser/newsletter': 'Weekly newsletter',
   '/organiser/activity/members': 'Organiser activity',
 };
 
@@ -211,6 +214,12 @@ function Routes() {
       return (
         <Suspense fallback={<p role="status">Loading…</p>}>
           <Organiser />
+        </Suspense>
+      );
+    case '/organiser/newsletter':
+      return (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <Newsletter />
         </Suspense>
       );
     case '/organiser/activity':

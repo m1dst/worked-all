@@ -145,7 +145,7 @@ async function setNote(c: RequestContext<WorkerEnv>): Promise<Response> {
   await db.batch(setNoteStmts(db, text, week, { actor: o.actor.prefixed, reason, now: c.now }));
   // FR-005d: an issue already gathered shows the note at once.
   const issue = await loadIssue(db, week);
-  if (issue && (issue.state === 'prepared' || issue.state === 'held')) {
+  if (issue && !issue.cursor && (issue.state === 'prepared' || issue.state === 'held')) {
     const stmt = await renderStored(db, issue, await loadNewsletterSettings(db), c.now);
     if (stmt) await stmt.run();
   }
