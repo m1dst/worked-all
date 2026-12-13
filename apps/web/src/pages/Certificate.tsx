@@ -108,14 +108,18 @@ export function YourCertificates({ contestId, title }: { contestId: string; titl
   }, [contestId]);
   if (!list.length) return null;
   return (
-    <div>
-      <h4>Your certificates in {title}</h4>
-      <ul>
+    // Fits the account page's entry card (owner, 2026-12-13): the card names the contest, so the
+    // heading's and the fun award's extra words are for screen readers only; one link a line.
+    <div className="your-certs">
+      <h4>
+        Your certificates <span className="visually-hidden">in {title}</span>
+      </h4>
+      <ul className="entry-links">
         {list.map((c) => (
           <li key={c.ref}>
-            <Link to={`/certificates/${c.ref}`}>
+            <Link to={`/certificates/${c.ref}`} {...(c.kind === 'fun' ? { 'aria-label': `${c.award ?? 'Fun award'} (unofficial fun award)` } : {})}>
               {c.kind === 'fun'
-                ? `${c.award ?? 'Fun award'} (unofficial fun award)`
+                ? `${c.award ?? 'Fun award'} (fun award)`
                 : c.kind === 'award'
                   ? `${c.award ?? 'Award'}${c.place !== null ? `, ${ordinal(c.place)}` : ''}`
                   : 'Certificate of participation'}

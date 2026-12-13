@@ -183,7 +183,7 @@ export default function Members() {
 
   return (
     <>
-      <PageBanner pill="Organisers" title="Members" subtitle="Who's active and who has gone quiet" art="book" />
+      <PageBanner title="Members" subtitle="Who's active and who has gone quiet" art="book" />
       <div className="organiser-page activity-page">
         <p>
           <Link to="/organiser/activity">Back to Activity</Link>

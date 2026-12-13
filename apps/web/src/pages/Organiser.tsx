@@ -512,7 +512,7 @@ export default function Organiser() {
   if (redirecting) return null;
   return (
     <>
-      <PageBanner pill="Organisers" title="Organisers" subtitle="Requests, contests and who runs the site" art="book" />
+      <PageBanner title="Organisers" subtitle="Requests, contests and who runs the site" art="book" />
       <div className="organiser-page">
         {o && state === 'ok' && (
           <p>

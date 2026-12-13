@@ -70,7 +70,6 @@ export function HallOfFame() {
     <>
       <PageBanner
         art="trophy"
-        pill="Club competitions"
         title="Hall of Fame"
         subtitle={
           data && data.years.length > 0
@@ -124,14 +123,14 @@ export function ArchivedScheme({ id }: { id: string }) {
   if (!s)
     return (
       <>
-        <PageBanner art="trophy" pill="Hall of Fame" title="Hall of Fame" />
+        <PageBanner art="trophy" title="Hall of Fame" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
     );
   return (
     <>
-      <PageBanner art="trophy" pill="Hall of Fame" title={s.title} subtitle={`${s.year} · shown as published at the time`}>
+      <PageBanner art="trophy" title={s.title} subtitle={`${s.year} · shown as published at the time`}>
         <p className="crumbs hero__crumbs">
           <Link to="/hall-of-fame">← All years</Link>
         </p>

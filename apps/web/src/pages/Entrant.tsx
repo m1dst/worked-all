@@ -73,7 +73,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   if (!view)
     return (
       <>
-        <PageBanner art="antenna" pill="Entrant" title={callsign.toUpperCase()} />
+        <PageBanner art="antenna" title={callsign.toUpperCase()} />
         {error ? <p>{error.includes('Not entered') ? 'Not entered in this contest.' : error}</p> : <p>Loading…</p>}
         <ErrorSummary message={error && !error.includes('Not entered') ? error : null} />
       </>
@@ -84,7 +84,6 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
     <>
       <PageBanner
         art="antenna"
-        pill={view.contest.title}
         title={
           <>
             {view.flag && <Flag code={view.flag} />}

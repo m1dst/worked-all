@@ -305,7 +305,7 @@ export function Account() {
                   ))}
                   {e.firstUploadAt && (
                     <>
-                      <dt>First log accepted</dt>
+                      <dt>First upload</dt>
                       <dd>{formatUtc(e.firstUploadAt)}</dd>
                     </>
                   )}

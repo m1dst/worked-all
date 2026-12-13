@@ -398,19 +398,6 @@ a:hover {
   color: var(--wa-on-navy);
   margin: 0 0 0.5rem;
 }
-.hero__pill {
-  display: inline-block;
-  margin: 0 0 1.1rem;
-  padding: 0.3rem 0.9rem;
-  border: 1px solid var(--wa-pill-line);
-  border-radius: 999px;
-  background: var(--wa-pill);
-  color: var(--wa-on-navy);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .hero__sub {
   margin: 0;
   color: var(--wa-on-navy-muted);
@@ -798,6 +785,9 @@ input[type='radio'] {
 .card .facts {
   margin: 0.25rem 0 0.75rem;
 }
+.your-certs h4 {
+  margin: 1rem 0 0.5rem;
+}
 .entry-links {
   list-style: none;
   margin: 0 0 0.5rem;
@@ -1076,6 +1066,26 @@ section > .card {
 .period-intro {
   margin: 0.75rem 0;
   max-width: 60rem;
+}
+.bonus-badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.bonus-badge--2 {
+  background: var(--wa-bonus-2);
+  color: var(--wa-on-bonus-2);
+}
+.bonus-badge--3 {
+  background: var(--wa-bonus-3);
+  color: var(--wa-on-bonus-3);
+}
+.bonus-badge--more {
+  background: var(--wa-bonus-more);
+  color: var(--wa-on-bonus-more);
 }
 .table tbody tr:nth-child(even) > * {
   background: var(--wa-zebra);
@@ -2355,7 +2365,6 @@ th[aria-sort='descending'] button.sort::after {
 @media print {
   .site-header,
   .site-footer,
-  .hero__pill,
   .skip-link,
   .no-print,
   .tabs,

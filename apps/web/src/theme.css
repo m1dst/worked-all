@@ -92,7 +92,14 @@
   --wa-lift: rgb(20 116 196 / 14%);
   --wa-backdrop: rgb(11 42 74 / 55%);
   --wa-pill: #2a4a6b;
-  --wa-pill-line: #5a7898;
+  /* 034: a bonus's size as a badge (owner, 2026-12-13): blue for a double, gold for a triple,
+     navy for anything bigger. Words always carry the size too ("×3"), never colour alone. */
+  --wa-bonus-2: #1474c4;
+  --wa-on-bonus-2: #ffffff;
+  --wa-bonus-3: #8f6a00;
+  --wa-on-bonus-3: #ffffff;
+  --wa-bonus-more: #0b2a4a;
+  --wa-on-bonus-more: #ffffff;
   --wa-hero-grid: rgb(255 255 255 / 5%);
   --wa-hero-art: #8fb3d9;
   /* Certificates (owner, 2026-12-12: "really cool designs … lots of colour"). The colour lives in

@@ -55,7 +55,6 @@ export function Home() {
     <>
       {view?.wrapped && <WrappedBanner year={view.wrapped.year} callsign={principal?.callsign ?? null} club={config?.clubName ?? 'The club'} />}
       <PageBanner
-        pill={config?.clubName ?? 'Club'}
         title={`${config?.clubName ?? 'Club'} Worked All`}
         subtitle="Collect countries, squares, members and more over the year, scored automatically from your log."
       >

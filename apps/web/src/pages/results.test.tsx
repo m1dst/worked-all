@@ -103,6 +103,32 @@ describe('Results tab', () => {
     expect(await screen.findByRole('table', { name: 'Worked All Europe 2027: Swindon final table' })).toBeTruthy();
   });
 
+  it('lists period winners only for periods without an award card of their own (owner, 2026-12-13)', async () => {
+    const withPeriods = (cards: string[]) => ({
+      ...RESULTS,
+      awards: [
+        ...RESULTS.awards,
+        ...cards.map((seg) => ({ id: `${seg}-winner`, title: `${seg} winner`, board: seg, segment: seg, places: [{ place: 1, shared: false, winners: [] }] })),
+      ],
+      segments: ['jan', 'feb'].map((id) => ({ id, title: id, winners: [{ award: `${id} winner`, callsign: 'G4OED', flag: null }] })),
+    });
+    window.history.replaceState(null, '', '/contests/wae-2027/results');
+    fakeApi({ ...routes, 'GET /contests/wae-2027/results': () => ({ json: withPeriods(['jan', 'feb']) }) });
+    const { unmount } = render(<App />);
+    await screen.findByRole('region', { name: 'Awards' });
+    expect(screen.queryByRole('region', { name: 'Period winners' })).toBeNull();
+    unmount();
+
+    fakeApi({ ...routes, 'GET /contests/wae-2027/results': () => ({ json: withPeriods(['jan']) }) });
+    render(<App />);
+    const periods = await screen.findByRole('region', { name: 'Period winners' });
+    expect(
+      within(periods)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['feb: G4OED (feb winner)']);
+  });
+
   it('an earlier revision says so and links the current results', async () => {
     window.history.replaceState(null, '', '/contests/wae-2027/results/revisions/1');
     fakeApi(routes);

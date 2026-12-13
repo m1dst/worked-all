@@ -84,6 +84,9 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-ok', '--wa-ok-surface', 4.5, 'success accents'],
   ['--wa-warn', '--wa-warn-surface', 3, 'warning border'],
   ['--wa-on-blue', '--wa-blue', 4.5, 'primary button text'],
+  ['--wa-on-bonus-2', '--wa-bonus-2', 4.5, 'a double bonus badge'],
+  ['--wa-on-bonus-3', '--wa-bonus-3', 4.5, 'a triple bonus badge'],
+  ['--wa-on-bonus-more', '--wa-bonus-more', 4.5, 'a bigger bonus badge'],
   ['--wa-on-blue', '--wa-blue-hover', 4.5, 'hovered primary button text'],
   ['--wa-on-navy', '--wa-navy', 4.5, 'header text'],
   ['--wa-on-navy-muted', '--wa-navy', 4.5, 'club name in the header'],
@@ -108,7 +111,7 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-on-navy', '--wa-navy-deep', 4.5, 'banner text at the gradient’s end'],
   ['--wa-on-navy-muted', '--wa-navy-deep', 4.5, 'banner subtitle at the gradient’s end'],
   ['--wa-on-th', '--wa-th', 4.5, 'table headings'],
-  ['--wa-on-navy', '--wa-pill', 4.5, 'the banner’s label'],
+  ['--wa-on-navy', '--wa-pill', 4.5, 'a hovered outline button on the banner'],
   // 021: league tables in the club website's style (light in both themes, like the logo's plate).
   ['--wa-league-ink', '--wa-league-cell', 7, 'league table cells'],
   // 023: callsign tiles (letters and their values).

@@ -249,6 +249,7 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
   if (!data) return <p>Loading…</p>;
 
   const latest = data.revisions.at(-1)!;
+  const periodsWithoutCard = data.segments.filter((s) => !data.awards.some((a) => a.segment === s.id));
   const base = `/contests/${encodeURIComponent(data.contest.id)}/results`;
   return (
     <>
@@ -291,11 +292,13 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
         })}
       </section>
 
-      {data.segments.length > 0 && (
+      {/* Only periods without an award card of their own: the cards above already name those
+          winners (owner, 2026-12-13). */}
+      {periodsWithoutCard.length > 0 && (
         <section aria-labelledby="segments-heading">
           <h2 id="segments-heading">Period winners</h2>
           <ul>
-            {data.segments.map((s) => (
+            {periodsWithoutCard.map((s) => (
               <li key={s.id}>
                 {s.title}:{' '}
                 {s.winners.length
