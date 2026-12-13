@@ -133,4 +133,29 @@ describe('prune: sign-in leftovers (004 T080, FR-034)', () => {
       { verifier: 'sha256:y', revoked_at: null },
     ]);
   });
+  it('030: deletes staging rows of uploads abandoned more than 2 days ago, never a recent or completed one', async () => {
+    const NOW = JAN_15 + 30 * DAY;
+    const db = store().db;
+    await db.prepare("INSERT INTO players (id, callsign, status, created_at, updated_at) VALUES (1, 'G4OED', 'active', 0, 0)").run();
+    const imp = (id: string, status: string, at: number) =>
+      db
+        .prepare(
+          "INSERT INTO imports (id, player_id, client_token, mode, status, batch_count, created_at, updated_at) VALUES (?1, 1, ?1, 'merge', ?2, 2, ?3, ?3)",
+        )
+        .bind(id, status, at);
+    const stage = (id: string) => db.prepare("INSERT INTO import_scheme_counts (import_id, contest_id, accepted) VALUES (?1, 'wae', 1)").bind(id);
+    await db.batch([
+      imp('abandoned', 'receiving', NOW - 3 * DAY),
+      imp('recent', 'receiving', NOW - DAY),
+      imp('done', 'completed', NOW - 3 * DAY),
+      stage('abandoned'),
+      stage('recent'),
+      stage('done'),
+    ]);
+    await pruneJob({ store: store(), now: NOW });
+    expect((await db.prepare('SELECT import_id FROM import_scheme_counts ORDER BY import_id').all()).results).toEqual([
+      { import_id: 'done' },
+      { import_id: 'recent' },
+    ]);
+  });
 });

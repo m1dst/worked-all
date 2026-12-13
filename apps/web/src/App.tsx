@@ -29,6 +29,10 @@ const RulesReference = lazy(() => import('./pages/RulesReference.js'));
 // 024: the organiser pages (the contest page carries the engine) load as their own chunks.
 const Organiser = lazy(() => import('./pages/Organiser.js'));
 const OrganiserContest = lazy(() => import('./pages/OrganiserContest.js'));
+// 030: the organiser Activity pages.
+const ActivityOverview = lazy(() => import('./activity/Overview.js'));
+const ActivityScheme = lazy(() => import('./activity/Scheme.js'));
+const ActivityMembers = lazy(() => import('./activity/Members.js'));
 // The certificates (artwork, world map, QR encoder) load as their own chunk.
 const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
 // The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
@@ -51,6 +55,8 @@ const TITLES: Record<string, string> = {
   '/playground': 'Rules playground',
   '/rules-reference': 'Rules reference',
   '/organiser': 'Organisers',
+  '/organiser/activity': 'Organiser activity',
+  '/organiser/activity/members': 'Organiser activity',
 };
 
 function Routes() {
@@ -67,6 +73,7 @@ function Routes() {
   const funCerts = matchPath('/contests/:id/fun-certificates', path);
   const cards = matchPath('/contests/:id/cards', path);
   const orgContest = matchPath('/organiser/contests/:id', path);
+  const activityScheme = matchPath('/organiser/activity/schemes/:id', path);
   const secrets = matchPath('/contests/:id/secrets', path);
   const wrapped = matchPath('/wrapped/:year/:callsign', path);
   const wrappedClub = matchPath('/wrapped/:year', path);
@@ -78,29 +85,31 @@ function Routes() {
       ? 'Year on the Air'
       : orgContest
         ? 'Organisers'
-        : secrets
-          ? 'Check the secret bonuses'
-          : cards
-            ? 'Check the Bingo cards'
-            : enter
-              ? 'Enter a contest'
-              : mine
-                ? 'Your contacts'
-                : board
-                  ? 'Leaderboard'
-                  : person
-                    ? 'Entrant'
-                    : archived
-                      ? 'Hall of Fame'
-                      : cert
-                        ? 'Certificate'
-                        : funCerts
-                          ? 'Fun certificates'
-                          : verify || path === '/verify'
-                            ? 'Verify a certificate'
-                            : revision || tabMatch
-                              ? 'Contest'
-                              : (TITLES[path] ?? 'Not found');
+        : activityScheme
+          ? 'Organiser activity'
+          : secrets
+            ? 'Check the secret bonuses'
+            : cards
+              ? 'Check the Bingo cards'
+              : enter
+                ? 'Enter a contest'
+                : mine
+                  ? 'Your contacts'
+                  : board
+                    ? 'Leaderboard'
+                    : person
+                      ? 'Entrant'
+                      : archived
+                        ? 'Hall of Fame'
+                        : cert
+                          ? 'Certificate'
+                          : funCerts
+                            ? 'Fun certificates'
+                            : verify || path === '/verify'
+                              ? 'Verify a certificate'
+                              : revision || tabMatch
+                                ? 'Contest'
+                                : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
@@ -115,6 +124,12 @@ function Routes() {
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
         <MemberStory key={wrapped.callsign} year={wrapped.year!} callsign={wrapped.callsign!} />
+      </Suspense>
+    );
+  if (activityScheme)
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <ActivityScheme key={activityScheme.id} schemeId={activityScheme.id!} />
       </Suspense>
     );
   if (orgContest)
@@ -196,6 +211,18 @@ function Routes() {
       return (
         <Suspense fallback={<p role="status">Loading…</p>}>
           <Organiser />
+        </Suspense>
+      );
+    case '/organiser/activity':
+      return (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <ActivityOverview />
+        </Suspense>
+      );
+    case '/organiser/activity/members':
+      return (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <ActivityMembers />
         </Suspense>
       );
     default:

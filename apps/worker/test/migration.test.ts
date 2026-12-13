@@ -93,6 +93,10 @@ describe('migration 0001_refdata', () => {
         'wrapped_club',
         'wrapped_members',
         'wrapped_years',
+        // 030 (migration 0018)
+        'activity_weeks',
+        'import_scheme_counts',
+        'member_activity',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

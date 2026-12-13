@@ -193,6 +193,7 @@ export const GROUPS: readonly Group[] = [
       { name: 'logo show', args: '', line: 'Whether a logo is set, its type and size' },
       { name: 'invite', args: `<email|url>|--clear ${R}`, line: 'The footer’s “Would your club like to run Worked All?” contact', writes: true },
       { name: 'source-url', args: `<url>|--clear ${R}`, line: 'Where the source code is (the footer links to it)', writes: true },
+      { name: 'quiet-days', args: `[<7–365> ${R}]`, line: 'Days without an upload before a member counts as gone quiet (Activity)' },
     ],
   },
   {
@@ -276,6 +277,13 @@ export const GROUPS: readonly Group[] = [
     line: 'Year on the Air: <year> to preview, then publish|off|preview-picture --reason "…" [--from YYYY-MM-DD] [--to YYYY-MM-DD]',
     runner: 'admin',
     commands: [],
+  },
+  // 030: the organiser activity summaries (without --reason, a preview).
+  {
+    name: 'activity',
+    line: 'Organiser activity summaries',
+    runner: 'admin',
+    commands: [{ name: 'backfill', args: `[${R}]`, line: 'Rebuild the weekly summaries from past uploads (a preview without --reason)' }],
   },
   { name: 'backup', line: 'Back up the database to data/private/backups/ [--encrypt] [--out <dir>]', runner: 'admin', commands: [] },
   { name: 'restore', line: 'Restore a backup: --file <backup> [--force-overwrite --confirm <database>] [--dry-run]', runner: 'admin', commands: [] },

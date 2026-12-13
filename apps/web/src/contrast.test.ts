@@ -130,6 +130,10 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-footer-link', '--wa-footer', 4.5, 'footer links'],
   ['--wa-silver', '--wa-white', 3, 'silver medal dot'],
   ['--wa-bronze', '--wa-white', 3, 'bronze medal dot'],
+  // 030: the organiser Activity charts and figures.
+  ['--wa-navy', '--wa-white', 4.5, 'an Activity figure; the second chart series'],
+  ['--wa-cta', '--wa-white', 3, 'the third Activity chart series'],
+  ['--wa-control', '--wa-white', 3, 'the fourth Activity chart series'],
   // The redesigned certificates (2026-12-12): every word sits on the panel, over the map's dots at worst.
   ['--wa-ink', '--wa-cert-panel', 7, 'certificate text on its panel'],
   ['--wa-cert-muted', '--wa-cert-panel', 4.5, 'a certificate’s small print'],

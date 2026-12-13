@@ -39,6 +39,7 @@ export default defineConfig({
             'scripts/archive/**/*.test.ts',
             'scripts/results/**/*.test.ts',
             'scripts/wrapped/**/*.test.ts',
+            'scripts/activity/**/*.test.ts',
             'scripts/admin/**/*.test.ts',
             'scripts/acceptance/**/*.test.ts',
           ],

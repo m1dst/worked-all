@@ -18,6 +18,7 @@ import { storedWinners } from './winners.js';
 import { createJob } from './jobs.js';
 import { bumpScoresStmt } from '../public/versions.js';
 import { activityStmts } from '../public/activity.js';
+import { improvedStmt } from '../activity/fold.js';
 import { lookup } from '@sdarc/radio-kit/dxcc';
 
 export { reduceAll, type ReducedScores } from './reduce-all.js';
@@ -165,8 +166,9 @@ export async function finishContest(
   const newCredits = await newCreditsOf(db, id, board, playerId, importId);
   // 006: the first finish of this upload for this contest records its new credits as activity.
   if (first && newCredits > 0) {
-    const stmts = await activityStmts(db, reduced.sc.cc, id, board, playerId, importId, now);
-    if (stmts.length) await db.batch(stmts);
+    // 030: counted before this finish's activity rows are written, so the member counts once a week.
+    const stmts = [improvedStmt(db, id, playerId, now), ...(await activityStmts(db, reduced.sc.cc, id, board, playerId, importId, now))];
+    await db.batch(stmts);
   }
   return { contest: { id, score: reduced.score, newCredits }, pending: rest() };
 }

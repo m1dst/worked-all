@@ -260,4 +260,41 @@ test('the WAE 2027 season, end to end', async ({ browser }) => {
     const members = page.getByRole('list', { name: 'Members who shared their year' });
     await expect(members.getByRole('link', { name: expected(13, 'G4RHA') })).toBeVisible();
   });
+
+  await step(14, async () => {
+    // 030 T033 (SC-002): an organiser's Activity page, each headline figure against SQL.
+    cliAt('admin', ['organisers', 'add', 'G4RHA', '--reason', 'Rehearsal: an organiser'], JUDGING);
+    const page = await at(browser, JUDGING);
+    await signInViaUi(page, 'G4RHA', keys.get('G4RHA')!);
+    await page.goto('/organiser/activity');
+    await expect(page.getByText(expected(14, 'The most recent season, ended 1 December 2027'))).toBeVisible();
+    const figure = async (term: string) =>
+      Number(
+        (await page
+          .locator('.activity-figure', { has: page.getByText(term, { exact: true }) })
+          .locator('.activity-figure-value')
+          .textContent())!.replace(/,/g, ''),
+      );
+    const n = (sql: string) => Number(rows(sql)[0]!.n);
+    const now = T(JUDGING);
+    const taking = `FROM entries e JOIN players p ON p.id = e.player_id AND p.status = 'active' WHERE e.status = 'active' AND e.contest_id = '${C}'`;
+    const uploadedSince = (t: number) =>
+      n(
+        `SELECT COUNT(DISTINCT e.player_id) AS n ${taking} AND EXISTS (SELECT 1 FROM imports i WHERE i.player_id = e.player_id AND i.status = 'completed' AND i.completed_at >= ${t})`,
+      );
+    expect(await figure('Members taking part')).toBe(n(`SELECT COUNT(DISTINCT e.player_id) AS n ${taking}`));
+    expect(await figure('Members taking part')).toBe(6);
+    expect(await figure('Uploaded in the last 7 days')).toBe(uploadedSince(now - 7 * 86_400));
+    expect(await figure('Uploaded in the last 30 days')).toBe(uploadedSince(now - 30 * 86_400));
+    expect(await figure('Entered, never uploaded')).toBe(n(`SELECT COUNT(*) AS n ${taking} AND e.first_upload_at IS NULL`));
+    expect(await figure('New members this month')).toBe(
+      n(`SELECT COUNT(*) AS n FROM players WHERE status = 'active' AND created_at >= ${T('2027-12-01T00:00:00Z')}`),
+    );
+    // Every upload was folded into the summaries: the scheme's weeks hold all six.
+    expect(n(`SELECT COALESCE(SUM(uploads), 0) AS n FROM activity_weeks WHERE contest_id = '${C}'`)).toBe(
+      n(`SELECT COUNT(*) AS n FROM imports WHERE status = 'completed' AND (source IS NULL OR source <> 'hand')`),
+    );
+    const scheme = page.getByRole('region', { name: 'Schemes', exact: true }).getByRole('row').filter({ hasText: 'Worked All Europe 2027' });
+    await expect(scheme.getByRole('cell').nth(1)).toHaveText(String(n(`SELECT COUNT(*) AS n ${taking} AND e.first_upload_at IS NOT NULL`)));
+  });
 });

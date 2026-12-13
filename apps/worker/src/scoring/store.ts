@@ -21,6 +21,7 @@ import { checkRecords, type Custom } from './checks.js';
 import { EXTRA_COLUMNS, keepStored, type ContactRow } from './contacts.js';
 import { mapForContest, windowOf } from './map-batch.js';
 import { recordWrites } from './usage.js';
+import { stageStmt } from '../activity/fold.js';
 import { upsertWinnersStmt } from './winners.js';
 
 /** Entries whose contacts earn credits. A withdrawn entry keeps scoring; leaderboards (006) hide it. */
@@ -175,7 +176,13 @@ export function createScoringStore(
 
     async applyStatements(accepted, ctx) {
       if (!accepted.length) return [];
+      // 030: each scheme's new contacts, staged before the contacts are written (activity/fold.ts).
+      const staged = open.flatMap((c) => {
+        const fps = accepted.filter((a) => a.contests.includes(c.row.id)).map((a) => a.eq.fingerprint);
+        return fps.length ? [stageStmt(db, ctx.importId, ctx.playerId, c.row.id, fps)] : [];
+      });
       const stmts: D1PreparedStatement[] = [
+        ...staged,
         upsertContactsStmt(
           db,
           ctx,

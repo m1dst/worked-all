@@ -40,6 +40,12 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   writes.push(store.db.prepare('DELETE FROM public_cache WHERE created_at < ?').bind(now - 30 * DAY));
   // 024: organiser notices older than 180 days.
   writes.push(store.db.prepare('DELETE FROM organiser_notices WHERE at < ?').bind(now - 180 * DAY));
+  // 030: activity staging rows of uploads abandoned while receiving (finished ones are folded and deleted).
+  writes.push(
+    store.db
+      .prepare("DELETE FROM import_scheme_counts WHERE import_id IN (SELECT id FROM imports WHERE status = 'receiving' AND created_at < ?)")
+      .bind(now - 2 * DAY),
+  );
   writes.push(
     store.db.prepare(
       `DELETE FROM rank_snapshots WHERE week NOT IN (

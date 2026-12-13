@@ -17,6 +17,7 @@ import { createJob } from '../../scoring/jobs.js';
 import { myContacts } from '../../scoring/contacts.js';
 import { createScoringStore, customFieldsOf, customProblem, type Custom } from '../../scoring/store.js';
 import { uploadsOpen } from '../../scoring/usage.js';
+import { foldUpload } from '../../activity/fold.js';
 import { codes } from '../errors.js';
 import { MAX_BODY_BYTES } from '../limits.js';
 
@@ -67,6 +68,8 @@ async function addContact(c: RequestContext<WorkerEnv>): Promise<Response> {
     { playerId: p.playerId, now: c.now },
     store,
   );
+  // 030: a hand entry is folded into the activity summaries as hand-entered contacts.
+  if (r.completedNow) await foldUpload(c.env.DB, r.status.id, c.now);
   const refusal = r.rejections[0];
   if (refusal) {
     const field = FIELD_OF[refusal.code] ?? 'record';

@@ -23,7 +23,7 @@ that they exist, that the dates run in order, and that every outward step is mar
 - **Who:** maintainer
 - **Approval:** none
 - **Command:** `npm run rehearse`
-- **Done when:** all thirteen steps pass in `test-results/rehearsal/report.md`.
+- **Done when:** all fourteen steps pass in `test-results/rehearsal/report.md`.
 - **Undo:** nothing to undo (a local, synthetic installation).
 
 ### 2. Check radio-kit is ready to release
