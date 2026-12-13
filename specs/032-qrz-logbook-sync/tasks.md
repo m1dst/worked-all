@@ -234,7 +234,7 @@ and sends the contacts.
   - a storage exception gives `remembered: false`.
 
   Then implement `apps/web/src/upload/qrz/device-keys.ts`. Add the prefix clear to the sign-out code.
-- [ ] T025 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/pull.test.ts` for
+- [X] T025 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/pull.test.ts` for
   `pullDevice({api, linkId, key, from, mode: 'new'|'whole'|'check', signal, onProgress})`:
   - pages of `MAX:250` through the relay;
   - the first pull uses `BETWEEN:first_from+today`, and later pulls use `AFTERLOGID` from
