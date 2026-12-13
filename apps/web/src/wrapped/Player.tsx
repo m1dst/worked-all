@@ -6,6 +6,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { MotionContext, useMotion } from './count-up.js';
 import { FINALE, transitionFor } from './motion.js';
+import { createSound, type Sound, type SoundState } from './sound.js';
+import { SoundButton } from './SoundButton.js';
 
 export interface Card {
   id: string;
@@ -30,7 +32,25 @@ interface Position {
   n: number;
 }
 
-export function Player({ label, cards, start = 0, onShare }: { label: string; cards: Card[]; start?: number; onShare?: (card: Card) => void }) {
+/** Keys that never start the music: Escape, and modifiers pressed alone. */
+const NOT_A_GESTURE = new Set(['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']);
+
+export function Player({
+  label,
+  cards,
+  start = 0,
+  onShare,
+  music = null,
+  makeSound = createSound,
+}: {
+  label: string;
+  cards: Card[];
+  start?: number;
+  onShare?: (card: Card) => void;
+  /** 033: the installation's soundtrack, or null for none (no Music button). */
+  music?: { url: string } | null;
+  makeSound?: (music: { url: string } | null) => Sound;
+}) {
   const motion = useMotion();
   const [pos, setPos] = useState<Position>(() => ({ index: Math.max(0, Math.min(start, cards.length - 1)), from: null, direction: 'forward', n: 0 }));
   const index = pos.index;
@@ -122,6 +142,48 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
     return () => document.removeEventListener('keydown', listen);
   }, []);
 
+  // 033 (R6–R9): the music. Made when the story opens (loading only if wanted), started by the
+  // visitor's first tap, click or key press in the story, faded out on the last card and on leaving.
+  const musicUrl = music?.url ?? null;
+  const sound = useRef<Sound | null>(null);
+  const [soundState, setSoundState] = useState<SoundState>(musicUrl ? 'idle' : 'none');
+  useEffect(() => {
+    if (!musicUrl) {
+      setSoundState('none');
+      return;
+    }
+    const s = makeSound({ url: musicUrl });
+    sound.current = s;
+    setSoundState(s.state);
+    const off = s.subscribe(setSoundState);
+    const inStory = (t: EventTarget | null) => t instanceof Node && !!root.current?.contains(t) && !(t instanceof Element && t.closest('.wrap-sound'));
+    const tapped = (e: Event) => {
+      if (inStory(e.target)) s.gesture();
+    };
+    const pressed = (e: KeyboardEvent) => {
+      if (NOT_A_GESTURE.has(e.key)) return;
+      const t = e.target as Element | null;
+      if (t?.closest?.('input, textarea, select, [contenteditable], .wrap-sound')) return;
+      s.gesture();
+    };
+    document.addEventListener('pointerup', tapped, true);
+    document.addEventListener('click', tapped, true);
+    document.addEventListener('keydown', pressed, true);
+    return () => {
+      document.removeEventListener('pointerup', tapped, true);
+      document.removeEventListener('click', tapped, true);
+      document.removeEventListener('keydown', pressed, true);
+      off();
+      s.dispose();
+      sound.current = null;
+    };
+    // makeSound is fixed for a player's life; a new track version makes a new sound.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [musicUrl]);
+  useEffect(() => {
+    if (index === last) sound.current?.lastCard();
+  }, [index, last]);
+
   const onDown = (e: PointerEvent) => {
     down.current = { x: e.clientX, y: e.clientY };
     swiped.current = false;
@@ -154,11 +216,20 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
   const ghost = moving && ghostDone !== pos.n ? cards[pos.from!] : undefined;
   return (
     <MotionContext.Provider value={motion}>
-      <div className={`wrap${motion ? ' wrap--animate' : ''}`} role="region" aria-label={label} ref={root}>
-        <div className="wrap-progress" aria-hidden="true">
-          {cards.map((c, i) => (
-            <span key={c.id} className={i < index ? 'wrap-progress--done' : i === index ? (playing ? 'wrap-progress--playing' : 'wrap-progress--now') : ''} />
-          ))}
+      <div
+        className={`wrap${motion ? ' wrap--animate' : ''}`}
+        role="region"
+        aria-label={label}
+        ref={root}
+        data-sound={soundState === 'none' ? undefined : soundState}
+      >
+        <div className="wrap-bar-top">
+          <div className="wrap-progress" aria-hidden="true">
+            {cards.map((c, i) => (
+              <span key={c.id} className={i < index ? 'wrap-progress--done' : i === index ? (playing ? 'wrap-progress--playing' : 'wrap-progress--now') : ''} />
+            ))}
+          </div>
+          <SoundButton state={soundState} onToggle={() => sound.current?.toggle()} />
         </div>
         <p className="visually-hidden" aria-live="off">
           Card {index + 1} of {cards.length}

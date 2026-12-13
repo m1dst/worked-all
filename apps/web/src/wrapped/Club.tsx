@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import type { ClubYear } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
+import { useApp } from '../lib/app-state.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { MONTHS } from './cards.js';
 import { Burst, Donut, WorldDots } from './cards/charts.js';
@@ -114,6 +115,7 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
 }
 
 export function ClubStory({ year }: { year: string }) {
+  const { config } = useApp();
   const [data, setData] = useState<ClubResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -142,7 +144,7 @@ export function ClubStory({ year }: { year: string }) {
       <h1 className="visually-hidden">
         {name}'s {data.year} on the air
       </h1>
-      <Player label={`${name}'s ${data.year} on the air`} cards={clubCards(data.figures, data.year, name)} />
+      <Player label={`${name}'s ${data.year} on the air`} cards={clubCards(data.figures, data.year, name)} music={config?.music ?? null} />
     </section>
   );
 }

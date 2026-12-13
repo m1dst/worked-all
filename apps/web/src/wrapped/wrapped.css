@@ -1291,3 +1291,24 @@
     display: none;
   }
 }
+
+/* 033 (R10): the bar above the card, with the progress and the Music button on every card. The
+   button sits on the page, not the card, so it keeps the site's own button colours. */
+.wrap-bar-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.wrap-bar-top > .wrap-progress {
+  flex: 1;
+  min-width: 0;
+}
+.wrap-sound {
+  flex: none;
+  min-width: 6.5rem;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+.wrap-sound[aria-disabled='true'] {
+  cursor: not-allowed;
+}

@@ -238,7 +238,7 @@ never requests the track.
   - **`clear --reason`:** deletes the chunks and the setting, and audits `wrapped.music_clear`.
   - **`clear` with nothing set:** exits 0.
   - **Budget:** it stops before writing when today's allowance wouldn't cover it (exit 4).
-- [ ] T019 [P] [US3] Web test `apps/web/src/wrapped/sound.test.ts` (new; fails first), for the
+- [X] T019 [P] [US3] Web test `apps/web/src/wrapped/sound.test.ts` (new; fails first), for the
   controller with fake `Audio`, `AudioContext`, `GainNode`, `localStorage` and `document`
   visibility, following data-model.md "Sound states":
   - `none` when there's no music: nothing is created;
@@ -256,7 +256,7 @@ never requests the track.
   - `dispose()` fades out over 1 s, then pauses and closes the context;
   - with storage throwing, the choice is kept in memory;
   - with no `AudioContext`, the element's `volume` is stepped instead.
-- [ ] T020 [P] [US3] Web test `apps/web/src/wrapped/player-sound.test.tsx` (new; fails first), with
+- [X] T020 [P] [US3] Web test `apps/web/src/wrapped/player-sound.test.tsx` (new; fails first), with
   `useApp` config fakes:
   - with `config.music` null, there is no Music button and no `Audio`;
   - with music set, the button reads "Music on" with `aria-pressed="true"`, and it sits in the
@@ -315,7 +315,7 @@ never requests the track.
   - `scripts/admin/help.ts`: the three lines from contracts/cli.md.
 
   Make T018 pass.
-- [ ] T025 [US3] `apps/web/src/wrapped/sound.ts`, a plain TypeScript controller
+- [X] T025 [US3] `apps/web/src/wrapped/sound.ts`, a plain TypeScript controller
   (`createSound({ url } | null, storage, doc)`) with:
   - `state` and `subscribe(fn)`;
   - `gesture()`, `toggle()`, `lastCard()` and `dispose()`;
@@ -325,7 +325,7 @@ never requests the track.
   - `localStorage['wa.wrapped.music']` stored with a try/catch fallback to memory.
 
   Make T019 pass.
-- [ ] T026 [US3] `apps/web/src/wrapped/SoundButton.tsx`: a `<button type="button"
+- [X] T026 [US3] `apps/web/src/wrapped/SoundButton.tsx`: a `<button type="button"
   className="wrap-sound" aria-pressed>` with its visible text:
   - "Music on" or "Music off";
   - "Music loading…" while loading after a press;
@@ -341,7 +341,7 @@ never requests the track.
 
   Pass `music={config?.music ?? null}` from `apps/web/src/wrapped/Story.tsx` and
   `apps/web/src/wrapped/Club.tsx`. Make T020 pass.
-- [ ] T027 [US3] Styles in `apps/web/src/wrapped/wrapped.css`:
+- [X] T027 [US3] Styles in `apps/web/src/wrapped/wrapped.css`:
   - the top bar layout (progress and button) at 320 px and up;
   - `.wrap-sound`: at least 24 × 24 px, visible focus, and the aria-disabled look.
 
