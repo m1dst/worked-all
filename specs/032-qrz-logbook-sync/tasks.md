@@ -48,11 +48,11 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - Save scrubbed replies, with fake callsigns and the key removed, as fixtures in
     `L:\Projects\Radio\SDARC\radio-kit\test\qrz\fixtures\`.
   - If `MODSINCE` doesn't cover inserts, amend SC-003 to "at most two requests" in spec.md.
-- [ ] T003 [P] In radio-kit, write failing tests in `test/qrz/options.test.ts` for
+- [X] T003 [P] In radio-kit, write failing tests in `test/qrz/options.test.ts` for
   `buildFetchOptions`. Valid inputs are `MAX` 1–250, `AFTERLOGID` ≥ 0, `MODSINCE` and `BETWEEN`
   dates (start ≤ end), and `TYPE:LOGIDS`. Everything else is refused: other keys, `ACTION`s, spaces,
   commas inside values, and out-of-range numbers.
-- [ ] T004 [P] In radio-kit, write failing tests in `test/qrz/reply.test.ts` for `decodeReply`,
+- [X] T004 [P] In radio-kit, write failing tests in `test/qrz/reply.test.ts` for `decodeReply`,
   against hand-made fixtures shaped as research R1 describes; swap in T002's scrubbed real replies
   as soon as they exist. They cover:
   - records;
@@ -66,12 +66,12 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - entity-encoded and raw ADIF;
   - a record without `app_qrzlog_logid` → `QrzUnreadable`;
   - error messages never contain the key or the body.
-- [ ] T005 [P] In radio-kit, write failing tests in `test/qrz/client.test.ts` for
+- [X] T005 [P] In radio-kit, write failing tests in `test/qrz/client.test.ts` for
   `qrzFetch(fetchFn, {key, options, userAgent, timeoutMs = 15000})`. It makes one POST to
   `https://logbook.qrz.com/api`, form-encoded `KEY`, `ACTION=FETCH`, `OPTION`. A network error or
   HTTP ≥ 500 gives `QrzUnavailable`, HTTP 429 gives `QrzLimited`, and a timeout uses
   `AbortSignal.timeout`. `qrzUserAgent(app, version, contact)` is cut to 128 characters.
-- [ ] T006 [P] In radio-kit, write failing tests in `test/auth/seal.test.ts` for
+- [X] T006 [P] In radio-kit, write failing tests in `test/auth/seal.test.ts` for
   `sealSecret(plain, secret, aad)` / `openSecret(sealed, secret, aad)`. They cover:
   - AES-256-GCM via `crypto.subtle`, with the key derived by HKDF-SHA256 (info `"qrz-key"`, passed
     as a parameter);
@@ -80,7 +80,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - a round trip;
   - a wrong secret, a wrong AAD or a changed byte → throws;
   - a secret under 32 bytes → throws.
-- [ ] T007 Implement `src/qrz/{options,reply,client,errors,index}.ts` and `src/auth/seal.ts` in
+- [X] T007 Implement `src/qrz/{options,reply,client,errors,index}.ts` and `src/auth/seal.ts` in
   radio-kit to pass T003–T006. Export `./qrz` in `package.json` and `seal` from `./auth`. Run tsc,
   eslint, prettier and the whole kit test suite (radio-kit has no CI).
 - [ ] T008 Before the release, confirm the kit tests pass against T002's real replies. Update radio-kit's CHANGELOG under `## 0.9.0` and set `package.json` to 0.9.0. Ask the
@@ -100,7 +100,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T011 Write a failing migration test in `apps/worker/test/migration-0022.test.ts`. It checks:
+- [X] T011 Write a failing migration test in `apps/worker/test/migration-0022.test.ts`. It checks:
   - `qrz_links` with every column of data-model.md;
   - `storage` CHECK IN ('device', 'site');
   - `key_hash` UNIQUE;
@@ -113,7 +113,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - `qrz_records` with primary key (`link_id`, `logid`), WITHOUT ROWID, ON DELETE CASCADE from
     `qrz_links`, and an index on (`player_id`, `fingerprint`);
   - `job_state` that accepts `qrz` and keeps its existing rows, including `newsletter`.
-- [ ] T012 Write `migrations/0022_qrz.sql` to pass T011. Add `'qrz'` to `JobName` in
+- [X] T012 Write `migrations/0022_qrz.sql` to pass T011. Add `'qrz'` to `JobName` in
   `packages/refdata/src/types.ts`.
   - Update the pinned lists in `apps/worker/test/migration.test.ts` (tables and jobs) and the
     `TABLES` list in `apps/worker/test/helpers.ts`.
