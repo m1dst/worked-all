@@ -23,7 +23,7 @@ contest fixtures.
 
 ## Phase 1: Setup
 
-- [ ] T001 ADR `docs/decisions/0031-organiser-activity.md`, linking research R1–R14:
+- [X] T001 ADR `docs/decisions/0031-organiser-activity.md`, linking research R1–R14:
   - summaries kept as uploads finish, never read from `contacts` or by scanning `imports` (R1–R4);
   - statuses and the quiet-days setting (R5, R6);
   - Nearly there limited to complete-set bonuses and bingo full cards, because the engine has no
@@ -33,20 +33,21 @@ contest fixtures.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Migration test `apps/worker/test/activity/migration-0018.test.ts` (fails first):
+- [X] T002 Migration test `apps/worker/test/activity/migration-0018.test.ts` (fails first):
   - `activity_weeks`, `member_activity` and `import_scheme_counts` exist with the data-model.md
     columns;
   - `activity_weeks.week` rejects `length <> 8`;
   - every count rejects negatives;
   - deleting a player cascades their `member_activity` row;
   - deleting an import cascades its staging rows.
-- [ ] T003 Migration `migrations/0018_activity.sql`, forward-only, with the rollback note in its
+- [X] T003 Migration `migrations/0018_activity.sql`, forward-only, with the rollback note in its
   header (029's 0017 is the model). Then update the existing migration-aware tests:
   - `apps/worker/test/migration.test.ts`: the expected table list;
   - `migration-000{2,3,4,5}.test.ts`: drop order, if they drop every table;
   - `tests/acceptance` if it lists tables.
 
-  Run `npm run check:migrations`.
+  Run `npm run check:migrations`. *Done; account deletion (004) also deletes the member's
+  `member_activity` row, because the players row is kept and no cascade fires.*
 - [ ] T004 [P] Fold tests `apps/worker/test/activity/fold.test.ts` (fail first), through the real
   upload route with `client()` and `registerAs`:
   - a merge upload in 2 batches touching 3 schemes adds 1 upload and the right accepted count to
