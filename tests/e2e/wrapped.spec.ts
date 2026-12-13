@@ -18,6 +18,8 @@ import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
 const dir = mkdtempSync(join(tmpdir(), 'wa-wrapped-'));
 
+let contestId: string | undefined;
+
 function registerCopy(project: string): string {
   try {
     cli('refdata', ['country', 'import', 'packages/refdata/test/fixtures/cty-newer.dat']);
@@ -33,6 +35,9 @@ function registerCopy(project: string): string {
   } catch {
     /* registered by an earlier run */
   }
+  // Open for this test (an earlier run left it judging); afterAll takes it off the upload page again.
+  sql(`UPDATE contests SET status = 'open' WHERE id = '${id}'`);
+  contestId = id;
   setRegistrationMode('lists');
   return id;
 }
@@ -67,6 +72,8 @@ const settled = (page: Page) =>
 const pngSize = (b: Buffer) => ({ width: b.readUInt32BE(16), height: b.readUInt32BE(20) });
 
 test.afterAll(() => {
+  // Other specs upload in this database: a contest left open would show on their upload pages.
+  if (contestId) sql(`UPDATE contests SET status = 'judging' WHERE id = '${contestId}'`);
   try {
     cli('admin', ['wrapped', '2027', 'off', '--reason', 'e2e done']);
   } catch {
