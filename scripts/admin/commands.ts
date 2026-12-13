@@ -13,6 +13,8 @@ import { summaryReport, summaryText } from './summary.js';
 export interface AdminDeps {
   /** Backup manifests in the backups folder. */
   backups(): BackupSeen[] | Promise<BackupSeen[]>;
+  /** 029: makes Year on the Air's link-preview picture (Playwright, Node only). */
+  wrappedPicture?: import('../wrapped/commands.js').PictureMaker;
 }
 
 export async function runAdminCommand(
@@ -33,6 +35,11 @@ export async function runAdminCommand(
       const s = await statusReport(c.db, c.now, await deps.backups(), c.environment);
       const r = await summaryReport(c.db, c.now, s.lastBackup);
       return { code: 0, text: summaryText(r), json: r };
+    }
+    // 029
+    if (group === 'wrapped') {
+      const { wrappedCommand } = await import('../wrapped/commands.js');
+      return await wrappedCommand(c, argv, deps.wrappedPicture ? { picture: deps.wrappedPicture } : {});
     }
     // 024
     if (group === 'organisers') return await organisersCommand(c, command, argv);

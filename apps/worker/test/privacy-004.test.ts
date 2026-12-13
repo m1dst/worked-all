@@ -88,6 +88,13 @@ describe('privacy after a season (SC-003)', () => {
       ),
     ).toBe(true);
     // Players hold a callsign and status, nothing else personal.
-    expect(Object.keys((await env.DB.prepare('SELECT * FROM players LIMIT 1').first())!)).toEqual(['id', 'callsign', 'status', 'created_at', 'updated_at']);
+    expect(Object.keys((await env.DB.prepare('SELECT * FROM players LIMIT 1').first())!)).toEqual([
+      'id',
+      'callsign',
+      'status',
+      'created_at',
+      'updated_at',
+      'wrapped_choice',
+    ]);
   });
 });

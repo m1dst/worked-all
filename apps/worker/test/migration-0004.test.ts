@@ -48,7 +48,7 @@ describe('migration 0004_public', () => {
     const all = await db()
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")
       .all<{ name: string }>();
-    await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
+    await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.reverse().map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
     for (const q of [...m1!.queries, ...m2!.queries, ...m3!.queries]) await db().prepare(q).run();
     await db().prepare("UPDATE job_state SET next_run_at = 42, last_status = 'ok' WHERE job = 'scoring'").run();
     await expect(db().prepare("INSERT INTO job_state (job) VALUES ('snapshot')").run()).rejects.toThrow(/CHECK/);

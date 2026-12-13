@@ -14,6 +14,7 @@ import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
 import { keyDownload } from './keys.js';
 import { YourPhoto, type AvatarStateView } from '../avatar/YourPhoto.js';
+import { YearOnTheAirChoice, type WrappedChoice } from '../wrapped/Choice.js';
 
 interface Me {
   principal: PublicPrincipal;
@@ -31,6 +32,8 @@ interface Me {
   }[];
   sessions: { current: boolean; createdAt: string; lastSeenAt: string; expiresAt: string }[];
   avatar?: AvatarStateView;
+  /** 029: who sees their Year on the Air, and the years they have. */
+  wrapped?: { choice: WrappedChoice; years: number[] };
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
@@ -337,6 +340,8 @@ export function Account() {
       </section>
 
       <Uploads />
+
+      <YearOnTheAirChoice callsign={me.principal.callsign} wrapped={me.wrapped ?? { choice: 'public', years: [] }} />
 
       <section aria-labelledby="acc-sessions">
         <h2 id="acc-sessions">Where you're signed in</h2>

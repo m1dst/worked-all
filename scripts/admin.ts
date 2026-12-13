@@ -196,7 +196,13 @@ async function runAdmin(group: string, command: string | null, input: readonly s
     }
     const ctx: AdminContext = { ...base, db };
     const { runAdminCommand } = await import('./admin/commands.js');
-    return print(await runAdminCommand(ctx, group, command, o.rest, { backups: () => listBackups(BACKUP_DIR) }));
+    return print(
+      await runAdminCommand(ctx, group, command, o.rest, {
+        backups: () => listBackups(BACKUP_DIR),
+        // 029: Year on the Air's link-preview picture, drawn with Playwright's Chromium.
+        wrappedPicture: async (input) => (await import('./wrapped/picture.js')).makePreviewPicture(input),
+      }),
+    );
   } finally {
     await dispose();
   }

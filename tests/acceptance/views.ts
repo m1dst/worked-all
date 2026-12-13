@@ -66,5 +66,8 @@ export const VIEWS: readonly View[] = [
   { route: '/verify/:ref', name: 'Verify a certificate (with a reference)', needs: 'certificate', path: (s) => `/verify/${s.certificate}` },
   { route: '/contests/:id/cards', name: 'Check the Bingo cards', needs: 'bingo', path: (s) => `/contests/${s.bingo}/cards` },
   { route: '/contests/:id/secrets', name: 'Check the secret bonuses', needs: 'secrets', path: (s) => `/contests/${s.secrets}/secrets` },
+  // 029: a story address with no story (T035 adds a published edition and the story itself).
+  { route: '/wrapped/:year/:callsign', name: 'Year on the Air (nothing to see)', needs: 'none', path: () => '/wrapped/2026/G0AAA' },
+  { route: '/wrapped/:year', name: "The club's Year on the Air (nothing to see)", needs: 'none', path: () => '/wrapped/2026' },
   { route: '*', name: 'Not found', needs: 'none', path: () => '/no-such-page' },
 ];

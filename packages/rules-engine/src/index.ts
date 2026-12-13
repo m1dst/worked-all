@@ -52,3 +52,21 @@ export {
   type FunMeasure,
   type FunWinner,
 } from './fun/index.js';
+
+// 029 (ADR-0030): Year on the Air
+export type {
+  ClubContext,
+  ClubYear,
+  MapPoint,
+  MemberBasics,
+  MemberInput,
+  MemberYear,
+  ModeGroups,
+  PersonalityId,
+  SchemeFigure,
+  WrappedPeriod,
+} from './wrapped/types.js';
+export { ALL_CONTINENTS, MAX_SQUARES, SHORT_BELOW, memberYear, percentileOf, prepareMember, type PreparedMember } from './wrapped/figures.js';
+export { CLUB_MIN_MEMBERS, clubContext, clubYear } from './wrapped/club.js';
+export { PERSONALITIES, personalityOf } from './wrapped/personality.js';
+export { linesFor } from './wrapped/lines.js';

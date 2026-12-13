@@ -20,6 +20,7 @@ export const STEPS = [
   'Final results',
   'Certificates for the winners',
   'Rebuild and backup restore are identical',
+  "Year on the Air: a member's story and the club card",
 ] as const;
 
 export const DEVIATIONS = [

@@ -500,6 +500,24 @@ The daily allowance is 100,000 requests; a club site has tens of visitors a day.
 | A first visit to a 200-row leaderboard | one picture per country shown, 489 bytes on average, 1.8 KB at most | All 258 pictures total 126 KB. A board of English, Scottish, Welsh, Irish and German entrants adds about 3 KB. FR-020's 50 KB holds for any 27 countries, and about 100 at the average size |
 | The main page bundle | +0.6 KB | The flag table (≈ 10 KB) loads only with the upload preview's lazy chunk |
 
+## 029 year on the air
+
+| What | Cost | Notes |
+|---|---|---|
+| Working out the figures | none on the site | `npm run admin -- wrapped <year>` runs in local Node; it reads every counting contact of each active member, paged 5,000 rows at a time, plus their earlier contacts (Scrabble 2026: about 40,600 rows) |
+| Publishing | members + 2 rows written, in batches | One row per member (at most 8 KB of figures, never contacts), one for the club, one for the year; the audit row rides in the same batch. 100 members ≈ 102 rows (SC-003) |
+| Measured | 6 members → 8 rows | The rehearsal's season (step 13): 6 stories, a club card of 6 members, 26 contacts and 8 countries |
+| The link-preview picture | one row update at publish | Made once a year in local Chromium, 37 KB in the rehearsal; served with a year's cache by version |
+| A member's story | one Worker request, 1 statement, no scoring | `GET /api/v1/wrapped/:year/:callsign` reads the callsign or alias and the row together; `no-cache` with an `ETag`, so a revisit is a 304 after the same one read (`view.test.ts`) |
+| The club card | one request, at most 2 statements | Cached for 5 minutes |
+| A `/wrapped/*` page view | one Worker request, 1 statement | `run_worker_first` now covers `/wrapped/*` so link previews carry the member's name; the rest of the page is the static app (`og.test.ts`) |
+| `/home` and `/me` | one more small statement each | `/home` reads the newest edition showing, for the banner (one indexed row; its cache version includes it); `/me` reads the member's choice and years in its existing parallel batch |
+| Storage | about 1 KB per member a year, 8 KB at most | The rehearsal's rows were 0.9–1.3 KB; the busiest member stays under 8 KB (`figures.test.ts`), so 100 members are at most 800 KB a year, of a 500 MB database |
+| The main page bundle | +0.9 KB | The story, club card and share picture are lazy chunks (1.7, 1.3 and 1.9 KB) |
+
+**2026 estimate:** reading about 40,600 contacts once, from the organiser's computer, and writing
+about 100 rows; each view of a story or of a link preview costs one request and one indexed read.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -519,6 +537,8 @@ The daily allowance is 100,000 requests; a club site has tens of visitors a day.
 
 ## History
 
+- 2026-12-13: 029 Year on the Air (section above): figures worked out locally; members + 2 rows
+  per publish; one read per story; `/wrapped/*` now runs the Worker first, one read per page view.
 - 2026-12-12: 028 country flags (section above): static pictures, no added reads; one guarded
   `UPDATE` per score write; main chunk +0.6 KB.
 - 2026-12-12: 027 entrant avatars (section above): pictures cost one request and one row read per

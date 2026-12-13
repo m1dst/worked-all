@@ -89,6 +89,10 @@ describe('migration 0001_refdata', () => {
         // 027 (migration 0015)
         'avatar_notices',
         'avatars',
+        // 029 (migration 0017)
+        'wrapped_club',
+        'wrapped_members',
+        'wrapped_years',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);
