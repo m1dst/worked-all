@@ -19,12 +19,12 @@ before the member's (US1–US4), then the club card (US5, P2).
 
 ## Phase 1: Setup
 
-- [ ] T001 ADR `docs/decisions/0030-year-on-the-air.md`: figures worked out offline by a pure engine
+- [X] T001 ADR `docs/decisions/0030-year-on-the-air.md`: figures worked out offline by a pure engine
   module and an organiser's command (R1); which contacts count (R2); one row per member, ≤ 8 KB (R6);
   public by default with Private and opt-out (owner, FR-015, FR-015b); Open Graph via
   `run_worker_first` and one picture per edition made with Playwright (R11); the Canvas 2D share
   picture (R12). Link research R1–R15.
-- [ ] T002 [P] radio-kit (`../radio-kit`, new branch `feat/mode-group`): `src/ham/mode-group.ts`
+- [X] T002 [P] radio-kit (`../radio-kit`, new branch `feat/mode-group`): `src/ham/mode-group.ts`
   exporting `modeGroup(mode: string, submode?: string): 'cw' | 'phone' | 'digital' | 'other'`, with
   a test table covering every ADIF 3.1 mode (CW → cw; SSB, AM, FM, DIGITALVOICE (as phone), C4FM
   submode etc. → phone; FT8, FT4, RTTY, PSK, JT65, MFSK submodes, OLIVIA, JS8 etc. → digital;
