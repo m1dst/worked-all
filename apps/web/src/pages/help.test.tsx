@@ -50,3 +50,22 @@ describe('Help: the music’s credit', () => {
     expect(section.textContent).not.toContain('The stories play');
   });
 });
+
+/** 032 T046: a short note on pulling from QRZ.com. */
+describe('Help: pulling from QRZ.com', () => {
+  it('is listed, says where the key is kept and that the site only reads the logbook', () => {
+    render(
+      <RouterProvider>
+        <Help />
+      </RouterProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Pulling from QRZ.com' }).getAttribute('href')).toBe('#qrz');
+    const section = screen.getByRole('region', { name: 'Pulling from QRZ.com' });
+    expect(section.textContent).toMatch(/On this device only/);
+    expect(section.textContent).toMatch(/once a day/);
+    expect(section.textContent).toMatch(/only reads your logbook/);
+    expect(section.textContent).toMatch(/Check for deletions/);
+    expect(section.querySelector('a[href="/upload"]')).toBeTruthy();
+    expect(section.querySelector('a[href="/account"]')).toBeTruthy();
+  });
+});

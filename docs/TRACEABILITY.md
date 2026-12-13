@@ -935,3 +935,48 @@ the page tests in `apps/web/src/organiser/newsletter.test.tsx`. The end-to-end c
 | SC-003 under 10,000 rows for 300 members | `gather.test.ts` (9,242 rows measured) | covered |
 | SC-004 no entrant email stored | `job.test.ts` | covered |
 | Accessibility (WCAG 2.1 AA, 320 px) | `newsletter.spec.ts` (axe at 320 px and on desktop) | covered |
+
+## 032 QRZ logbook sync
+
+Worker tests are in `apps/worker/test/qrz/`. The page tests are `apps/web/src/upload/qrz/` and
+`apps/web/src/pages/account.test.tsx`. The CLI's tests are in `scripts/admin/qrz.test.ts` and
+`scripts/ops/doctor.node.test.ts`. The kit's QRZ client is tested in radio-kit `test/qrz/` and
+`test/auth/seal.test.ts`. The end-to-end check is `tests/e2e/qrz.spec.ts`, against a local
+stand-in for QRZ.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 add and remove keys, one per callsign held | `links.test.ts`; `callsigns.test.ts` (a fourth refused); `routes.test.ts`; `panel.test.tsx`; `qrz.spec.ts` | covered |
+| FR-002 kept on this device or on the site | `routes.test.ts` (switches storage); `account.test.tsx` (moves a device key to the site) | covered |
+| FR-003 a device key only as a salted hash | `keys.test.ts`; `no-key.test.ts`; `routes.test.ts` (SC-005) | covered |
+| FR-004 a site key sealed with AES-GCM | `keys.test.ts`; radio-kit `seal.test.ts`; `no-key.test.ts` (T036) | covered |
+| FR-005 removing a key or the account deletes it | `links.test.ts` (removes with its records); `deletion.test.ts`; `device-keys.test.ts` | covered |
+| FR-006 only records after the highest log id | `job.test.ts` (AFTERLOGID from the place); `pull.test.ts` (web: from the position, US1-3) | covered |
+| FR-007 matched by station callsign; no station is the link's | `pull.test.ts` (worker and web); `callsigns.test.ts` | covered |
+| FR-008 the same credits as a file upload | `pull.test.ts` (SC-002); `job.test.ts` (SC-002) | covered |
+| FR-008a first pull from the earliest open scheme | `links.test.ts`; `job.test.ts` (BETWEEN); `pull.test.ts` (web) | covered |
+| FR-008b the log id each contact came from | `records.test.ts`; `routes.test.ts` (links pairs) | covered |
+| FR-008c changed records since the day before | `job.test.ts` (MODSINCE); `changes.test.ts` (US4-1 to US4-3); `pull.test.ts` (web) | covered |
+| FR-008d deletions found by log ids | `job.test.ts`; `changes.test.ts` (SC-006); `panel.test.tsx` (asks first) | covered |
+| FR-008e only schemes open for uploads re-scored | `records.test.ts` (US4-6) | covered |
+| FR-008f what can't count is dropped | `pull.test.ts` (no trace but the position) | covered |
+| FR-009 QRZ errors in plain words | `routes.test.ts` (down, unreadable, refused); `pull.test.ts` (web); `panel.test.tsx`; `qrz.spec.ts` | covered |
+| FR-010 one relay, the kit's grammar only | `routes.test.ts` (one read; refuses outside the grammar); radio-kit `options.test.ts` | covered |
+| FR-011 relay: session, same origin, rate limit, size | `routes.test.ts` | covered |
+| FR-012 a due time per key, daily, weekly check | `links.test.ts` (random first pull and check); `job.test.ts` | covered |
+| FR-012a at most 2 links a run within the CPU budget | `job.test.ts`; `load.test.ts` (SC-004) | covered |
+| FR-012b nothing due: no request, no write | `job.test.ts` | covered |
+| FR-012c no reply kept between runs | `job.test.ts` (dropped and asked again) | covered |
+| FR-012d overdue keys in doctor and the daily notice | `attention.test.ts`; `doctor.node.test.ts`; `qrz.test.ts` (`qrz status`) | covered |
+| FR-013 the same scoring and import store | `pull.test.ts`; `job.test.ts` (SC-002) | covered |
+| FR-014 a refused key stops until entered again; paused uploads | `job.test.ts`; `routes.test.ts` (re-entered key clears it; only the due time while stopped) | covered |
+| FR-015 Pull now, rate-limited | `routes.test.ts`; `account.test.tsx` | covered |
+| FR-016 an identifiable User-Agent | `routes.test.ts`; radio-kit `client.test.ts` | covered |
+| FR-017 every change and pull audited, never the key | `links.test.ts`; `routes.test.ts`; `no-key.test.ts` | covered |
+| FR-018 refused over a week in the daily notice | `attention.test.ts` | covered |
+| SC-001 contacts on the site without an export | `qrz.spec.ts` | covered |
+| SC-002 a pull scores as an upload | `pull.test.ts`; `job.test.ts` | covered |
+| SC-003 nothing new: one request, nothing recorded | `job.test.ts`; `qrz.spec.ts` (second pull) | covered (verify against the real API, T002) |
+| SC-004 within the Free plan's CPU | `bench/qrz-page.bench-test.ts`; `load.test.ts` | covered |
+| SC-005 a device key nowhere on the site | `no-key.test.ts`; `routes.test.ts` | covered |
+| SC-006 after an edit and a deletion, standings as an upload | `changes.test.ts` (kept key and device key) | covered |

@@ -461,7 +461,7 @@ check, and the open schemes are re-scored.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T046 [P] Update the docs:
+- [X] T046 [P] Update the docs:
   - `docs/OPERATIONS.md` § "QRZ logbooks": setting the secret, rotation, `qrz status`, what the
     notices mean;
   - `docs/FREE_TIER_BUDGET.md` § "032 QRZ logbook sync": bench figures, rows per pull, 100 keys
