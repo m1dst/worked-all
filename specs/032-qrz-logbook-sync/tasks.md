@@ -141,7 +141,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   Add a small stand-in server `tests/e2e/qrz-stand-in.ts`. It serves the fixtures from T002 (or the
   hand-made ones), is started by the Playwright config next to the dev server, and has its URL set
   through `.dev.vars` for e2e.
-- [ ] T017 Write failing tests in `apps/worker/test/qrz/links.test.ts` for
+- [X] T017 Write failing tests in `apps/worker/test/qrz/links.test.ts` for
   `apps/worker/src/qrz/links.ts`:
   - `callsignsHeld(db, playerId)` returns the registered callsign plus the approved aliases;
   - `addLink` validation:
