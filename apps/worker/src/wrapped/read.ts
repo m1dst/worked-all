@@ -77,3 +77,47 @@ export async function membersForYear(db: D1Database): Promise<WrappedMember[]> {
   ).results;
   return rows.map((r) => ({ playerId: r.id, callsign: r.callsign, choice: r.choice, aliases: JSON.parse(r.aliases) as string[] }));
 }
+
+/**
+ * The member's finalised schemes in the edition's year (spec US2 card 13): each contest whose
+ * newest results revision was published in `[from, to)`, with the member's best place, first award,
+ * fun awards (by label) and current certificates. Empty when they took part in none.
+ */
+export async function schemesOf(
+  db: D1Database,
+  playerId: number,
+  from: number,
+  to: number,
+  funLabel: (kind: string) => string,
+): Promise<{ contest: string; title: string; place?: number; award?: string; fun: string[]; certificates: number }[]> {
+  const rows = (
+    await db
+      .prepare(
+        `WITH latest AS (
+           SELECT contest_id, MAX(revision) AS revision FROM result_revisions GROUP BY contest_id
+         )
+         SELECT k.id, k.title, l.revision,
+                (SELECT MIN(r.rank) FROM result_rows r WHERE r.contest_id = k.id AND r.revision = l.revision AND r.player_id = ?1) AS place,
+                (SELECT a.title FROM award_results a WHERE a.contest_id = k.id AND a.revision = l.revision AND a.player_id = ?1 ORDER BY a.place, a.seq LIMIT 1) AS award,
+                (SELECT json_group_array(f.kind) FROM (SELECT DISTINCT kind FROM fun_award_results WHERE contest_id = k.id AND revision = l.revision AND player_id = ?1 ORDER BY kind) f) AS fun,
+                (SELECT COUNT(*) FROM certificates c WHERE c.contest_id = k.id AND c.player_id = ?1 AND c.superseded_in IS NULL) AS certificates
+           FROM latest l
+           JOIN result_revisions v ON v.contest_id = l.contest_id AND v.revision = l.revision
+           JOIN contests k ON k.id = l.contest_id
+          WHERE v.published_at >= ?2 AND v.published_at < ?3
+          ORDER BY v.published_at, k.id`,
+      )
+      .bind(playerId, from, to)
+      .all<{ id: string; title: string; place: number | null; award: string | null; fun: string; certificates: number }>()
+  ).results;
+  return rows
+    .filter((r) => r.place !== null || r.certificates > 0)
+    .map((r) => ({
+      contest: r.id,
+      title: r.title,
+      ...(r.place !== null ? { place: r.place } : {}),
+      ...(r.award ? { award: r.award } : {}),
+      fun: (JSON.parse(r.fun) as string[]).map(funLabel),
+      certificates: r.certificates,
+    }));
+}

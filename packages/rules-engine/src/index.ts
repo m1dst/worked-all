@@ -66,3 +66,7 @@ export type {
   SchemeFigure,
   WrappedPeriod,
 } from './wrapped/types.js';
+export { ALL_CONTINENTS, MAX_SQUARES, SHORT_BELOW, memberYear, percentileOf, prepareMember, type PreparedMember } from './wrapped/figures.js';
+export { CLUB_MIN_MEMBERS, clubContext, clubYear } from './wrapped/club.js';
+export { PERSONALITIES, personalityOf } from './wrapped/personality.js';
+export { linesFor } from './wrapped/lines.js';

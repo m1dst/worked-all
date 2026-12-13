@@ -66,14 +66,14 @@ before the member's (US1–US4), then the club card (US5, P2).
 **Independent Test**: on a seeded local database, preview writes nothing; publish writes members +
 2 rows and audit rows; republish replaces; `off` deletes (quickstart §2).
 
-- [ ] T009 [P] [US6] Engine tests `packages/rules-engine/test/wrapped/figures.test.ts` for the
+- [X] T009 [P] [US6] Engine tests `packages/rules-engine/test/wrapped/figures.test.ts` for the
   core figures (fail first): `contacts`, `short` when < 10, `rhythm.months` and `top` (earliest on a
   tie), `bands` (site band order on a tie), `modes` with `modeGroup`, determinism (contacts shuffled
   → byte-identical JSON), and the 8 KB limit (a member with 340 countries and 500 squares stays
   under 8192 bytes of JSON).
-- [ ] T010 [US6] `packages/rules-engine/src/wrapped/figures.ts`: `memberYear(input, ctx)` for the
+- [X] T010 [US6] `packages/rules-engine/src/wrapped/figures.ts`: `memberYear(input, ctx)` for the
   figures in T009, enriching with the compiled country table (R4); the other blocks come in US2.
-- [ ] T011 [P] [US6] Admin tests `scripts/wrapped/commands.test.ts` (fail first): the default period
+- [X] T011 [P] [US6] Admin tests `scripts/wrapped/commands.test.ts` (fail first): the default period
   is 1 January–30 November; `--to` after 31 December or `--from` after `--to` → usage error (exit 2);
   the preview writes nothing and lists members, short ones, opted out, card counts and checks
   (row > 6 KB, furthest > 20,000 km, > 1,000 contacts in an hour, future dates); `publish` needs
@@ -82,14 +82,14 @@ before the member's (US1–US4), then the club card (US5, P2).
   replaces rows and records `republish: true`; `off` deletes and records `wrapped.off`, and says
   "nothing to take down" with exit 0 when there's none; members with `wrapped_choice = 'none'` get
   no row.
-- [ ] T012 [US6] `apps/worker/src/wrapped/publish.ts`: `publishStmts(db, edition, members, club)` and
+- [X] T012 [US6] `apps/worker/src/wrapped/publish.ts`: `publishStmts(db, edition, members, club)` and
   `offStmts(db, year)`, chunked under D1's 100-parameter limit (JSON via `json_each`, as
   `finalise.ts` does), in one batch.
-- [ ] T013 [US6] `scripts/wrapped/commands.ts` and wiring in `scripts/admin.ts` and
+- [X] T013 [US6] `scripts/wrapped/commands.ts` and wiring in `scripts/admin.ts` and
   `scripts/admin/help.ts`: `wrapped <year> [publish|off|preview-picture] [--from] [--to] [--reason]
   [--json]` as in contracts/cli.md, using the admin context, the newest country file version (R4),
   `read.ts`, the engine and `publish.ts`.
-- [ ] T014 [US6] Link-preview picture `scripts/wrapped/picture.ts`: an SVG (club name, logo, year,
+- [X] T014 [US6] Link-preview picture `scripts/wrapped/picture.ts`: an SVG (club name, logo, year,
   "Year on the Air", the site's fonts) rendered to a 1200 × 630 PNG with Playwright's Chromium,
   stored in `wrapped_years.og_png` (≤ 200 KB) with `og_version + 1` and a `wrapped.picture` audit
   row; when Chromium is missing, publish succeeds and prints how to install it. Test in

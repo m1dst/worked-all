@@ -270,6 +270,13 @@ export const GROUPS: readonly Group[] = [
       { name: 'delete', args: `<id> ${R}`, line: 'Delete a scheme', writes: true },
     ],
   },
+  // 029: Year on the Air (the year is the first argument; preview reads only).
+  {
+    name: 'wrapped',
+    line: 'Year on the Air: <year> to preview, then publish|off|preview-picture --reason "…" [--from YYYY-MM-DD] [--to YYYY-MM-DD]',
+    runner: 'admin',
+    commands: [],
+  },
   { name: 'backup', line: 'Back up the database to data/private/backups/ [--encrypt] [--out <dir>]', runner: 'admin', commands: [] },
   { name: 'restore', line: 'Restore a backup: --file <backup> [--force-overwrite --confirm <database>] [--dry-run]', runner: 'admin', commands: [] },
 ];
