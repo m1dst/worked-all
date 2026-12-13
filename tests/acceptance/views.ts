@@ -51,6 +51,15 @@ export const VIEWS: readonly View[] = [
   { route: '/organiser', name: 'Organisers', needs: 'signed-in', path: () => '/organiser' },
   { route: '/organiser/contests/:id', name: 'An organiser contest (open)', needs: 'signed-in', path: (s) => `/organiser/contests/${s.contest}` },
   { route: '/organiser/contests/:id#new', name: 'A new contest (organiser)', needs: 'signed-in', path: () => '/organiser/contests/new' },
+  // 030: the organiser Activity pages.
+  { route: '/organiser/activity', name: 'Organiser activity', needs: 'signed-in', path: () => '/organiser/activity' },
+  { route: '/organiser/activity/members', name: 'Organiser activity: members', needs: 'signed-in', path: () => '/organiser/activity/members' },
+  {
+    route: '/organiser/activity/schemes/:id',
+    name: 'Organiser activity: a scheme',
+    needs: 'signed-in',
+    path: (s) => `/organiser/activity/schemes/${s.contest}`,
+  },
   { route: '/contests/:id', name: 'Contest overview', needs: 'contest', path: (s) => `/contests/${s.contest}` },
   { route: '/contests/:id/rules', name: 'Contest rules', needs: 'contest', path: (s) => `/contests/${s.contest}/rules` },
   { route: '/contests/:id/leaderboards', name: 'Contest leaderboards', needs: 'contest', path: (s) => `/contests/${s.contest}/leaderboards` },
