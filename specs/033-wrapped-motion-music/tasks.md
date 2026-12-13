@@ -369,11 +369,11 @@ never requests the track.
 **Independent Test**: with the music set, open Help: the Year on the Air section names the title,
 artist and licence. With none set, there is no music sentence.
 
-- [ ] T029 [P] [US4] Web test `apps/web/src/pages/help.test.tsx` (extend; fails first):
+- [X] T029 [P] [US4] Web test `apps/web/src/pages/help.test.tsx` (extend; fails first):
   - with `config.music` set, the Year on the Air section says "The stories play "<title>" by
     <artist> (<licence>)." and mentions the Music button;
   - with null, there is no such sentence.
-- [ ] T030 [US4] In `apps/web/src/pages/Help.tsx`, add the sentence from contracts/ui.md "Help page"
+- [X] T030 [US4] In `apps/web/src/pages/Help.tsx`, add the sentence from contracts/ui.md "Help page"
   in the `#wrapped` section, from `config.music`. Make T029 pass. Check that the main chunk stays
   ≤ 150 KB (`npm run build && npx tsx scripts/check-bundle.ts`).
 

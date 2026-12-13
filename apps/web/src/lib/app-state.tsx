@@ -125,6 +125,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+/** 033: the site's config where there is one (null before it loads, or outside the app). */
+export function useConfig(): SiteConfig | null {
+  return useContext(Ctx)?.config ?? null;
+}
+
 export function useApp(): AppState {
   const s = useContext(Ctx);
   if (!s) throw new Error('useApp outside AppStateProvider');
