@@ -357,6 +357,46 @@ Groups.io adds its own footer to every message, with the unsubscribe link, so th
 none of its own. If the From address's domain has a strict DMARC policy, Groups.io shows the sender
 as "… via Groups.io". That is normal.
 
+## QRZ logbook keys
+
+Feature 032. Members can pull their contacts from their QRZ.com logbook instead of exporting a
+file. Each linked logbook's API key is kept in one of two places:
+
+- **On the member's device** (always available). The site never stores the key; the browser sends
+  it with each pull, through the site, to QRZ.
+- **On the site**, sealed with the Worker secret `QRZ_KEY_SECRET`. The scheduled job pulls each
+  kept key once a day at its own time, and checks once a week for records deleted on QRZ. It makes
+  at most 2 QRZ requests a run, and waits while uploads are paused.
+
+**The secret.** `npm run setup` sets `QRZ_KEY_SECRET` on a new install. On an existing site, until
+it is set, members can keep keys only on their devices (`npm run doctor` gives advice). To turn
+keeping on the site on, set 32 random bytes, base64, as the secret, never pasting it anywhere else:
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))" | npx wrangler secret put QRZ_KEY_SECRET
+```
+
+If keys are kept on the site and the secret goes missing, the doctor reports a failure: the daily
+pulls can't run until it is back.
+
+**Status.** `npm run admin -- qrz status [--env remote]` counts links by where the key is kept and
+whether they're paused, kept keys more than 3 hours overdue, keys QRZ has refused for over a week,
+and the last day's pulls. It names no member. The season watch and the organiser page show the
+overdue and refused counts too.
+
+**Changing the secret.** Keys are re-sealed from the old secret to the new one:
+
+1. `npx wrangler secret put QRZ_KEY_SECRET_OLD` with the current secret's value, and
+   `npx wrangler secret put QRZ_KEY_SECRET` with a new one (as above). The Worker opens keys with
+   either while this is under way.
+2. In a shell with both set as environment variables (or let the command ask, hidden):
+   `npm run admin -- qrz rotate-secret --env remote` for a dry run, then again with `--yes`. It works
+   50 keys at a time and stops at any key that opens with neither secret.
+3. `npx wrangler secret delete QRZ_KEY_SECRET_OLD`.
+
+**When QRZ refuses a key**, its link is paused and the member sees why on their Account page, with
+a box to give the key again. Deleting an account deletes its links and kept keys at once.
+
 ## What to do when…
 
 ### The scheduled jobs stopped

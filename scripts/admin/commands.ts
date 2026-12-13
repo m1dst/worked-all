@@ -47,6 +47,8 @@ export async function runAdminCommand(
     if (group === 'activity') return await (await import('../activity/commands.js')).activityCommand(c, command, argv);
     // 031
     if (group === 'newsletter') return await (await import('./newsletter.js')).newsletterCommand(c, command, argv);
+    // 032
+    if (group === 'qrz') return await (await import('./qrz.js')).qrzCommand(c, command, argv);
     // 024
     if (group === 'organisers') return await organisersCommand(c, command, argv);
     if (group === 'contest') {

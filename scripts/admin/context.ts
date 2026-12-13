@@ -34,6 +34,8 @@ export interface AdminContext {
   /** Progress lines while a long command runs. */
   progress?(line: string): void;
   fetch?: typeof fetch;
+  /** 032: a Worker secret for this one command, from the shell's environment or asked for hidden; never printed. */
+  secret?(name: string): Promise<string | null>;
 }
 
 /** The refusal for a path version control doesn't ignore (FR-023). */

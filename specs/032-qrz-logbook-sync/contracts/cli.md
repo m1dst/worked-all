@@ -35,3 +35,14 @@ can't be opened with either secret, the command stops and says so.
 - `qrz-refused:<count>`: site links refused for more than 7 days, given as a count only (FR-018).
 
 Both appear in the daily GitHub notice and on the organiser page through the existing pipeline.
+
+## As built (T038)
+
+- `rotate-secret` takes both secrets from the shell's environment (`QRZ_KEY_SECRET`,
+  `QRZ_KEY_SECRET_OLD`), or asks for each, hidden, when run at a terminal. The admin CLI can't read
+  the Worker's secrets. It never prints them, and is a dry run unless `--yes`, locally too.
+- While both secrets are set on the Worker, it opens a kept key with either.
+- `npm run setup` sets `QRZ_KEY_SECRET` without asking, as it does `IP_HASH_SALT`, as 32 random bytes in hex.
+  `npm run deploy` doesn't, so an existing site starts keeping keys only when the owner sets it
+  (docs/OPERATIONS.md, "QRZ logbook keys").
+

@@ -71,6 +71,8 @@ export function writes(group: string, command: string | null, argv: readonly str
   if (group === 'results' && command === 'detail') return argv.includes('--apply');
   // 030: quiet-days with no number shows the setting.
   if (group === 'settings' && command === 'quiet-days') return argv.some((x) => /^\d+$/.test(x));
+  // 032: qrz status reads; rotate-secret is a dry run without --yes.
+  if (group === 'qrz') return command === 'rotate-secret' && argv.includes('--yes');
   // 030: a backfill without --reason previews.
   if (group === 'activity') return argv.includes('--reason');
   return Boolean(byName.get(group)?.commands.find((c) => c.name === command)?.writes);

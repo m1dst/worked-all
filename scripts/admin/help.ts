@@ -301,6 +301,20 @@ export const GROUPS: readonly Group[] = [
       { name: 'preview', args: '[--week 2027-W09] [--out <file.html>]', line: 'Gather and render a week’s issue to a local file, storing and sending nothing' },
     ],
   },
+  // 032: QRZ logbook keys (no member is named; rotation never prints a secret).
+  {
+    name: 'qrz',
+    line: 'QRZ logbook keys kept on the site',
+    runner: 'admin',
+    commands: [
+      { name: 'status', args: '', line: 'Links by where the key is kept, overdue and refused counts, the last day’s pulls (reads only)' },
+      {
+        name: 'rotate-secret',
+        args: '[--yes]',
+        line: 'Re-seal kept keys from QRZ_KEY_SECRET_OLD to QRZ_KEY_SECRET (taken from this shell); a dry run without --yes',
+      },
+    ],
+  },
   { name: 'backup', line: 'Back up the database to data/private/backups/ [--encrypt] [--out <dir>]', runner: 'admin', commands: [] },
   { name: 'restore', line: 'Restore a backup: --file <backup> [--force-overwrite --confirm <database>] [--dry-run]', runner: 'admin', commands: [] },
 ];

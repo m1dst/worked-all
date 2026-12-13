@@ -35,4 +35,11 @@ describe('QRZ keys', () => {
     expect(siteKeysOn(E)).toBe(true);
     expect(siteKeysOn({})).toBe(false);
   });
+
+  it('opens a key still sealed with the old secret while the secret is being changed', async () => {
+    const OLD = 'b2xkLXNlY3JldC1vbGQtb2xkLW9sZC1vbGQtb2xkLW9sZA==';
+    const sealed = await sealKey({ QRZ_KEY_SECRET: OLD }, 7, KEY);
+    await expect(openKey(E, { id: 7, sealed_key: sealed })).rejects.toThrow();
+    expect(await openKey({ ...E, QRZ_KEY_SECRET_OLD: OLD }, { id: 7, sealed_key: sealed })).toBe(KEY.toUpperCase());
+  });
 });

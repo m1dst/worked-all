@@ -31,13 +31,20 @@ export async function sealKey(env: Pick<WorkerEnv, 'QRZ_KEY_SECRET'>, linkId: nu
   return sealSecret(normaliseKey(key) ?? key, secret(env), aad(linkId), INFO);
 }
 
+/** Opens a kept key; while the secret is being changed, a key still sealed with QRZ_KEY_SECRET_OLD opens too. */
 export async function openKey(
-  env: Pick<WorkerEnv, 'QRZ_KEY_SECRET'>,
+  env: Pick<WorkerEnv, 'QRZ_KEY_SECRET'> & Partial<Pick<WorkerEnv, 'QRZ_KEY_SECRET_OLD'>>,
   link: { id: number; sealed_key: string | null },
   secretOverride?: string,
 ): Promise<string> {
   if (!link.sealed_key) throw new Error('This link keeps no key on the site.');
-  return openSecret(link.sealed_key, secretOverride ?? secret(env), aad(link.id), INFO);
+  if (secretOverride !== undefined) return openSecret(link.sealed_key, secretOverride, aad(link.id), INFO);
+  try {
+    return await openSecret(link.sealed_key, secret(env), aad(link.id), INFO);
+  } catch (e) {
+    if (!env.QRZ_KEY_SECRET_OLD) throw e;
+    return openSecret(link.sealed_key, env.QRZ_KEY_SECRET_OLD, aad(link.id), INFO);
+  }
 }
 
 /** Salted with the installation's IP_HASH_SALT, so a hash can't be matched across sites. */

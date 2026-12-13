@@ -169,6 +169,8 @@ async function runAdmin(group: string, command: string | null, input: readonly s
     progress: (line: string) => console.error(line),
     fetch,
     ...(interactive ? { confirm: async (q: string) => /^y(es)?$/i.test(await ask(`${q} [y/N]`)), ask } : {}),
+    // 032: `qrz rotate-secret` needs the Worker's secrets: from this shell, or asked for (hidden).
+    secret: async (name: string) => process.env[name] ?? (interactive ? await askSecret(`${name} (hidden): `) : null),
   };
 
   if (group === 'backup' || group === 'restore') {

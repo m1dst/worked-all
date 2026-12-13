@@ -64,7 +64,7 @@ describe('a fresh install, then a second run', () => {
     const steps = c.lines.filter((l) => /^\[\d+\/12\]/.test(l)).map((l) => Number(/^\[(\d+)/.exec(l)![1]));
     expect(steps).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(c.lines.find((l) => l.startsWith('[5/12]'))).toMatch(/created test-club-db/);
-    expect(c.lines.find((l) => l.startsWith('[11/12]'))).toMatch(/secrets set: IP_HASH_SALT, TURNSTILE_SECRET_KEY, MEMBERS_CSV_URL/);
+    expect(c.lines.find((l) => l.startsWith('[11/12]'))).toMatch(/secrets set: IP_HASH_SALT, QRZ_KEY_SECRET, TURNSTILE_SECRET_KEY, MEMBERS_CSV_URL/);
     expect(c.lines).toContain('Your site: https://test-club.example.workers.dev');
     // 015: the closing steps name the season watch and its switch.
     expect(c.lines.join('\n')).toMatch(/the season watch .* is on once those GitHub secrets are set; set the WA_WATCH variable to off to switch it off/);
@@ -80,7 +80,7 @@ describe('a fresh install, then a second run', () => {
     const migrate = f.calls.findIndex((x) => x.args[1] === 'migrations');
     expect(migrate).toBeGreaterThanOrEqual(0);
     expect(migrate).toBeLessThan(f.calls.findIndex((x) => x.args[0] === 'deploy'));
-    expect([...f.secrets].sort()).toEqual(['IP_HASH_SALT', 'MEMBERS_CSV_URL', 'TURNSTILE_SECRET_KEY']);
+    expect([...f.secrets].sort()).toEqual(['IP_HASH_SALT', 'MEMBERS_CSV_URL', 'QRZ_KEY_SECRET', 'TURNSTILE_SECRET_KEY']);
 
     // The database: settings, the country file, the first contest as a draft.
     first = await snapshot(f, c);
@@ -126,7 +126,7 @@ describe('a fresh install, then a second run', () => {
 
   it('never prints a secret value (SC-005)', () => {
     const out = c.lines.join('\n');
-    expect(f.secretValues.length).toBe(3);
+    expect(f.secretValues.length).toBe(4);
     for (const v of f.secretValues) expect(out).not.toContain(v);
     for (const call of f.calls) for (const v of f.secretValues) expect(call.args.join(' ')).not.toContain(v);
   });

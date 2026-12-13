@@ -351,7 +351,7 @@ Account page shows what each pull added.
   - the worst lateness against each link's due time is under an hour;
   - every link is pulled once;
   - no run makes more than 2 QRZ requests (FR-012a).
-- [ ] T038 [US2] Admin, doctor and the season watch (contracts/cli.md):
+- [X] T038 [US2] Admin, doctor and the season watch (contracts/cli.md):
   - `scripts/admin/qrz.ts` with `qrz status` (read-only, no member callsigns) and
     `qrz rotate-secret`:
     - a dry run by default, `--yes` for the live site;
