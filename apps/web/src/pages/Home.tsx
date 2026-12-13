@@ -2,6 +2,7 @@
  * Home (006 US2; contracts/pages.md): the contests running now with the time left to upload and
  * their top five, contests opening soon, the call to action, and recent activity.
  */
+import { Winners } from './HallOfFame.js';
 import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
@@ -26,7 +27,7 @@ interface HomeView {
   contests: HomeContest[];
   activity: { contest: string; callsign: string; label: string; on: string }[];
   /** 007: contests whose results came out in the last 30 days. */
-  winners?: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
+  winners?: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[]; flags?: (string | null)[]; whole?: boolean }[] }[];
   /** 029: the Year on the Air edition showing, for the banner. */
   wrapped?: { year: number } | null;
 }
@@ -121,20 +122,20 @@ export function Home() {
       {view && (view.winners?.length ?? 0) > 0 && (
         <section aria-labelledby="home-winners">
           <h2 id="home-winners">Winners announced</h2>
-          {view.winners!.map((w) => (
-            <div key={w.id}>
-              <h3>
-                <Link to={`/contests/${encodeURIComponent(w.id)}/results`}>{w.title}</Link>
-              </h3>
-              <ul>
-                {w.awards.map((a) => (
-                  <li key={a.title}>
-                    {a.title}: {a.callsigns.join(', ')}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {/* The Hall of Fame's card and winner list, in the same order (owner, 2026-12-13). */}
+          <ul className="cards">
+            {view.winners!.map((w) => (
+              <li key={w.id} className="card">
+                <h3>
+                  <Link to={`/contests/${encodeURIComponent(w.id)}/results`}>{w.title}</Link>
+                </h3>
+                <Winners winners={w.awards.map((a) => ({ table: a.title, callsigns: a.callsigns, flags: a.flags ?? [], whole: a.whole === true }))} />
+                <p>
+                  <Link to={`/contests/${encodeURIComponent(w.id)}/results`}>Full results</Link>
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {view && view.activity.length > 0 && (

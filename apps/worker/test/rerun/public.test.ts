@@ -26,18 +26,20 @@ const imported = async (note?: string) =>
 describe('a re-run contest in public', () => {
   beforeEach(() => scrabbleIn('judging'));
 
-  it('carries the re-run note, and other contests carry none', async () => {
+  it('carries a note only when the organiser gave one, and other contests carry none', async () => {
     await registerContest({ ...scrabble2026, id: 'other-2026', title: 'Other' }, 'open', SETUP_AT);
     await env.DB.prepare("UPDATE contests SET status = 'final' WHERE id = 'other-2026'").run();
     await imported();
     const r = await anon().get(`/contests/${CONTEST}`);
     expect(r.status).toBe(200);
-    expect(r.json.rerun).toEqual({ note: "Played on the club's earlier scoring service in 2026; re-run on this site from the members' logs." });
+    expect(r.json).not.toHaveProperty('rerun');
+    await imported('Re-run from the members’ logs.');
+    expect((await anon().get(`/contests/${CONTEST}`)).json.rerun).toEqual({ note: 'Re-run from the members’ logs.' });
     expect((await anon().get('/contests/other-2026')).json).not.toHaveProperty('rerun');
   });
 
   it('shows a changed note at once (the cached page moves on)', async () => {
-    await imported();
+    await imported('First note.');
     await anon().get(`/contests/${CONTEST}`);
     await imported('Scored again from the logs.');
     expect((await anon().get(`/contests/${CONTEST}`)).json.rerun).toEqual({ note: 'Scored again from the logs.' });

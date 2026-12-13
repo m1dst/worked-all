@@ -45,8 +45,8 @@ describe('GET /hall-of-fame', () => {
       id: 'wac-2015',
       title: 'Worked All Countries 2015 (synthetic test data)',
       winners: [
-        { table: '100W category', callsigns: ['G0ZAA'] },
-        { table: '10W category', callsigns: ['M0ZHH'] },
+        { table: '100W category', callsigns: ['G0ZAA'], flags: ['gb-eng'] },
+        { table: '10W category', callsigns: ['M0ZHH'], flags: ['gb-eng'] },
       ],
     });
   });
@@ -59,9 +59,11 @@ describe('GET /hall-of-fame', () => {
       sourceUrl: 'https://example.test/results/wac-2015',
       note: 'Synthetic test data, not real results.',
     });
-    expect(r.json.tables.map((t: { rows: unknown[] }) => t.rows)).toEqual(
+    // Each row as filed, plus its callsign's flag (owner, 2026-12-13).
+    expect(r.json.tables.map((t: { rows: unknown[] }) => t.rows)).toMatchObject(
       wac2015.tables.map((t) => t.rows.map((x) => ({ ...x, extra: (x as { extra?: string[] }).extra ?? [] }))),
     );
+    expect(r.json.tables[0].rows[0]).toMatchObject({ callsign: 'G0ZAA', flag: 'gb-eng' });
     expect(JSON.stringify(r.json)).not.toContain('organiser:');
     await removeArchiveRow(env.DB, { id: 'wac-2015', table: 0, callsign: 'G0ZAA', actor: 'organiser:t', reason: 'asked', now: NOW });
     expect(JSON.stringify((await pub().get('/hall-of-fame/wac-2015')).json)).not.toContain('G0ZAA');

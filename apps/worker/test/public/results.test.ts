@@ -9,6 +9,7 @@ import { makeAdjustment } from '../../src/results/adjust.js';
 import { finalise } from '../../src/results/finalise.js';
 import { correct } from '../../src/results/correct.js';
 import { clearPublicMemo } from '../../src/public/cache.js';
+import { columnOrder } from '../../src/public/boards.js';
 import { createD1RefStore } from '../../src/refdata/d1-store.js';
 
 const LATER = JUDGING_NOW + 86_400;
@@ -110,8 +111,16 @@ describe('results endpoints', () => {
     expect(home.winners[0]).toMatchObject({ id: 'wae-2027', awards: expect.arrayContaining([expect.objectContaining({ title: 'Overall Winner' })]) });
     expect((await get('/home', JUDGING_NOW + 31 * 86_400)).json.winners).toEqual([]);
 
-    // A segmented contest with one entrant: Period 1 won, Period 2 not awarded.
-    await registerContest(segmentedRules, 'open');
+    // A segmented contest with one entrant: Period 1 won, Period 2 not awarded. Its rules list the
+    // whole-contest award first; it is shown last (owner, 2026-12-13).
+    await registerContest(
+      {
+        ...segmentedRules,
+        leaderboards: [...segmentedRules.leaderboards, { ...segmentedRules.leaderboards[0]!, id: 'all', title: 'The year', segment: undefined }],
+        awards: [{ id: 'overall', title: 'Overall winner', leaderboard: 'all', places: 1 }, ...segmentedRules.awards],
+      },
+      'open',
+    );
     const pid = await playerId('G4OED');
     await env.DB.batch([
       env.DB.prepare(
@@ -119,6 +128,9 @@ describe('results endpoints', () => {
       ).bind(pid),
       env.DB.prepare(
         "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', 'p1', ?1, 5, 5, 5, 1, NULL, '{}', '[]', '{}', 'x', 'h', 0)",
+      ).bind(pid),
+      env.DB.prepare(
+        "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', 'all', ?1, 5, 5, 5, 1, NULL, '{}', '[]', '{}', 'x', 'h', 0)",
       ).bind(pid),
     ]);
     await setStatus('seg-2027', 'judging');
@@ -129,6 +141,73 @@ describe('results endpoints', () => {
       { id: 'p2', title: 'Period 2', winners: [] },
     ]);
     expect(seg.awards.find((a: { id: string }) => a.id === 'p2-winner').places).toEqual([{ place: 1, shared: false, winners: [] }]);
+    expect(seg.awards.map((a: { id: string }) => a.id)).toEqual(['p1-winner', 'p2-winner', 'overall']);
+    const segHof = (await get('/hall-of-fame')).json.years.flatMap((y: { schemes: unknown[] }) => y.schemes).find((x: { id: string }) => x.id === 'seg-2027');
+    expect(segHof.winners.map((w: { table: string; whole: boolean }) => [w.table, w.whole])).toEqual([
+      ['Period 1 winner', false],
+      ['Overall winner', true],
+    ]);
+    const segHome = (await get('/home')).json.winners.find((w: { id: string }) => w.id === 'seg-2027');
+    expect(segHome.awards).toEqual([
+      { title: 'Period 1 winner', callsigns: ['G4OED'], flags: [null], whole: false },
+      { title: 'Overall winner', callsigns: ['G4OED'], flags: [null], whole: true },
+    ]);
+  });
+});
+
+describe('a period table lists only those who took part (owner, 2026-12-13)', () => {
+  beforeEach(async () => {
+    await resetDb();
+    await seasonInJudging();
+  });
+
+  it('leaves out a zero row on a period table, live and final, and in its count; the whole tables keep everyone', async () => {
+    await registerContest(
+      {
+        ...segmentedRules,
+        leaderboards: [...segmentedRules.leaderboards, { ...segmentedRules.leaderboards[0]!, id: 'all', title: 'The year', segment: undefined }],
+      },
+      'open',
+    );
+    const score = (pid: number, board: string, total: number, breakdown: Record<string, number>) =>
+      env.DB.prepare(
+        "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', ?2, ?1, ?3, ?3, ?3, 1, NULL, ?4, '[]', '{}', 'x', 'h', 0)",
+      ).bind(pid, board, total, JSON.stringify(breakdown));
+    const [g, m] = [await playerId('G4OED'), await playerId('M1DST')];
+    await env.DB.batch([
+      ...[g, m].map((pid) =>
+        env.DB.prepare(
+          "INSERT INTO entries (contest_id, player_id, status, entered_at, entered_by, updated_at) VALUES ('seg-2027', ?1, 'active', 0, 'entrant', 0)",
+        ).bind(pid),
+      ),
+      score(g, 'p1', 5, { CW: 5 }),
+      score(g, 'p2', 3, { CW: 3 }),
+      score(g, 'all', 8, { CW: 8 }),
+      score(m, 'p1', 4, { CW: 4 }),
+      score(m, 'p2', 0, { CW: 0 }),
+      score(m, 'all', 4, { CW: 4 }),
+    ]);
+    const calls = (rows: { callsign: string }[]) => rows.map((r) => r.callsign);
+    expect(calls((await get('/contests/seg-2027/boards/p2')).json.rows)).toEqual(['G4OED']);
+    expect(calls((await get('/contests/seg-2027/boards/p1')).json.rows)).toEqual(['G4OED', 'M1DST']);
+    expect(calls((await get('/contests/seg-2027/boards/all')).json.rows)).toEqual(['G4OED', 'M1DST']);
+
+    await setStatus('seg-2027', 'judging');
+    await finalise(env.DB, { contestId: 'seg-2027', actor: 'j', reason: 'r', now: JUDGING_NOW });
+    clearPublicMemo();
+    expect(calls((await get('/contests/seg-2027/boards/p2')).json.rows)).toEqual(['G4OED']);
+    expect(calls((await get('/contests/seg-2027/results/boards/p2')).json.rows)).toEqual(['G4OED']);
+    expect(calls((await get('/contests/seg-2027/results/boards/all')).json.rows)).toEqual(['G4OED', 'M1DST']);
+    const boards = (await get('/contests/seg-2027/results')).json.boards as { id: string; entrants: number }[];
+    // Month columns in the periods' order, not alphabetically.
+    expect(columnOrder({ period: { segments: [{ id: 'jan' }, { id: 'feb' }, { id: 'mar' }] } } as never, ['mar', 'CW', 'feb', 'jan', 'apr'])).toEqual([
+      'jan',
+      'feb',
+      'mar',
+      'CW',
+      'apr',
+    ]);
+    expect(Object.fromEntries(boards.map((b) => [b.id, b.entrants]))).toEqual({ p1: 2, p2: 1, all: 2 });
   });
 });
 

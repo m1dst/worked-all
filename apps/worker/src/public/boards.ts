@@ -210,6 +210,28 @@ function tilesOf(contest: Contest, board: Contest['leaderboards'][number]): { ti
 }
 
 /** The board as the public sees it, or null when the contest or board isn't public. */
+/**
+ * Owner, 2026-12-13: a period's table (a month) lists only entrants who took part in that period.
+ * A row with nothing scored (a zero total and a zero breakdown) is left out; zeros rank last, so no
+ * one else's place changes. The whole-contest tables still list every entrant.
+ */
+/**
+ * A table's breakdown columns (owner, 2026-12-13): the contest's periods in their own order (a
+ * year's January, February, …), then any other columns alphabetically.
+ */
+export function columnOrder(contest: Pick<Contest, 'period'>, keys: Iterable<string>): string[] {
+  const periods = (contest.period.segments ?? []).map((s) => s.id);
+  const at = (k: string) => {
+    const i = periods.indexOf(k);
+    return i < 0 ? periods.length : i;
+  };
+  return [...new Set(keys)].sort((a, b) => at(a) - at(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+export function tookPart(board: { segment?: string | undefined }, total: number, breakdown: Record<string, number>): boolean {
+  return !board.segment || total !== 0 || Object.values(breakdown).some((v) => v !== 0);
+}
+
 export async function boardView(db: D1Database, contestId: string, boardId: string): Promise<BoardView | null> {
   const c = await db
     .prepare("SELECT id, title, status, rules_json FROM contests WHERE id = ?1 AND status <> 'draft'")
@@ -224,23 +246,28 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
     const rec = await finalRecord(db, contestId, boardId);
     if (rec) {
       const rows = rec.get(boardId) ?? [];
-      const keys = [...new Set(rows.flatMap((r) => Object.keys(JSON.parse(r.breakdown_json) as object)))].sort();
+      const keys = columnOrder(
+        contest,
+        rows.flatMap((r) => Object.keys(JSON.parse(r.breakdown_json) as object)),
+      );
       return {
         board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...tilesOf(contest, board) },
         contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
         boards: visible.map((b) => ({ id: b.id, title: b.title })),
         snapshotWeek: null,
-        rows: rows.map((r) => ({
-          rank: r.rank,
-          callsign: r.callsign,
-          group: contest.entry.groups ? r.grp : null,
-          total: r.total,
-          breakdown: JSON.parse(r.breakdown_json) as Record<string, number>,
-          bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
-          adjustment: r.adjustment,
-          avatar: r.avatar ?? null,
-          ...homeFlag(r.home),
-        })),
+        rows: rows
+          .filter((r) => tookPart(board, r.total, JSON.parse(r.breakdown_json) as Record<string, number>))
+          .map((r) => ({
+            rank: r.rank,
+            callsign: r.callsign,
+            group: contest.entry.groups ? r.grp : null,
+            total: r.total,
+            breakdown: JSON.parse(r.breakdown_json) as Record<string, number>,
+            bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
+            adjustment: r.adjustment,
+            avatar: r.avatar ?? null,
+            ...homeFlag(r.home),
+          })),
       };
     }
   }
@@ -254,12 +281,15 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
       .bind(contestId, boardId)
       .all<{ week: string; player_id: number; rank: number }>(),
   ]);
-  const ranked = rankScores(contest, boardId, rows);
+  const ranked = rankScores(contest, boardId, rows).filter((r) => tookPart(board, r.score.total, r.score.breakdown));
   const avatars = new Map(rows.map((r) => [r.player_id, r.avatar ?? null]));
   const homes = new Map(rows.map((r) => [r.player_id, r.home]));
   const before = new Map(snap.results.map((s) => [s.player_id, s.rank]));
   const week = snap.results[0]?.week ?? null;
-  const keys = [...new Set(ranked.flatMap((r) => Object.keys(r.score.breakdown)))].sort();
+  const keys = columnOrder(
+    contest,
+    ranked.flatMap((r) => Object.keys(r.score.breakdown)),
+  );
   return {
     board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...tilesOf(contest, board) },
     contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },

@@ -70,7 +70,6 @@ off       visitor's choice is off: nothing loaded until they press the button
 idle      loading or loaded, waiting for the first gesture
 playing   gain fading in or at its level
 paused    tab hidden (resumes on visible)
-ended     faded out at the last card (button shows "Music off"; a press plays again)
 blocked   play() rejected; the next button press tries again
 error     the track failed to load or decode: button shows "Music unavailable"
 ```
@@ -80,8 +79,6 @@ Transitions:
 - `idle → playing` on the first gesture;
 - `playing ⇄ off` on the button;
 - `playing → paused → playing` on visibility;
-- `playing → ended` on the last card;
-- `ended → playing` on the button;
 - any state → `error` on a media error.
 
 ## Card motion (static, in `motion.ts`)

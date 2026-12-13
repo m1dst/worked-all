@@ -153,7 +153,8 @@ Decisions for [plan.md](plan.md). Each gives the decision, why, and what else wa
 ## R9. Fading out, pausing and leaving
 
 - **Decision**:
-  - **Last card:** reaching it fades out over 3 s and pauses. Going back doesn't restart the music
+  - **Last card** (superseded 2026-12-13: the owner asked for no end fade, so the music plays on):
+    reaching it fades out over 3 s and pauses. Going back doesn't restart the music
     by itself, but the button shows "Music off" and a press starts it again.
   - **Hidden tab:** `visibilitychange` to hidden pauses at once, without a fade (no one hears it).
     Visible again resumes with a short 0.5 s fade-in, if the music was playing.

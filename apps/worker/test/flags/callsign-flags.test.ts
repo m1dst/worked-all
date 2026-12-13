@@ -121,9 +121,28 @@ describe('published results', () => {
   });
 
   it('Hall of Fame site winners carry flags parallel to their callsigns', async () => {
-    const hof = await hallOfFameView(db(), NOW);
+    const hof = await hallOfFameView(db(), createD1RefStore(db()), NOW);
     const site = hof.years.flatMap((y) => y.schemes).find((s) => s.kind === 'site' && s.id === 'wae-2027')!;
-    expect(site.winners).toEqual([{ table: 'Winner', callsigns: ['G4AAA'], flags: ['gb-eng'] }]);
+    expect(site.winners).toEqual([{ table: 'Winner', callsigns: ['G4AAA'], flags: ['gb-eng'], whole: false }]);
+  });
+
+  it('Hall of Fame archived winners carry flags from their callsigns (owner, 2026-12-13)', async () => {
+    await db().batch([
+      db().prepare(
+        "INSERT INTO archive_schemes (id, title, year, imported_at, imported_by, reason) VALUES ('wac-2015', 'WAC 2015', 2015, 0, 'organiser:t', 'r')",
+      ),
+      db().prepare("INSERT INTO archive_tables (scheme_id, position, title, columns_json) VALUES ('wac-2015', 0, 'Overall', '[]')"),
+      ...['GM0ZAA', 'G0ZAB', 'ZZ9ZZZ'].map((call, i) =>
+        db()
+          .prepare(
+            "INSERT INTO archive_rows (scheme_id, table_position, row, place, callsign, score, extra_json) VALUES ('wac-2015', 0, ?1, 1, ?2, '10', '[]')",
+          )
+          .bind(i, call),
+      ),
+    ]);
+    const hof = await hallOfFameView(db(), createD1RefStore(db()), NOW);
+    const archived = hof.years.flatMap((y) => y.schemes).find((s) => s.id === 'wac-2015')!;
+    expect(archived.winners).toEqual([{ table: 'Overall', callsigns: ['GM0ZAA', 'G0ZAB', 'ZZ9ZZZ'], flags: ['gb-sct', 'gb-eng', null] }]);
   });
 });
 
@@ -141,7 +160,7 @@ describe('statements', () => {
       entrant: await count((d) => entrantView(d, createD1RefStore(d), 'wae-2027', 'G4AAA', NOW)),
       results: await count((d) => resultsView(d, 'wae-2027', contest, 'WAE', 'final')),
       resultsBoard: await count((d) => resultsBoardView(d, 'wae-2027', contest, 'overall')),
-      hallOfFame: await count((d) => hallOfFameView(d, NOW)),
+      hallOfFame: await count((d) => hallOfFameView(d, createD1RefStore(d), NOW)),
     }).toEqual(BEFORE);
   });
 });

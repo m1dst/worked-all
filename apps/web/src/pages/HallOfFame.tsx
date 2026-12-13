@@ -15,7 +15,7 @@ import { ColumnHeader } from '../frame/InfoTip.js';
 
 type Scheme =
   | { kind: 'site'; id: string; title: string; status: string; winners?: { table: string; callsigns: string[]; flags?: (string | null)[] }[] }
-  | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[] }[] };
+  | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[]; flags?: (string | null)[] }[] };
 
 interface Archived {
   id: string;
@@ -25,15 +25,16 @@ interface Archived {
   endsOn: string | null;
   sourceUrl: string | null;
   note: string | null;
-  tables: { title: string; columns: string[]; rows: { place: number; callsign: string; score: string; extra: string[] }[] }[];
+  tables: { title: string; columns: string[]; rows: { place: number; callsign: string; flag?: string; score: string; extra: string[] }[] }[];
 }
 
 /** A table's winners: each callsign links to QRZ.com (021 US3), with the cup beside the table's name. */
-function Winners({ winners }: { winners: { table: string; callsigns: string[]; flags?: (string | null)[] }[] }) {
+export function Winners({ winners }: { winners: { table: string; callsigns: string[]; flags?: (string | null)[]; whole?: boolean }[] }) {
   return (
     <ul className="winners">
-      {winners.map((w) => (
-        <li key={w.table}>
+      {winners.map((w, i) => (
+        // The first whole-contest award after the period awards is set apart (owner, 2026-12-13).
+        <li key={w.table} className={w.whole && i > 0 && !winners[i - 1]!.whole ? 'winners__whole' : undefined}>
           <Cup /> {w.table}:{' '}
           {w.callsigns.map((c, i) => (
             <span key={c}>
@@ -183,6 +184,7 @@ export function ArchivedScheme({ id }: { id: string }) {
                   <tr key={r.callsign}>
                     <td className="league__place">{r.place}</td>
                     <td className="league__call">
+                      {r.flag && <Flag code={r.flag} />}
                       <QrzLink callsign={r.callsign} />
                       {r.place === 1 && <OverallMark label={winner} />}
                     </td>

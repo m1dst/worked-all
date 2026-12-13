@@ -31,7 +31,6 @@ function fakeSound(initial: SoundState = 'idle') {
     subscribe: (fn) => (subs.add(fn), () => subs.delete(fn)),
     gesture: () => calls.push('gesture'),
     toggle: () => calls.push('toggle'),
-    lastCard: () => calls.push('lastCard'),
     dispose: () => calls.push('dispose'),
   };
   const become = (s: SoundState) =>
@@ -81,8 +80,6 @@ describe('the Music button', () => {
     f.become('playing');
     expect(button().textContent).toBe('Music on');
     expect(f.root.getAttribute('data-sound')).toBe('playing');
-    f.become('ended');
-    expect(button().textContent).toBe('Music off');
     f.become('error');
     expect(button().textContent).toBe('Music unavailable');
     expect(button().getAttribute('aria-disabled')).toBe('true');
@@ -118,10 +115,10 @@ describe('the Music button', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeDefined();
   });
 
-  it('the last card fades the music out; leaving lets it go', () => {
+  it('the music plays on through the last card; leaving lets it go', () => {
     const f = show(MUSIC);
     fireEvent.keyDown(document.body, { key: 'End' });
-    expect(f.calls).toContain('lastCard');
+    expect(f.calls).toEqual(['gesture']);
     f.unmount();
     expect(f.calls.at(-1)).toBe('dispose');
   });

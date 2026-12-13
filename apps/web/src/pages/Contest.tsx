@@ -2,16 +2,18 @@
  * A contest's public page (006 US2): tabs Overview, Rules, Leaderboards, Activity and Changelog,
  * each its own URL (`/contests/:id`, `/contests/:id/rules`, …). Results arrive with feature 007.
  */
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
-import { Results } from './Results.js';
 import { useApp } from '../lib/app-state.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { api, formatUtc } from '../lib/site.js';
 import { RulesView, type RulesViewData } from '../public/rules-view.js';
 import { Explained } from '../frame/InfoTip.js';
 import { Flag } from '../frame/Flag.js';
+
+// The Results tab loads on its own (its award and fun cards), keeping the main bundle in budget.
+const Results = lazy(() => import('./Results.js').then((m) => ({ default: m.Results })));
 
 export type ContestTab = 'overview' | 'rules' | 'leaderboards' | 'results' | 'activity' | 'changelog';
 
@@ -238,7 +240,11 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
       )}
       {tab === 'rules' && <Rules id={o.id} />}
       {tab === 'leaderboards' && <Boards o={o} top />}
-      {tab === 'results' && <Results contestId={o.id} {...(revision ? { revision } : {})} />}
+      {tab === 'results' && (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <Results contestId={o.id} {...(revision ? { revision } : {})} />
+        </Suspense>
+      )}
       {tab === 'activity' && <Lines id={o.id} kind="activity" />}
       {tab === 'changelog' && <Lines id={o.id} kind="changelog" />}
     </>

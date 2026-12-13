@@ -1,10 +1,10 @@
-/** 025 T027 (FR-018): a contest re-run from members' logs says so on its Overview and Results tabs. */
+/** 025 T027 (FR-018, amended 2026-12-13): a re-run contest shows the organiser's note, if given, on its Overview and Results tabs. */
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { CONFIG, fakeApi } from '../test-api.js';
 
-const NOTE = "Played on the club's earlier scoring service in 2026; re-run on this site from the members' logs.";
+const NOTE = 'Scored again on this site from the members’ logs.';
 const OVERVIEW = {
   id: 'scrabble-2026',
   title: 'Scrabble 2026',

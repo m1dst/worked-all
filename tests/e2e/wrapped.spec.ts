@@ -209,8 +209,8 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
       if (phone) await page.locator('.wrap-card:not(.wrap-ghost) .wrap-half--next').tap();
       else await page.keyboard.press('ArrowRight');
       await expect(page.locator('h2.wrap-title')).toBeFocused();
-      // 033: the music started with the first move (and fades out on the last card).
-      await expect(story).toHaveAttribute('data-sound', i + 1 === of ? /^(playing|ended)$/ : 'playing');
+      // 033: the music started with the first move and plays on, the last card included.
+      await expect(story).toHaveAttribute('data-sound', 'playing');
       await expect(page.getByRole('button', { name: /^Music/ })).toBeVisible();
       // 033: the new card arrives with its transition; nothing runs past 3 s, the old card past 0.7 s.
       await expect(arriving(page)).toHaveAttribute('data-transition', /^(zoom|sweep|wipe|flip|rise|slide)$/);
@@ -227,10 +227,10 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
   await test.step('033: the Music button, a mute kept across a reload, the track in byte ranges', async () => {
     expect(music.some((m) => m.status === 206)).toBe(true);
     const button = page.getByRole('button', { name: /^Music/ });
-    await button.focus();
-    await page.keyboard.press('Enter');
-    await expect(story).toHaveAttribute('data-sound', /^(playing|loading)$/);
+    // The music plays on through the last card (owner, 2026-12-13), so it is still on here.
+    await expect(story).toHaveAttribute('data-sound', 'playing');
     await expect(button).toHaveText('Music on');
+    await button.focus();
     await page.keyboard.press('Enter');
     await expect(story).toHaveAttribute('data-sound', 'off');
     await expect(button).toHaveText('Music off');

@@ -180,9 +180,6 @@ export function Player({
     // makeSound is fixed for a player's life; a new track version makes a new sound.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [musicUrl]);
-  useEffect(() => {
-    if (index === last) sound.current?.lastCard();
-  }, [index, last]);
 
   const onDown = (e: PointerEvent) => {
     down.current = { x: e.clientX, y: e.clientY };
@@ -276,19 +273,19 @@ export function Player({
           )}
         </div>
         <div className="wrap-controls">
-          <button type="button" className="wrap-button" onClick={() => go(index - 1)} disabled={index === 0}>
+          <button type="button" className="btn wrap-button" onClick={() => go(index - 1)} disabled={index === 0}>
             Back
           </button>
-          <button type="button" className="wrap-button" onClick={() => setPlaying((p) => !p)} disabled={!playing && index === last}>
+          <button type="button" className="btn wrap-button" onClick={() => setPlaying((p) => !p)} disabled={!playing && index === last}>
             {playing ? 'Pause' : 'Play'}
           </button>
-          <button type="button" className="wrap-button" onClick={() => go(index + 1)} disabled={index === last}>
+          <button type="button" className="btn btn--primary wrap-button" onClick={() => go(index + 1)} disabled={index === last}>
             Next
           </button>
           {onShare && (
             <button
               type="button"
-              className="wrap-button"
+              className="btn wrap-button"
               onClick={() => {
                 setPlaying(false);
                 onShare(card);

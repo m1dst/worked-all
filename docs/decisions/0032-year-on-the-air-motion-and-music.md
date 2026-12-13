@@ -43,8 +43,8 @@ These constraints shape the choice:
   - **Starting:** on the first activating event in the story (`pointerup`, `click` or `keydown`).
   - **The Music button:** a real button with "Music on/off" in words. The choice is kept in
     `localStorage`, never sent.
-  - **Stopping:** the music fades out on the last card, on leaving and on muting, and pauses while
-    the tab is hidden (R6–R10).
+  - **Stopping:** the music fades out on leaving and on muting, and pauses while the tab is hidden
+    (R6–R10). It plays on through the last card: the owner dropped the end fade on 2026-12-13.
 - **The track is installation data in D1.**
   - **Storage:** chunks of 96 KiB in `soundtrack_chunks`, with its details (version, type, size,
     SHA-256, title, artist, licence) in the `wrapped.music` setting, so `config` and the Help credit

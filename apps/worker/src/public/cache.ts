@@ -14,8 +14,9 @@ const MAX_CACHED_BYTES = 1_048_576;
  * deploy that changes what a response holds rebuilds what was cached before, instead of serving it
  * until the data next changes. Bump it whenever a public response gains, loses or changes a field.
  * f1: 028 country flags.
+ * f2: awards in showing order, the whole-contest awards last (owner, 2026-12-13).
  */
-export const PUBLIC_VIEWS_FORMAT = 'f1';
+export const PUBLIC_VIEWS_FORMAT = 'f2';
 const memo = new Map<string, { version: string; json: string; at: number }>();
 const MAX_MEMO = 200;
 

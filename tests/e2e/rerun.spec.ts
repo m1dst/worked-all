@@ -55,11 +55,15 @@ test('a finished contest re-run from members’ logs, finalised, and claimed', a
   expect(dry.problems, JSON.stringify(dry.otherContests)).toEqual([]);
   expect(dry.entrants.map((e) => e.account)).toEqual(['new', 'new', 'new']);
 
-  const out = cliAt('admin', ['contest', 'rerun', ID, '--from', source, '--reason', 'e2e re-run', '--yes'], LATER);
+  const out = cliAt(
+    'admin',
+    ['contest', 'rerun', ID, '--from', source, '--reason', 'e2e re-run', '--note', 'Scored again on this site from the members’ logs.', '--yes'],
+    LATER,
+  );
   expect(out).toMatch(/Rebuilt .*: 3 entrants scored\./);
 
   await page.goto(`/contests/${ID}`);
-  await expect(page.getByText("Played on the club's earlier scoring service in 2026; re-run on this site from the members' logs.")).toBeVisible();
+  await expect(page.getByText('Scored again on this site from the members’ logs.')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto(`/contests/${ID}/leaderboards/year`);
   const g0tst = page.getByRole('row').filter({ hasText: calls.G0TST! });
@@ -69,7 +73,7 @@ test('a finished contest re-run from members’ logs, finalised, and claimed', a
 
   cliAt('results', ['finalise', ID, '--reason', 'e2e results night', '--yes'], LATER);
   await page.goto(`/contests/${ID}/results`);
-  await expect(page.getByText("Played on the club's earlier scoring service in 2026; re-run on this site from the members' logs.")).toBeVisible();
+  await expect(page.getByText('Scored again on this site from the members’ logs.')).toBeVisible();
   await expect(page.getByText(calls.G0TST!).first()).toBeVisible();
 
   // The member claims the imported record: no key existed until the recovery code.

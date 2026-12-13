@@ -10,7 +10,9 @@ const HOF = {
     { year: 2027, schemes: [{ kind: 'site', id: 'wae-2027', title: 'Worked All Europe 2027', status: 'In progress' }] },
     {
       year: 2015,
-      schemes: [{ kind: 'archive', id: 'wac-2015', title: 'Worked All Countries 2015', winners: [{ table: '100W category', callsigns: ['G0ZAA'] }] }],
+      schemes: [
+        { kind: 'archive', id: 'wac-2015', title: 'Worked All Countries 2015', winners: [{ table: '100W category', callsigns: ['G0ZAA'], flags: ['gb-eng'] }] },
+      ],
     },
   ],
 };
@@ -22,7 +24,7 @@ const SCHEME = {
   endsOn: null,
   sourceUrl: 'https://example.test/results/wac-2015',
   note: null,
-  tables: [{ title: '100W category', columns: ['Club'], rows: [{ place: 1, callsign: 'G0ZAA', score: '212', extra: ['Swindon'] }] }],
+  tables: [{ title: '100W category', columns: ['Club'], rows: [{ place: 1, callsign: 'G0ZAA', flag: 'gb-eng', score: '212', extra: ['Swindon'] }] }],
 };
 
 beforeEach(() => {
@@ -44,6 +46,7 @@ describe('Hall of Fame', () => {
     const winner = screen.getByRole('link', { name: 'G0ZAA on QRZ.com (opens in a new tab)' });
     expect(winner.closest('li')!.textContent).toBe(' 100W category: G0ZAA');
     expect(winner.getAttribute('href')).toBe('https://www.qrz.com/db/G0ZAA'); // 021: winners link to QRZ.com
+    expect(winner.closest('li')!.querySelector('img.flag')!.getAttribute('src')).toBe('/flags/gb-eng.png'); // past winners have flags too
     expect(screen.getByRole('link', { name: 'Worked All Countries 2015' }).getAttribute('href')).toBe('/hall-of-fame/wac-2015');
   });
 
@@ -61,6 +64,8 @@ describe('Hall of Fame', () => {
     expect(within(t).getAllByRole('link', { name: /on QRZ\.com/ }).length).toBeGreaterThan(0);
     expect(within(t).getAllByText(/winner/).length).toBeGreaterThan(0);
     expect(screen.getByText(/^(Overall winner|Winner)$/, { selector: '.chip' })).toBeTruthy(); // 021: the league key
+    // Every past callsign has its flag, worked out from the callsign (owner, 2026-12-13).
+    expect([...t.querySelectorAll('img.flag')].map((i) => i.getAttribute('src'))).toEqual(['/flags/gb-eng.png']);
   });
 });
 

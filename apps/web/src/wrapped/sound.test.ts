@@ -162,20 +162,14 @@ describe('the story’s music', () => {
     expect(f.store.get(STORAGE_KEY)).toBe('on');
   });
 
-  it('the last card fades it out over 3 s; the button plays it again', async () => {
+  it('has no end of its own: the track loops until the visitor mutes it or leaves', async () => {
     const f = fakes();
     const s = createSound(MUSIC, f.deps);
     s.gesture();
     await flush();
-    s.lastCard();
-    expect(s.state).toBe('ended');
-    expect(f.ramps.at(-1)).toEqual([0, FADE.end]);
-    await vi.advanceTimersByTimeAsync(FADE.end * 1000);
-    expect(f.audios[0]!.paused).toBe(true);
-    s.gesture();
-    expect(s.state).toBe('ended');
-    s.toggle();
-    await flush();
+    expect(f.audios[0]!.loop).toBe(true);
+    expect('lastCard' in s).toBe(false);
+    expect(Object.keys(FADE)).not.toContain('end');
     expect(s.state).toBe('playing');
   });
 

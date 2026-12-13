@@ -3,10 +3,11 @@
  * from a published revision's record: podiums, per-segment winners, the board list and adjustments
  * (effect and public reason only, never a private note). Board tables are a separate request.
  */
+import { awardsInShowingOrder } from './award-order.js';
 import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
-import { AVATAR_JOIN, columnLabel } from './boards.js';
+import { AVATAR_JOIN, columnLabel, columnOrder, tookPart } from './boards.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ResultsView {
@@ -71,7 +72,14 @@ export async function resultsView(
       )
       .bind(contestId, n),
     db.prepare(`SELECT ref, player_id, award_id, place FROM certificates WHERE kind = 'award' AND ${CERTS_IN}`).bind(contestId, n),
-    db.prepare('SELECT board, COUNT(*) AS n FROM result_rows WHERE contest_id = ?1 AND revision = ?2 GROUP BY board').bind(contestId, n),
+    // A period's count leaves out entrants who didn't take part in it, as its table does (tookPart).
+    db
+      .prepare(
+        `SELECT board, COUNT(*) AS n,
+                SUM(CASE WHEN total <> 0 OR EXISTS (SELECT 1 FROM json_each(breakdown_json) WHERE value <> 0) THEN 1 ELSE 0 END) AS took
+           FROM result_rows WHERE contest_id = ?1 AND revision = ?2 GROUP BY board`,
+      )
+      .bind(contestId, n),
     db
       .prepare(
         `SELECT p.callsign, a.kind, a.board, a.amount, a.public_reason, a.published_in FROM adjustments a JOIN players p ON p.id = a.player_id
@@ -103,7 +111,7 @@ export async function resultsView(
     (certs!.results as { ref: string; player_id: number; award_id: string; place: number }[]).map((c) => [`${c.award_id}|${c.place}|${c.player_id}`, c.ref]),
   );
   const order = (contest.awards ?? []).map((a) => a.id);
-  const view: ResultsView['awards'] = order
+  const inRulesOrder: ResultsView['awards'] = order
     .map((id) => aw.filter((a) => a.award_id === id))
     .filter((rows) => rows.length > 0)
     .map((rows) => {
@@ -120,7 +128,9 @@ export async function resultsView(
       });
       return { id: rows[0]!.award_id, title: rows[0]!.title, board: rows[0]!.board, segment: rows[0]!.segment, places };
     });
-  const n4 = new Map((counts!.results as { board: string; n: number }[]).map((x) => [x.board, x.n]));
+  const view = awardsInShowingOrder(inRulesOrder, order);
+  const segmentOf = new Map(contest.leaderboards.map((b) => [b.id, b.segment]));
+  const n4 = new Map((counts!.results as { board: string; n: number; took: number }[]).map((x) => [x.board, segmentOf.get(x.board) ? x.took : x.n]));
   const visible = contest.leaderboards.filter((b) => !b.hidden);
   const boardTitle = (id: string) => contest.leaderboards.find((b) => b.id === id)?.title ?? id;
   const segments = (contest.period.segments ?? []).map((s) => ({
@@ -226,8 +236,13 @@ export async function resultsBoardView(
         home: string | null;
       }>()
   ).results;
-  const parsed = rows.map((r) => ({ ...r, breakdown: JSON.parse(r.breakdown_json) as Record<string, number> }));
-  const keys = [...new Set(parsed.flatMap((r) => Object.keys(r.breakdown)))].sort();
+  const parsed = rows
+    .map((r) => ({ ...r, breakdown: JSON.parse(r.breakdown_json) as Record<string, number> }))
+    .filter((r) => tookPart(board, r.total, r.breakdown));
+  const keys = columnOrder(
+    contest,
+    parsed.flatMap((r) => Object.keys(r.breakdown)),
+  );
   return {
     board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })) },
     revision: n,

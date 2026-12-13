@@ -224,6 +224,15 @@ async function countryTable(store: RefStore, id: string): Promise<CountryTable> 
 }
 
 /**
+ * The newest applied country file's table, or null when none is held: for working out a home country
+ * from a callsign where no entry records one (the Hall of Fame's archived winners). Cached as above.
+ */
+export async function latestCountryTable(store: RefStore): Promise<CountryTable | null> {
+  const v = await store.latestVersion();
+  return v ? countryTable(store, v.id) : null;
+}
+
+/**
  * List snapshots, cached per isolate by version: a stored list's revision `n` is rebuilt from the
  * periods opened at or before `n` (FR-032), so it never changes once taken.
  */

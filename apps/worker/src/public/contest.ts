@@ -10,9 +10,10 @@ import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFor } from '../scoring/contest-cache.js';
 import { amendmentChangelog } from '../contests/amend.js';
 import { recentActivity, type ActivityLine } from './activity.js';
+import { awardsInShowingOrder } from './award-order.js';
 import { boardView, cachedStandings, type BoardView } from './boards.js';
 import { cachedJson } from './cache.js';
-import { countriesList, type CountryItem } from './countries.js';
+import { countriesList, homeFlag, type CountryItem } from './countries.js';
 import { contestVersionStmt } from './versions.js';
 import { rulesBingo } from './bingo.js';
 import { SHOWING_SQL } from '../wrapped/view.js';
@@ -41,7 +42,7 @@ export interface HomeView {
   }[];
   activity: ActivityLine[];
   /** 007 (FR-024): contests whose results were published in the last 30 days, with their winners. */
-  winners: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
+  winners: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[]; flags: (string | null)[]; whole: boolean }[] }[];
   /** 029: the newest Year on the Air edition showing, for the banner; null when none is. */
   wrapped: { year: number } | null;
 }
@@ -52,25 +53,56 @@ async function recentWinners(db: D1Database, now: number): Promise<HomeView['win
   const rows = (
     await db
       .prepare(
-        `SELECT c.id, c.title, f.published_at, a.award_id, a.title AS award, a.callsign
+        `SELECT c.id, c.title, c.rules_json, f.published_at, a.award_id, a.title AS award, a.segment, a.callsign, he.home_entity AS home
            FROM contests c JOIN result_revisions f ON f.contest_id = c.id AND f.revision = 1
            JOIN award_results a ON a.contest_id = c.id AND a.place = 1 AND a.player_id IS NOT NULL
                 AND a.revision = (SELECT MAX(revision) FROM result_revisions r WHERE r.contest_id = c.id)
+           LEFT JOIN entries he ON he.contest_id = a.contest_id AND he.player_id = a.player_id
           WHERE c.status = 'final' AND f.published_at >= ?1
           ORDER BY f.published_at DESC, c.id, a.award_id, a.seq`,
       )
       .bind(now - WINNERS_DAYS * 86_400)
-      .all<{ id: string; title: string; published_at: number; award_id: string; award: string; callsign: string }>()
+      .all<{
+        id: string;
+        title: string;
+        rules_json: string;
+        published_at: number;
+        award_id: string;
+        award: string;
+        segment: string | null;
+        callsign: string;
+        home: string | null;
+      }>()
   ).results;
-  const out = new Map<string, HomeView['winners'][number] & { byAward: Map<string, { title: string; callsigns: string[] }> }>();
+  type Won = { id: string; segment: string | null; title: string; callsigns: string[]; flags: (string | null)[] };
+  const out = new Map<string, Omit<HomeView['winners'][number], 'awards'> & { order: string[]; byAward: Map<string, Won> }>();
   for (const r of rows) {
     const c =
       out.get(r.id) ??
-      out.set(r.id, { id: r.id, title: r.title, publishedAt: new Date(r.published_at * 1000).toISOString(), awards: [], byAward: new Map() }).get(r.id)!;
-    const a = c.byAward.get(r.award_id) ?? c.byAward.set(r.award_id, { title: r.award, callsigns: [] }).get(r.award_id)!;
+      out
+        .set(r.id, {
+          id: r.id,
+          title: r.title,
+          publishedAt: new Date(r.published_at * 1000).toISOString(),
+          order: ((JSON.parse(r.rules_json) as Contest).awards ?? []).map((a) => a.id),
+          byAward: new Map(),
+        })
+        .get(r.id)!;
+    const a =
+      c.byAward.get(r.award_id) ?? c.byAward.set(r.award_id, { id: r.award_id, segment: r.segment, title: r.award, callsigns: [], flags: [] }).get(r.award_id)!;
     a.callsigns.push(r.callsign);
+    a.flags.push(homeFlag(r.home).flag ?? null);
   }
-  return [...out.values()].map(({ byAward, ...c }) => ({ ...c, awards: [...byAward.values()] }));
+  // Period awards first, in the rules' order; whole-contest awards (the overall winner) last.
+  return [...out.values()].map(({ byAward, order, ...c }) => ({
+    ...c,
+    awards: awardsInShowingOrder([...byAward.values()], order).map((a) => ({
+      title: a.title,
+      callsigns: a.callsigns,
+      flags: a.flags,
+      whole: a.segment === null,
+    })),
+  }));
 }
 
 const visibleBoards = (c: Contest) => c.leaderboards.filter((b) => !b.hidden);

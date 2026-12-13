@@ -112,9 +112,9 @@ results commands, then check the public results, winners and a certificate.
    scores equal the club's published 2026 league table.
 2. **Given** finalised results, **When** a visitor opens the home page or the contest, **Then**
    Scrabble 2026 is listed with its winners, and each winner's certificate opens and verifies.
-3. **Given** an imported contest, **When** a visitor looks at the results, **Then** a note says the
-   contest was played on the club's earlier scoring service in 2026 and re-run on this site from the
-   members' logs.
+3. **Given** an imported contest whose organiser gave a note, **When** a visitor looks at the
+   results, **Then** the note is shown. With no note given, none is shown (amended 2026-12-13: the
+   owner removed the automatic note).
 
 ---
 
@@ -241,8 +241,8 @@ their account.
 
 - **FR-017**: After an import, the contest MUST go through the existing results steps (judges'
   adjustments, awards, finalising, corrections, certificates) with no import-specific steps.
-- **FR-018**: A re-run contest's public pages MUST say that it was played on the club's earlier
-  scoring service and re-run on this site from the members' logs.
+- **FR-018** (amended 2026-12-13, owner): A re-run contest's public pages MUST show the organiser's
+  note when one was given with `--note`, and no note otherwise.
 - **FR-019**: Imported entrants MUST have the same public entrant pages as any entrant: a score card
   and progress over the counted entities, with no contact list, no worked callsigns and no contact
   times (owner's decision, 2026-12-11).

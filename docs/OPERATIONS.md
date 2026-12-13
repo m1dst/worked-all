@@ -416,8 +416,8 @@ uploaded them, then the contest goes through results night like any other (spec 
    exits with code 4: **run the same command after 00:00 UTC** to carry on. Scrabble 2026's 41,000
    contacts take **three days**: about 164,000 rows, half of them the winning credits. Each run
    takes seconds. A run that finds nothing left to do writes almost nothing, so running it again is
-   safe. The last run rebuilds the contest and puts a note on its Overview and Results tabs; give
-   your own with `--note "…"`.
+   safe. The last run rebuilds the contest. To put a note on its Overview and Results tabs, give
+   one with `--note "…"`; without it, no note is shown.
 6. **Results night as usual:** adjustments, awards, `results finalise`.
 
 Members' records are created **without an access key**. A member claims theirs with an organiser
@@ -515,7 +515,8 @@ out its last 6 seconds (here for a 127-second track; set `st` to the length less
 ffmpeg -i original.mp3 -map_metadata -1 -map 0:a -af "afade=t=out:st=121:d=6" -b:a 96k -ar 44100 track.mp3
 ```
 
-The music loops, then fades out on the story's last card, so a track of 1 to 3 minutes suits it.
+The music loops until the visitor mutes it or leaves the story, so a track of 1 to 3 minutes suits
+it.
 
 **3. Preview.** Without `--reason`, the command only checks the file and says what it would write.
 Nothing is changed:

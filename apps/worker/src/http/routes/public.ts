@@ -152,14 +152,14 @@ async function next(c: RequestContext<WorkerEnv>): Promise<Response> {
 async function hallOfFame(c: RequestContext<WorkerEnv>): Promise<Response> {
   // The day is part of the version: "Results pending" begins when uploads close.
   const version = c.env.DB.prepare(`SELECT (${SITE_VERSION_SQL}) || '|' || ?1 AS v`).bind(Math.floor(c.now / 86_400));
-  return serve(c, 'hof', version, () => hallOfFameView(c.env.DB, c.now), 'Not found.');
+  return serve(c, 'hof', version, () => hallOfFameView(c.env.DB, createD1RefStore(c.env.DB), c.now), 'Not found.');
 }
 
 async function archived(c: RequestContext<WorkerEnv>): Promise<Response> {
   const id = c.params.id!;
   if (!/^[a-z0-9-]{3,40}$/.test(id)) throw codes.fail('NOT_FOUND', 'No such scheme.');
   const version = c.env.DB.prepare(`SELECT (${SITE_VERSION_SQL}) AS v`);
-  return serve(c, `hof:${id}`, version, () => archivedSchemeView(c.env.DB, id), 'No such scheme.');
+  return serve(c, `hof:${id}`, version, () => archivedSchemeView(c.env.DB, createD1RefStore(c.env.DB), id), 'No such scheme.');
 }
 
 export function registerPublicRoutes(router: Router<WorkerEnv>): void {

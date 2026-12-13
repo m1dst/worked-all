@@ -143,8 +143,9 @@ A clearly labelled sound button is always on screen ("Sound on" or "Sound off").
 unmutes at any time. The site remembers the choice on that device: someone who muted it last time
 isn't surprised by sound next time.
 
-The music fades in. It fades out when the visitor reaches the last card or leaves the story, and
-it never cuts off abruptly. If the story outlasts the track, the track plays again from the
+The music fades in. It plays on through the last card (amended 2026-12-13: the owner asked for no
+fade at the end of the story). It fades out when the visitor leaves the story, and it never cuts
+off abruptly. If the story outlasts the track, the track plays again from the
 start. It pauses while the browser tab is hidden. The track is fetched only when a story is
 opened, so other pages never download it.
 
@@ -156,7 +157,7 @@ phones, office desks, screen-reader users.
 - Press "next": the music fades in.
 - Mute and unmute it with the button.
 - Reload the story: a muted choice is kept.
-- Reach the last card: the music fades out.
+- Reach the last card: the music plays on.
 - Load the home page: the track isn't downloaded.
 
 **Acceptance Scenarios**:
@@ -169,8 +170,8 @@ phones, office desks, screen-reader users.
    within about half a second, and the button says how to turn it back on.
 4. **Given** the visitor muted the music on an earlier visit, **When** they open a story on the
    same device, **Then** no music starts until they press the sound button.
-5. **Given** music playing, **When** the last card appears or the visitor leaves the story,
-   **Then** the music fades out over about 3 seconds.
+5. **Given** music playing, **When** the last card appears, **Then** the music carries on
+   playing; **When** the visitor leaves the story, **Then** it fades out over about a second.
 6. **Given** music playing, **When** the tab is hidden, **Then** the music pauses, and it carries
    on when the tab is shown again.
 7. **Given** any page that isn't a story, **When** it loads, **Then** the track isn't requested.
@@ -199,7 +200,7 @@ Cloudsystem and the Pixabay licence.
 ### Edge Cases
 
 - **A very short story** (a member with few cards): the transitions and finale still play. The
-  music fades out at the last card even if it has only just started.
+  music plays on through the last card.
 - **Jumping straight to the end** (the End key, or pressing Next quickly): no transition or
   entrance queues up. The finale plays once on the last card.
 - **The phone's silent switch or zero volume**: no sound is heard. The button still shows the
@@ -207,7 +208,7 @@ Cloudsystem and the Pixabay licence.
 - **Reduced motion**: there is no movement at all, but music behaves as for everyone else. Reduced
   motion is a request about movement, not sound, and the mute choice covers sound.
 - **A slow connection**: the story starts without waiting for the track. The music begins when
-  the track arrives, if the visitor still has sound on and hasn't reached the last card.
+  the track arrives, if the visitor still has sound on.
 - **Swiping on a phone**: a swipe moves one card, with the transition in the swipe's direction.
 - **The share picture**: unchanged. It is a still picture made by the browser (029). Animation and
   music play no part in it.
@@ -243,8 +244,8 @@ Cloudsystem and the Pixabay licence.
   meets WCAG 1.4.2 (Audio Control).
 - **FR-010**: The mute choice MUST be remembered on the device for later stories, and MUST NOT be
   sent to the site.
-- **FR-011**: The music MUST fade out, and never cut off, when:
-  - the last card appears;
+- **FR-011**: The music MUST play on through the last card (amended 2026-12-13, owner). It MUST
+  fade out, and never cut off, when:
   - the visitor leaves the story;
   - the visitor mutes it.
 
