@@ -89,7 +89,8 @@ describe('Results tab', () => {
     expect(within(tabs).getByRole('link', { name: 'Results' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Revision 1 (19 December 2027)' }).getAttribute('href')).toBe('/contests/wae-2027/results/revisions/1');
     const awards = screen.getByRole('region', { name: 'Awards' });
-    expect(within(awards).getByText('1st (shared)')).toBeTruthy();
+    expect(within(awards).getByText('Shared')).toBeTruthy();
+    expect(within(awards).getAllByText('1st').length).toBeGreaterThan(0);
     expect(within(awards).getByRole('link', { name: 'G4OED' }).getAttribute('href')).toBe('/certificates/ABCDEFGHJKMN');
     expect(within(awards).getByText(/Not awarded/)).toBeTruthy();
     const table = await screen.findByRole('table', { name: 'Worked All Europe 2027: Overall final table' });

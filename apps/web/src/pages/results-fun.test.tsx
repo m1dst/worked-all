@@ -82,10 +82,37 @@ describe('Fun awards on the Results tab', () => {
     expect(cards).toHaveLength(2);
     expect(within(cards[0]!).getByRole('heading', { name: 'THE GRINDER' })).toBeTruthy();
     expect(within(cards[0]!).getByRole('link', { name: 'M0IEP' }).getAttribute('href')).toBe('/certificates/CDEFGHJKMNPQ');
-    expect(within(cards[0]!).getByText('18,534 QSOs')).toBeTruthy();
+    expect(cards[0]!.querySelector('.fun-card__figure')?.textContent).toBe('18,534 QSOs');
     expect(cards[1]!.textContent).toContain('M0KYB and M0PBZ');
     expect(within(cards[1]!).getByText('Joint winners')).toBeTruthy();
     expect(within(fun).getByRole('link', { name: 'Print all fun certificates' }).getAttribute('href')).toBe('/contests/scrabble-2026/fun-certificates');
+  });
+
+  it('draws each award its own picture, hidden from screen readers, and picks out the figure (owner, 2026-12-13)', async () => {
+    show([
+      ...FUN,
+      {
+        kind: 'never-off-air',
+        label: 'NEVER OFF AIR',
+        winners: [{ callsign: 'G4ZAM', certificate: null }],
+        figure: 'QSOs on 304 different days',
+        joint: false,
+      },
+      { kind: 'brand-new', label: 'NEW ONE', winners: [{ callsign: 'G4ZAM', certificate: null }], figure: 'Top of the class', joint: false },
+    ]);
+    const fun = await screen.findByRole('region', { name: 'Fun awards' });
+    const cards = within(fun).getAllByRole('listitem');
+    const icon = (c: HTMLElement) => c.querySelector('.fun-card__icon');
+    expect(cards.map((c) => icon(c)?.getAttribute('data-kind'))).toEqual(['grinder', 'mode-master', 'never-off-air', 'star']);
+    for (const c of cards) {
+      expect(icon(c)?.getAttribute('aria-hidden')).toBe('true');
+      expect(c.querySelector('.fun-card__waves')?.getAttribute('aria-hidden')).toBe('true');
+      expect(c.querySelector('[style]')).toBeNull();
+    }
+    expect(cards[0]!.querySelector('.fun-card__number')?.textContent).toBe('18,534');
+    expect(cards[2]!.querySelector('.fun-card__number')?.textContent).toBe('304');
+    expect(cards[2]!.querySelector('.fun-card__figure')?.textContent).toBe('QSOs on 304 different days');
+    expect(cards[3]!.querySelector('.fun-card__number')).toBeNull();
   });
 
   it('is absent when no fun awards were given', async () => {

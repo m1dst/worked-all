@@ -13,6 +13,7 @@ import { ordinal } from './Entrant.js';
 import { signed } from './Leaderboard.js';
 import { QrzLink } from '../frame/QrzLink.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
+import { FunFigure, FunIcon, FunWaves } from '../results/FunIcon.js';
 
 interface Revision {
   number: number;
@@ -72,6 +73,71 @@ function Place({ place, shared }: { place: number; shared: boolean }) {
     </span>
   ) : (
     <span>{text}</span>
+  );
+}
+
+type Award = ResultsData['awards'][number];
+
+/** A trophy for the whole-contest award: decoration only. */
+function Trophy() {
+  return (
+    <svg
+      className="award-card__trophy"
+      viewBox="0 0 48 48"
+      width="48"
+      height="48"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M15 6h18v11a9 9 0 0 1-18 0z" />
+      <path d="M15 10H8.5v3a7 7 0 0 0 7 7M33 10h6.5v3a7 7 0 0 1-7 7" />
+      <path d="M24 26v8M17 42h14M19 42l1.5-8h7l1.5 8" />
+      <path d="M24 10.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" />
+    </svg>
+  );
+}
+
+/** One award: its places as medals, each winner on a line with their score. */
+function AwardCard({ award: a, hero }: { award: Award; hero: boolean }) {
+  return (
+    <li className={hero ? 'award-card award-card--hero' : 'award-card'}>
+      {hero && <FunWaves className="award-card__waves" />}
+      <div className="award-card__head">
+        {hero && <Trophy />}
+        <h3 className="award-card__title">{a.title}</h3>
+      </div>
+      <ol className="award-card__places">
+        {a.places.map((p) => (
+          <li key={p.place} className="award-place">
+            <span className={`award-medal award-medal--${p.place <= 3 ? p.place : 'n'}`}>{ordinal(p.place)}</span>
+            <div className="award-place__who">
+              {p.shared && <span className="award-shared">Shared</span>}
+              {p.winners.length === 0 ? (
+                <span className="award-none">Not awarded</span>
+              ) : (
+                p.winners.map((w) => (
+                  <div key={w.callsign} className="award-winner">
+                    <span className="award-winner__call">
+                      {w.flag && <Flag code={w.flag} />}
+                      {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : <QrzLink callsign={w.callsign} />}
+                      {w.certificate && <QrzLink callsign={w.callsign} compact />}
+                    </span>
+                    <span className="award-winner__score">
+                      <span className="award-winner__score-label">Score</span> {w.score.toLocaleString('en-GB')}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </li>
   );
 }
 
@@ -205,35 +271,18 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
       <section aria-labelledby="awards-heading">
         <h2 id="awards-heading">Awards</h2>
         {data.awards.length === 0 && <p>This contest has no awards.</p>}
-        {/* Period awards first; whole-contest awards (the overall winner) last, set apart (owner, 2026-12-13). */}
-        {[data.awards.filter((a) => a.segment !== null), data.awards.filter((a) => a.segment === null)].map((group, g) =>
-          group.length === 0 ? null : (
-            <ul key={g} className={g === 1 && data.awards.some((a) => a.segment !== null) ? 'cards awards-whole' : 'cards'}>
+        {/* Period awards first; whole-contest awards (the overall winner) last, set apart and larger
+            (owner, 2026-12-13: "the overall winner is the most important prize"). */}
+        {[data.awards.filter((a) => a.segment !== null), data.awards.filter((a) => a.segment === null)].map((group, g) => {
+          const whole = g === 1 && data.awards.some((a) => a.segment !== null);
+          return group.length === 0 ? null : (
+            <ul key={g} className={whole ? 'award-cards award-cards--whole' : 'award-cards'}>
               {group.map((a) => (
-                <li key={a.id} className="card">
-                  <h3>{a.title}</h3>
-                  <ul className="podium">
-                    {a.places.map((p) => (
-                      <li key={p.place}>
-                        <Place place={p.place} shared={p.shared} />{' '}
-                        {p.winners.length === 0
-                          ? 'Not awarded'
-                          : p.winners.map((w, i) => (
-                              <span key={w.callsign}>
-                                {i > 0 && ', '}
-                                {w.flag && <Flag code={w.flag} />}
-                                {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : <QrzLink callsign={w.callsign} />}
-                                {w.certificate && <QrzLink callsign={w.callsign} compact />} ({w.score})
-                              </span>
-                            ))}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
+                <AwardCard key={a.id} award={a} hero={whole} />
               ))}
             </ul>
-          ),
-        )}
+          );
+        })}
       </section>
 
       {data.segments.length > 0 && (
@@ -302,7 +351,13 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
           <ul className="fun-cards">
             {data.funAwards.map((f) => (
               <li key={f.kind} className="fun-card">
-                <h3 className="fun-card__label">{f.label}</h3>
+                <FunWaves className="fun-card__waves" />
+                <div className="fun-card__head">
+                  <span className="fun-card__medal">
+                    <FunIcon kind={f.kind} className="fun-card__icon" />
+                  </span>
+                  <h3 className="fun-card__label">{f.label}</h3>
+                </div>
                 <p className="fun-card__callsign">
                   {f.winners.map((w, i) => (
                     <span key={w.callsign}>
@@ -312,7 +367,9 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
                     </span>
                   ))}
                 </p>
-                <p className="fun-card__figure">{f.figure}</p>
+                <p className="fun-card__figure">
+                  <FunFigure text={f.figure} />
+                </p>
                 {f.joint && <p className="fun-card__joint">Joint winners</p>}
               </li>
             ))}

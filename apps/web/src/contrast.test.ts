@@ -52,6 +52,13 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-avatar-ink', '--wa-avatar-slate', 4.5, 'callsign badge slate'],
   ['--wa-avatar-ink', '--wa-avatar-pink', 4.5, 'callsign badge pink'],
   ['--wa-ink', '--wa-white', 7, 'body text on the page'],
+  // Award cards (owner, 2026-12-13): the place on its medal, and the overall winner's navy card.
+  ['--wa-ink', '--wa-cert-gold', 4.5, 'place on a gold medal'],
+  ['--wa-ink', '--wa-cert-silver', 4.5, 'place on a silver medal'],
+  ['--wa-ink', '--wa-cert-bronze', 4.5, 'place on a bronze medal'],
+  ['--wa-cert-gold', '--wa-navy', 4.5, "the overall winner's label"],
+  ['--wa-on-navy-muted', '--wa-navy', 3, "pill borders on the overall winner's card"],
+  ['--wa-fun-gold', '--wa-fun-green', 4.5, 'fun award labels and figures'],
   ['--wa-ink', '--wa-sky', 7, 'body text on panels and cards'],
   ['--wa-ink', '--wa-ok-surface', 7, 'text in a success notice'],
   ['--wa-ink', '--wa-warn-surface', 7, 'text in a warning notice'],
