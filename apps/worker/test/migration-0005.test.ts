@@ -111,7 +111,7 @@ describe('migration 0005_results', () => {
     const all = await db()
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")
       .all<{ name: string }>();
-    await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
+    await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.reverse().map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
     for (const q of [...m1!.queries, ...m2!.queries, ...m3!.queries, ...m4!.queries]) await db().prepare(q).run();
     await seed();
     await db().prepare("INSERT INTO contact_exclusions (player_id, contest_id, fingerprint, created_at, import_id) VALUES (1, 'c1', 'f1', 5, 'imp')").run();

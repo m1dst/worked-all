@@ -54,7 +54,8 @@ describe('migration 0002_entrants', () => {
 
   it('players hold a callsign and status only: no names or other personal columns', async () => {
     const cols = (await db().prepare('PRAGMA table_info(players)').all<{ name: string }>()).results.map((c) => c.name);
-    expect(cols).toEqual(['id', 'callsign', 'status', 'created_at', 'updated_at']);
+    // 029 adds wrapped_choice: a display preference (public, private or none), not personal data.
+    expect(cols).toEqual(['id', 'callsign', 'status', 'created_at', 'updated_at', 'wrapped_choice']);
   });
 
   it('allows one live access key per player', async () => {
@@ -75,7 +76,7 @@ describe('migration 0002_entrants', () => {
     const all = await db()
       .prepare("SELECT type, name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")
       .all<{ name: string }>();
-    await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
+    await db().batch([db().prepare('PRAGMA foreign_keys = OFF'), ...all.results.reverse().map((t) => db().prepare(`DROP TABLE IF EXISTS "${t.name}"`))]);
     for (const q of m1!.queries) await db().prepare(q).run();
     await db()
       .prepare("INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at) VALUES ('wae-2027', 'list', '{\"list\":\"members\"}', 7)")
