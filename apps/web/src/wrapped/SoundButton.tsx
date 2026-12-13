@@ -18,7 +18,7 @@ export function SoundButton({ state, onToggle }: { state: SoundState; onToggle: 
   return (
     <button
       type="button"
-      className="wrap-sound"
+      className="btn wrap-sound"
       aria-pressed={error ? undefined : on}
       aria-disabled={error ? true : undefined}
       onClick={() => {

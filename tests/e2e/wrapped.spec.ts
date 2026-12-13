@@ -227,10 +227,10 @@ test('Year on the Air: publish, watch, share, privacy, the club card and link pr
   await test.step('033: the Music button, a mute kept across a reload, the track in byte ranges', async () => {
     expect(music.some((m) => m.status === 206)).toBe(true);
     const button = page.getByRole('button', { name: /^Music/ });
-    await button.focus();
-    await page.keyboard.press('Enter');
-    await expect(story).toHaveAttribute('data-sound', /^(playing|loading)$/);
+    // The music plays on through the last card (owner, 2026-12-13), so it is still on here.
+    await expect(story).toHaveAttribute('data-sound', 'playing');
     await expect(button).toHaveText('Music on');
+    await button.focus();
     await page.keyboard.press('Enter');
     await expect(story).toHaveAttribute('data-sound', 'off');
     await expect(button).toHaveText('Music off');

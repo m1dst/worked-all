@@ -20,11 +20,11 @@ export function StoryActions({ year, callsign, viewer, onShareYear }: { year: nu
       {own && (
         <>
           {onShareYear && (
-            <button type="button" className="wrap-button" onClick={onShareYear}>
+            <button type="button" className="btn btn--primary wrap-button" onClick={onShareYear}>
               Share my year
             </button>
           )}
-          <button type="button" className="wrap-button" onClick={() => void copy()}>
+          <button type="button" className="btn wrap-button" onClick={() => void copy()}>
             Copy my link
           </button>
           {copied === 'manual' && (

@@ -273,19 +273,19 @@ export function Player({
           )}
         </div>
         <div className="wrap-controls">
-          <button type="button" className="wrap-button" onClick={() => go(index - 1)} disabled={index === 0}>
+          <button type="button" className="btn wrap-button" onClick={() => go(index - 1)} disabled={index === 0}>
             Back
           </button>
-          <button type="button" className="wrap-button" onClick={() => setPlaying((p) => !p)} disabled={!playing && index === last}>
+          <button type="button" className="btn wrap-button" onClick={() => setPlaying((p) => !p)} disabled={!playing && index === last}>
             {playing ? 'Pause' : 'Play'}
           </button>
-          <button type="button" className="wrap-button" onClick={() => go(index + 1)} disabled={index === last}>
+          <button type="button" className="btn btn--primary wrap-button" onClick={() => go(index + 1)} disabled={index === last}>
             Next
           </button>
           {onShare && (
             <button
               type="button"
-              className="wrap-button"
+              className="btn wrap-button"
               onClick={() => {
                 setPlaying(false);
                 onShare(card);
