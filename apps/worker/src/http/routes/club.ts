@@ -19,7 +19,8 @@ async function logo(c: RequestContext<WorkerEnv>): Promise<Response> {
       'Content-Type': type,
       'Content-Length': String(bytes.length),
       'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
-      // The page shows the image from this same site; same-origin resource policy stays.
+      // 031: the weekly newsletter shows the logo in webmail, a different origin; it is public anyway.
+      'Cross-Origin-Resource-Policy': 'cross-origin',
     },
   });
 }

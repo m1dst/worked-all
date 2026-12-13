@@ -53,7 +53,7 @@ export async function listOrganisers(db: D1Database): Promise<OrganiserRow[]> {
 
 export function addNoticeStmt(
   db: D1Database,
-  n: { at: number; kind: 'organiser.grant' | 'organiser.remove' | 'email.failed' | 'digest.failed'; text: string },
+  n: { at: number; kind: 'organiser.grant' | 'organiser.remove' | 'email.failed' | 'digest.failed' | 'newsletter.failed'; text: string },
 ): D1PreparedStatement {
   return db.prepare('INSERT INTO organiser_notices (at, kind, text) VALUES (?1, ?2, ?3)').bind(n.at, n.kind, n.text.slice(0, 300));
 }

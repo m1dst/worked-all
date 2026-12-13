@@ -19,6 +19,7 @@ const handlers = (over: Partial<JobHandlers> = {}): JobHandlers => ({
   prune: ok,
   scoring: ok,
   snapshot: ok,
+  newsletter: ok,
   ...over,
 });
 const cfg = { ...env, MEMBERS_CSV_URL: 'https://sheet.test/members.csv' };
