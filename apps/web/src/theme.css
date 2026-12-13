@@ -181,13 +181,13 @@
   --wa-wrap-accent: #fde68a;
   --wa-wrap-soft: rgb(255 255 255 / 22%);
   --wa-wrap-softer: rgb(255 255 255 / 10%);
-  /* 029: the band donut's slices (light, each 3:1 or better on every card gradient). */
-  --wa-wrap-series-1: #fde68a;
-  --wa-wrap-series-2: #a7f3d0;
-  --wa-wrap-series-3: #bfdbfe;
-  --wa-wrap-series-4: #fbcfe8;
+  /* 029: the band donut's slices: six distinct hues, each 3:1 or better on the Bands card's gradient. */
+  --wa-wrap-series-1: #fde047;
+  --wa-wrap-series-2: #67e8f9;
+  --wa-wrap-series-3: #fbcfe8;
+  --wa-wrap-series-4: #bef264;
   --wa-wrap-series-5: #ddd6fe;
-  --wa-wrap-series-6: #fed7aa;
+  --wa-wrap-series-6: #ffffff;
   --wa-wrap-1-from: #3b1a78;
   --wa-wrap-1-to: #1d4ed8;
   --wa-wrap-2-from: #b91c1c;

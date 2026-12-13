@@ -9,7 +9,7 @@ import { api } from '../lib/site.js';
 import { useApp } from '../lib/app-state.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { MONTHS } from './cards.js';
-import { Burst, Donut, WorldDots } from './cards/charts.js';
+import { Burst, Donut, topShares, WorldDots } from './cards/charts.js';
 import { CountUp, fmt } from './count-up.js';
 import { Player, type Card } from './Player.js';
 import './wrapped.css';
@@ -63,7 +63,7 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
       title: `${MONTHS[f.topMonth - 1]} was the busiest month`,
       body: (
         <>
-          <Donut parts={f.bands} />
+          <Donut parts={topShares(f.bands)} />
           <table className="visually-hidden">
             <caption>Contacts per band</caption>
             <tbody>

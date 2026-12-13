@@ -4,7 +4,7 @@ import { PERSONALITIES, type MemberYear } from '@worked-all/rules-engine';
 import { CountryName, Flag } from '../../frame/Flag.js';
 import { CountUp, fmt } from '../count-up.js';
 import type { Card } from '../Player.js';
-import { Arc, Badge, Confetti, Donut, WorldDots } from './charts.js';
+import { Arc, Badge, Confetti, Donut, topShares, WorldDots } from './charts.js';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 const pct = (n: number, total: number) => `${Math.round((n / (total || 1)) * 100)}%`;
@@ -22,11 +22,11 @@ export function bands(m: MemberYear): Card | null {
     body: (
       <>
         <p className="wrap-lead">was your top band, out of {plural(b.count, 'band')}</p>
-        <Donut parts={b.share} />
+        <Donut parts={topShares(b.share)} />
         <ul className="wrap-legend" aria-hidden="true">
-          {b.share.map(([band], i) => (
-            <li key={band} data-i={Math.min(i, 11)}>
-              <span className={`wrap-key wrap-slice--${Math.min(i, 5) + 1}`} />
+          {topShares(b.share).map(([band], i) => (
+            <li key={band} data-i={i}>
+              <span className={`wrap-key wrap-slice--${i + 1}`} />
               {band}
             </li>
           ))}

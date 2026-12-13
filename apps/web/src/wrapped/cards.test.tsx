@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider } from '@sdarc/radio-kit/web';
 import type { MemberYear } from '@worked-all/rules-engine';
 import { cardsFor, type StoryData } from './cards.js';
+import { topShares } from './cards/charts.js';
 
 const DATA: StoryData = { year: 2026, period: { from: 1767225600, to: 1798761600 }, club: { name: 'Test Club' }, avatar: null };
 const FULL: MemberYear = {
@@ -212,6 +213,34 @@ describe('the cards’ entrance hooks', () => {
     const b = show('bands');
     expect([...b.querySelectorAll('.wrap-slice')].map((e) => e.getAttribute('data-slice'))).toEqual(['0', '1', '2']);
     expect(indexes(b.querySelectorAll('.wrap-legend li'))).toEqual(['0', '1', '2']);
+  });
+
+  it('bands: past six, the smallest share one slice, so no two slices share a colour', () => {
+    const ten: [string, number][] = [
+      ['160m', 40],
+      ['80m', 20],
+      ['40m', 150],
+      ['20m', 300],
+      ['17m', 10],
+      ['15m', 5],
+      ['10m', 8],
+      ['6m', 4],
+      ['2m', 3],
+      ['13cm', 2],
+    ];
+    expect(topShares(ten)).toEqual([
+      ['20m', 300],
+      ['40m', 150],
+      ['160m', 40],
+      ['80m', 20],
+      ['17m', 10],
+      ['5 more bands', 22],
+    ]);
+    expect(topShares(ten.slice(0, 3))).toEqual([
+      ['40m', 150],
+      ['160m', 40],
+      ['80m', 20],
+    ]);
   });
 
   it('modes: the split bars are numbered', () => {
