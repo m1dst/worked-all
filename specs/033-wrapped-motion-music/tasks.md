@@ -362,6 +362,9 @@ never requests the track.
 
 **Checkpoint**: stories have music when a track is set, and none (no button) when not.
 
+Note on T027: the Music button sits above the card, on the page's own background, so it keeps the
+site's button colours: no new tokens or contrast pairs were needed.
+
 ## Phase 6: User Story 4 - Credit for the music (Priority: P3)
 
 **Goal**: the Help page credits the track's title, artist and licence when one is set.
@@ -381,7 +384,7 @@ artist and licence. With none set, there is no music sentence.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T031 [P] Docs:
+- [X] T031 [P] Docs:
   - `docs/FREE_TIER_BUDGET.md` § 033: the music endpoint at ≤ 2 statements and ≤ 21 rows read, with
     the measured rows for a whole fetch and a range; the upload at ~18 rows written.
   - `docs/TRACEABILITY.md`: FR-001–FR-016, FR-012a and SC-001–SC-007 mapped to T003–T030.
@@ -392,9 +395,9 @@ artist and licence. With none set, there is no music sentence.
   - The story chunk grows ≤ 15 KB gzipped: compare `npm run build` output with `main`'s and record
     both in `docs/FREE_TIER_BUDGET.md`.
   - The main chunk stays ≤ 150 KB.
-- [ ] T033 Check SC-007: `git diff main -- apps/web/src/wrapped/share.ts` is empty, and 029's
+- [X] T033 Check SC-007: `git diff main -- apps/web/src/wrapped/share.ts` is empty, and 029's
   `share.test.ts` and `share-buttons.test.tsx` pass unchanged.
-- [ ] T034 Update 029's documents where 033 changes them: `specs/029-year-wrapped/contracts/ui.md`
+- [X] T034 Update 029's documents where 033 changes them: `specs/029-year-wrapped/contracts/ui.md`
   (the reduced-motion and player sections point to 033's contract). Mark the spec and checklist
   current.
 - [ ] T035 The full local run before any push:

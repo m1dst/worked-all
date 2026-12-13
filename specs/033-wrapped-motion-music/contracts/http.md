@@ -23,7 +23,7 @@ Headers on `200` and `206`:
 - `X-Content-Type-Options: nosniff`;
 - the API's usual `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
 
-`Accept-Ranges: bytes` is also sent on `404` and `416`.
+`Accept-Ranges: bytes` is also sent on `416`.
 
 Cost:
 

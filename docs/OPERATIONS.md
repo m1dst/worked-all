@@ -497,6 +497,24 @@ npm run admin -- activity backfill --reason "Fill in Activity's past weeks" --en
 For past uploads, a scheme's contacts are those the upload stored first, so re-sent contacts
 aren't counted. It can be run again; it rebuilds the summaries from scratch.
 
+### Music for Year on the Air (033)
+
+The stories can play music. The track belongs to the installation, not the code: keep the file on
+your own computer and never commit it (the repository is public, and a track's licence usually
+doesn't allow handing the file out). Up to 2 MB, as MP3, Ogg, WAV or M4A. Preview, then set it;
+on the live site it is a live write:
+
+```sh
+npm run admin -- wrapped music set <file> --title "<title>" --artist "<artist>" --licence "<licence>" --env remote
+npm run admin -- wrapped music set <file> --title … --artist … --licence … --reason "Year on the Air music" --env remote
+npm run admin -- wrapped music show --env remote     # the details and "Check: OK"
+npm run admin -- wrapped music clear --reason "…" --env remote
+```
+
+The Help page credits the title, artist and licence you give. With no music set, stories play
+silently and show no Music button. Visitors' browsers keep a track for a year, so setting a new one
+gives it a new address.
+
 ## Updating the site
 
 When a new version of Worked All is available (or you've changed the code yourself):

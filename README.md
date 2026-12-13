@@ -49,7 +49,7 @@ shared service, no licence key, no paid infrastructure. It is the sister project
 - **Country flags** beside country names and members' callsigns, served by the site itself.
 - **Year on the Air:** each December, a colourful story of cards about every member's contacts in the
   club's schemes, shared as a picture or a link, with a card for the club; members can make theirs
-  private.
+  private. Each card moves in its own way, and the organiser can add music.
 - **Activity for organisers:** how the season is going, which schemes are busiest, who has gone
   quiet and who is nearly there, from small weekly summaries.
 - **No passwords.** Members claim their callsign once and get a private access key. The organiser
