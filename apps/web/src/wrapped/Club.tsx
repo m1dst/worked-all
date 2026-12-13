@@ -8,7 +8,7 @@ import type { ClubYear } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { MONTHS } from './cards.js';
-import { Donut, WorldDots } from './cards/charts.js';
+import { Burst, Donut, WorldDots } from './cards/charts.js';
 import { CountUp, fmt } from './count-up.js';
 import { Player, type Card } from './Player.js';
 import './wrapped.css';
@@ -76,8 +76,8 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
             </tbody>
           </table>
           <ul className="wrap-split">
-            {groups.map(([label, n]) => (
-              <li key={label}>
+            {groups.map(([label, n], i) => (
+              <li key={label} data-i={i}>
                 <span className="wrap-split-label">
                   {label} {pct(n, f.contacts)}
                 </span>
@@ -96,13 +96,16 @@ export function clubCards(f: ClubYear, year: number, name: string): Card[] {
       theme: 15,
       title: 'Watch their years',
       body: f.publicMembers.length ? (
-        <ul className="wrap-members" aria-label="Members who shared their year">
-          {f.publicMembers.map((c) => (
-            <li key={c}>
-              <Link to={`/wrapped/${year}/${c}`}>{c}</Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <Burst />
+          <ul className="wrap-members" aria-label="Members who shared their year">
+            {f.publicMembers.map((c, i) => (
+              <li key={c} data-i={Math.min(i, 11)}>
+                <Link to={`/wrapped/${year}/${c}`}>{c}</Link>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <p className="wrap-line">No one has shared their year yet.</p>
       ),

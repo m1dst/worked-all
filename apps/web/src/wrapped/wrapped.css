@@ -154,13 +154,14 @@
 }
 .wrap--animate .wrap-waves circle {
   transform-origin: center;
-  animation: wrap-wave 2.4s ease-out infinite;
+  /* 033: the waves ripple out once each, so the card settles within 3 s. */
+  animation: wrap-wave 1.4s ease-out both;
 }
 .wrap--animate .wrap-waves circle:nth-child(2) {
-  animation-delay: 0.8s;
+  animation-delay: 0.45s;
 }
 .wrap--animate .wrap-waves circle:nth-child(3) {
-  animation-delay: 1.6s;
+  animation-delay: 0.9s;
 }
 @keyframes wrap-wave {
   from {
@@ -169,7 +170,7 @@
   }
   to {
     transform: scale(1.1);
-    opacity: 0;
+    opacity: 0.35;
   }
 }
 
@@ -373,29 +374,6 @@
   stroke: var(--wa-on-wrap);
   stroke-width: 0.6;
 }
-.wrap--animate .wrap-map-worked {
-  animation: wrap-twinkle 1.8s ease-in-out infinite alternate;
-}
-.wrap--animate .wrap-map-worked[data-i='1'],
-.wrap--animate .wrap-map-worked[data-i='5'] {
-  animation-delay: 0.3s;
-}
-.wrap--animate .wrap-map-worked[data-i='2'],
-.wrap--animate .wrap-map-worked[data-i='6'] {
-  animation-delay: 0.6s;
-}
-.wrap--animate .wrap-map-worked[data-i='3'],
-.wrap--animate .wrap-map-worked[data-i='7'] {
-  animation-delay: 0.9s;
-}
-@keyframes wrap-twinkle {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
 .wrap-pill {
   margin: 0;
@@ -582,7 +560,7 @@
   width: 0.5rem;
   height: 0.8rem;
   border-radius: 1px;
-  animation: wrap-fall 2.6s linear both;
+  animation: wrap-fall 2s linear both;
 }
 .wrap-confetti-bit--1 {
   left: 8%;
@@ -614,11 +592,11 @@
   animation-delay: 0.75s;
 }
 .wrap-confetti-bit:nth-child(n + 7) {
-  animation-duration: 3.2s;
+  animation-duration: 2.2s;
   margin-left: 4%;
 }
 .wrap-confetti-bit:nth-child(n + 13) {
-  animation-duration: 2.2s;
+  animation-duration: 1.8s;
   margin-left: -3%;
 }
 @keyframes wrap-fall {
@@ -645,15 +623,10 @@
   stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
+  stroke-dasharray: 1;
 }
 .wrap--animate .wrap-badge {
   animation: wrap-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wrap-confetti {
-    display: none;
-  }
 }
 
 /* The last card's links and "Copy my link". */
@@ -707,4 +680,466 @@
 .wrap-members a:focus-visible {
   outline: 3px solid var(--wa-on-wrap);
   outline-offset: 2px;
+}
+
+/* ── 033: entrances (research R2). Everything moves only under .wrap--animate, which the player sets
+   only without reduced motion. Stagger buckets come from data-* attributes (no inline styles: CSP).
+   Text only ever moves (transform); only decorative drawings start unseen. Each entrance ends
+   within 3 s, and nothing repeats faster than 3 times a second. ── */
+[data-i='0'] {
+  --wrap-i: 0;
+}
+[data-i='1'] {
+  --wrap-i: 1;
+}
+[data-i='2'] {
+  --wrap-i: 2;
+}
+[data-i='3'] {
+  --wrap-i: 3;
+}
+[data-i='4'] {
+  --wrap-i: 4;
+}
+[data-i='5'] {
+  --wrap-i: 5;
+}
+[data-i='6'] {
+  --wrap-i: 6;
+}
+[data-i='7'] {
+  --wrap-i: 7;
+}
+[data-i='8'] {
+  --wrap-i: 8;
+}
+[data-i='9'] {
+  --wrap-i: 9;
+}
+[data-i='10'] {
+  --wrap-i: 10;
+}
+[data-i='11'] {
+  --wrap-i: 11;
+}
+[data-lon='0'] {
+  --wrap-lon: 0;
+}
+[data-lon='1'] {
+  --wrap-lon: 1;
+}
+[data-lon='2'] {
+  --wrap-lon: 2;
+}
+[data-lon='3'] {
+  --wrap-lon: 3;
+}
+[data-lon='4'] {
+  --wrap-lon: 4;
+}
+[data-lon='5'] {
+  --wrap-lon: 5;
+}
+[data-lon='6'] {
+  --wrap-lon: 6;
+}
+[data-lon='7'] {
+  --wrap-lon: 7;
+}
+[data-lon='8'] {
+  --wrap-lon: 8;
+}
+[data-lon='9'] {
+  --wrap-lon: 9;
+}
+[data-lon='10'] {
+  --wrap-lon: 10;
+}
+[data-lon='11'] {
+  --wrap-lon: 11;
+}
+[data-lon='12'] {
+  --wrap-lon: 12;
+}
+[data-lon='13'] {
+  --wrap-lon: 13;
+}
+[data-lon='14'] {
+  --wrap-lon: 14;
+}
+[data-lon='15'] {
+  --wrap-lon: 15;
+}
+[data-lon='16'] {
+  --wrap-lon: 16;
+}
+[data-lon='17'] {
+  --wrap-lon: 17;
+}
+[data-lon='18'] {
+  --wrap-lon: 18;
+}
+[data-lon='19'] {
+  --wrap-lon: 19;
+}
+[data-lon='20'] {
+  --wrap-lon: 20;
+}
+[data-lon='21'] {
+  --wrap-lon: 21;
+}
+[data-lon='22'] {
+  --wrap-lon: 22;
+}
+[data-lon='23'] {
+  --wrap-lon: 23;
+}
+[data-slice='0'] {
+  --wrap-slice: 0;
+}
+[data-slice='1'] {
+  --wrap-slice: 1;
+}
+[data-slice='2'] {
+  --wrap-slice: 2;
+}
+[data-slice='3'] {
+  --wrap-slice: 3;
+}
+[data-slice='4'] {
+  --wrap-slice: 4;
+}
+[data-slice='5'] {
+  --wrap-slice: 5;
+}
+[data-slice='6'] {
+  --wrap-slice: 6;
+}
+[data-slice='7'] {
+  --wrap-slice: 7;
+}
+[data-slice='8'] {
+  --wrap-slice: 8;
+}
+[data-slice='9'] {
+  --wrap-slice: 9;
+}
+[data-slice='10'] {
+  --wrap-slice: 10;
+}
+[data-slice='11'] {
+  --wrap-slice: 11;
+}
+
+/* Big figures land with a bounce once the count-up (1.2 s) finishes. */
+.wrap--animate .wrap-figure {
+  animation: wrap-land 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.2s both;
+}
+@keyframes wrap-land {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: scale(1.15);
+  }
+}
+.wrap--animate .wrap-hello-art .avatar {
+  animation: wrap-pop-small 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.wrap--animate .wrap-rise {
+  animation: wrap-rise 0.5s ease-out 0.2s both;
+}
+@keyframes wrap-rise {
+  from {
+    transform: translateY(1rem);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes wrap-pop-small {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Rhythm: the months grow from the baseline one after another; the busiest one glows. */
+.wrap--animate .wrap-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: wrap-grow-y 0.6s ease-out both;
+  animation-delay: calc(var(--wrap-i, 0) * 60ms);
+}
+.wrap--animate .wrap-bar--top {
+  animation:
+    wrap-grow-y 0.6s ease-out calc(var(--wrap-i, 0) * 60ms) both,
+    wrap-glow 0.5s ease-in-out 1.4s 2 alternate;
+}
+@keyframes wrap-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes wrap-glow {
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* Lists arrive one item after another: legends, splits, top countries, facts, schemes, members. */
+.wrap--animate :is(.wrap-legend, .wrap-split, .wrap-top, .wrap-facts, .wrap-schemes, .wrap-members) > li {
+  animation: wrap-drop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--wrap-i, 0) * 90ms + 0.2s);
+}
+.wrap--animate .wrap-drop {
+  animation: wrap-drop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+}
+@keyframes wrap-drop {
+  from {
+    transform: translateY(-0.75rem);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Bands: after the donut spins in, its slices light up one by one. */
+.wrap--animate .wrap-slice {
+  animation: wrap-fade 0.4s ease-out both;
+  animation-delay: calc(var(--wrap-slice, 0) * 120ms + 0.3s);
+}
+@keyframes wrap-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Modes: each split bar grows from the left. */
+.wrap--animate .wrap-split-fill {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: wrap-grow-x 0.7s ease-out both;
+  animation-delay: calc(var(--wrap-i, 0) * 120ms + 0.3s);
+}
+@keyframes wrap-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The map lights up place by place, sweeping west to east in 24 bands (research R3). */
+.wrap--animate .wrap-map-worked {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wrap-light 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--wrap-lon, 0) * 50ms + 0.2s);
+}
+@keyframes wrap-light {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.8);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* The rarest catch pulses twice, slowly. */
+.wrap--animate .wrap-map-spot {
+  animation:
+    wrap-light 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both,
+    wrap-pulse 0.4s ease-in-out 0.8s 4 alternate;
+}
+@keyframes wrap-pulse {
+  to {
+    transform: scale(1.8);
+  }
+}
+
+/* Furthest: the far end pops as the arc arrives. */
+.wrap--animate .wrap-arc-far {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wrap-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 1.4s both;
+}
+
+/* Buddy: the two callsigns come together and the link draws between them. */
+.wrap--animate .wrap-buddy-me {
+  animation: wrap-from-left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.wrap--animate .wrap-buddy-them {
+  animation: wrap-from-right 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.wrap--animate .wrap-buddy-link {
+  transform-origin: left;
+  animation: wrap-grow-x 0.5s ease-out 0.55s both;
+}
+@keyframes wrap-from-left {
+  from {
+    transform: translateX(-4rem);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes wrap-from-right {
+  from {
+    transform: translateX(4rem);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Out and about: the hills rise and the satellite crosses the sky once. */
+.wrap--animate .wrap-hill {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: wrap-grow-y 0.8s ease-out both;
+}
+.wrap--animate :is(.wrap-sat, .wrap-sat-wing) {
+  animation: wrap-orbit 1.8s ease-in-out 0.3s both;
+}
+@keyframes wrap-orbit {
+  from {
+    transform: translate(-150px, 30px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Schemes: the medals pop. Personality: the badge's symbol draws itself. */
+.wrap--animate .wrap-medal {
+  display: inline-block;
+  animation: wrap-pop-small 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--wrap-i, 0) * 150ms + 0.6s);
+}
+.wrap--animate .wrap-badge-symbol {
+  animation: wrap-draw 1.2s ease-out 0.4s both;
+}
+
+/* The finale (research R4): a burst of colour from the centre, and the year's figures one by one.
+   Only on .wrap-card--finale, which the player sets the first time the card arrives. */
+.wrap-burst {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wrap-burst-bit {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+  opacity: 0;
+}
+.wrap-card--finale .wrap-burst-bit {
+  animation: wrap-burst 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--wrap-i, 0) * 25ms);
+}
+.wrap-card--finale .wrap-burst-bit:nth-child(n + 13) {
+  animation-duration: 1.8s;
+  --wrap-far: 0.6;
+}
+.wrap-burst-bit[data-i='0'] {
+  --wrap-bx: 14rem;
+  --wrap-by: 0rem;
+}
+.wrap-burst-bit[data-i='1'] {
+  --wrap-bx: 12.1rem;
+  --wrap-by: 7rem;
+}
+.wrap-burst-bit[data-i='2'] {
+  --wrap-bx: 7rem;
+  --wrap-by: 12.1rem;
+}
+.wrap-burst-bit[data-i='3'] {
+  --wrap-bx: 0rem;
+  --wrap-by: 14rem;
+}
+.wrap-burst-bit[data-i='4'] {
+  --wrap-bx: -7rem;
+  --wrap-by: 12.1rem;
+}
+.wrap-burst-bit[data-i='5'] {
+  --wrap-bx: -12.1rem;
+  --wrap-by: 7rem;
+}
+.wrap-burst-bit[data-i='6'] {
+  --wrap-bx: -14rem;
+  --wrap-by: 0rem;
+}
+.wrap-burst-bit[data-i='7'] {
+  --wrap-bx: -12.1rem;
+  --wrap-by: -7rem;
+}
+.wrap-burst-bit[data-i='8'] {
+  --wrap-bx: -7rem;
+  --wrap-by: -12.1rem;
+}
+.wrap-burst-bit[data-i='9'] {
+  --wrap-bx: -0rem;
+  --wrap-by: -14rem;
+}
+.wrap-burst-bit[data-i='10'] {
+  --wrap-bx: 7rem;
+  --wrap-by: -12.1rem;
+}
+.wrap-burst-bit[data-i='11'] {
+  --wrap-bx: 12.1rem;
+  --wrap-by: -7rem;
+}
+@keyframes wrap-burst {
+  from {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(var(--wrap-bx) * var(--wrap-far, 1)), calc(var(--wrap-by) * var(--wrap-far, 1))) rotate(400deg);
+    opacity: 0;
+  }
+}
+.wrap--animate .wrap-card--finale .wrap-summary > div {
+  animation: wrap-pop-small 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--wrap-i, 0) * 150ms + 0.3s);
+}
+
+/* A second guard: with reduced motion nothing above runs, even if the class were set. */
+@media (prefers-reduced-motion: reduce) {
+  .wrap *,
+  .wrap *::before,
+  .wrap *::after {
+    animation: none !important;
+  }
+  .wrap-confetti,
+  .wrap-burst {
+    display: none;
+  }
 }

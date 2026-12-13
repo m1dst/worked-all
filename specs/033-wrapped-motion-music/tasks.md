@@ -61,7 +61,7 @@ moves.
 
 ### Tests for User Story 1
 
-- [ ] T005 [P] [US1] Test `apps/web/src/wrapped/cards.test.tsx` (extend; fails first), checking that
+- [X] T005 [P] [US1] Test `apps/web/src/wrapped/cards.test.tsx` (extend; fails first), checking that
   the cards render the entrance hooks from contracts/ui.md:
   - **rhythm:** the month bars carry `data-i` 0–11.
   - **bands:** the legend items and donut slices carry `data-i` / `data-slice`.
@@ -73,7 +73,7 @@ moves.
   - **buddy:** both callsigns and the link carry their side classes.
   - **Text visibility:** every text element is present in the DOM at first render, before any
     timers run.
-- [ ] T006 [P] [US1] Test `apps/web/src/wrapped/player-motion.test.tsx` (new; fails first), using a
+- [X] T006 [P] [US1] Test `apps/web/src/wrapped/player-motion.test.tsx` (new; fails first), using a
   `matchMedia` stub:
   - with motion, the root has `wrap--animate`;
   - arriving at `summary` the first time gives `wrap-card--finale`, and going back and forward again
@@ -84,23 +84,23 @@ moves.
 
 ### Implementation for User Story 1
 
-- [ ] T007 [P] [US1] In `apps/web/src/wrapped/cards/charts.tsx`:
+- [X] T007 [P] [US1] In `apps/web/src/wrapped/cards/charts.tsx`:
   - `WorldDots` puts `data-lon={lonBucket(lon)}` on each worked dot;
   - `Donut` puts `data-slice={i}` on each slice;
   - add a `Burst` component: decorative (`aria-hidden`), rendered only with motion, made of 029's
     confetti bits with a burst class;
   - `Arc` gets a far-end class for the arrival pop;
   - `Badge`'s symbol gets `pathLength={1}` for drawing.
-- [ ] T008 [US1] Add the entrance hooks in `apps/web/src/wrapped/cards.tsx` (rhythm bars `data-i`,
+- [X] T008 [US1] Add the entrance hooks in `apps/web/src/wrapped/cards.tsx` (rhythm bars `data-i`,
   summary figures `data-i`, hello avatar and lead classes, the short card ripple), in
   `apps/web/src/wrapped/cards/more.tsx` (legend, split bars, top countries, facts, flags, medals
   `data-i`; buddy sides and link; outdoors hills and satellite classes) and in
   `apps/web/src/wrapped/Club.tsx` (club split bars `data-i`, members list `data-i` capped at 11). The
   summary and members cards render `<Burst />`. Make T005 pass.
-- [ ] T009 [US1] In `apps/web/src/wrapped/Player.tsx`, add a `finaleShown` ref per mount. The
+- [X] T009 [US1] In `apps/web/src/wrapped/Player.tsx`, add a `finaleShown` ref per mount. The
   arriving card gets `wrap-card--finale` when `FINALE.has(card.id)`, motion is on, and the ref
   hasn't been set; then set it. Make T006 pass.
-- [ ] T010 [US1] Write the entrance keyframes in `apps/web/src/wrapped/wrapped.css`, all under
+- [X] T010 [US1] Write the entrance keyframes in `apps/web/src/wrapped/wrapped.css`, all under
   `.wrap--animate`, following research R2's table:
   - **Big figures:** a bounce after the count-up; the hello avatar overshoots.
   - **Rhythm bars:** grow with `transform: scaleY` from the baseline, 12 delay rules 60 ms apart; the

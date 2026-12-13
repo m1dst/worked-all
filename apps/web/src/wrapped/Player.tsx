@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { MotionContext, useMotion } from './count-up.js';
+import { FINALE } from './motion.js';
 
 export interface Card {
   id: string;
@@ -28,6 +29,9 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
   const down = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const last = cards.length - 1;
+  // 033 (R4): the finale plays the first time its card arrives in this visit, then shows settled.
+  const finaleShown = useRef(false);
+  const finale = useRef<string | null>(null);
 
   const go = (i: number) => {
     setPlaying(false);
@@ -99,6 +103,12 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
   };
 
   const card = cards[index]!;
+  if (finale.current !== card.id) finale.current = null;
+  if (motion && FINALE.has(card.id) && !finaleShown.current) {
+    finaleShown.current = true;
+    finale.current = card.id;
+  }
+  const finaleNow = finale.current === card.id;
   return (
     <MotionContext.Provider value={motion}>
       <div className={`wrap${motion ? ' wrap--animate' : ''}`} role="region" aria-label={label} ref={root}>
@@ -110,7 +120,13 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
         <p className="visually-hidden" aria-live="off">
           Card {index + 1} of {cards.length}
         </p>
-        <div key={card.id} className={`wrap-card wrap-card--${card.theme}`} onPointerDown={onDown} onPointerUp={onUp}>
+        <div
+          key={card.id}
+          className={`wrap-card wrap-card--${card.theme}${finaleNow ? ' wrap-card--finale' : ''}`}
+          data-card={card.id}
+          onPointerDown={onDown}
+          onPointerUp={onUp}
+        >
           <div className="wrap-half wrap-half--back" aria-hidden="true" onClick={half(-1)} />
           <div className="wrap-half wrap-half--next" aria-hidden="true" onClick={half(1)} />
           <div className="wrap-card-content">
