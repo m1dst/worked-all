@@ -35,6 +35,8 @@ export const LIMITS = {
   organiserWrite: { name: 'organiser-write', max: 300, windowSeconds: 3600 },
   // 027 (research R9): saving an avatar photo, per entrant
   avatar: { name: 'avatar', max: SAVES_PER_DAY, windowSeconds: 86400 },
+  // 031: newsletter test sends and copies, five a day each (contracts/http.md)
+  newsletterTest: { name: 'newsletter-test', max: 5, windowSeconds: 86400 },
 } as const;
 
 const AUDIT_ACTION: Record<AuditFact['action'], string | null> = {

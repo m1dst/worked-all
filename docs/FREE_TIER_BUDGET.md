@@ -563,6 +563,20 @@ few hundred track requests a year, each at most 17 rows read: nothing next to 5 
 
 **Estimate:** nothing a day beyond today's; the backfill once.
 
+## 031 weekly newsletter
+
+| What | Cost | Notes |
+|---|---|---|
+| Gathering an issue | 9,242 rows read for 300 members; a few dozen for 20 | Measured by `gather.test.ts`. Catch of the week is the largest part (about 5,600: 5 keys × the scheme's entrants, by primary key). Done twice a week (Sunday's preview, Monday's send), over a few five-minute runs of 3 sections each |
+| Writes | about 10 rows a week | The issue row (created, a few cursor updates, rendered, sent), audit rows, the note; 12 weeks of issues kept |
+| Storage | under 160 KB an issue | HTML under 100 KB (checked), text under 50 KB, facts under 64 KB |
+| Email | one send a week, plus tests and copies (5 a day each) | Free to addresses verified in the Cloudflare account; the list is one address |
+| The organiser pages | one small batch | The newsletter overview reads the settings and two issue rows |
+| Status report | no extra statement | The failed-issue check rides on an existing query |
+
+**Estimate:** about 20,000 rows read and 10 written a week for 300 members; negligible beside the
+daily allowance.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -582,6 +596,8 @@ few hundred track requests a year, each at most 17 rows read: nothing next to 5 
 
 ## History
 
+- 2026-12-13: 031 weekly newsletter (section above): about 9,300 rows read per gather for 300
+  members, twice a week; about 10 rows written a week; one email a week.
 - 2026-12-13: 030 organiser dashboard (section above): about 5 rows more per upload for the
   weekly summaries; each Activity page is one batch reading under 2,500 rows for 300 members.
 - 2026-12-13: 029 Year on the Air (section above): figures worked out locally; members + 2 rows

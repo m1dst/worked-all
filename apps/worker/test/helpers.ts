@@ -9,6 +9,8 @@ import { clearContestCache } from '../src/scoring/contest-cache.js';
 import { clearPublicMemo } from '../src/public/cache.js';
 
 const TABLES = [
+  // 031
+  'newsletter_issues',
   // 030
   'import_scheme_counts',
   'activity_weeks',
@@ -117,6 +119,8 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('snapshot', 4102444800)"),
     // 024: nor is the daily organiser digest.
     db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('organiser-digest', 4102444800)"),
+    // 031: nor is the weekly newsletter.
+    db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('newsletter', 4102444800)"),
   ]);
 }
 

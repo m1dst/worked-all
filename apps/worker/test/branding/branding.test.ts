@@ -71,6 +71,8 @@ describe('GET /club/logo', () => {
     expect(current.status).toBe(200);
     expect(current.headers.get('Content-Type')).toBe('image/png');
     expect(current.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    // 031: the newsletter's email shows it from webmail, another origin.
+    expect(current.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
     expect(current.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
     expect([...new Uint8Array(await current.arrayBuffer())]).toEqual([...PNG]);
     expect((await raw('/club/logo?v=1')).headers.get('Cache-Control')).toBe('public, max-age=300');

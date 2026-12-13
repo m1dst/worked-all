@@ -21,6 +21,7 @@ import { codes } from '../errors.js';
 import { registerOrganiserActivityRoutes } from './organiser-activity.js';
 import { registerOrganiserContestRoutes } from './organiser-contests.js';
 import { registerOrganiserEmailRoutes } from './organiser-email.js';
+import { registerOrganiserNewsletterRoutes } from './organiser-newsletter.js';
 
 const noStore = { headers: { 'Cache-Control': 'no-store' } };
 
@@ -156,5 +157,6 @@ export function registerOrganiserRoutes(router: Router<WorkerEnv>): void {
   router.post('/organiser/organisers/:callsign/remove', remove);
   registerOrganiserContestRoutes(router);
   registerOrganiserEmailRoutes(router);
+  registerOrganiserNewsletterRoutes(router);
   registerOrganiserActivityRoutes(router);
 }

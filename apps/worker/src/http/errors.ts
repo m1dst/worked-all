@@ -20,4 +20,9 @@ export const codes = defineErrorCodes({
   ORGANISER_REFUSED: 409,
   // 027: an avatar photo already approved, rejected, withdrawn or replaced
   AVATAR_DECIDED: 409,
+  // 031: the weekly newsletter (contracts/http.md)
+  WRONG_STATE: 409,
+  ALREADY_SENT: 409,
+  EMAIL_UNAVAILABLE: 409,
+  NO_EMAIL: 409,
 });

@@ -47,6 +47,23 @@ describe('audit', () => {
     expect(audit.AUDIT_ACTIONS).toEqual(expect.arrayContaining(['avatar.submit', 'avatar.withdraw', 'avatar.approve', 'avatar.reject', 'avatar.remove']));
   });
 
+  it('knows the newsletter actions (031)', () => {
+    expect(audit.AUDIT_ACTIONS).toEqual(
+      expect.arrayContaining([
+        'newsletter.address',
+        'newsletter.settings',
+        'newsletter.note',
+        'newsletter.test',
+        'newsletter.hold',
+        'newsletter.release',
+        'newsletter.send',
+        'newsletter.sent',
+        'newsletter.failed',
+        'newsletter.skipped',
+      ]),
+    );
+  });
+
   it('offers no way to change or delete entries, and the table refuses both', async () => {
     expect(Object.keys(audit).sort()).toEqual(['AUDIT_ACTIONS', 'auditStmt', 'recordAudit']);
     await audit.recordAudit(store(), { at: 1, actor: 'system', action: 'country.check', target: 'country' });

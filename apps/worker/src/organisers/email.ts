@@ -27,9 +27,21 @@ const VERIFY_CODES = /E_RECIPIENT_PLAN_RESTRICTED|E_RECIPIENT_NOT_ALLOWED|not ve
 
 /** Sends one email; returns the outcome and, on failure, the platform's error code only. */
 export async function sendOrganiserEmail(env: WorkerEnv, to: string, subject: string, text: string): Promise<{ status: EmailStatus; code?: string }> {
+  return sendEmail(env, { to, subject, text });
+}
+
+/**
+ * 031: one email with an optional HTML version and sender name, through the same binding and From
+ * address. Never throws: the outcome, and on failure the platform's error code only.
+ */
+export async function sendEmail(
+  env: WorkerEnv,
+  msg: { to: string; subject: string; text: string; html?: string; fromName?: string },
+): Promise<{ status: EmailStatus; code?: string }> {
   if (!emailAvailable(env)) return { status: 'failed', code: 'not_set_up' };
   try {
-    await env.EMAIL!.send({ to, from: env.ORGANISER_EMAIL_FROM!, subject, text });
+    const from = msg.fromName ? { email: env.ORGANISER_EMAIL_FROM!, name: msg.fromName } : env.ORGANISER_EMAIL_FROM!;
+    await env.EMAIL!.send({ to: msg.to, from, subject: msg.subject, text: msg.text, ...(msg.html ? { html: msg.html } : {}) });
     return { status: 'ok' };
   } catch (e) {
     const code = String((e as { code?: unknown }).code ?? (e instanceof Error ? e.message : e)).slice(0, 60);

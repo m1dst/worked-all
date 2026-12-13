@@ -40,6 +40,8 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   writes.push(store.db.prepare('DELETE FROM public_cache WHERE created_at < ?').bind(now - 30 * DAY));
   // 024: organiser notices older than 180 days.
   writes.push(store.db.prepare('DELETE FROM organiser_notices WHERE at < ?').bind(now - 180 * DAY));
+  // 031: newsletter issues older than 12 weeks (their HTML is the largest row the site keeps).
+  writes.push(store.db.prepare('DELETE FROM newsletter_issues WHERE updated_at < ?').bind(now - 12 * 7 * DAY));
   // 030: activity staging rows of uploads abandoned while receiving (finished ones are folded and deleted).
   writes.push(
     store.db

@@ -35,7 +35,10 @@ export interface WorkerEnv {
   ORGANISER_EMAIL_FROM?: string;
 }
 
-/** 024: the part of the `send_email` binding organiser email uses (the structured message form). */
+/**
+ * 024: the part of the `send_email` binding organiser email uses (the structured message form).
+ * 031: with `html` too (the binding sends both as multipart/alternative), and a display name.
+ */
 export interface OrganiserMailer {
-  send(message: { to: string; from: string; subject: string; text: string }): Promise<unknown>;
+  send(message: { to: string; from: string | { email: string; name: string }; subject: string; text: string; html?: string }): Promise<unknown>;
 }

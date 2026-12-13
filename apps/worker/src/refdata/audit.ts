@@ -56,6 +56,17 @@ export const AUDIT_ACTIONS = [
   'avatar.approve',
   'avatar.reject',
   'avatar.remove',
+  // 031 (data-model.md): the weekly newsletter; target is the ISO week or 'site', never an address
+  'newsletter.address',
+  'newsletter.settings',
+  'newsletter.note',
+  'newsletter.test',
+  'newsletter.hold',
+  'newsletter.release',
+  'newsletter.send',
+  'newsletter.sent',
+  'newsletter.failed',
+  'newsletter.skipped',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

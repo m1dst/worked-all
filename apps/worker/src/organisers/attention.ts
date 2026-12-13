@@ -96,7 +96,8 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       db.prepare("SELECT COUNT(*) AS n FROM sync_runs WHERE status = 'held'"),
       // 027: photos waiting for approval ride along (the report stays within its statement budget).
       db.prepare(
-        "SELECT (SELECT COUNT(*) FROM alias_requests WHERE status = 'requested') AS n, (SELECT COUNT(*) FROM avatars WHERE state = 'waiting') AS avatars",
+        `SELECT (SELECT COUNT(*) FROM alias_requests WHERE status = 'requested') AS n, (SELECT COUNT(*) FROM avatars WHERE state = 'waiting') AS avatars,
+          (SELECT week FROM newsletter_issues WHERE week = (SELECT MAX(week) FROM newsletter_issues) AND state = 'failed') AS newsletter_failed`,
       ),
       db
         .prepare(
@@ -234,6 +235,15 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
   if (avatarsWaiting)
     act('avatars-waiting', `${plural(avatarsWaiting, 'photo')} waiting for approval (avatars pending)`, `npm run admin -- avatars pending${env}`);
 
+  // 031 (FR-011): the newest newsletter issue couldn't be sent, after its retry.
+  const newsletterFailed = aliases!.results[0]?.newsletter_failed;
+  if (typeof newsletterFailed === 'string')
+    act(
+      `newsletter-failed:${newsletterFailed}`,
+      `The newsletter for ${newsletterFailed} couldn't be sent (newsletter show)`,
+      `npm run admin -- newsletter show${env}`,
+    );
+
   const mine = backups.filter((b) => b.environment === environment).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const newest = mine[0];
   // 015: a backup recorded in the audit log counts too (the scheduled watch has no backups folder).
@@ -293,9 +303,11 @@ export function waitingItems(r: StatusReport): WaitingItem[] {
           ? '/organiser#avatars'
           : a.code === 'members-held'
             ? '/organiser#members'
-            : contest
-              ? `/organiser/contests/${contest}`
-              : null;
+            : a.code.startsWith('newsletter-failed:')
+              ? '/organiser/newsletter'
+              : contest
+                ? `/organiser/contests/${contest}`
+                : null;
     const count =
       a.code === 'aliases-waiting' ? r.aliasRequests : a.code === 'avatars-waiting' ? r.avatarsWaiting : a.code === 'members-held' ? r.members.held : 1;
     return { ...a, site, count };
