@@ -39,7 +39,8 @@ describe('sharing pictures', () => {
     render(<App />);
     const region = await screen.findByRole('region', { name: "G4WRA's 2026 on the air" });
     fireEvent.keyDown(region, { key: 'End' });
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Share my year' })));
+    const shareYear = await screen.findByRole('button', { name: 'Share my year' });
+    await act(async () => void fireEvent.click(shareYear));
     expect(share.drawSummaryPicture).toHaveBeenCalledWith({
       member: MEMBER,
       year: 2026,
@@ -55,7 +56,8 @@ describe('sharing pictures', () => {
     render(<App />);
     const region = await screen.findByRole('region', { name: "G4WRA's 2026 on the air" });
     fireEvent.keyDown(region, { key: 'ArrowRight' });
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Share this card' })));
+    const card = await screen.findByRole('button', { name: 'Share this card' });
+    await act(async () => void fireEvent.click(card));
     expect(share.drawCardPicture).toHaveBeenCalledWith({
       headline: '50 contacts',
       line: 'Every one of them counted.',

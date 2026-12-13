@@ -38,7 +38,8 @@ describe("the story's last card", () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
     await lastCard({ ...me({ ...PRINCIPAL, callsign: 'G4WRA' }), 'GET /wrapped/2026/G4WRA': () => OK });
     expect(screen.queryByRole('link', { name: 'See your own' })).toBeNull();
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy my link' })));
+    const copy = await screen.findByRole('button', { name: 'Copy my link' });
+    await act(async () => void fireEvent.click(copy));
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/wrapped/2026/G4WRA`);
     expect(screen.getByText('Link copied.')).toBeTruthy();
   });
@@ -46,7 +47,8 @@ describe("the story's last card", () => {
   it("shows the link to copy by hand when the clipboard isn't there", async () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
     await lastCard({ ...me({ ...PRINCIPAL, callsign: 'G4WRA' }), 'GET /wrapped/2026/G4WRA': () => OK });
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy my link' })));
+    const copy = await screen.findByRole('button', { name: 'Copy my link' });
+    await act(async () => void fireEvent.click(copy));
     expect((screen.getByRole('textbox', { name: 'Your link' }) as HTMLInputElement).value).toBe(`${window.location.origin}/wrapped/2026/G4WRA`);
   });
 
