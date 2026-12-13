@@ -83,3 +83,37 @@ export function ChartTable({ head, rows, caption }: { head: string[]; rows: Reac
     </details>
   );
 }
+
+/** A small line of weekly figures for a table row. Decorative: the row gives the numbers in text. */
+export function Sparkline({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const W = 60;
+  const H = 16;
+  const step = values.length > 1 ? W / (values.length - 1) : 0;
+  const points = values.map((v, i) => `${(i * step).toFixed(1)},${(H - 1 - (v / max) * (H - 2)).toFixed(1)}`).join(' ');
+  return (
+    <svg className="activity-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+      <polyline className="activity-spark-line" points={points} />
+    </svg>
+  );
+}
+
+/** Bars grouped by item, one bar per series, each series scaled to its own largest value. */
+export function GroupedBars({ groups, series }: { groups: number[][]; series: number }) {
+  const maxes = Array.from({ length: series }, (_, s) => Math.max(1, ...groups.map((g) => g[s] ?? 0)));
+  const BAR = 4;
+  const W = series * BAR + 4;
+  const H = 60;
+  return (
+    <svg className="activity-chart" viewBox={`0 0 ${Math.max(1, groups.length) * W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {groups.map((g, i) => (
+        <g key={i} className="activity-group">
+          {g.map((v, s) => {
+            const h = (v / maxes[s]!) * (H - 2);
+            return <rect key={s} className={`activity-bar activity-bar--${s + 1}`} x={i * W + 2 + s * BAR} y={H - h} width={BAR - 1} height={h} />;
+          })}
+        </g>
+      ))}
+    </svg>
+  );
+}

@@ -3,13 +3,13 @@
  * in words what it counts and every chart has a table version (FR-007). Anyone who isn't an
  * organiser gets "not available" (the API answers 404).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ApiClientError, Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary, Notice } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
-import { Bars, ChartTable, shortDate, weekLabel } from './charts.js';
+import { Bars, ChartTable, shortDate, Sparkline, weekLabel } from './charts.js';
 import './activity.css';
 
 export interface WeekFigures {
@@ -78,7 +78,7 @@ function seasonLabel(s: ActivityOverview['season']): string {
   return `Open schemes: ${s.schemes.map((x) => x.title).join(', ')}`;
 }
 
-function Figure({ term, value, children }: { term: string; value: number; children: React.ReactNode }) {
+function Figure({ term, value, children }: { term: string; value: number; children: ReactNode }) {
   return (
     <div className="activity-figure">
       <dt>{term}</dt>
@@ -149,6 +149,74 @@ function Weekly({ weeks }: { weeks: WeekFigures[] }) {
   );
 }
 
+type SortKey = 'title' | 'entrants' | 'uploaded' | 'uploads30' | 'accepted30' | 'neverUploaded';
+const COLUMNS: { key: SortKey; label: string }[] = [
+  { key: 'title', label: 'Scheme' },
+  { key: 'entrants', label: 'Entrants' },
+  { key: 'uploaded', label: 'Uploaded' },
+  { key: 'uploads30', label: 'Uploads, last 30 days' },
+  { key: 'accepted30', label: 'Contacts, last 30 days' },
+  { key: 'neverUploaded', label: 'Never uploaded' },
+];
+
+/** US2: the schemes as a sortable table. A number column sorts busiest first, then flips. */
+export function SchemesTable({ schemes }: { schemes: SchemeFigures[] }) {
+  const [sort, setSort] = useState<{ key: SortKey; dir: 'ascending' | 'descending' }>({ key: 'title', dir: 'ascending' });
+  const by = (k: SortKey) =>
+    setSort((s) =>
+      s.key === k ? { key: k, dir: s.dir === 'ascending' ? 'descending' : 'ascending' } : { key: k, dir: k === 'title' ? 'ascending' : 'descending' },
+    );
+  const rows = [...schemes].sort((a, b) => {
+    const d = sort.key === 'title' ? a.title.localeCompare(b.title) : a[sort.key] - b[sort.key];
+    return (sort.dir === 'ascending' ? d : -d) || a.title.localeCompare(b.title);
+  });
+  return (
+    <section className="card activity-section" aria-labelledby="activity-schemes">
+      <h2 id="activity-schemes">Schemes</h2>
+      {schemes.length === 0 ? (
+        <p>No schemes to show.</p>
+      ) : (
+        <div className="table-wrap" role="region" aria-label="Schemes, as a table" tabIndex={0}>
+          <table className="table">
+            <caption className="visually-hidden">Schemes, sortable by each column</caption>
+            <thead>
+              <tr>
+                {COLUMNS.map((c) => (
+                  <th key={c.key} scope="col" aria-sort={sort.key === c.key ? sort.dir : undefined}>
+                    <button type="button" className="activity-sort" onClick={() => by(c.key)}>
+                      {c.label}
+                      {sort.key === c.key && <span aria-hidden="true">{sort.dir === 'ascending' ? ' ▲' : ' ▼'}</span>}
+                    </button>
+                  </th>
+                ))}
+                <th scope="col">Trend</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row">
+                    <Link to={`/organiser/activity/schemes/${encodeURIComponent(s.id)}`}>{s.title}</Link>
+                  </th>
+                  <td>{n(s.entrants)}</td>
+                  <td>{n(s.uploaded)}</td>
+                  <td>{n(s.uploads30)}</td>
+                  <td>{n(s.accepted30)}</td>
+                  <td>{n(s.neverUploaded)}</td>
+                  <td>
+                    <Sparkline values={s.trend} />
+                    <span className="visually-hidden">Uploads each week: {s.trend.join(', ')}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Overview() {
   const redirecting = useRequireSignIn();
   const [o, setO] = useState<ActivityOverview | null>(null);
@@ -185,6 +253,7 @@ export default function Overview() {
           <>
             <Headline o={o} />
             <Weekly weeks={o.weeks} />
+            <SchemesTable schemes={o.schemes} />
           </>
         )}
       </div>

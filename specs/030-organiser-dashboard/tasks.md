@@ -132,20 +132,20 @@ contest fixtures.
 
 **Goal**: each open scheme as a sortable row with a trend, and a page per scheme.
 
-- [ ] T016 [P] [US2] Worker tests, extending `overview.test.ts` and adding
+- [X] T016 [P] [US2] Worker tests, extending `overview.test.ts` and adding
   `apps/worker/test/activity/scheme.test.ts` (fail first):
   - **Scheme rows:** `entrants`, `uploaded`, `neverUploaded`, `uploads30`, `accepted30` and
     `trend` (weekly uploads from the scheme's first week only), each against SQL;
   - **Counting:** one upload into three schemes counts once in each and once overall;
   - **The scheme page:** weeks with `uploaders`, `accepted`, `removed`, `hand` and `improved`;
     404 for an unknown or draft scheme.
-- [ ] T017 [US2] Scheme rows in `overview.ts`, `apps/worker/src/activity/scheme.ts`, and the route
+- [X] T017 [US2] Scheme rows in `overview.ts`, `apps/worker/src/activity/scheme.ts`, and the route
   `GET /organiser/activity/schemes/:id`.
-- [ ] T018 [P] [US2] Web tests `apps/web/src/activity/scheme.test.tsx` (fail first):
+- [X] T018 [P] [US2] Web tests `apps/web/src/activity/scheme.test.tsx` (fail first):
   - sorting each column with `aria-sort`, so "uploads in the last 30 days" puts the busiest first;
   - the sparkline is `aria-hidden`, with its numbers in text;
   - the scheme page's grouped chart has a table version.
-- [ ] T019 [US2] The schemes table in `Overview.tsx`; `Scheme.tsx` with its route
+- [X] T019 [US2] The schemes table in `Overview.tsx`; `Scheme.tsx` with its route
   `/organiser/activity/schemes/:id`; and Sparkline and Grouped bars in `charts.tsx`.
 
 ## Phase 5: User Story 3 - Who's active, who's gone quiet? (P1)
