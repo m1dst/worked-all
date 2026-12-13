@@ -222,7 +222,7 @@ contest fixtures.
 
   The e2e database is shared between specs, so put any contest the spec opens back to `judging`
   in `afterAll`, and reopen it at the start, as `wrapped.spec.ts` does.
-- [ ] T033 [P] Rehearsal: a step in `tests/rehearsal/season.spec.ts` (and `report.ts` STEPS) that
+- [X] T033 [P] Rehearsal: a step in `tests/rehearsal/season.spec.ts` (and `report.ts` STEPS) that
   opens Activity as an organiser after the uploads. Each headline figure must equal a direct SQL
   query of the rehearsal database (SC-002). Update `docs/LAUNCH.md`'s step count.
 - [ ] T034 [P] Docs:
