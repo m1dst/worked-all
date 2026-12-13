@@ -353,7 +353,7 @@ export default function Newsletter() {
   if (redirecting) return null;
   return (
     <>
-      <PageBanner pill="Organisers" title="Weekly newsletter" subtitle="A round-up for the club's mailing list, every Monday" art="book" />
+      <PageBanner title="Weekly newsletter" subtitle="A round-up for the club's mailing list, every Monday" art="book" />
       <div className="organiser-page">
         <p>
           <Link to="/organiser">Back to the organiser page</Link>
