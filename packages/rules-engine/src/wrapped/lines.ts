@@ -16,7 +16,7 @@ export function linesFor(m: MemberYear, period: WrappedPeriod): Record<string, s
   const hours = (period.to - period.from) / 3600;
 
   if (c >= hours) lines.big = "That's more than one an hour, all year.";
-  else if (c >= 12) lines.big = `That's one every ${n(Math.round(hours / c))} hours.`;
+  else if (c >= 365) lines.big = `That's one every ${n(Math.round(hours / c))} hours.`;
   else lines.big = 'Every one of them counted.';
 
   const busiest = m.rhythm.months[m.rhythm.top - 1] ?? 0;

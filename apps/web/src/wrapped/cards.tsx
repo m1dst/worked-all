@@ -6,6 +6,7 @@ import type { MemberYear } from '@worked-all/rules-engine';
 import { Avatar } from '../avatar/Avatar.js';
 import { CountUp, fmt } from './count-up.js';
 import type { Card } from './Player.js';
+import { bands, buddy, furthest, grids, modes, newForYou, outdoors, personality, rarest, schemes, world } from './cards/more.js';
 
 export interface StoryData {
   year: number;
@@ -170,5 +171,21 @@ function summary(m: MemberYear, d: StoryData): Card {
 
 export function cardsFor(m: MemberYear, d: StoryData): Card[] {
   if (m.short) return [hello(m, d), short(m)];
-  return [hello(m, d), big(m), rhythm(m), summary(m, d)].filter((c): c is Card => c !== null);
+  return [
+    hello(m, d),
+    big(m),
+    rhythm(m),
+    bands(m),
+    modes(m),
+    world(m),
+    newForYou(m),
+    furthest(m),
+    rarest(m),
+    buddy(m),
+    grids(m),
+    outdoors(m),
+    schemes(m),
+    personality(m),
+    summary(m, d),
+  ].filter((c): c is Card => c !== null);
 }

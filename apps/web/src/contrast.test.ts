@@ -137,6 +137,21 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-cert-muted', '--wa-cert-map-own', 4.5, 'small print over the map’s own continent'],
   ['--wa-cert-muted', '--wa-cert-map', 4.5, 'small print over the map'],
   ['--wa-cert-qr', '--wa-cert-panel', 7, 'the QR code'],
+  // 029: the "Worked all continents" pill.
+  ['--wa-ink', '--wa-wrap-accent', 7, 'the all-continents pill'],
+  // 029: the band donut's slices on the Bands card.
+  ['--wa-wrap-series-1', '--wa-wrap-4-from', 3, 'band donut slice 1 (from)'],
+  ['--wa-wrap-series-1', '--wa-wrap-4-to', 3, 'band donut slice 1 (to)'],
+  ['--wa-wrap-series-2', '--wa-wrap-4-from', 3, 'band donut slice 2 (from)'],
+  ['--wa-wrap-series-2', '--wa-wrap-4-to', 3, 'band donut slice 2 (to)'],
+  ['--wa-wrap-series-3', '--wa-wrap-4-from', 3, 'band donut slice 3 (from)'],
+  ['--wa-wrap-series-3', '--wa-wrap-4-to', 3, 'band donut slice 3 (to)'],
+  ['--wa-wrap-series-4', '--wa-wrap-4-from', 3, 'band donut slice 4 (from)'],
+  ['--wa-wrap-series-4', '--wa-wrap-4-to', 3, 'band donut slice 4 (to)'],
+  ['--wa-wrap-series-5', '--wa-wrap-4-from', 3, 'band donut slice 5 (from)'],
+  ['--wa-wrap-series-5', '--wa-wrap-4-to', 3, 'band donut slice 5 (to)'],
+  ['--wa-wrap-series-6', '--wa-wrap-4-from', 3, 'band donut slice 6 (from)'],
+  ['--wa-wrap-series-6', '--wa-wrap-4-to', 3, 'band donut slice 6 (to)'],
   // 029: Year on the Air: words on both ends of every card's gradient; the gold accent is only
   // used for large figures (3:1).
   ['--wa-on-wrap', '--wa-wrap-1-from', 4.5, 'Hello card text (from)'],

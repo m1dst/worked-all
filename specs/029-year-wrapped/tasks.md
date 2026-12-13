@@ -141,7 +141,7 @@ desktop and phone, light and dark, keyboard only, reduced motion (quickstart §4
 **Independent Test**: golden logs per card match hand-worked counts (SC-001); each card renders and
 is left out when unsupported.
 
-- [ ] T021 [P] [US2] Engine golden tests `packages/rules-engine/test/wrapped/cards.test.ts` with one
+- [X] T021 [P] [US2] Engine golden tests `packages/rules-engine/test/wrapped/cards.test.ts` with one
   fixture log per card in `packages/rules-engine/test/wrapped/fixtures/` and hand-worked expected
   JSON: world (countries, continents, `allContinents` needs AF, AS, EU, NA, OC, SA; top 5 by
   contacts then name; points in whole degrees), newForYou (absent without earlier contacts), furthest (exact
@@ -149,18 +149,19 @@ is left out when unsupported.
   alphabetical on a tie, club members worked), grids (≤ 100 squares, sorted), outdoors (absent when
   all zero; satellite by `prop_mode = 'SAT'` or `sat_name`), schemes (finalised results in the year:
   best place, award, fun awards, certificates), lastYear (absent without contacts in the previous
-  period).
-- [ ] T022 [P] [US2] Engine tests `packages/rules-engine/test/wrapped/personality.test.ts` and
+  period). *Written in `packages/rules-engine/test/unit/wrapped/` beside the earlier engine tests, with
+  the small logs inline and countries from the engine's test country file.*
+- [X] T022 [P] [US2] Engine tests `packages/rules-engine/test/wrapped/personality.test.ts` and
   `lines.test.ts`: each personality at its threshold and just below, in rule order, same figures →
   same personality; each line template at its smallest qualifying figures; no template mentions
   days on air, streaks or quiet months (FR-002a).
-- [ ] T023 [US2] `packages/rules-engine/src/wrapped/figures.ts` (remaining blocks),
+- [X] T023 [US2] `packages/rules-engine/src/wrapped/figures.ts` (remaining blocks),
   `personality.ts`, `lines.ts` per data-model.md.
-- [ ] T024 [P] [US2] `packages/rules-engine/test/wrapped/club.test.ts` and
+- [X] T024 [P] [US2] `packages/rules-engine/test/wrapped/club.test.ts` and
   `packages/rules-engine/src/wrapped/club.ts`: percentile (≥ 5 members, floored to 10s, shown only
   10–90), rarest catch (`members` absent when no one else), members choosing `none` left out of
   every comparison (R8).
-- [ ] T025 [US2] Web cards in `apps/web/src/wrapped/cards/`: Bands (donut), Modes, Around the world
+- [X] T025 [US2] Web cards in `apps/web/src/wrapped/cards/`: Bands (donut), Modes, Around the world
   (dot-matrix world from `apps/web/src/pages/world-map.ts` with worked countries lighting up; top
   countries with `Flag`), New for you, Furthest contact (great-circle arc drawing itself), Rarest
   catch (spotlight and flag), QSO buddy, Grid squares, Out and about, Your schemes (podium, medals,

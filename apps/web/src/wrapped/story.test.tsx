@@ -38,7 +38,7 @@ describe('the story player', () => {
 
   it('shows the cards in order, one at a time, with "Card n of m" and a hidden progress bar', () => {
     const cards = player();
-    expect(cards.map((c) => c.id)).toEqual(['hello', 'big', 'rhythm', 'summary']);
+    expect(cards.map((c) => c.id)).toEqual(['hello', 'big', 'rhythm', 'personality', 'summary']);
     expect(heading().textContent).toContain('G4OED');
     expect(screen.getByText(`Card 1 of ${cards.length}`)).toBeTruthy();
     expect(document.querySelector('.wrap-progress')!.getAttribute('aria-hidden')).toBe('true');
@@ -48,27 +48,27 @@ describe('the story player', () => {
   it('Next, Back, the arrow keys, Home and End move between cards, and focus goes to the heading', () => {
     player();
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Card 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
     expect(document.activeElement).toBe(heading());
     expect(heading().textContent).toContain('contacts');
     fireEvent.keyDown(heading(), { key: 'ArrowRight' });
-    expect(screen.getByText('Card 3 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 3 of 5')).toBeTruthy();
     fireEvent.keyDown(heading(), { key: 'ArrowLeft' });
-    expect(screen.getByText('Card 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
     fireEvent.keyDown(heading(), { key: 'End' });
-    expect(screen.getByText('Card 4 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 5 of 5')).toBeTruthy();
     fireEvent.keyDown(heading(), { key: 'Home' });
-    expect(screen.getByText('Card 1 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 1 of 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByText('Card 1 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 1 of 5')).toBeTruthy();
   });
 
   it('the left and right halves of the card act as Back and Next', () => {
     player();
     fireEvent.click(document.querySelector('.wrap-half--next')!);
-    expect(screen.getByText('Card 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
     fireEvent.click(document.querySelector('.wrap-half--back')!);
-    expect(screen.getByText('Card 1 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 1 of 5')).toBeTruthy();
   });
 
   it('a swipe moves forward or back', () => {
@@ -76,26 +76,26 @@ describe('the story player', () => {
     const area = () => document.querySelector('.wrap-card')!;
     fireEvent.pointerDown(area(), { clientX: 300, clientY: 100 });
     fireEvent.pointerUp(area(), { clientX: 100, clientY: 110 });
-    expect(screen.getByText('Card 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
     fireEvent.pointerDown(area(), { clientX: 100, clientY: 100 });
     fireEvent.pointerUp(area(), { clientX: 300, clientY: 90 });
-    expect(screen.getByText('Card 1 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 1 of 5')).toBeTruthy();
   });
 
   it('never moves on by itself until Play; Play advances every 6 s; any other control pauses', () => {
     vi.useFakeTimers();
     player();
     act(() => void vi.advanceTimersByTime(30_000));
-    expect(screen.getByText('Card 1 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 1 of 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     act(() => void vi.advanceTimersByTime(6_000));
-    expect(screen.getByText('Card 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
     act(() => void vi.advanceTimersByTime(6_000));
-    expect(screen.getByText('Card 3 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 3 of 5')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     act(() => void vi.advanceTimersByTime(12_000));
-    expect(screen.getByText('Card 2 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 2 of 5')).toBeTruthy();
   });
 
   it('Play stops at the end', () => {
@@ -103,7 +103,7 @@ describe('the story player', () => {
     player();
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     for (let i = 0; i < 6; i++) act(() => void vi.advanceTimersByTime(6_000));
-    expect(screen.getByText('Card 4 of 4')).toBeTruthy();
+    expect(screen.getByText('Card 5 of 5')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
   });
 
