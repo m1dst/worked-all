@@ -106,7 +106,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
   if (!view)
     return (
       <>
-        <PageBanner art="chart" pill="Leaderboard" title="Leaderboard" />
+        <PageBanner art="chart" title="Leaderboard" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
@@ -120,7 +120,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
 
   return (
     <>
-      <PageBanner art="chart" pill={view.contest.title} title={`${view.board.title} leaderboard`}>
+      <PageBanner art="chart" title={`${view.board.title} leaderboard`}>
         <p className="crumbs hero__crumbs">
           <Link to={`/contests/${encodeURIComponent(view.contest.id)}`}>← {view.contest.title}</Link>
         </p>

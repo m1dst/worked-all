@@ -274,7 +274,7 @@ export default function Overview() {
   if (redirecting) return null;
   return (
     <>
-      <PageBanner pill="Organisers" title="Activity" subtitle="How the season is going" art="book" />
+      <PageBanner title="Activity" subtitle="How the season is going" art="book" />
       <div className="organiser-page activity-page">
         <p>
           <Link to="/organiser">Back to Organisers</Link>

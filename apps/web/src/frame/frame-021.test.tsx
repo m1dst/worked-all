@@ -86,9 +86,9 @@ describe('the menu button (US1)', () => {
 });
 
 describe('the page banner and winners (US1)', () => {
-  it('holds the label, the page’s single focusable h1 and a subtitle', () => {
-    render(<PageBanner pill="Hall of Fame" title="Worked All Europe 2025" subtitle="2025 · shown as published at the time" />);
-    expect(screen.getByText('Hall of Fame').className).toBe('hero__pill');
+  it('holds the page’s single focusable h1 and a subtitle, with no label above it (owner, 2026-12-13)', () => {
+    const { container } = render(<PageBanner title="Worked All Europe 2025" subtitle="2025 · shown as published at the time" />);
+    expect(container.querySelector('.hero__inner')!.firstElementChild!.tagName).toBe('H1');
     const h1 = screen.getByRole('heading', { level: 1, name: 'Worked All Europe 2025' });
     expect(h1.getAttribute('tabindex')).toBe('-1');
     expect(screen.getByText('2025 · shown as published at the time')).toBeTruthy();

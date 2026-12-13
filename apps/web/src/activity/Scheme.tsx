@@ -144,7 +144,7 @@ export default function Scheme({ schemeId }: { schemeId: string }) {
   if (redirecting) return null;
   return (
     <>
-      <PageBanner pill="Organisers" title={s?.title ?? 'Scheme activity'} subtitle="Activity in one scheme" art="book" />
+      <PageBanner title={s?.title ?? 'Scheme activity'} subtitle="Activity in one scheme" art="book" />
       <div className="organiser-page activity-page">
         <p>
           <Link to="/organiser/activity">Back to Activity</Link>

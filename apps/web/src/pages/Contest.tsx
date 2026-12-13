@@ -151,7 +151,7 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
   if (!o)
     return (
       <>
-        <PageBanner pill={config?.clubName ?? 'Contest'} title="Contest" />
+        <PageBanner title="Contest" />
         <ErrorSummary message={error} />
         {!error && <p>Loading…</p>}
       </>
@@ -159,11 +159,7 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
   const base = `/contests/${encodeURIComponent(o.id)}`;
   return (
     <>
-      <PageBanner
-        pill={config?.clubName ?? 'Contest'}
-        title={o.title}
-        subtitle={`${dateOnly(o.startsAt)} to ${dateOnly(o.endsAt)} · ${STATUS[o.status] ?? o.status}`}
-      />
+      <PageBanner title={o.title} subtitle={`${dateOnly(o.startsAt)} to ${dateOnly(o.endsAt)} · ${STATUS[o.status] ?? o.status}`} />
       <nav aria-label="Contest" className="tabs">
         <ul>
           {TABS.map((t) => (

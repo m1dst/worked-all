@@ -352,7 +352,7 @@ export default function OrganiserContest({ contestId }: { contestId: string | nu
 
   return (
     <>
-      <PageBanner pill="Organisers" title={title} subtitle={stored ? `${stored.id} · ${stored.status}` : 'Paste or upload a rules file'} art="book">
+      <PageBanner title={title} subtitle={stored ? `${stored.id} · ${stored.status}` : 'Paste or upload a rules file'} art="book">
         <p className="crumbs hero__crumbs">
           <Link to="/organiser#contests">← Organisers</Link>
         </p>
