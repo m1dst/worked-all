@@ -19,6 +19,9 @@ declare global {
       IP_HASH_SALT?: string;
       TURNSTILE_SECRET_KEY?: string;
       DEV_ALLOWED_ORIGINS?: string;
+      QRZ_KEY_SECRET?: string;
+      QRZ_KEY_SECRET_OLD?: string;
+      QRZ_API_URL?: string;
     }
   }
 }

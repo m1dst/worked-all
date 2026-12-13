@@ -118,18 +118,18 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - Update the pinned lists in `apps/worker/test/migration.test.ts` (tables and jobs) and the
     `TABLES` list in `apps/worker/test/helpers.ts`.
   - Run `npm run check:migrations`.
-- [ ] T013 [P] Add the secret `QRZ_KEY_SECRET?: string` and, during rotation only,
+- [X] T013 [P] Add the secret `QRZ_KEY_SECRET?: string` and, during rotation only,
   `QRZ_KEY_SECRET_OLD?: string` to `WorkerEnv` in `apps/worker/src/env.ts`. Add both to the secrets
   table in `docs/INSTALL.md` and the comments in `wrangler.jsonc.example`. Add a test value to the
   Workers test config.
-- [ ] T014 [P] Write failing tests in `apps/worker/test/qrz/keys.test.ts`:
+- [X] T014 [P] Write failing tests in `apps/worker/test/qrz/keys.test.ts`:
   - `sealKey(env, linkId, key)` / `openKey(env, link)` use AAD `qrz-link:<id>`;
   - `keyHash(env, key)` follows research R5, trimmed and upper-cased, and returns 64 hex;
   - `keyTail` is the last 4 characters (stored for site links only);
   - `siteKeysOn(env)` is false without the secret.
 
   Then implement `apps/worker/src/qrz/keys.ts`.
-- [ ] T015 [P] Add the error codes `QRZ_LINK_LIMIT` (409), `QRZ_KEY_LINKED` (409), `QRZ_REFUSED` (422),
+- [X] T015 [P] Add the error codes `QRZ_LINK_LIMIT` (409), `QRZ_KEY_LINKED` (409), `QRZ_REFUSED` (422),
   `QRZ_UNAVAILABLE` (502), `QRZ_UNREADABLE` (502) and `QRZ_SITE_KEYS_OFF` (409) to
   `apps/worker/src/errors.ts`. Add the `LIMITS` `qrzRelay` (120 / hour / member), `qrzLink`
   (20 / day / member) and `qrzPullNow` (6 / hour / member) to `apps/worker/src/identity.ts`.

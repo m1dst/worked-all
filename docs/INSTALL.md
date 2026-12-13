@@ -203,7 +203,7 @@ npm run doctor -- --local
 | `wrangler.jsonc.example` | yes | the one config template |
 | `wrangler.jsonc` | no (git-ignored) | your installation's config, rendered by setup and deploy |
 | `.wa/installation.json` | no (git-ignored) | your installation's names, ids and choices; no secrets |
-| Cloudflare secrets | never in files | `IP_HASH_SALT`, and optionally `TURNSTILE_SECRET_KEY`, `MEMBERS_CSV_URL`, `INVITED_CSV_URLS` |
+| Cloudflare secrets | never in files | `IP_HASH_SALT`, and optionally `TURNSTILE_SECRET_KEY`, `MEMBERS_CSV_URL`, `INVITED_CSV_URLS`, `QRZ_KEY_SECRET` (032: lets members keep their QRZ logbook key on the site; `npm run setup` offers to make it), and `QRZ_KEY_SECRET_OLD` only while rotating it |
 
 `npm run check:portability` (run by CI) fails if an account id, database id, address or secret
 ever reaches a committed file.
