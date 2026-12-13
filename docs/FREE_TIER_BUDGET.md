@@ -518,6 +518,24 @@ The daily allowance is 100,000 requests; a club site has tens of visitors a day.
 **2026 estimate:** reading about 40,600 contacts once, from the organiser's computer, and writing
 about 100 rows; each view of a story or of a link preview costs one request and one indexed read.
 
+## 030 organiser dashboard
+
+| What | Cost | Notes |
+|---|---|---|
+| Keeping the summaries (the fold) | 4 more statements in the upload's last request; about 2 + 3 × schemes rows written | One staging row per scheme while the upload arrives, then one weekly row per scheme touched, one overall, one member row, and the staging rows deleted, all in one batch when the upload finishes (`fold.test.ts`). An upload into one scheme adds about 5 rows to the 30-contact upload's 85 |
+| Members whose score went up | 1 more statement at the first finish of each scheme | Only when the score went up and it's the member's first rise that week (`improved.test.ts`) |
+| The Activity overview | one request, 1 batch; 2,249 rows read for 300 members | Measured with 300 members, a 52-week season and 30 ledger days (`overview.test.ts` checks under 5,000) |
+| The member list | one request, 1 batch; 2,413 rows read for 300 members | `members.test.ts` checks under 5,000 |
+| A scheme's page | one request, 1 batch; 653 rows read | `scheme.test.ts` |
+| Nearly there | one request, 2 or 3 small reads | The board's `scores`, then the credits of at most 20 near members (and their bingo cards); nothing re-scored (`nearly.test.ts`) |
+| The CSV download | one request; one audit row written | `members.test.ts` |
+| The backfill | none on the site | `npm run admin -- activity backfill` works it out in local Node; with `--reason` it writes about one row per scheme-week and one per member, all or nothing within the day's write budget (`commands.test.ts`) |
+| Storage | about 50 bytes a scheme-week and a member | 52 weeks × 10 schemes is 520 rows a year |
+| The main page bundle | unchanged | The Activity pages are lazy chunks |
+
+**Estimate:** each upload writes about 5 more rows; an organiser looking at Activity a few times a
+week reads a few thousand rows each time, about 1% of the daily read allowance.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -537,6 +555,8 @@ about 100 rows; each view of a story or of a link preview costs one request and 
 
 ## History
 
+- 2026-12-13: 030 organiser dashboard (section above): about 5 rows more per upload for the
+  weekly summaries; each Activity page is one batch reading under 2,500 rows for 300 members.
 - 2026-12-13: 029 Year on the Air (section above): figures worked out locally; members + 2 rows
   per publish; one read per story; `/wrapped/*` now runs the Worker first, one read per page view.
 - 2026-12-12: 028 country flags (section above): static pictures, no added reads; one guarded

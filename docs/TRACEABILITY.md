@@ -821,3 +821,26 @@ Engine tests are in `packages/rules-engine/test/unit/wrapped/`; Worker tests in
 | SC-003 100 members, fewer than 200 rows | `commands.test.ts` (members + 2); FREE_TIER_BUDGET.md § 029 | covered |
 | SC-004 accessibility checks; keyboard and screen reader | `wrapped.spec.ts` (axe and reflow on every card, desktop and 360 px phone); `story.test.tsx` | covered in the light theme (no dark theme) |
 | SC-005 share picture without another service | `wrapped.spec.ts`; `share.test.tsx` | covered; the 3 seconds not timed on a phone |
+
+## 030 organiser dashboard
+
+Worker tests are in `apps/worker/test/activity/`; page tests in `apps/web/src/activity/`; the
+backfill's in `scripts/activity/`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 part of the Organiser area, organisers only, the same 404 for everyone else | `overview.test.ts`, `scheme.test.ts`, `members.test.ts`, `nearly.test.ts` (404 signed out and for a member); `overview.test.tsx`; `tests/e2e/activity.spec.ts` | covered |
+| FR-002 only data the site already holds; nothing new about members | `migration-0018.test.ts` (counts and dates only; deleted with the account) | covered |
+| FR-003 downloads audited with the organiser and the filter | `members.test.ts` (`organiser.activity_download`); `members.test.tsx`; `activity.spec.ts` (the CSV's rows) | covered |
+| FR-004 headline figures | `overview.test.ts` (each against SQL); `overview.test.tsx`; rehearsal step 14 | covered |
+| FR-005 each scheme's figures and weekly trend | `scheme.test.ts` (each against SQL; one upload into three schemes counts once in each); `scheme.test.tsx` | covered |
+| FR-006 each member with a status; quiet days changed with a reason, audited | `members.test.ts`; `scripts/entrants/quiet-days.test.ts`; `settings.test.ts`; `members.test.tsx`; `activity.spec.ts` | covered |
+| FR-007 every figure in words; every chart with a table version | `overview.test.tsx`, `scheme.test.tsx` (sentences, `Show as a table`, decorative SVG); `activity.spec.ts` (axe) | covered |
+| FR-008 small weekly summary rows, kept when an upload finishes | `fold.test.ts` (receiving, repeats, replace, hand entries, removals); `improved.test.ts`; `prune.test.ts` (staging) | covered; organiser re-runs are left out (spec 025 FR-016) |
+| FR-009 one request, summary rows, no scoring | `overview.test.ts`, `members.test.ts`, `scheme.test.ts` (one batch, under 5,000 rows for 300 members) | covered; Nearly there reads the board's scores and at most 20 members' credits (research R10) |
+| FR-010 a one-off backfill from past uploads, previewed first, audited | `scripts/activity/commands.test.ts` (equal to the live fold; idempotent; within the write budget) | covered; the live run waits for the owner |
+| FR-011 Nearly there from stored standings and credits | `nearly.test.ts` (sets, bingo, none, at most 20, nothing written) | covered for whole sets and full cards; per-value sets and award levels aren't stored (research R10) |
+| SC-001 "who hasn't uploaded for a month?" and "which scheme is busiest?" | `members.test.tsx` (filter Gone quiet); `scheme.test.tsx` (sort by uploads) | covered |
+| SC-002 every figure matches a direct query | `overview.test.ts`, `scheme.test.ts`; rehearsal step 14 | covered |
+| SC-003 under 1 second, under 8 ms CPU, under 5,000 rows | rows: the cost tests above (2,249 / 2,413 / 653); FREE_TIER_BUDGET.md § 030 | rows covered; time and CPU not measured on the live site |
+| SC-004 unreachable by anyone else | the 404 tests above; `activity.spec.ts` | covered |

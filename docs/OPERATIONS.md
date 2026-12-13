@@ -143,6 +143,7 @@ The detailed guides are still the reference for each area:
   npm run admin -- aliases pending --env remote
   npm run admin -- aliases approve <request-id> --reason "Same operator" --env remote
   ```
+- **Glance at Activity** on the organiser page: who has gone quiet, and which schemes are busy.
 - **Amend the rules** only if the committee decides to. See "The rules need changing" below.
 - **Back up once a month**, and before any risky change.
 
@@ -267,6 +268,13 @@ of things waiting (the same list as the season watch). The organiser page handle
   (it shows how the rules page changes), make a timed step the scheduled job missed, and add or undo
   adjustments in judging.
 - **Your email:** an address for the daily digest (below).
+- **Activity** (feature 030), linked from the organiser page: how the season is going (members
+  taking part, who uploaded in the last 7 and 30 days, this week against last), each scheme with
+  its trend, the member list (Active, Gone quiet, Entered never uploaded, Not registered), the
+  Free plan's rows written today, and who is 1 or 2 short of a whole set or a full bingo card.
+  "Gone quiet" is 30 days without an upload unless changed there, with a reason, or with
+  `npm run admin -- settings quiet-days <days> --reason "…"`. Downloading the member list as CSV is
+  recorded in the audit log.
 
 Every action is audited with the organiser's callsign and reason, exactly as the same command does.
 The site and the command line run the same code.
@@ -474,6 +482,20 @@ correction is a new revision. The published one never changes.
 
 That backup can't be read; nobody can recover it. Take a new encrypted backup now, and keep the
 passphrase in the club's password manager.
+
+### Filling in Activity's past weeks (once, after 030 is deployed)
+
+Activity's weekly figures start from the deploy. To fill in the weeks before it from past uploads,
+preview first, then write. It works locally and writes about one row per scheme-week and one per
+member, all or nothing within the day's write budget:
+
+```sh
+npm run admin -- activity backfill --env remote
+npm run admin -- activity backfill --reason "Fill in Activity's past weeks" --env remote
+```
+
+For past uploads, a scheme's contacts are those the upload stored first, so re-sent contacts
+aren't counted. It can be run again; it rebuilds the summaries from scratch.
 
 ## Updating the site
 

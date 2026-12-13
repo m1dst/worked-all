@@ -225,7 +225,7 @@ contest fixtures.
 - [X] T033 [P] Rehearsal: a step in `tests/rehearsal/season.spec.ts` (and `report.ts` STEPS) that
   opens Activity as an organiser after the uploads. Each headline figure must equal a direct SQL
   query of the rehearsal database (SC-002). Update `docs/LAUNCH.md`'s step count.
-- [ ] T034 [P] Docs:
+- [X] T034 [P] Docs:
   - `docs/FREE_TIER_BUDGET.md` "## 030 organiser dashboard": R14, with the rows read per page as
     measured in T012, T016 and T020, the fold's writes per upload, and a history line;
   - `docs/TRACEABILITY.md` 030 table (FR-001–FR-011, SC-001–SC-004 → tests);

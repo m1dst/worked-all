@@ -50,6 +50,8 @@ shared service, no licence key, no paid infrastructure. It is the sister project
 - **Year on the Air:** each December, a colourful story of cards about every member's contacts in the
   club's schemes, shared as a picture or a link, with a card for the club; members can make theirs
   private.
+- **Activity for organisers:** how the season is going, which schemes are busiest, who has gone
+  quiet and who is nearly there, from small weekly summaries.
 - **No passwords.** Members claim their callsign once and get a private access key. The organiser
   can limit who may register, for example to club members and invited clubs.
 - **The organiser works from the command line** (`npm run admin`), with checks, previews and a
