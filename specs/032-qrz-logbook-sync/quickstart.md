@@ -2,7 +2,8 @@
 
 ## Prerequisites
 
-- radio-kit v0.9.0 is pinned. Migration 0022 is applied locally (`npm run dev` applies migrations on start).
+- radio-kit v0.9.0 is pinned. Migration 0022 is applied locally
+  (`npx wrangler d1 migrations apply DB --local --config <your wrangler config>`).
 - `.dev.vars` contains `QRZ_KEY_SECRET` (any 32 random bytes, base64) and `IP_HASH_SALT`.
 - A QRZ stub: the tests serve recorded replies through `deps.fetch`. Fixtures are in
   `apps/worker/test/qrz/fixtures/` (OK page, short page, empty, AUTH, HTML error, LOGIDS).
