@@ -159,7 +159,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
     tail.
 
   Then implement.
-- [ ] T018 Write failing tests in `apps/worker/test/qrz/records.test.ts`, then implement
+- [X] T018 Write failing tests in `apps/worker/test/qrz/records.test.ts`, then implement
   `apps/worker/src/qrz/records.ts`:
   - `linkRecords(db, link, pairs)` upserts `qrz_records`. It checks each fingerprint exists in
     `contacts` for the member, and uses `json_each` with one JSON parameter, so a statement stays

@@ -43,14 +43,14 @@ export function entrantRescoreStmt(db: D1Database, contestId: string, playerId: 
 }
 
 /** Re-score requests for every contest a player has entered that can still have results. */
-export function playerRescoreStmt(db: D1Database, playerId: number, cause: string, now: number): D1PreparedStatement {
+export function playerRescoreStmt(db: D1Database, playerId: number, cause: string, now: number, uploadsOpenOnly = false): D1PreparedStatement {
   return db
     .prepare(
       `INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at)
        SELECT e.contest_id, 'entrant', json_object('player', CAST(?1 AS INTEGER), 'cause', ?2), ?3 FROM entries e JOIN contests c ON c.id = e.contest_id
-        WHERE e.player_id = ?1 AND c.status IN ('open', 'closed', 'judging')`,
+        WHERE e.player_id = ?1 AND c.status IN ('open', 'closed', 'judging') AND (?4 = 0 OR (c.status <> 'judging' AND ?3 < c.uploads_close_at))`,
     )
-    .bind(playerId, cause, now);
+    .bind(playerId, cause, now, uploadsOpenOnly ? 1 : 0);
 }
 
 function changelogStmt(db: D1Database, contestId: string, at: number, kind: string, text: string, detail?: unknown): D1PreparedStatement {
