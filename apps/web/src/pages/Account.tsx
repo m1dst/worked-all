@@ -15,6 +15,7 @@ import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
 import { keyDownload } from './keys.js';
 import { YourPhoto, type AvatarStateView } from '../avatar/YourPhoto.js';
 import { YearOnTheAirChoice, type WrappedChoice } from '../wrapped/Choice.js';
+import { forgetQrzKeys } from '../upload/qrz/device-keys.js';
 
 interface Me {
   principal: PublicPrincipal;
@@ -74,6 +75,7 @@ function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: (
     try {
       await api.post('/me/delete', { confirmCallsign: typed.trim() });
       keyStore.forget();
+      forgetQrzKeys();
       close();
       onDeleted();
     } catch (err) {
@@ -144,6 +146,7 @@ export function Account() {
     try {
       await api.post('/auth/logout', { all });
       keyStore.forget();
+      forgetQrzKeys();
       setPrincipal(null);
       navigate('/');
     } catch (e) {

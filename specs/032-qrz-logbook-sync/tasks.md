@@ -226,7 +226,7 @@ and sends the contacts.
   *Done as:* the global `fetch`, stubbed in tests with `vi.stubGlobal` as the Turnstile tests do
   (requests carry no `deps`); the contact is `+<origin>`, since no club-callsign setting exists.
   Also `GET /me/qrz/links/:id/logids` (contracts/http.md) for the device deletion check.
-- [ ] T024 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/device-keys.test.ts` for
+- [X] T024 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/device-keys.test.ts` for
   the browser store:
   - the key `wa.qrz.<player id>.<link id>` holds `{key, lastLogid, lastPullAt}`;
   - removal on Remove, on a 404 for the link and on sign-out (`wa.qrz.` prefix cleared by the
