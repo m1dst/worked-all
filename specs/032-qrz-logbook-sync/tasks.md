@@ -377,14 +377,14 @@ every contact counts under the callsign it was made with.
   callsigns and one key; (b) two logbooks with two keys.
 - The credits are identical, and a record under a callsign not held is skipped.
 
-- [ ] T039 [P] [US3] Write failing tests in `apps/worker/test/qrz/callsigns.test.ts`:
+- [X] T039 [P] [US3] Write failing tests in `apps/worker/test/qrz/callsigns.test.ts`:
   - (a) and (b) above give identical credits;
   - a contact present in both logbooks counts once and has two `qrz_records` rows;
   - a record under a callsign not held is counted as `mismatched` and not stored;
   - a fourth key for a member with three callsigns gives `QRZ_LINK_LIMIT`, with the page text
     pointing to alias requests;
   - device and site links can be mixed.
-- [ ] T040 [US3] Alias revocation:
+- [X] T040 [US3] Alias revocation:
   - `revokeAlias` in `apps/worker/src/entrants/aliases.ts` sets `paused='alias'` and
     `paused_at=now` on the member's link for that callsign;
   - the prune job (`apps/worker/src/refdata/prune.ts`) deletes site links paused for an alias for
@@ -393,7 +393,7 @@ every contact counts under the callsign it was made with.
     clears `paused='alias'`, audited as `qrz.link.move`.
 
   Tests are written first.
-- [ ] T041 [US3] Show alias-paused links with "Move to" and Remove on the Account section and in the
+- [X] T041 [US3] Show alias-paused links with "Move to" and Remove on the Account section and in the
   upload panel. Hide callsigns that already have a link from the add form. Web tests go in the
   existing panel and account tests.
 

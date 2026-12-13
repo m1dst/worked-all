@@ -53,6 +53,7 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [progress, setProgress] = useState('');
+  const [moveTo, setMoveTo] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | 'add' | null>(null);
   const [typed, setTyped] = useState<Record<number, string>>({});
   const [form, setForm] = useState<{ callsign: string; key: string; storage: 'device' | 'site' }>({ callsign: '', key: '', storage: 'device' });
@@ -152,6 +153,18 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
     }
   };
 
+  /** US3: a logbook whose callsign the member no longer holds is moved to one they do. */
+  const move = async (link: QrzLink, callsign: string) => {
+    setError(null);
+    try {
+      await api.post(`/me/qrz/links/${link.id}`, { callsign });
+      await load();
+      setNote(`The logbook now counts for ${callsign}.`);
+    } catch (err) {
+      setError(pullErrorText(err));
+    }
+  };
+
   const device = view.links.filter((l) => l.storage === 'device');
   const site = view.links.filter((l) => l.storage === 'site');
   const off = disabled || busy !== null;
@@ -181,7 +194,31 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
                   {l.lastPullAt ? `Last pulled ${formatUtc(l.lastPullAt)}: ${plural(l.lastAdded, 'contact')} added.` : 'Not pulled yet.'}
                   {l.lastOutcome === 'refused' && ' QRZ refused the key last time.'}
                 </p>
-                {!saved && (
+                {l.paused === 'alias' && (
+                  <div className="field">
+                    <p>Paused: {l.callsign} is no longer one of your callsigns. Move this logbook to one you hold, or remove it.</p>
+                    {free.length > 0 && (
+                      <div className="row">
+                        <label htmlFor={`qrz-move-${l.id}`}>Move to</label>
+                        <select
+                          id={`qrz-move-${l.id}`}
+                          value={moveTo[l.id] ?? free[0]!.callsign}
+                          onChange={(e) => setMoveTo((m) => ({ ...m, [l.id]: e.target.value }))}
+                        >
+                          {free.map((c) => (
+                            <option key={c.callsign} value={c.callsign}>
+                              {c.callsign}
+                            </option>
+                          ))}
+                        </select>
+                        <button type="button" className="btn" disabled={busy !== null} onClick={() => void move(l, moveTo[l.id] ?? free[0]!.callsign)}>
+                          Move
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {!saved && l.paused !== 'alias' && (
                   <KeyInput
                     id={`qrz-key-${l.id}`}
                     label={`Key for ${l.callsign}`}
@@ -191,15 +228,19 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
                   />
                 )}
                 <div className="row">
-                  <button type="button" className="btn btn--primary" disabled={off} onClick={() => void pull(l, 'new')}>
-                    Pull
-                  </button>
-                  <button type="button" className="btn" disabled={off} onClick={() => void pull(l, 'whole')}>
-                    Pull my whole log
-                  </button>
-                  <button type="button" className="btn" disabled={off || l.maxLogid === 0} onClick={() => void pull(l, 'check')}>
-                    Check for deletions
-                  </button>
+                  {l.paused !== 'alias' && (
+                    <>
+                      <button type="button" className="btn btn--primary" disabled={off} onClick={() => void pull(l, 'new')}>
+                        Pull
+                      </button>
+                      <button type="button" className="btn" disabled={off} onClick={() => void pull(l, 'whole')}>
+                        Pull my whole log
+                      </button>
+                      <button type="button" className="btn" disabled={off || l.maxLogid === 0} onClick={() => void pull(l, 'check')}>
+                        Check for deletions
+                      </button>
+                    </>
+                  )}
                   <button type="button" className="btn" disabled={busy !== null} onClick={() => void remove(l)}>
                     Remove
                   </button>
@@ -224,6 +265,12 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
         </button>
       )}
 
+      {free.length === 0 && view.links.length > 0 && (
+        <p>
+          Each of your callsigns has a logbook linked. To link another logbook, ask on <Link to="/account">your account</Link> for its callsign to be linked to
+          you.
+        </p>
+      )}
       {free.length > 0 && (
         <form onSubmit={(e) => void add(e)} aria-labelledby="qrz-add-heading">
           <h3 id="qrz-add-heading">{view.links.length ? 'Link another logbook' : 'Link your QRZ logbook'}</h3>

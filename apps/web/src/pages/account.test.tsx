@@ -419,6 +419,22 @@ describe('032: QRZ logbooks', () => {
     expect(await s.findByText(/no longer linked/)).toBeTruthy();
   });
 
+  it('a logbook paused for a callsign no longer held can be moved to one that is (US3)', async () => {
+    const api = fakeApi(
+      routes({
+        'GET /me/qrz': () => overview([{ ...LINK, callsign: 'GB2OED', paused: 'alias' }]),
+        'POST /me/qrz/links/7': () => ({ json: { link: LINK } }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    const s = await section();
+    expect(await s.findByText(/Paused: GB2OED is no longer one of your callsigns/)).toBeTruthy();
+    await user.selectOptions(s.getByLabelText('Move to'), 'M7OED');
+    await user.click(s.getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(api.calls.find((x) => x.path === '/me/qrz/links/7' && x.method === 'POST')?.body).toEqual({ callsign: 'M7OED' }));
+  });
+
   it('says how to link one when none is', async () => {
     fakeApi(routes({ 'GET /me/qrz': () => overview([]) }));
     render(<App />);

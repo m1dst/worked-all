@@ -198,6 +198,8 @@ async function deviceLink(c: RequestContext<WorkerEnv>, playerId: number, id: nu
   const link = await ownLink(c.env.DB, playerId, id);
   if (!link) throw notFound();
   if (link.storage !== 'device') throw codes.fail('VALIDATION_FAILED', 'The site pulls this logbook itself.', { field: 'linkId' });
+  if (link.paused === 'alias')
+    throw codes.fail('WRONG_STATE', `${link.callsign} is no longer one of your callsigns. Move this logbook to one you hold, or remove it.`);
   if (key !== undefined && (await keyHash(c.env, key)) !== link.key_hash)
     throw codes.fail('VALIDATION_FAILED', 'That isn’t the key this logbook was linked with.', { field: 'key' });
   return link;

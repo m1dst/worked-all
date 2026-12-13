@@ -210,4 +210,28 @@ describe('Pull from QRZ', () => {
     expect(api.calls.some((c) => c.path === '/me/qrz/links/7/remove')).toBe(true);
     expect(localStorage.getItem('wa.qrz.G4OED.7')).toBeNull();
   });
+
+  it('says how to link another logbook once every callsign has one (US3)', async () => {
+    fakeApi(routes({ links: [LINK] }));
+    render(<App />);
+    const p = await panel();
+    expect(await p.findByText(/Each of your callsigns has a logbook linked/)).toBeTruthy();
+    expect(p.queryByRole('form')).toBeNull();
+    expect(p.getByRole('link', { name: 'your account' }).getAttribute('href')).toBe('/account');
+  });
+
+  it('a logbook paused for a callsign no longer held offers Move and Remove, not Pull (US3)', async () => {
+    localStorage.setItem('wa.qrz.G4OED.7', JSON.stringify({ key: KEY, lastLogid: 0, lastPullAt: null }));
+    const paused = { ...LINK, callsign: 'M7OED', paused: 'alias' };
+    const api = fakeApi({ ...routes({ links: [paused] }), 'POST /me/qrz/links/7': () => ({ json: { link: LINK } }) });
+    const user = userEvent.setup();
+    render(<App />);
+    const p = await panel();
+    expect(await p.findByText(/Paused: M7OED is no longer one of your callsigns/)).toBeTruthy();
+    expect(p.queryByRole('button', { name: 'Pull' })).toBeNull();
+    expect((p.getByLabelText('Move to') as HTMLSelectElement).value).toBe('G4OED');
+    await user.click(p.getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(api.calls.find((c) => c.path === '/me/qrz/links/7' && c.method === 'POST')?.body).toEqual({ callsign: 'G4OED' }));
+    expect(p.getByRole('button', { name: 'Remove' })).toBeTruthy();
+  });
 });
