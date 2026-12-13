@@ -72,7 +72,7 @@ recording double for the `EMAIL` binding. Run vitest from PowerShell on Windows.
     `width`, `height` and `alt`.
 
   Add `./email` to radio-kit's exports. Run radio-kit's tests locally (it has no CI).
-- [ ] T008 Ask the owner to tag radio-kit `v0.8.0`, then pin it in `package.json` and run
+- [X] T008 Ask the owner to tag radio-kit `v0.8.0`, then pin it in `package.json` and run
   `npm install`. Until then, use a local `file:` link only in the working tree, never committed.
 - [X] T009 [P] Write `apps/worker/src/newsletter/week.ts` with tests first
   (`apps/worker/test/newsletter/week.test.ts`): `issueWeek(now)` (the ISO week, as `isoWeek` in
