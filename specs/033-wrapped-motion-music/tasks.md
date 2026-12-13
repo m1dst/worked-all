@@ -400,7 +400,7 @@ artist and licence. With none set, there is no music sentence.
 - [X] T034 Update 029's documents where 033 changes them: `specs/029-year-wrapped/contracts/ui.md`
   (the reduced-motion and player sections point to 033's contract). Mark the spec and checklist
   current.
-- [ ] T035 The full local run before any push:
+- [X] T035 The full local run before any push:
   - `npm test`;
   - `npm run typecheck`, `npm run lint` and `npm run format:check`;
   - `npm run check:migrations` and the other `check:*` scripts;
@@ -409,7 +409,7 @@ artist and licence. With none set, there is no music sentence.
   - the WHOLE e2e suite, with `WA_E2E_PORT=8790 npm run test:e2e`.
 
   Record the counts.
-- [ ] T036 Walk through quickstart.md §§ 1–3 on the local site with the real track (from outside
+- [X] T036 Walk through quickstart.md §§ 1–3 on the local site with the real track (from outside
   the repo), on desktop and a phone-sized window. Check smoothness by eye (SC-006). Then
   `git status` and `git ls-files` must show no audio file.
 - [ ] T037 STOP: ask the owner before:
@@ -418,6 +418,16 @@ artist and licence. With none set, there is no music sentence.
   - merging (deploys live);
   - uploading the track to the live site with `wrapped music set … --env remote --reason …` (a live
     write). Show the preview first.
+
+## Results (2026-12-13)
+
+- `npm test`: 2,775 passed, 2 skipped. Typecheck, lint, format and every `check:*` pass;
+  `check:rollback-note` waits for the PR's description.
+- The rehearsal: 14 of 14 steps. The whole e2e suite: 107 passed, 3 skipped (the usual three).
+- Bundle: the main chunk is 146.3 KB of 150; the story's chunks are about 3.8 KB bigger.
+- The real track on the local site: MP3, 1,519,743 bytes, 16 chunks, `Check: OK`; no audio file
+  is tracked by git.
+- Left for the owner: SC-006, smoothness on a real phone, by eye.
 
 ## Dependencies & Execution Order
 
