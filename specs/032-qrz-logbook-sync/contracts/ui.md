@@ -11,9 +11,11 @@ two buttons.
   - that a QRZ subscription is needed.
 
   Fields: the callsign (a select of the member's callsigns without a link), the key (a password
-  field with a show/hide toggle), and where it is kept (two radio buttons with a description each;
-  "On the site" is hidden when `siteKeys` is false). Then an **Add** button.
-- **Device links**, one row each: the callsign, `…3F9A`, and the last pull. The buttons are:
+  field with a show/hide toggle), and where it is kept: two radio buttons, **Keep on this device
+  only** and **Keep on the site and pull every day**, each with a description. The second is hidden
+  when `siteKeys` is false. Then an **Add** button.
+- **Device links**, one row each: the callsign, `…3F9A` (from the browser's copy; nothing when this
+  device has no copy), and the last pull. The buttons are:
   - **Pull**;
   - **Pull my whole log**;
   - **Check for deletions**;

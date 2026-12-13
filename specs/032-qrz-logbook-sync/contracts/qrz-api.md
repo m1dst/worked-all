@@ -5,7 +5,7 @@ Items marked "verify" are confirmed against the real API before release (researc
 ## Request
 
 ```text
-POST https://logbook.qrz.com/api
+POST https://logbook.qrz.com/api      (or QRZ_API_URL, local development and tests only; see below)
 Content-Type: application/x-www-form-urlencoded
 User-Agent: WorkedAll/<version> (<club callsign>; +<origin>)     ≤ 128 chars
 
@@ -47,3 +47,10 @@ Error messages carry a class and a short code only, never the key or the reply b
 - The next `afterLogid` is the highest `app_qrzlog_logid` in the page + 1.
 - A page with fewer records than `max` ends the sequence.
 - Records without an `app_qrzlog_logid` make the reply `QrzUnreadable`.
+
+## The stand-in for local runs
+
+The Worker reads an optional variable `QRZ_API_URL`. It is honoured only when the request comes to
+a local address (`localhost` or `127.0.0.1`, as under `wrangler dev` and the e2e server). On any
+other host it is ignored, so a live site always calls QRZ's documented address (FR-010). The e2e
+suite serves recorded fixtures from a small stand-in server on that URL.

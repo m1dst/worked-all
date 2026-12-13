@@ -39,6 +39,7 @@ Response:
     "callsign": "M1ABC",
     "storage": "site",
     "keyTail": "3F9A",
+    "maxLogid": 4012,
     "firstFrom": "2026-01-01",
     "lastPullAt": 0,
     "lastOutcome": "ok",
@@ -53,6 +54,10 @@ Response:
 ```
 
 `pulls` lists the last 10 audit entries for this member's links.
+
+`keyTail` is null for device links: the page shows the tail from the browser's copy of the key
+(FR-003). `maxLogid` is the highest QRZ log id the site holds for the link (from `qrz_records`). A
+device with no saved position starts from it, not from the schemes' start (US1-3).
 
 ## POST /me/qrz/links
 
@@ -103,11 +108,15 @@ Responses:
 - `200 {kind:'records', adif, count} | {kind:'logids', ids} | {kind:'empty'}`;
 - otherwise one of the QRZ_* errors.
 
-A refusal also sets `last_outcome='refused'` on the link. Nothing else is stored.
+A refusal also sets `last_outcome='refused'` on the link. A refusal or any other QRZ error is
+also audited as `qrz.pull` with `{link, trigger: 'button', outcome}` (FR-017). Nothing else is
+stored.
 
 ## POST /me/qrz/links/:id/records (device links)
 
-Called after the import finishes.
+Called at the end of every device pull, even one that found nothing new (`pairs: []`) or sent
+nothing, so each pull is audited once with its outcome (FR-017). A pull that fails at QRZ is
+audited by the relay instead.
 
 Request:
 
@@ -125,7 +134,9 @@ Response: `{linked, excluded, removed}`.
 
 ## POST /me/qrz/links/:id/pull (site links, "Pull now")
 
-Sets `next_due_at = now` and, if CPU allows, processes the first page inline.
+Sets `next_due_at = now` and, if CPU allows, processes the first page inline. It never pulls
+inline while `uploadsOpen` is false or no scheme is open for uploads; then it only sets the due
+time, and the job waits as usual (FR-014).
 
 Response: `202 {pulling: true, added?}`.
 

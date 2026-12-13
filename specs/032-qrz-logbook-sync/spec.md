@@ -82,6 +82,14 @@ Club Log is out of scope here (see Out of scope).
   replies MUST NOT be kept between runs (the site stores no raw ADIF); a reply that can't be
   processed in the run is dropped and fetched again next run, which costs one more request to QRZ.
 
+### Session 2026-12-13 (from /speckit-analyze)
+
+- Q: An edit that changes a contact's fingerprint: removed at once, or set aside and re-scored? → A:
+  Set aside as a whole-log replace does (005), with the member's open entries re-scored at the next
+  scheduled run. For those few minutes the old credits can still show (FR-008c, US4-2).
+- Q: Is any part of a device-only key kept on the site? → A: Only the salted hash. The last four
+  characters shown for a device key come from the browser's own copy (FR-003).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Pull my contacts with a button (Priority: P1)
@@ -210,8 +218,9 @@ deleted contact no longer counts, and standings match an upload of the stub's cu
    old contact is replaced by the new one with the same QRZ log id, and the member's open entries
    are re-scored.
 2. **Given** an edit that changes the fields the fingerprint is made from (callsign, time, band,
-   mode), **When** it is replaced, **Then** the old fingerprint's contact and credits are removed, so
-   the contact is never counted twice.
+   mode), **When** it is replaced, **Then** the old fingerprint's contact is set aside and its
+   credits are gone after the re-score (the next scheduled run), so the contact never counts twice
+   once that run is done.
 3. **Given** a record re-fetched by `MODSINCE` but unchanged, **When** it is processed, **Then** nothing
    is written (no row written to the database).
 4. **Given** a pulled contact deleted on QRZ, **When** the deletion check runs (once a week for stored
@@ -280,16 +289,20 @@ deleted contact no longer counts, and standings match an upload of the stub's cu
 - **FR-008f**: As with file uploads (005), only contacts that could count in a scheme open to the
   member MUST be stored; every other pulled record MUST be dropped at once, in the browser for
   device-only pulls and in the scheduled run for stored keys, and MUST NOT be kept anywhere. The
-  site MAY keep only each dropped record's QRZ log id range, as the pull position (FR-006).
+  site MAY keep only each dropped record's QRZ log id range, as the pull position (FR-006). A
+  contact set aside by an edit or deletion (FR-008c, FR-008d) is kept as a replace keeps one (005):
+  it no longer counts, and uploading or pulling it again brings it back.
 - **FR-008a**: The first pull of a key MUST start at the earliest start date of the schemes open for
   uploads (`BETWEEN`); later pulls MUST use the saved highest QRZ log id (`AFTERLOGID`), never a
   contact date.
 - **FR-008b**: The site MUST remember, for each contact pulled from QRZ, the link and the QRZ log id it
   came from.
 - **FR-008c**: Every pull after the first MUST also fetch records changed since the day before the
-  last pull (`MODSINCE`). A changed record MUST replace the contact with the same QRZ log id; if its
-  fingerprint changed, the old contact and its credits MUST be removed. An unchanged record MUST
-  write nothing.
+  last pull (`MODSINCE`). A changed record MUST replace the contact with the same QRZ log id. If its
+  fingerprint changed, the old contact MUST be set aside the way a whole-log replace sets contacts
+  aside (005), and the member's open entries MUST be re-scored. The old contact's credits are gone
+  once that re-score has run (the next scheduled run, within minutes), and from then on the contact
+  never counts twice. An unchanged record MUST write nothing.
 - **FR-008d**: The site MUST find contacts deleted on QRZ by comparing the logbook's log ids
   (`TYPE:LOGIDS`) with those it holds for the link: weekly for stored keys, and on request for
   device-only keys. Contacts whose record has gone MUST be removed.

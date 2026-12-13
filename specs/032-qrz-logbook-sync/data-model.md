@@ -14,7 +14,7 @@ There is one row per linked QRZ logbook.
 | `callsign` | TEXT NOT NULL | The member's registered callsign or one of their approved aliases, at the time the link is added or moved. UNIQUE (`player_id`, `callsign`) (FR-001). |
 | `storage` | TEXT NOT NULL | CHECK IN ('device', 'site') |
 | `key_hash` | TEXT NOT NULL UNIQUE | R5. 64 hex. Used to spot duplicates across all members. |
-| `key_tail` | TEXT NOT NULL | The last 4 characters of the key, shown on the account page (US2-2). CHECK length = 4. |
+| `key_tail` | TEXT | Site links only: the last 4 characters of the key, shown on the account page (US2-2). NOT NULL if and only if `storage='site'` (CHECK); length = 4. A device link stores none (FR-003); the browser shows the tail from its own copy. |
 | `sealed_key` | TEXT | NOT NULL if and only if `storage='site'` (CHECK). `v1.<iv>.<ct>`, ≤ 512 chars. |
 | `seal_version` | INTEGER | 1. Raised by rotation. |
 | `first_from` | TEXT NOT NULL | `YYYY-MM-DD`: the earliest start date of the schemes open for uploads when the link was added (FR-008a). |

@@ -15,7 +15,8 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 
 **Order**:
 
-- Phase 1 includes the radio-kit v0.9.0 release, which needs the owner's OK to tag.
+- Phase 1 includes the radio-kit v0.9.0 release, which needs the owner's OK to tag. The kit's tests
+  start with hand-made replies; T002's real ones replace them before the release (T008).
 - Phase 2 (migration, links, sealing) blocks every story.
 - US1 (device pull, P1) and US2 (daily pull, P1) both need Phase 2 and can proceed in parallel
   after it.
@@ -51,8 +52,9 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   `buildFetchOptions`. Valid inputs are `MAX` 1–250, `AFTERLOGID` ≥ 0, `MODSINCE` and `BETWEEN`
   dates (start ≤ end), and `TYPE:LOGIDS`. Everything else is refused: other keys, `ACTION`s, spaces,
   commas inside values, and out-of-range numbers.
-- [ ] T004 [P] In radio-kit, write failing tests in `test/qrz/reply.test.ts` for `decodeReply`
-  against the T002 fixtures. They cover:
+- [ ] T004 [P] In radio-kit, write failing tests in `test/qrz/reply.test.ts` for `decodeReply`,
+  against hand-made fixtures shaped as research R1 describes; swap in T002's scrubbed real replies
+  as soon as they exist. They cover:
   - records;
   - a short page;
   - empty (`COUNT=0` and FAIL "no records");
@@ -81,7 +83,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 - [ ] T007 Implement `src/qrz/{options,reply,client,errors,index}.ts` and `src/auth/seal.ts` in
   radio-kit to pass T003–T006. Export `./qrz` in `package.json` and `seal` from `./auth`. Run tsc,
   eslint, prettier and the whole kit test suite (radio-kit has no CI).
-- [ ] T008 Update radio-kit's CHANGELOG under `## 0.9.0` and set `package.json` to 0.9.0. Ask the
+- [ ] T008 Before the release, confirm the kit tests pass against T002's real replies. Update radio-kit's CHANGELOG under `## 0.9.0` and set `package.json` to 0.9.0. Ask the
   owner before pushing the kit branch, merging its PR and tagging `v0.9.0`; each step needs their OK.
 - [ ] T009 Pin radio-kit v0.9.0 in WorkedAll with
   `npm_config_allow_git=all npm run kit:switch -- --tag v0.9.0`. Commit `package.json` and
@@ -102,7 +104,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - `qrz_links` with every column of data-model.md;
   - `storage` CHECK IN ('device', 'site');
   - `key_hash` UNIQUE;
-  - `key_tail` CHECK length = 4;
+  - `key_tail` "NOT NULL if and only if `storage='site'`", length = 4;
   - `sealed_key` "NOT NULL if and only if `storage='site'`", ≤ 512 chars;
   - `pull_state` ≤ 256 chars;
   - `last_outcome` CHECK IN ('ok', 'empty', 'refused', 'failed', 'unreadable') or NULL;
@@ -123,7 +125,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 - [ ] T014 [P] Write failing tests in `apps/worker/test/qrz/keys.test.ts`:
   - `sealKey(env, linkId, key)` / `openKey(env, link)` use AAD `qrz-link:<id>`;
   - `keyHash(env, key)` follows research R5, trimmed and upper-cased, and returns 64 hex;
-  - `keyTail` is the last 4 characters;
+  - `keyTail` is the last 4 characters (stored for site links only);
   - `siteKeysOn(env)` is false without the secret.
 
   Then implement `apps/worker/src/qrz/keys.ts`.
@@ -131,7 +133,15 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   `QRZ_UNAVAILABLE` (502), `QRZ_UNREADABLE` (502) and `QRZ_SITE_KEYS_OFF` (409) to
   `apps/worker/src/errors.ts`. Add the `LIMITS` `qrzRelay` (120 / hour / member), `qrzLink`
   (20 / day / member) and `qrzPullNow` (6 / hour / member) to `apps/worker/src/identity.ts`.
-- [ ] T016 Write failing tests in `apps/worker/test/qrz/links.test.ts` for
+- [ ] T016 Add the optional variable `QRZ_API_URL?: string` to `WorkerEnv` and a helper
+  `qrzEndpoint(env, requestUrl)` in `apps/worker/src/qrz/endpoint.ts`. It returns the stand-in URL only
+  when the request's host is `localhost` or `127.0.0.1`, and QRZ's documented address otherwise. The
+  job has no request, so it always uses QRZ's address. Write failing tests first in
+  `apps/worker/test/qrz/endpoint.test.ts`, covering a live host, a local host and an unset variable.
+  Add a small stand-in server `tests/e2e/qrz-stand-in.ts`. It serves the fixtures from T002 (or the
+  hand-made ones), is started by the Playwright config next to the dev server, and has its URL set
+  through `.dev.vars` for e2e.
+- [ ] T017 Write failing tests in `apps/worker/test/qrz/links.test.ts` for
   `apps/worker/src/qrz/links.ts`:
   - `callsignsHeld(db, playerId)` returns the registered callsign plus the approved aliases;
   - `addLink` validation:
@@ -142,14 +152,14 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
   - `first_from` is the earliest start of the schemes open for uploads;
   - a site key is sealed, with `next_due_at` = now + random(0, 24 h) and `check_due_at` =
     now + random(0, 7 d), random injected;
-  - a device key stores no `sealed_key`;
+  - a device key stores no `sealed_key` and no `key_tail`; only `key_hash` (FR-003);
   - `removeLink` deletes the row and its `qrz_records`;
   - `listLinks` never returns `sealed_key` or `key_hash`;
   - every change writes an audit entry (`qrz.link.add`, `qrz.link.remove`) without the key or its
     tail.
 
   Then implement.
-- [ ] T017 Write failing tests in `apps/worker/test/qrz/records.test.ts`, then implement
+- [ ] T018 Write failing tests in `apps/worker/test/qrz/records.test.ts`, then implement
   `apps/worker/src/qrz/records.ts`:
   - `linkRecords(db, link, pairs)` upserts `qrz_records`. It checks each fingerprint exists in
     `contacts` for the member, and uses `json_each` with one JSON parameter, so a statement stays
@@ -158,7 +168,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
     for fingerprints no `qrz_records` row and no non-QRZ import still points at.
   - `queueQrzRescore` uses `playerRescoreStmt` with cause `qrz`. It covers only entries in schemes
     open for uploads.
-- [ ] T018 Write failing tests in `apps/worker/test/qrz/pull.test.ts` for
+- [ ] T019 Write failing tests in `apps/worker/test/qrz/pull.test.ts` for
   `processPage(db, refStore, link, decoded, ctx)` in `apps/worker/src/qrz/pull.ts`, which:
   - parses with `parseAdif` + `recordToQsoInput({extended:true})`;
   - gives records with neither `STATION_CALLSIGN` nor `OPERATOR` the link's callsign;
@@ -170,7 +180,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 
   Golden test: the credits for a fixture page equal the credits for the same records uploaded as
   ADIF through `POST /imports` (SC-002). Then implement.
-- [ ] T019 Add a "QRZ page 125" case to the bench project (cold and warm): decode + parse + store
+- [ ] T020 Add a "QRZ page 125" case to the bench project (cold and warm): decode + parse + store
   125 records. If the cold case is over 8 ms, set the job's page size to 100 in
   `apps/worker/src/qrz/pull.ts` and note it in research R3 and FREE_TIER_BUDGET.md (FR-006).
 
@@ -186,7 +196,7 @@ and sends the contacts.
 3. After sending, the leaderboard matches.
 4. The key is found nowhere in D1, logs or audit.
 
-- [ ] T020 [P] [US1] Write failing tests in `apps/worker/test/qrz/routes.test.ts` for
+- [ ] T021 [P] [US1] Write failing tests in `apps/worker/test/qrz/routes.test.ts` for
   `GET /me/qrz`, `POST /me/qrz/links`, `PATCH /me/qrz/links/:id`, `DELETE /me/qrz/links/:id` and
   `POST /me/qrz/fetch`, following contracts/http.md:
   - each route checks same-origin, session and limits;
@@ -194,22 +204,26 @@ and sends the contacts.
   - the relay checks that `hash(key)` equals the link's hash and that the link is the member's
     device link;
   - the relay accepts only the kit grammar and makes exactly one outgoing request;
-  - the relay maps errors to QRZ_* codes, sets `last_outcome='refused'` on a refusal and stores
-    nothing else;
+  - the relay maps errors to QRZ_* codes, sets `last_outcome='refused'` on a refusal, and audits
+    each error as `qrz.pull` `{link, trigger: 'button', outcome}` (FR-017). It stores nothing else;
+  - `GET /me/qrz` gives `keyTail: null` for device links and `maxLogid` (the highest held
+    `qrz_records.logid`, or 0) for every link;
   - bodies are limited to 4 KiB;
   - no response contains a key, a sealed key or a hash.
-- [ ] T021 [P] [US1] Write failing tests for `POST /me/qrz/links/:id/records` in the same file:
+- [ ] T022 [P] [US1] Write failing tests for `POST /me/qrz/links/:id/records` in the same file. It is
+  called at the end of every device pull, including an empty one (`pairs: []`), and audits that
+  pull once:
   - at most 500 pairs and 500 removed logids;
   - fingerprints must be the member's;
   - links are made, and orphaned old fingerprints are excluded;
   - the response is `{linked, excluded, removed}`;
   - an audit entry `qrz.pull` with `{link, trigger: 'button', fetched, added, changed, removed,
     outcome}`.
-- [ ] T022 [US1] Implement `apps/worker/src/http/routes/qrz.ts` (all `/me/qrz/*` routes except
+- [ ] T023 [US1] Implement `apps/worker/src/http/routes/qrz.ts` (all `/me/qrz/*` routes except
   pull-now) and register it with the entrant routes. The outgoing fetch comes from the request's
   `deps`, so tests can stub it. The User-Agent comes from `qrzUserAgent('WorkedAll', version,
   "<club callsign>; +<origin>")`.
-- [ ] T023 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/device-keys.test.ts` for
+- [ ] T024 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/device-keys.test.ts` for
   the browser store:
   - the key `wa.qrz.<player id>.<link id>` holds `{key, lastLogid, lastPullAt}`;
   - removal on Remove, on a 404 for the link and on sign-out (`wa.qrz.` prefix cleared by the
@@ -217,39 +231,45 @@ and sends the contacts.
   - a storage exception gives `remembered: false`.
 
   Then implement `apps/web/src/upload/qrz/device-keys.ts`. Add the prefix clear to the sign-out code.
-- [ ] T024 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/pull.test.ts` for
+- [ ] T025 [P] [US1] Write failing web tests in `apps/web/src/upload/qrz/pull.test.ts` for
   `pullDevice({api, linkId, key, from, mode: 'new'|'whole'|'check', signal, onProgress})`:
   - pages of `MAX:250` through the relay;
   - the first pull uses `BETWEEN:first_from+today`, and later pulls use `AFTERLOGID` from
     `lastLogid + 1` (and `MODSINCE` per research R1);
+  - a device with no saved position starts from the link's `maxLogid + 1` when it is above 0
+    (US1-3), not from the schemes' start;
   - it stops at a short page;
   - Stop through `AbortSignal`;
   - it collects the records with their logids for the preview;
   - errors map to plain messages per `QRZ_*` code.
 
   Then implement `apps/web/src/upload/qrz/pull.ts`.
-- [ ] T025 [US1] Build `apps/web/src/upload/qrz/QrzPanel.tsx`, following contracts/ui.md:
+- [ ] T026 [US1] Build `apps/web/src/upload/qrz/QrzPanel.tsx`, following contracts/ui.md:
   - the "Pull from QRZ" choice beside "Choose a file", lazy-loaded with the upload page;
   - the add-key form with the where-to-find note, the read-only and subscription wording (FR-002),
-    and a password field with show/hide;
+    a password field with show/hide, and the choices worded as the spec words them: **Keep on this
+    device only** and **Keep on the site and pull every day**;
+  - a device link's `…` tail comes from the browser's copy of the key, never from the site;
   - the device link rows (Pull, Pull my whole log, Check for deletions, Remove), with a typed key
     when it isn't remembered;
   - a progress line in a polite live region, and Stop.
 
   Use tokens only, no style props.
-- [ ] T026 [US1] Wire the panel into `apps/web/src/pages/Upload.tsx`:
+- [ ] T027 [US1] Wire the panel into `apps/web/src/pages/Upload.tsx`:
   - the pulled records go through `previewRecords` (the same web worker path as a file), with the
     `source 'qrz:<call>'`;
   - "Pull my whole log" offers the usual replace option;
   - after `sendImport` and the finish loop, call `POST /me/qrz/links/:id/records` with the
     `{logid, fingerprint}` pairs (`qsoFingerprint`), in chunks of 500, then save `lastLogid` to the
-    device store.
-- [ ] T027 [P] [US1] Web tests in `apps/web/src/upload/qrz/panel.test.tsx` for adding, pulling,
+    device store;
+  - when a pull finds nothing new, or the member sends nothing, still call `/records` once with
+    empty lists, so the pull is audited (FR-017).
+- [ ] T028 [P] [US1] Web tests in `apps/web/src/upload/qrz/panel.test.tsx` for adding, pulling,
   previewing, sending, the not-remembered note, Remove, and error messages.
-- [ ] T028 [US1] Write the no-key test `apps/worker/test/qrz/no-key.test.ts` (SC-005). After a device
+- [ ] T029 [US1] Write the no-key test `apps/worker/test/qrz/no-key.test.ts` (SC-005). After a device
   add, a relay pull and a records call, search every table dump, captured log lines and audit rows
   for the key. It must appear nowhere.
-- [ ] T029 [US1] Playwright `tests/e2e/qrz.spec.ts`, with the relay stubbed through the e2e QRZ
+- [ ] T030 [US1] Playwright `tests/e2e/qrz.spec.ts`, with the relay stubbed through the e2e QRZ
   fixture: add a device key, pull, preview and send, at desktop and 320 px, with axe. Add
   `/upload` with the panel open to `tests/acceptance/views.ts` if the views list pins panels.
 
@@ -264,7 +284,7 @@ Account page shows what each pull added.
 2. Run the scheduled job.
 3. Exactly those two contacts are added and listed, with credits equal to a file upload.
 
-- [ ] T030 [P] [US2] Write failing tests in `apps/worker/test/qrz/job.test.ts` for the `qrz` job
+- [ ] T031 [P] [US2] Write failing tests in `apps/worker/test/qrz/job.test.ts` for the `qrz` job
   (contracts/job.md):
   - **When it runs:** it isn't due without `QRZ_KEY_SECRET`, when `uploadsOpen` is false, with no
     scheme open for uploads, or with nothing due. In those cases it makes no fetch and writes
@@ -280,10 +300,10 @@ Account page shows what each pull added.
     limit increments `failures` and moves to the next daily time; after 3 failures the back-off is
     48 h, then 7 days.
   - The run returns `again` while links are still due.
-- [ ] T031 [US2] Implement `apps/worker/src/qrz/job.ts`, add the `qrz` handler to `JOBS` in
+- [ ] T032 [US2] Implement `apps/worker/src/qrz/job.ts`, add the `qrz` handler to `JOBS` in
   `apps/worker/src/refdata/registry.ts`, and add the schedule entry after `scoring` in
   `apps/worker/src/refdata/jobs.ts`. Update the job stubs in the jobs and watch-health tests.
-- [ ] T032 [US2] Extend `POST /me/qrz/links` and `PATCH` in `apps/worker/src/http/routes/qrz.ts`:
+- [ ] T033 [US2] Extend `POST /me/qrz/links` and `PATCH` in `apps/worker/src/http/routes/qrz.ts`:
   - storage `site` (sealed key, random due times, `QRZ_SITE_KEYS_OFF` without the secret);
   - switching device↔site (a key is needed to switch to site; `sealed_key` and the due times are
     set or cleared; `qrz.link.storage` audited);
@@ -291,19 +311,21 @@ Account page shows what each pull added.
 
   Add `POST /me/qrz/links/:id/pull` ("Pull now"):
   - `qrzPullNow` limit;
-  - sets `next_due_at = now`, and processes the first page inline if it fits the budget;
+  - sets `next_due_at = now`, and processes the first page inline if it fits the budget. It never
+    pulls inline while `uploadsOpen` is false or no scheme is open for uploads; it only sets the due
+    time (FR-014);
   - `202 {pulling: true, added?}`;
   - `WRONG_STATE` when paused.
 
   Tests go in `routes.test.ts`, written first.
-- [ ] T033 [US2] Account deletion and the export:
+- [ ] T034 [US2] Account deletion and the export:
   - `deleteAccount` in `apps/worker/src/entrants/deletion.ts` deletes the member's `qrz_links` (and,
     by cascade, `qrz_records`) at once (US2-6);
   - `exportFor` in `apps/worker/src/entrants/export.ts` adds each link's callsign, storage, key tail
     and last pull, never the key, sealed key or hash.
 
   Tests are written first in the existing deletion and export tests.
-- [ ] T034 [US2] Build the "QRZ logbooks" section in `apps/web/src/pages/Account.tsx`, after "Your
+- [ ] T035 [US2] Build the "QRZ logbooks" section in `apps/web/src/pages/Account.tsx`, after "Your
   other callsigns", following contracts/ui.md:
   - for each link: the last pull, contacts added and changed, the outcome in words, the next pull,
     and the paused message with its action;
@@ -311,12 +333,20 @@ Account page shows what each pull added.
   - Recent pulls (10).
 
   Web tests go in `apps/web/src/pages/account.test.tsx`.
-- [ ] T035 [US2] Golden and no-key checks for stored keys:
+- [ ] T036 [US2] Golden and no-key checks for stored keys:
   - in `job.test.ts`, a stored-key pull of the stub's records gives credits equal to an upload of
     the same records (SC-002);
   - extend `no-key.test.ts` to show the key appears only as `sealed_key`, after an add, a job pull,
     Pull now and a refusal (SC-005).
-- [ ] T036 [US2] Admin, doctor and the season watch (contracts/cli.md):
+- [ ] T037 [US2] Load test for SC-004 in `apps/worker/test/qrz/load.test.ts`:
+  - 100 site links with random due times, against a stub that answers each with one page of 20
+    records;
+  - the test clock steps through a day of five-minute runs, with the CPU budget enforced by an
+    injected clock that charges the bench's measured cost per page;
+  - the worst lateness against each link's due time is under an hour;
+  - every link is pulled once;
+  - no run makes more than 2 QRZ requests (FR-012a).
+- [ ] T038 [US2] Admin, doctor and the season watch (contracts/cli.md):
   - `scripts/admin/qrz.ts` with `qrz status` (read-only, no member callsigns) and
     `qrz rotate-secret`:
     - a dry run by default, `--yes` for the live site;
@@ -342,14 +372,14 @@ every contact counts under the callsign it was made with.
   callsigns and one key; (b) two logbooks with two keys.
 - The credits are identical, and a record under a callsign not held is skipped.
 
-- [ ] T037 [P] [US3] Write failing tests in `apps/worker/test/qrz/callsigns.test.ts`:
+- [ ] T039 [P] [US3] Write failing tests in `apps/worker/test/qrz/callsigns.test.ts`:
   - (a) and (b) above give identical credits;
   - a contact present in both logbooks counts once and has two `qrz_records` rows;
   - a record under a callsign not held is counted as `mismatched` and not stored;
   - a fourth key for a member with three callsigns gives `QRZ_LINK_LIMIT`, with the page text
     pointing to alias requests;
   - device and site links can be mixed.
-- [ ] T038 [US3] Alias revocation:
+- [ ] T040 [US3] Alias revocation:
   - `revokeAlias` in `apps/worker/src/entrants/aliases.ts` sets `paused='alias'` and
     `paused_at=now` on the member's link for that callsign;
   - the prune job (`apps/worker/src/refdata/prune.ts`) deletes site links paused for an alias for
@@ -358,7 +388,7 @@ every contact counts under the callsign it was made with.
     clears `paused='alias'`, audited as `qrz.link.move`.
 
   Tests are written first.
-- [ ] T039 [US3] Show alias-paused links with "Move to" and Remove on the Account section and in the
+- [ ] T041 [US3] Show alias-paused links with "Move to" and Remove on the Account section and in the
   upload panel. Hide callsigns that already have a link from the add form. Web tests go in the
   existing panel and account tests.
 
@@ -374,12 +404,13 @@ check, and the open schemes are re-scored.
 3. Pull and check.
 4. Standings match an upload of the stub's current records (SC-006).
 
-- [ ] T040 [P] [US4] Write failing tests in `apps/worker/test/qrz/changes.test.ts` for
+- [ ] T042 [P] [US4] Write failing tests in `apps/worker/test/qrz/changes.test.ts` for
   `applyChanged(db, link, page)` and `applyLogids(db, link, ids, window)` in
   `apps/worker/src/qrz/changes.ts`:
   - **Changed records:**
     - the fingerprint changes → the new contact is stored, the logid is repointed, and the old
-      fingerprint is excluded unless it is still referenced;
+      fingerprint is set aside (`contact_exclusions`) unless it is still referenced. After the
+      queued re-score runs, the old credits are gone and the contact counts once (FR-008c, US4-2);
     - same fingerprint and same content → zero rows written (US4-3);
     - same fingerprint with changed fields → updated through the store;
     - an edit to a callsign not held → the old contact is excluded and the new one is
@@ -388,13 +419,13 @@ check, and the open schemes are re-scored.
   - **Afterwards:** an entrant re-score is queued for schemes open for uploads only. A closed or
     published scheme's results are unchanged (US4-6).
   - Each statement stays under 100 bound parameters.
-- [ ] T041 [US4] Implement `apps/worker/src/qrz/changes.ts`. Then:
+- [ ] T043 [US4] Implement `apps/worker/src/qrz/changes.ts`. Then:
   - the job (`job.ts`) runs the changed-records sequence after the first pull, from the day before
     the last pull (research R1);
   - the weekly check runs `TYPE:LOGIDS` from `pull_state` phase `check`, then sets `check_due_at`
     = now + 7 d ± 12 h and audits `qrz.check`;
   - `last_changed` is recorded.
-- [ ] T042 [US4] In the browser:
+- [ ] T044 [US4] In the browser:
   - `pullDevice` asks for changed records (research R1), and `mode: 'check'` fetches `TYPE:LOGIDS`;
   - the browser compares the logids against the ones the site holds. Add
     `GET /me/qrz/links/:id/logids?after=n` to `qrz.ts`, paged by 1,000 ids, with tests written
@@ -403,23 +434,23 @@ check, and the open schemes are re-scored.
   - after the import, `removed` and the new pairs go to `/records`.
 
   Web tests are written first.
-- [ ] T043 [US4] Golden test (SC-006) in `changes.test.ts`: after an edit and a deletion, a pull
+- [ ] T045 [US4] Golden test (SC-006) in `changes.test.ts`: after an edit and a deletion, a pull
   and a check, the standings equal an upload of the stub's current records. This holds for both
   stored-key and device paths.
 
 ## Phase 7: Polish & cross-cutting
 
-- [ ] T044 [P] Update the docs:
+- [ ] T046 [P] Update the docs:
   - `docs/OPERATIONS.md` § "QRZ logbooks": setting the secret, rotation, `qrz status`, what the
     notices mean;
   - `docs/FREE_TIER_BUDGET.md` § "032 QRZ logbook sync": bench figures, rows per pull, 100 keys
     per day, and a History line;
   - `docs/TRACEABILITY.md` (FR-001–FR-018, FR-008a–f, FR-012a–d, SC-001–SC-006 → tests);
   - a short member-facing "Pull from QRZ" note in the site's help or guide page if one exists.
-- [ ] T045 Run `npm run typecheck`, `npm run lint`, `npm run format:check`,
+- [ ] T047 Run `npm run typecheck`, `npm run lint`, `npm run format:check`,
   `npm run check:migrations`, `npm test` (every project), `npm run bench` and `npm run build` (main
   bundle ≤ 150 KB). Run the whole e2e suite locally (`WA_E2E_PORT=8792`).
-- [ ] T046 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
+- [ ] T048 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
   - migration 0022 is dropped by dropping both tables and rebuilding `job_state`;
   - unset the secret;
   - radio-kit can be pinned back to v0.8.0.
@@ -429,22 +460,23 @@ check, and the open schemes are re-scored.
 
 ## Dependencies
 
-- T001–T002 come first. T003–T008 (kit) need T002's fixtures. T009 needs the tag (T008, owner).
-- Phase 2 (T011–T019) needs T009. T017 and T018 need T012, T014 and T016.
-- US1 (T020–T029) needs Phase 2.
-- US2 (T030–T036) needs Phase 2. T032 extends T022's routes file, so T032 runs after T022.
-- US3 (T037–T039) needs T016, and T022 or T031 for the pull tests.
-- US4 (T040–T043) needs US1 and US2.
+- T001 comes first. T003–T007 (kit) can start on hand-made fixtures; T008 (the release) needs T002's
+  real replies and the owner's OK. T009 needs the tag.
+- Phase 2 (T011–T020) needs T009. T018 and T019 need T012, T014 and T017.
+- US1 (T021–T030) needs Phase 2.
+- US2 (T031–T038) needs Phase 2. T033 extends T023's routes file, so T033 runs after T023.
+- US3 (T039–T041) needs T017, and T023 or T032 for the pull tests.
+- US4 (T042–T045) needs US1 and US2.
 - Polish comes last.
 
 ## Parallel examples
 
 - In Phase 1: T003, T004, T005 and T006 (separate kit test files), and T010.
-- In Phase 2: T013, T014 and T015 together.
-- US1: T020, T021, T023 and T024 together; then T025–T027.
+- In Phase 2: T013, T014, T015 and T016 together.
+- US1: T021, T022, T024 and T025 together; then T026–T028.
 - US1 and US2 can run in parallel after Phase 2, except for the shared `qrz.ts` routes file
-  (T022 → T032).
-- US4: T040 alongside T042's web tests.
+  (T023 → T033).
+- US4: T042 alongside T044's web tests.
 
 ## Implementation strategy
 
