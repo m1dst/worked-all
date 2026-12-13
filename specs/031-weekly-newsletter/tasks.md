@@ -23,7 +23,7 @@ recording double for the `EMAIL` binding. Run vitest from PowerShell on Windows.
 
 ## Phase 1: Setup
 
-- [ ] T001 Rebase `031-weekly-newsletter` onto `main` once 034 has merged. Confirm with
+- [X] T001 Rebase `031-weekly-newsletter` onto `main` once 034 has merged. Confirm with
   `ls migrations docs/decisions` that the next free migration is `0021` and the next ADR is `0034`,
   and renumber every reference in `specs/031-weekly-newsletter/` if not.
 - [X] T002 [P] Write the ADR `docs/decisions/0034-weekly-newsletter.md`. It covers:
@@ -224,7 +224,7 @@ with two presses at once.
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T030 [P] Update `docs/TRACEABILITY.md` (FR-001–FR-012, FR-005a–e and SC-001–SC-004 → tests) and
+- [X] T030 [P] Update `docs/TRACEABILITY.md` (FR-001–FR-012, FR-005a–e and SC-001–SC-004 → tests) and
   `docs/FREE_TIER_BUDGET.md` (rows read per issue for 20 and 300 members, measured by T022; writes per
   week; email sends free to verified addresses).
 - [ ] T031 [P] Check the rendered HTML in the mail clients of quickstart.md § 3 (light and dark,

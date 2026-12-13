@@ -904,3 +904,34 @@ tests in `apps/web/src/public/period-detail.test.tsx`. The end-to-end checks are
 | SC-005 as quick as today | statement counts as above | covered |
 | SC-006 a member can answer from the table | checked by eye (quickstart.md) | not automated |
 | SC-007 axe at 320 px and on desktop | `period-detail.spec.ts` | covered |
+
+## 031 weekly newsletter
+
+Worker tests are in `apps/worker/test/newsletter/`; the CLI's in `scripts/admin/newsletter.test.ts`;
+the page tests in `apps/web/src/organiser/newsletter.test.tsx`. The end-to-end check is
+`tests/e2e/newsletter.spec.ts` (without an email binding).
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 set, change, test and remove one address, audited without it | `settings.test.ts`; `routes.test.ts` (address, test, remove; the audit never holds it); `newsletter.spec.ts` | covered |
+| FR-002 only that address; no member addresses | `job.test.ts` (one send, to the list; SC-004); `issues.ts` sends only to `newsletter.to` | covered |
+| FR-003 quiet weeks: nothing or a short issue | `job.test.ts` (skip and short); `render.test.ts` (the short issue); `routes.test.ts` | covered |
+| FR-004 built from recorded data, never `contacts` | `gather.test.ts` (each section against the site's own view; no statement reads `contacts`) | covered |
+| FR-005 HTML with a plain-text version | `render.test.ts`; `job.test.ts` (both reach the binding) | covered |
+| FR-005a no SVG; PNG or JPEG pictures | `render.test.ts` (`assertEmailSafe`; the logo as text when WebP); radio-kit `email.test.ts` | covered |
+| FR-005b every figure as text, in both versions | `render.test.ts` (each figure in the HTML and the text) | covered |
+| FR-005c checked in the named mail clients | Send me a copy (`routes.test.ts`); the client check itself (quickstart § 3) | to do before switching on |
+| FR-005d the organiser's note, shown at once, cleared when sent | `routes.test.ts` (re-render); `job.test.ts` (cleared); `newsletter.spec.ts` (in the preview frame) | covered |
+| FR-005e consistent design | radio-kit email blocks; `render.test.ts` | with FR-005c |
+| FR-006 empty sections left out; at most 5, then "and N more" | `render.test.ts`; `gather.test.ts` | covered |
+| FR-007 callsigns and public information only | `gather.test.ts` (hidden entrants left out; public fields only) | covered |
+| FR-008 leaderboard links and the footer | `render.test.ts` (links absolute to the site; the footer) | covered |
+| FR-009 prepared by the scheduled job on Sunday | `job.test.ts` (a few sections a run); `week.test.ts` | covered |
+| FR-010 sent once unless held | `routes.test.ts` (two Send now presses at once); `job.test.ts` (held; run again sends nothing) | covered |
+| FR-011 audited; failures to the notices and digest | `job.test.ts` (retry, then failed, notice, digest item) | covered |
+| FR-012 the installation's own binding and From address | `mailer.test.ts`; `routes.test.ts` (From name) | covered |
+| SC-001 one issue a week, no organiser action | `job.test.ts` (Sunday prepare, Monday send) | covered |
+| SC-002 figures match the site | `gather.test.ts` | covered |
+| SC-003 under 10,000 rows for 300 members | `gather.test.ts` (9,242 rows measured) | covered |
+| SC-004 no entrant email stored | `job.test.ts` | covered |
+| Accessibility (WCAG 2.1 AA, 320 px) | `newsletter.spec.ts` (axe at 320 px and on desktop) | covered |
