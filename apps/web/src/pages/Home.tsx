@@ -26,7 +26,7 @@ interface HomeView {
   contests: HomeContest[];
   activity: { contest: string; callsign: string; label: string; on: string }[];
   /** 007: contests whose results came out in the last 30 days. */
-  winners?: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
+  winners?: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[]; whole?: boolean }[] }[];
   /** 029: the Year on the Air edition showing, for the banner. */
   wrapped?: { year: number } | null;
 }
@@ -126,13 +126,18 @@ export function Home() {
               <h3>
                 <Link to={`/contests/${encodeURIComponent(w.id)}/results`}>{w.title}</Link>
               </h3>
-              <ul>
-                {w.awards.map((a) => (
-                  <li key={a.title}>
-                    {a.title}: {a.callsigns.join(', ')}
-                  </li>
-                ))}
-              </ul>
+              {/* Period awards first; whole-contest awards (the overall winner) last, set apart. */}
+              {[w.awards.filter((a) => !a.whole), w.awards.filter((a) => a.whole)].map((group, g) =>
+                group.length === 0 ? null : (
+                  <ul key={g} className={g === 1 && w.awards.some((a) => !a.whole) ? 'winners-whole' : undefined}>
+                    {group.map((a) => (
+                      <li key={a.title}>
+                        {a.title}: {a.callsigns.join(', ')}
+                      </li>
+                    ))}
+                  </ul>
+                ),
+              )}
             </div>
           ))}
         </section>

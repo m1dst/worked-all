@@ -205,30 +205,35 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
       <section aria-labelledby="awards-heading">
         <h2 id="awards-heading">Awards</h2>
         {data.awards.length === 0 && <p>This contest has no awards.</p>}
-        <ul className="cards">
-          {data.awards.map((a) => (
-            <li key={a.id} className="card">
-              <h3>{a.title}</h3>
-              <ul className="podium">
-                {a.places.map((p) => (
-                  <li key={p.place}>
-                    <Place place={p.place} shared={p.shared} />{' '}
-                    {p.winners.length === 0
-                      ? 'Not awarded'
-                      : p.winners.map((w, i) => (
-                          <span key={w.callsign}>
-                            {i > 0 && ', '}
-                            {w.flag && <Flag code={w.flag} />}
-                            {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : <QrzLink callsign={w.callsign} />}
-                            {w.certificate && <QrzLink callsign={w.callsign} compact />} ({w.score})
-                          </span>
-                        ))}
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        {/* Period awards first; whole-contest awards (the overall winner) last, set apart (owner, 2026-12-13). */}
+        {[data.awards.filter((a) => a.segment !== null), data.awards.filter((a) => a.segment === null)].map((group, g) =>
+          group.length === 0 ? null : (
+            <ul key={g} className={g === 1 && data.awards.some((a) => a.segment !== null) ? 'cards awards-whole' : 'cards'}>
+              {group.map((a) => (
+                <li key={a.id} className="card">
+                  <h3>{a.title}</h3>
+                  <ul className="podium">
+                    {a.places.map((p) => (
+                      <li key={p.place}>
+                        <Place place={p.place} shared={p.shared} />{' '}
+                        {p.winners.length === 0
+                          ? 'Not awarded'
+                          : p.winners.map((w, i) => (
+                              <span key={w.callsign}>
+                                {i > 0 && ', '}
+                                {w.flag && <Flag code={w.flag} />}
+                                {w.certificate ? <Link to={`/certificates/${w.certificate}`}>{w.callsign}</Link> : <QrzLink callsign={w.callsign} />}
+                                {w.certificate && <QrzLink callsign={w.callsign} compact />} ({w.score})
+                              </span>
+                            ))}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          ),
+        )}
       </section>
 
       {data.segments.length > 0 && (

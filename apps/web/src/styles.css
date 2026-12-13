@@ -758,6 +758,11 @@ input[type='radio'] {
 .card p {
   margin: 0.25rem 0 0.75rem;
 }
+/* Whole-contest awards (the overall winner) come last, set apart from the period awards. */
+.awards-whole,
+.winners-whole {
+  margin-top: 2rem;
+}
 /* The account page's entry cards: facts, then one link a line (owner, 2026-12-12: the run-on links were hard to read). */
 .card .facts {
   margin: 0.25rem 0 0.75rem;

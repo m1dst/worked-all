@@ -3,6 +3,7 @@
  * from a published revision's record: podiums, per-segment winners, the board list and adjustments
  * (effect and public reason only, never a private note). Board tables are a separate request.
  */
+import { awardsInShowingOrder } from './award-order.js';
 import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
@@ -103,7 +104,7 @@ export async function resultsView(
     (certs!.results as { ref: string; player_id: number; award_id: string; place: number }[]).map((c) => [`${c.award_id}|${c.place}|${c.player_id}`, c.ref]),
   );
   const order = (contest.awards ?? []).map((a) => a.id);
-  const view: ResultsView['awards'] = order
+  const inRulesOrder: ResultsView['awards'] = order
     .map((id) => aw.filter((a) => a.award_id === id))
     .filter((rows) => rows.length > 0)
     .map((rows) => {
@@ -120,6 +121,7 @@ export async function resultsView(
       });
       return { id: rows[0]!.award_id, title: rows[0]!.title, board: rows[0]!.board, segment: rows[0]!.segment, places };
     });
+  const view = awardsInShowingOrder(inRulesOrder, order);
   const n4 = new Map((counts!.results as { board: string; n: number }[]).map((x) => [x.board, x.n]));
   const visible = contest.leaderboards.filter((b) => !b.hidden);
   const boardTitle = (id: string) => contest.leaderboards.find((b) => b.id === id)?.title ?? id;

@@ -110,8 +110,16 @@ describe('results endpoints', () => {
     expect(home.winners[0]).toMatchObject({ id: 'wae-2027', awards: expect.arrayContaining([expect.objectContaining({ title: 'Overall Winner' })]) });
     expect((await get('/home', JUDGING_NOW + 31 * 86_400)).json.winners).toEqual([]);
 
-    // A segmented contest with one entrant: Period 1 won, Period 2 not awarded.
-    await registerContest(segmentedRules, 'open');
+    // A segmented contest with one entrant: Period 1 won, Period 2 not awarded. Its rules list the
+    // whole-contest award first; it is shown last (owner, 2026-12-13).
+    await registerContest(
+      {
+        ...segmentedRules,
+        leaderboards: [...segmentedRules.leaderboards, { ...segmentedRules.leaderboards[0]!, id: 'all', title: 'The year', segment: undefined }],
+        awards: [{ id: 'overall', title: 'Overall winner', leaderboard: 'all', places: 1 }, ...segmentedRules.awards],
+      },
+      'open',
+    );
     const pid = await playerId('G4OED');
     await env.DB.batch([
       env.DB.prepare(
@@ -119,6 +127,9 @@ describe('results endpoints', () => {
       ).bind(pid),
       env.DB.prepare(
         "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', 'p1', ?1, 5, 5, 5, 1, NULL, '{}', '[]', '{}', 'x', 'h', 0)",
+      ).bind(pid),
+      env.DB.prepare(
+        "INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at) VALUES ('seg-2027', 'all', ?1, 5, 5, 5, 1, NULL, '{}', '[]', '{}', 'x', 'h', 0)",
       ).bind(pid),
     ]);
     await setStatus('seg-2027', 'judging');
@@ -129,6 +140,12 @@ describe('results endpoints', () => {
       { id: 'p2', title: 'Period 2', winners: [] },
     ]);
     expect(seg.awards.find((a: { id: string }) => a.id === 'p2-winner').places).toEqual([{ place: 1, shared: false, winners: [] }]);
+    expect(seg.awards.map((a: { id: string }) => a.id)).toEqual(['p1-winner', 'p2-winner', 'overall']);
+    const segHome = (await get('/home')).json.winners.find((w: { id: string }) => w.id === 'seg-2027');
+    expect(segHome.awards).toEqual([
+      { title: 'Period 1 winner', callsigns: ['G4OED'], whole: false },
+      { title: 'Overall winner', callsigns: ['G4OED'], whole: true },
+    ]);
   });
 });
 
