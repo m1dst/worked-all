@@ -38,7 +38,7 @@ export function sniffAudio(b: Uint8Array): MusicType | null {
 }
 
 async function sha256(b: Uint8Array): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(b)));
   return [...d].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
@@ -97,6 +97,7 @@ async function set(c: AdminContext, argv: readonly string[]): Promise<CommandRes
     return {
       code: 4,
       text: `Stopped before writing: about ${estimate} rows are needed and ${n(used)} of today's write budget of ${n(UPLOAD_ROWS_PER_DAY)} rows is used. Run it again after 00:00 UTC.`,
+      json: { stoppedForBudget: true },
     };
 
   const before = await current(c.db);
