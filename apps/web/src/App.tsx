@@ -29,6 +29,8 @@ const RulesReference = lazy(() => import('./pages/RulesReference.js'));
 // 024: the organiser pages (the contest page carries the engine) load as their own chunks.
 const Organiser = lazy(() => import('./pages/Organiser.js'));
 const OrganiserContest = lazy(() => import('./pages/OrganiserContest.js'));
+// 030: the organiser Activity pages.
+const ActivityOverview = lazy(() => import('./activity/Overview.js'));
 // The certificates (artwork, world map, QR encoder) load as their own chunk.
 const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
 // The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
@@ -51,6 +53,7 @@ const TITLES: Record<string, string> = {
   '/playground': 'Rules playground',
   '/rules-reference': 'Rules reference',
   '/organiser': 'Organisers',
+  '/organiser/activity': 'Organiser activity',
 };
 
 function Routes() {
@@ -196,6 +199,12 @@ function Routes() {
       return (
         <Suspense fallback={<p role="status">Loading…</p>}>
           <Organiser />
+        </Suspense>
+      );
+    case '/organiser/activity':
+      return (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <ActivityOverview />
         </Suspense>
       );
     default:

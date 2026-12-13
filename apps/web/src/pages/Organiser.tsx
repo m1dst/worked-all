@@ -513,6 +513,11 @@ export default function Organiser() {
     <>
       <PageBanner pill="Organisers" title="Organisers" subtitle="Requests, contests and who runs the site" art="book" />
       <div className="organiser-page">
+        {o && state === 'ok' && (
+          <p>
+            <Link to="/organiser/activity">Activity</Link>: how the season is going, which schemes are popular and who has gone quiet.
+          </p>
+        )}
         {state === 'loading' && <p role="status">Loading…</p>}
         {state === 'none' && <Notice tone="warn">This page is for the club's organisers. If you should be one, ask an organiser to add you.</Notice>}
         {state === 'error' && <ErrorSummary message={error} />}

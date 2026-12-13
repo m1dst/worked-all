@@ -103,7 +103,7 @@ contest fixtures.
 **Independent test**: on seeded uploads, every headline figure equals a direct SQL query
 (SC-002), and a non-organiser gets 404 (SC-004).
 
-- [ ] T012 [P] [US1] Worker tests `apps/worker/test/activity/overview.test.ts` (fail first):
+- [X] T012 [P] [US1] Worker tests `apps/worker/test/activity/overview.test.ts` (fail first):
   - **Season:** open schemes; with none open, the most recent season, labelled `recent` with
     `endedAt`.
   - **Headline figures:**
@@ -114,17 +114,17 @@ contest fixtures.
   - **Weeks:** only the season's weeks.
   - **Access:** 404 signed out and for a non-organiser; `no-store`.
   - **Cost:** one batch, and fewer than 5,000 rows read for 300 seeded members (`countingDb`).
-- [ ] T013 [US1] `apps/worker/src/activity/overview.ts` (season, headline, weeks).
+- [X] T013 [US1] `apps/worker/src/activity/overview.ts` (season, headline, weeks).
   `apps/worker/src/http/routes/organiser-activity.ts` registers `GET /organiser/activity`
   behind `requireOrganiser`, from `registerOrganiserRoutes`.
-- [ ] T014 [P] [US1] Web tests `apps/web/src/activity/overview.test.tsx` (fail first):
+- [X] T014 [P] [US1] Web tests `apps/web/src/activity/overview.test.tsx` (fail first):
   - each figure has its sentence;
   - week-on-week is in words with an arrow ("Up 12 on last week (40 → 52)"), and also "Down …"
     and "The same as last week";
   - the recent-season label;
   - the bar chart has a summary sentence and a "Show as a table" table equal to the data;
   - the Organiser overview links to Activity.
-- [ ] T015 [US1] `apps/web/src/activity/Overview.tsx`, `charts.tsx` (Bars, with its table version),
+- [X] T015 [US1] `apps/web/src/activity/Overview.tsx`, `charts.tsx` (Bars, with its table version),
   `activity.css`, a lazy route `/organiser/activity` in `App.tsx`, and the link in
   `pages/Organiser.tsx`. Use existing tokens only, and add a contrast test if a new pair appears.
 
