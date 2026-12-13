@@ -59,6 +59,43 @@ describe('Account', () => {
     expect(link.getAttribute('href')).toBe('/contests/wae-2027/entrants/G4OED');
   });
 
+  it('explains each upload table heading in a tip (owner, 2026-12-12)', async () => {
+    fakeApi(
+      routes({
+        'GET /me/imports': () => ({
+          json: {
+            imports: [
+              {
+                id: 'i1',
+                mode: 'merge',
+                status: 'completed',
+                source: null,
+                recordsReceived: 3,
+                recordsAccepted: 2,
+                recordsDuplicate: 1,
+                recordsRejected: 0,
+                recordsRemoved: 0,
+                scopes: [],
+                createdAt: '2027-01-02T03:04:05Z',
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    render(<App />);
+    const table = await screen.findByRole('table', { name: /Your last 1 uploads/ });
+    const heads = [...table.querySelectorAll('thead th')];
+    expect(heads.map((th) => th.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining('When (UTC)'), expect.stringContaining('Already held'), expect.stringContaining('Removed')]),
+    );
+    for (const th of heads) {
+      const btn = th.querySelector('button[aria-describedby]');
+      expect(btn, th.textContent ?? '').not.toBeNull();
+      expect(document.getElementById(btn!.getAttribute('aria-describedby')!)?.textContent).toBeTruthy();
+    }
+  });
+
   it('shows every item the site holds, and offers the data download', async () => {
     fakeApi(routes());
     render(<App />);
@@ -66,7 +103,9 @@ describe('Account', () => {
     expect(screen.getByText((_, el) => el?.tagName === 'LI' && /^M7OED\s*linked$/.test(el.textContent ?? ''))).toBeTruthy();
     expect(screen.getByText(/GB2OED: Waiting for the organiser/)).toBeTruthy();
     expect(screen.getByText('Worked All Europe 2027')).toBeTruthy();
-    expect(screen.getByText('Club: ANDOVER')).toBeTruthy();
+    const club = screen.getByText('Club');
+    expect(club.tagName).toBe('DT');
+    expect(club.nextElementSibling?.textContent).toBe('ANDOVER');
     expect(screen.getByText(/This device: signed in/)).toBeTruthy();
     expect(screen.getByText(/Another device: signed in/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Download my data' }).getAttribute('href')).toBe('/api/v1/me/export');

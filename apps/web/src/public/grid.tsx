@@ -1,5 +1,6 @@
 /** The progress grid (006 US3): entities × the main board's other dimensions, worked ✓ / needed ·. */
 import { Flag } from '../frame/Flag.js';
+import { ColumnHeader } from '../frame/InfoTip.js';
 
 export interface GridData {
   board: string;
@@ -22,7 +23,10 @@ export function ProgressGrid({ grid, caption }: { grid: GridData; caption: strin
         </caption>
         <thead>
           <tr>
-            <th scope="col">Entity</th>
+            <ColumnHeader
+              label="Entity"
+              info="What this contest counts: a country (DXCC entity) in a country contest, otherwise a square, callsign or other item from its rules. ✓ means worked, · means still needed."
+            />
             {cols.length ? (
               cols.map((c) => (
                 <th key={c} scope="col">

@@ -266,7 +266,7 @@ export function Results({ contestId, revision }: { contestId: string; revision?:
               <thead>
                 <tr>
                   <th scope="col">Entrant</th>
-                  <th scope="col">Table</th>
+                  <ColumnHeader label="Table" info="The results table the adjustment applies to, or All for every table." />
                   <ColumnHeader label="Effect" info="What the adjustment changed in the entrant's score." />
                   <th scope="col">Reason</th>
                   <ColumnHeader label="Revision" info="The results revision that made this adjustment. Every revision is kept and can be viewed." />

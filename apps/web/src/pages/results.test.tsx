@@ -98,7 +98,7 @@ describe('Results tab', () => {
     const adj = screen.getByRole('table', { name: "Judges' adjustments" });
     expect(within(adj).getByText('+9 points')).toBeTruthy();
     expect(within(adj).getByText('Appeal')).toBeTruthy();
-    await userEvent.selectOptions(screen.getByLabelText('Table'), 'swindon');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Table' }), 'swindon');
     expect(await screen.findByRole('table', { name: 'Worked All Europe 2027: Swindon final table' })).toBeTruthy();
   });
 
