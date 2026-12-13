@@ -1,0 +1,133 @@
+# Contract: HTTP endpoints (`/api/v1/me/qrz/*`)
+
+These rules apply to every endpoint below:
+
+- Each one needs a signed-in session.
+- Every POST and DELETE runs `assertSameOrigin`, then `requireSession`, then `consumeLimit`.
+- Bodies are JSON and at most 4 KiB, except `/records`, which may be up to 64 KiB.
+- No response ever contains a key, a sealed key or a key hash.
+
+New `LIMITS` in `identity.ts`:
+
+| Name | Limit |
+|---|---|
+| `qrzRelay` | 120 / hour / member |
+| `qrzLink` | 20 / day / member |
+| `qrzPullNow` | 6 / hour / member |
+
+New error codes:
+
+| Code | Status | When |
+|---|---|---|
+| `QRZ_LINK_LIMIT` | 409 | already one link per callsign held |
+| `QRZ_KEY_LINKED` | 409 | the same key is already linked by any member |
+| `QRZ_REFUSED` | 422 | QRZ refused the key or there is no subscription |
+| `QRZ_UNAVAILABLE` | 502 | QRZ down, limited or timed out |
+| `QRZ_UNREADABLE` | 502 | the reply couldn't be read |
+| `QRZ_SITE_KEYS_OFF` | 409 | `QRZ_KEY_SECRET` not set, so "on the site" is unavailable |
+
+## GET /me/qrz
+
+Response:
+
+```json
+{
+  "siteKeys": true,
+  "callsigns": [{"callsign": "M1ABC", "kind": "registered"}, {"callsign": "G9XYZ", "kind": "alias"}],
+  "links": [{
+    "id": 7,
+    "callsign": "M1ABC",
+    "storage": "site",
+    "keyTail": "3F9A",
+    "firstFrom": "2026-01-01",
+    "lastPullAt": 0,
+    "lastOutcome": "ok",
+    "lastAdded": 12,
+    "lastChanged": 1,
+    "paused": null,
+    "nextDueAt": 0,
+    "pulling": false
+  }],
+  "pulls": [{"at": 0, "callsign": "M1ABC", "trigger": "daily", "added": 12, "changed": 1, "removed": 0, "outcome": "ok"}]
+}
+```
+
+`pulls` lists the last 10 audit entries for this member's links.
+
+## POST /me/qrz/links
+
+Request: `{callsign, key, storage: 'device'|'site'}`.
+
+The server:
+
+1. validates the request;
+2. checks the callsign is held by the member and has no link;
+3. hashes the key and checks it is unique;
+4. makes one QRZ call, `FETCH MAX:1,TYPE:LOGIDS`, to prove the key works. A refusal gives
+   `QRZ_REFUSED` and nothing is stored;
+5. inserts the row. A site key is sealed and gets a random `next_due_at` and `check_due_at`;
+6. audits `qrz.link.add`.
+
+Response: `201 {link}`.
+
+## PATCH /me/qrz/links/:id
+
+Request: `{storage?, key?, callsign?}`. This one endpoint covers:
+
+- switching between device and site (a key is needed to switch to site, since device keys aren't
+  held);
+- re-entering a refused key, which clears `paused`;
+- moving the link to another of the member's callsigns that has no link, which clears
+  `paused='alias'`.
+
+It is audited.
+
+## DELETE /me/qrz/links/:id
+
+Deletes the link and its `qrz_records` rows. It is audited. Contacts already recorded stay, as
+uploads do when a file is forgotten.
+
+## POST /me/qrz/fetch (the relay, device links)
+
+Request: `{linkId, key, options: {max?, afterLogid?, modSince?, between?, logidsOnly?}}`.
+
+The server:
+
+1. checks that `hash(key)` equals the link's `key_hash` and that the link is the member's and is a
+   device link;
+2. builds `OPTION` with the kit grammar;
+3. makes exactly one fetch.
+
+Responses:
+
+- `200 {kind:'records', adif, count} | {kind:'logids', ids} | {kind:'empty'}`;
+- otherwise one of the QRZ_* errors.
+
+A refusal also sets `last_outcome='refused'` on the link. Nothing else is stored.
+
+## POST /me/qrz/links/:id/records (device links)
+
+Called after the import finishes.
+
+Request:
+
+```json
+{"importId": "…", "pairs": [{"logid": 1, "fingerprint": "…"}], "removed": [2, 3], "lastLogid": 4012, "added": 10}
+```
+
+- At most 500 pairs and 500 removed logids per call.
+- Each fingerprint must belong to the member's contacts.
+- The server links the pairs, excludes old fingerprints, removes the rows for removed logids and
+  excludes their contacts (research R7).
+- It queues an entrant re-score when anything was excluded, and audits `qrz.pull`.
+
+Response: `{linked, excluded, removed}`.
+
+## POST /me/qrz/links/:id/pull (site links, "Pull now")
+
+Sets `next_due_at = now` and, if CPU allows, processes the first page inline.
+
+Response: `202 {pulling: true, added?}`.
+
+- `QRZ_SITE_KEYS_OFF` for a device link.
+- A paused link gives `409 WRONG_STATE`.
