@@ -63,6 +63,8 @@ export function writes(group: string, command: string | null, argv: readonly str
   if (group === 'contest' && command === 'rerun' && argv.includes('--dry-run')) return false;
   // 026: the fun awards preview reads only; `on` and `off` write.
   if (group === 'results' && command === 'fun') return argv.includes('on') || argv.includes('off');
+  // 033: the music's set and clear write only with --reason; show reads.
+  if (group === 'wrapped' && argv[0] === 'music') return (argv[1] === 'set' || argv[1] === 'clear') && argv.includes('--reason');
   // 029: a Year on the Air preview reads only; publish, off and preview-picture write.
   if (group === 'wrapped') return argv.some((x) => x === 'publish' || x === 'off' || x === 'preview-picture');
   // 030: quiet-days with no number shows the setting.

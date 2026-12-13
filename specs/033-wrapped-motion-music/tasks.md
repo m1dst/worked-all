@@ -21,7 +21,7 @@ migration, the endpoint and the command. US4 (credit, P3) reads what US3 stores.
 
 ## Phase 1: Setup
 
-- [ ] T001 Rebase `033-wrapped-motion-music` onto `main` once 030 (PR #27) has merged. Then confirm
+- [X] T001 Rebase `033-wrapped-motion-music` onto `main` once 030 (PR #27) has merged. Then confirm
   that `migrations/0018_activity.sql` and `docs/decisions/0031-organiser-activity.md` exist, so this
   feature takes 0019 and 0032. If 030 hasn't merged yet, carry on and rebase before the PR.
 - [X] T002 [P] ADR `docs/decisions/0032-year-on-the-air-motion-and-music.md` covering:
@@ -219,7 +219,7 @@ never requests the track.
   - with the setting, it is
     `{ url: '/api/v1/wrapped/music?v=<version>', title, artist, licence }`;
   - no new statement is added to the config request.
-- [ ] T018 [P] [US3] Admin test `scripts/wrapped/music.test.ts` (fails first), following
+- [X] T018 [P] [US3] Admin test `scripts/wrapped/music.test.ts` (fails first), following
   contracts/cli.md:
   - **Refusals (exit 2), each with a plain message:** a missing file, over 2,000,000 bytes, an
     unknown type (a PNG), and an empty or longer-than-120-character title, artist or licence.
@@ -275,7 +275,7 @@ never requests the track.
     place) and references 033 and ADR-0032.
 
   Make T015 pass. Then check that `npm run check:migrations` passes.
-- [ ] T022 [US3] In `apps/worker/src/settings.ts`, add `MUSIC_KEY = 'wrapped.music'`, and parse and
+- [X] T022 [US3] In `apps/worker/src/settings.ts`, add `MUSIC_KEY = 'wrapped.music'`, and parse and
   validate its value as data-model.md says:
   - `version` an integer;
   - `type` in `audio/mpeg | audio/ogg | audio/wav | audio/mp4`;
@@ -298,7 +298,7 @@ never requests the track.
   Add `GET` and `HEAD` for `/wrapped/music` to `apps/worker/src/http/routes/wrapped.ts`, with the
   statuses and headers in contracts/http.md, registered before `/wrapped/:year` so it isn't taken
   for a year. Make T016 pass.
-- [ ] T024 [US3] `scripts/wrapped/music.ts` with `set`, `show` and `clear`, following
+- [X] T024 [US3] `scripts/wrapped/music.ts` with `set`, `show` and `clear`, following
   contracts/cli.md:
   - **Sniffing:** from the first 12 bytes.
   - **Checks:** 1–2,000,000 bytes; text 1–120 characters, trimmed.
