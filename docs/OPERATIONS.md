@@ -499,21 +499,62 @@ aren't counted. It can be run again; it rebuilds the summaries from scratch.
 
 ### Music for Year on the Air (033)
 
-The stories can play music. The track belongs to the installation, not the code: keep the file on
-your own computer and never commit it (the repository is public, and a track's licence usually
-doesn't allow handing the file out). Up to 2 MB, as MP3, Ogg, WAV or M4A. Preview, then set it;
-on the live site it is a live write:
+The stories can play background music. The track belongs to the installation, not the code: keep
+the file on your own computer and **never commit it**. The repository is public, and a track's
+licence usually doesn't allow handing the file out. With no music set, stories play silently and
+show no Music button.
+
+**1. Choose a track.** Pick one whose licence lets you play it on a website, such as Pixabay's
+Content Licence. Note its title, artist and licence: the Help page credits all three.
+
+**2. Prepare the file.** It must be 2 MB or less, as MP3, Ogg, WAV or M4A. A 2-minute track at
+96 kbps is about 1.5 MB. To re-encode it with [ffmpeg](https://ffmpeg.org), strip its tags and fade
+out its last 6 seconds (here for a 127-second track; set `st` to the length less 6):
 
 ```sh
-npm run admin -- wrapped music set <file> --title "<title>" --artist "<artist>" --licence "<licence>" --env remote
-npm run admin -- wrapped music set <file> --title … --artist … --licence … --reason "Year on the Air music" --env remote
-npm run admin -- wrapped music show --env remote     # the details and "Check: OK"
-npm run admin -- wrapped music clear --reason "…" --env remote
+ffmpeg -i original.mp3 -map_metadata -1 -map 0:a -af "afade=t=out:st=121:d=6" -b:a 96k -ar 44100 track.mp3
 ```
 
-The Help page credits the title, artist and licence you give. With no music set, stories play
-silently and show no Music button. Visitors' browsers keep a track for a year, so setting a new one
-gives it a new address.
+The music loops, then fades out on the story's last card, so a track of 1 to 3 minutes suits it.
+
+**3. Preview.** Without `--reason`, the command only checks the file and says what it would write.
+Nothing is changed:
+
+```sh
+npm run admin -- wrapped music set track.mp3 --title "<title>" --artist "<artist>" --licence "<licence>" --env remote
+```
+
+It prints the file's type and size and how many rows it would write: about one per 96 KB, plus two.
+
+**4. Upload.** Run the same command again with a reason. This writes to the live site:
+
+```sh
+npm run admin -- wrapped music set track.mp3 --title "<title>" --artist "<artist>" --licence "<licence>" --reason "Year on the Air music" --env remote
+```
+
+If the day's write budget is nearly used, it stops before writing (exit code 4); run it again after
+00:00 UTC.
+
+**5. Check.** This command shows the stored details and ends with `Check: OK` when the stored bytes
+match:
+
+```sh
+npm run admin -- wrapped music show --env remote
+```
+
+Then open a story, tap or press a key, and the music starts; the Music button turns it off.
+
+**Changing or removing it.** Setting a new track replaces the old one and gives it a new address,
+so visitors' browsers fetch the new one even though they keep a track for a year. To remove the
+music:
+
+```sh
+npm run admin -- wrapped music clear --env remote                          # preview
+npm run admin -- wrapped music clear --reason "<why>" --env remote          # remove it
+```
+
+Both setting and clearing are recorded in the audit log. Leave out `--env remote` to try any of
+these on your local copy first.
 
 ## Updating the site
 
