@@ -83,4 +83,15 @@ describe('entrants home-countries', () => {
     expect(await version()).toBe(v1);
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'entrants.home_countries'").first<{ n: number }>())!.n).toBe(1);
   });
+
+  it('--all skips a contest with no country file applied yet; naming that contest still refuses', async () => {
+    await env.DB.prepare(
+      "INSERT INTO contests (id, title, status, rules_json, rules_hash, starts_at, ends_at, uploads_close_at, created_at, updated_at) SELECT 'later-2028', 'Later', status, rules_json, rules_hash, starts_at, ends_at, uploads_close_at, created_at, updated_at FROM contests WHERE id = 'wae-2027'",
+    ).run();
+    const r = await run(['entrants', 'home-countries', '--all']);
+    expect(r.code).toBe(0);
+    expect(r.json).toEqual([expect.objectContaining({ contest: 'wae-2027', set: 1, changed: 1, right: 1 })]);
+    expect(r.text).toMatch(/later-2028: skipped, no country file yet/);
+    await expect(run(['entrants', 'home-countries', 'later-2028'])).rejects.toThrow(/reference-data|country file/);
+  });
 });

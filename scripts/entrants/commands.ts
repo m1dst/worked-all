@@ -8,6 +8,7 @@ import { addAlias, approveAliasRequest, rejectAliasRequest, revokeAlias } from '
 import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src/avatars/store.js';
 import { applyHomeCountriesStmts, planHomeCountries, type HomeCountryPlan } from '../../apps/worker/src/entrants/home-countries.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
+import { RefdataError } from '@worked-all/refdata';
 import { deleteAccount } from '../../apps/worker/src/entrants/deletion.js';
 import { bumpPlayerContestsStmt } from '../../apps/worker/src/public/versions.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
@@ -138,8 +139,19 @@ async function homeCountries(c: CommandContext, a: Args): Promise<CommandResult>
   const ids = all ? (await c.db.prepare('SELECT id FROM contests ORDER BY id').all<{ id: string }>()).results.map((r) => r.id) : [one!];
   const store = createD1RefStore(c.db);
   const plans: HomeCountryPlan[] = [];
+  const skipped: string[] = [];
   for (const id of ids) {
-    const plan = await planHomeCountries(c.db, store, id, c.now);
+    let plan: HomeCountryPlan | null;
+    try {
+      plan = await planHomeCountries(c.db, store, id, c.now);
+    } catch (e) {
+      // --all passes over a contest with no country file yet: it has no home countries to work out.
+      if (all && e instanceof RefdataError && (e.code === 'REFDATA_VERSION_MISSING' || e.code === 'REFDATA_NOT_FOUND')) {
+        skipped.push(id);
+        continue;
+      }
+      throw e;
+    }
     if (!plan) return refused(`No contest ${id}.`);
     plans.push(plan);
   }
@@ -157,6 +169,7 @@ async function homeCountries(c: CommandContext, a: Args): Promise<CommandResult>
       ...p.changes.slice(0, SAMPLE).map((ch) => `  ${ch.callsign}: ${show(ch.from)} → ${show(ch.to)}`),
       ...(p.changes.length > SAMPLE ? [`  … and ${p.changes.length - SAMPLE} more`] : []),
     ]),
+    ...skipped.map((id) => `${id}: skipped, no country file yet`),
     apply ? 'Applied.' : 'Dry run: nothing was written. Add --apply --reason "<why>" to write these changes.',
   ].join('\n');
   return ok(

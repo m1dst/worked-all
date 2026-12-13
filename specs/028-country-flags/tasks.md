@@ -274,7 +274,7 @@ entrant has no flag; certificates have none.
 - [X] T034 Screenshots (done: leaderboard and entrant; results screenshots unchanged, the rehearsal has no final contest): retake the README screenshots that now show flags (leaderboard, entrant,
   results) from a local rehearsal. Serve the rehearsal state with the 2027 test clock header and
   the club name "Example Radio Club".
-- [ ] T035 Full checks: `npm test`, typecheck, lint, format, `check:*`, build, the whole e2e suite,
+- [X] T035 Full checks: `npm test`, typecheck, lint, format, `check:*`, build, the whole e2e suite,
   and `npm run rehearse`.
   - The PR carries a `## Rollback` section (migration 0016).
   - Ask the owner before pushing and before merging (merging deploys).
