@@ -97,6 +97,8 @@ describe('migration 0001_refdata', () => {
         'activity_weeks',
         'import_scheme_counts',
         'member_activity',
+        // 033
+        'soundtrack_chunks',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);
