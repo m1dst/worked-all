@@ -131,3 +131,9 @@ Response: `202 {pulling: true, added?}`.
 
 - `QRZ_SITE_KEYS_OFF` for a device link.
 - A paused link gives `409 WRONG_STATE`.
+
+## GET /me/qrz/links/:id/logids?after=n (device links, deletion check)
+
+Response: `{ids: number[], next: number|null}`. The ids are the QRZ log ids the site holds for the
+link, from `after` upwards, ascending, 1,000 per page. The browser compares them with QRZ's
+`TYPE:LOGIDS` list and sends the missing ones as `removed` to `/records`.
