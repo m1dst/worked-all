@@ -277,6 +277,13 @@ export const GROUPS: readonly Group[] = [
     runner: 'admin',
     commands: [],
   },
+  // 030: the organiser activity summaries (without --reason, a preview).
+  {
+    name: 'activity',
+    line: 'Organiser activity summaries',
+    runner: 'admin',
+    commands: [{ name: 'backfill', args: `[${R}]`, line: 'Rebuild the weekly summaries from past uploads (a preview without --reason)' }],
+  },
   { name: 'backup', line: 'Back up the database to data/private/backups/ [--encrypt] [--out <dir>]', runner: 'admin', commands: [] },
   { name: 'restore', line: 'Restore a backup: --file <backup> [--force-overwrite --confirm <database>] [--dry-run]', runner: 'admin', commands: [] },
 ];

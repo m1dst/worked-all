@@ -41,6 +41,8 @@ export async function runAdminCommand(
       const { wrappedCommand } = await import('../wrapped/commands.js');
       return await wrappedCommand(c, argv, deps.wrappedPicture ? { picture: deps.wrappedPicture } : {});
     }
+    // 030
+    if (group === 'activity') return await (await import('../activity/commands.js')).activityCommand(c, command, argv);
     // 024
     if (group === 'organisers') return await organisersCommand(c, command, argv);
     if (group === 'contest') {

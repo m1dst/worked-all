@@ -83,7 +83,7 @@ contest fixtures.
 - [X] T009 [P] Settings: add `activity.quietDays` (7–365, default 30) to `apps/worker/src/settings.ts`
   (or `activity/settings.ts` if the settings type is kept to site-wide fields), with a read helper
   and its test.
-- [ ] T010 Backfill tests `scripts/activity/commands.test.ts` (fail first; contracts/cli.md):
+- [X] T010 Backfill tests `scripts/activity/commands.test.ts` (fail first; contracts/cli.md):
   - a dry run prints the counts and writes nothing;
   - with `--reason`, it rebuilds both tables to match what the live fold would have written for
     the same uploads (re-sent contacts aside, which the output notes);
@@ -91,7 +91,7 @@ contest fixtures.
   - it stops at the write guard with exit 4;
   - it audits `activity.backfill`;
   - it refuses without a target.
-- [ ] T011 Backfill `scripts/activity/commands.ts`, plus wiring in `scripts/admin/dispatch.ts`,
+- [X] T011 Backfill `scripts/activity/commands.ts`, plus wiring in `scripts/admin/dispatch.ts`,
   `commands.ts` and `help.ts` (group `activity`, command `backfill`, writes only with `--reason`).
 
 **Checkpoint**: every upload path keeps the summaries, and the history can be rebuilt.

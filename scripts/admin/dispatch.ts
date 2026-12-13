@@ -65,5 +65,7 @@ export function writes(group: string, command: string | null, argv: readonly str
   if (group === 'results' && command === 'fun') return argv.includes('on') || argv.includes('off');
   // 029: a Year on the Air preview reads only; publish, off and preview-picture write.
   if (group === 'wrapped') return argv.some((x) => x === 'publish' || x === 'off' || x === 'preview-picture');
+  // 030: a backfill without --reason previews.
+  if (group === 'activity') return argv.includes('--reason');
   return Boolean(byName.get(group)?.commands.find((c) => c.name === command)?.writes);
 }
