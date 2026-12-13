@@ -1,10 +1,11 @@
 /**
  * 034 (contracts/ui.md): a period table's extra columns — contacts counted, a count per bonus size,
  * the best contact — and the introduction listing the period's bonuses. One component for the
- * Leaderboard and Results tables, so both look the same (FR-006). The worked station is plain
- * text: it isn't an entrant (research R10).
+ * Leaderboard and Results tables, so both look the same (FR-006). The worked station links to its
+ * QRZ.com page (owner, 2026-12-13), never to an entrant page: it isn't an entrant (research R10).
  */
 import { ColumnHeader } from '../frame/InfoTip.js';
+import { QrzLink } from '../frame/QrzLink.js';
 
 export interface PeriodBonusItem {
   times: number;
@@ -75,7 +76,7 @@ export function DetailCells({ detail, sizes }: { detail: RowDetail | undefined; 
 function BestContact({ best }: { best: NonNullable<RowDetail['best']> }) {
   return (
     <>
-      {best.call} · {N(best.points)} pts
+      <QrzLink callsign={best.call} /> · {N(best.points)} pts
       {(best.times ?? 1) > 1 && (
         <>
           {' · '}
