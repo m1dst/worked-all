@@ -68,12 +68,12 @@ the country file fixtures.
   - Run it and commit the PNGs.
   - Copy flag-icons' licence to `src/flags/LICENSE-flag-icons.txt`.
   - A second run leaves `git status` clean.
-- [ ] T007 radio-kit `src/flags/index.ts`: `FlagCode`, `flagForEntity`, `flagForCallsign` (via
+- [X] T007 radio-kit `src/flags/index.ts`: `FlagCode`, `flagForEntity`, `flagForCallsign` (via
   `lookup` from `../dxcc`) and `unmappedEntities`, to pass T004.
   - README row: "`@sdarc/radio-kit/flags` | Which flag each DXCC entity shows, and the pictures".
   - `CHANGELOG.md` "## 0.6.0 — <date>"; `package.json` 0.6.0; `npm run release:check`.
   - **Stop and ask the owner** before pushing, opening the PR, merging and tagging v0.6.0.
-- [ ] T008 Pin radio-kit v0.6.0 in `package.json` and `package-lock.json` (`npm run kit:switch`, with
+- [X] T008 Pin radio-kit v0.6.0 in `package.json` and `package-lock.json` (`npm run kit:switch`, with
   `npm_config_allow_git=all` on Node 26); `npm run check:kit-pin`.
 - [X] T009 [P] Failing test `apps/worker/test/public/cache-format.test.ts`: a `public_cache` row stored
   under the previous format is recomputed, not served. Then add `PUBLIC_VIEWS_FORMAT` (first value
