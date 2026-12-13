@@ -32,6 +32,9 @@ export async function deleteAccount(db: D1Database, input: { playerId: number; c
     db.prepare('DELETE FROM avatar_notices WHERE player_id = ?1').bind(playerId),
     // 030: the member's activity summary (the players row stays, so no cascade fires).
     db.prepare('DELETE FROM member_activity WHERE player_id = ?1').bind(playerId),
+    // 032: linked QRZ logbooks, kept keys included, and the records they brought (US2-6).
+    db.prepare('DELETE FROM qrz_records WHERE player_id = ?1').bind(playerId),
+    db.prepare('DELETE FROM qrz_links WHERE player_id = ?1').bind(playerId),
     db
       .prepare("UPDATE alias_requests SET status = 'withdrawn', decided_at = ?2, decided_by = 'deletion' WHERE player_id = ?1 AND status = 'requested'")
       .bind(playerId, now),

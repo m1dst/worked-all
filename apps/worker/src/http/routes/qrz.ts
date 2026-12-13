@@ -10,6 +10,7 @@ import { QrzError, qrzFetch, QrzOptionError, QrzRefused, QrzUnreadable, qrzUserA
 import type { WorkerEnv } from '../../env.js';
 import { auth, LIMITS } from '../../identity.js';
 import { qrzEndpoint } from '../../qrz/endpoint.js';
+import { pullOneNow, qrzDue, QRZ_ORIGIN_SETTING } from '../../qrz/job.js';
 import { keyHash, normaliseKey, siteKeysOn } from '../../qrz/keys.js';
 import { addLink, callsignsHeld, listLinks, ownLink, removeLink, updateLink, type Storage } from '../../qrz/links.js';
 import {
@@ -21,6 +22,7 @@ import {
   replacedFingerprints,
   type LogidPair,
 } from '../../qrz/records.js';
+import { createD1RefStore } from '../../refdata/d1-store.js';
 import { codes } from '../errors.js';
 
 const SMALL_BODY = 4 * 1024;
@@ -80,6 +82,14 @@ const prove = (c: RequestContext<WorkerEnv>) => async (key: string) => {
   }
 };
 
+/** The job has no request to read the site's address from, so a kept key's request leaves it in settings for QRZ's User-Agent. */
+const rememberOrigin = (c: RequestContext<WorkerEnv>) =>
+  c.env.DB.prepare(
+    'INSERT INTO settings (key, value_json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at',
+  )
+    .bind(QRZ_ORIGIN_SETTING, JSON.stringify(c.url.origin), c.now)
+    .run();
+
 async function overview(c: RequestContext<WorkerEnv>): Promise<Response> {
   const p = await auth.requireSession(c);
   const db = c.env.DB;
@@ -127,6 +137,7 @@ async function add(c: RequestContext<WorkerEnv>): Promise<Response> {
     now: c.now,
     prove: prove(c),
   });
+  if (link.storage === 'site') await rememberOrigin(c);
   return jsonResponse({ link }, { status: 201 });
 }
 
@@ -146,7 +157,31 @@ async function change(c: RequestContext<WorkerEnv>): Promise<Response> {
     prove: prove(c),
   });
   if (!link) throw notFound();
+  if (link.storage === 'site') await rememberOrigin(c);
   return jsonResponse({ link });
+}
+
+/**
+ * "Pull now" for a kept key (FR-015): due at once, and the first page inline when uploads are open
+ * and a scheme takes them (FR-014); the job carries on from there.
+ */
+async function pullNow(c: RequestContext<WorkerEnv>): Promise<Response> {
+  assertSameOrigin(c);
+  const p = await auth.requireSession(c);
+  const id = linkIdOf(c);
+  await consumeLimit(c.env.DB, LIMITS.qrzPullNow, String(p.playerId), c.now);
+  const link = await ownLink(c.env.DB, p.playerId, id);
+  if (!link) throw notFound();
+  if (link.storage !== 'site') throw codes.fail('QRZ_SITE_KEYS_OFF', 'This logbook’s key is kept on your device: pull it from the upload page.');
+  if (link.paused) throw codes.fail('WRONG_STATE', 'This logbook is paused. Give the key again, or move it to a callsign you hold, first.');
+  await c.env.DB.prepare('UPDATE qrz_links SET next_due_at = ?2 WHERE id = ?1').bind(id, c.now).run();
+  await rememberOrigin(c);
+  if (!(await qrzDue(c.env, c.now))) return jsonResponse({ pulling: true }, { status: 202 });
+  const r = await pullOneNow({ store: createD1RefStore(c.env.DB), env: c.env, now: c.now, fetch: (input, init) => fetch(input, init), cursor: null }, id, {
+    url: qrzEndpoint(c.env, c.request.url),
+    origin: c.url.origin,
+  });
+  return jsonResponse({ pulling: true, ...(r.links ? { added: r.added } : {}) }, { status: 202 });
 }
 
 async function remove(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -286,6 +321,7 @@ export function registerQrzRoutes(router: Router<WorkerEnv>): void {
   router.post('/me/qrz/links', add);
   router.post('/me/qrz/links/:id', change);
   router.post('/me/qrz/links/:id/remove', remove);
+  router.post('/me/qrz/links/:id/pull', pullNow);
   router.post('/me/qrz/fetch', relay);
   router.post('/me/qrz/links/:id/records', records);
   router.get('/me/qrz/links/:id/logids', logids);

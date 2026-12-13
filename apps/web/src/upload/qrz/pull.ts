@@ -14,7 +14,6 @@
 import { recordToQsoInput } from '@sdarc/radio-kit/adif';
 import type { QsoInput } from '@sdarc/radio-kit/ham';
 import { qrzRecords, type FetchOptions } from '@sdarc/radio-kit/qrz';
-import { ApiClientError } from '@sdarc/radio-kit/web';
 
 export const DEVICE_PAGE = 250;
 
@@ -137,24 +136,4 @@ export async function pullDevice(input: PullInput): Promise<PullResult> {
   return out;
 }
 
-/** What a member reads when a pull goes wrong (contracts/ui.md). */
-export function pullErrorText(e: unknown): string {
-  if (e instanceof DOMException && e.name === 'AbortError') return 'Stopped. Nothing was sent.';
-  if (e instanceof ApiClientError)
-    switch (e.code) {
-      case 'QRZ_REFUSED':
-        return 'QRZ didn’t accept the key. Check it on QRZ’s logbook settings page, and that your subscription allows API access.';
-      case 'QRZ_UNAVAILABLE':
-        return 'QRZ isn’t answering at the moment. Try again later.';
-      case 'QRZ_UNREADABLE':
-        return 'QRZ’s reply couldn’t be read. Try again later.';
-      case 'RATE_LIMITED':
-        return 'That’s a lot of pulls for one hour. Try again later.';
-      case 'NOT_FOUND':
-        return 'This logbook isn’t linked any more.';
-      default:
-        return e.message;
-    }
-  if (e instanceof Error && e.name === 'QrzUnreadable') return 'QRZ’s reply couldn’t be read. Try again later.';
-  return e instanceof Error ? e.message : 'Something went wrong.';
-}
+export { pullErrorText } from './text.js';

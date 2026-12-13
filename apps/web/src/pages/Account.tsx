@@ -3,7 +3,7 @@
  * devices, replacing the key, downloading your data and deleting the account. Every hook runs before
  * any conditional return (research R13).
  */
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
 import { YourCertificates } from './Certificate.js';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
@@ -16,6 +16,9 @@ import { keyDownload } from './keys.js';
 import { YourPhoto, type AvatarStateView } from '../avatar/YourPhoto.js';
 import { YearOnTheAirChoice, type WrappedChoice } from '../wrapped/Choice.js';
 import { forgetQrzKeys } from '../upload/qrz/device-keys.js';
+
+// 032: its own chunk, so the main bundle stays under budget (the Account page is in it).
+const QrzLogbooks = lazy(() => import('../upload/qrz/QrzLogbooks.js').then((m) => ({ default: m.QrzLogbooks })));
 
 interface Me {
   principal: PublicPrincipal;
@@ -279,6 +282,10 @@ export function Account() {
           </button>
         </form>
       </section>
+
+      <Suspense fallback={null}>
+        <QrzLogbooks owner={me.principal.callsign} />
+      </Suspense>
 
       <section aria-labelledby="acc-entries">
         <h2 id="acc-entries">Your entries</h2>

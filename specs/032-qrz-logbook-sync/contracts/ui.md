@@ -43,4 +43,8 @@ It sits after "Your other callsigns". Each link has:
 
 Below that, "Recent pulls" lists up to 10 rows.
 
+As built (T035): "Change where it's kept" is a button that says where the key goes: **Keep the key
+on my device instead** or **Keep the key on the site instead** (the latter asks for the key). The
+section loads as its own chunk, because the Account page is in the main bundle.
+
 Accessibility: everything is keyboard-operable, and status is never shown by colour alone.

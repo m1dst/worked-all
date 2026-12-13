@@ -8,7 +8,9 @@ import { ApiClientError, Link } from '@sdarc/radio-kit/web';
 import { Notice } from '../../frame/forms.js';
 import { api, formatUtc } from '../../lib/site.js';
 import { deviceStorageWorks, forgetDeviceKey, readDeviceKey, saveDeviceKey } from './device-keys.js';
-import { pullDevice, pullErrorText, type PulledRecord } from './pull.js';
+import { KeyInput } from './KeyInput.js';
+import { pullDevice, type PulledRecord } from './pull.js';
+import { plural, pullErrorText } from './text.js';
 
 export interface QrzLink {
   id: number;
@@ -45,35 +47,6 @@ export interface QrzPull {
 }
 
 const tailOf = (key: string) => key.trim().toUpperCase().slice(-4);
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
-
-function KeyInput({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
-  const [shown, setShown] = useState(false);
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {hint && (
-        <p id={`${id}-hint`} className="field__hint">
-          {hint}
-        </p>
-      )}
-      <div className="row">
-        <input
-          id={id}
-          type={shown ? 'text' : 'password'}
-          autoComplete="off"
-          spellCheck={false}
-          value={value}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <button type="button" className="btn" aria-pressed={shown} onClick={() => setShown((s) => !s)}>
-          {shown ? 'Hide key' : 'Show key'}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disabled: boolean; onPulled: (p: QrzPull) => void }) {
   const [view, setView] = useState<QrzOverview | null>(null);

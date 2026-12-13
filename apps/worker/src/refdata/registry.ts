@@ -8,6 +8,7 @@ import { scoringStep } from '../scoring/scheduled.js';
 import { snapshotStep } from '../public/snapshot.js';
 import { organiserDigestJob } from '../organisers/digest-job.js';
 import { newsletterJob } from '../newsletter/job.js';
+import { qrzJob } from '../qrz/job.js';
 
 export const JOBS: JobHandlers = {
   'country-stage': (c) => advanceStage(c.store, c.now),
@@ -22,4 +23,6 @@ export const JOBS: JobHandlers = {
   'organiser-digest': (c) => organiserDigestJob(c),
   // 031: the weekly newsletter (prepare Sunday evening, send Monday morning).
   newsletter: (c) => newsletterJob(c),
+  // 032: daily pulls of QRZ logbook keys kept on the site (at most 2 QRZ requests a run).
+  qrz: (c) => qrzJob(c),
 };

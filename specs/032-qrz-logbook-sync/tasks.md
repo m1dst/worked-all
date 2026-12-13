@@ -289,7 +289,7 @@ Account page shows what each pull added.
 2. Run the scheduled job.
 3. Exactly those two contacts are added and listed, with credits equal to a file upload.
 
-- [ ] T031 [P] [US2] Write failing tests in `apps/worker/test/qrz/job.test.ts` for the `qrz` job
+- [X] T031 [P] [US2] Write failing tests in `apps/worker/test/qrz/job.test.ts` for the `qrz` job
   (contracts/job.md):
   - **When it runs:** it isn't due without `QRZ_KEY_SECRET`, when `uploadsOpen` is false, with no
     scheme open for uploads, or with nothing due. In those cases it makes no fetch and writes
@@ -305,10 +305,10 @@ Account page shows what each pull added.
     limit increments `failures` and moves to the next daily time; after 3 failures the back-off is
     48 h, then 7 days.
   - The run returns `again` while links are still due.
-- [ ] T032 [US2] Implement `apps/worker/src/qrz/job.ts`, add the `qrz` handler to `JOBS` in
+- [X] T032 [US2] Implement `apps/worker/src/qrz/job.ts`, add the `qrz` handler to `JOBS` in
   `apps/worker/src/refdata/registry.ts`, and add the schedule entry after `scoring` in
   `apps/worker/src/refdata/jobs.ts`. Update the job stubs in the jobs and watch-health tests.
-- [ ] T033 [US2] Extend `POST /me/qrz/links` and `POST /me/qrz/links/:id` in `apps/worker/src/http/routes/qrz.ts`:
+- [X] T033 [US2] Extend `POST /me/qrz/links` and `POST /me/qrz/links/:id` in `apps/worker/src/http/routes/qrz.ts`:
   - storage `site` (sealed key, random due times, `QRZ_SITE_KEYS_OFF` without the secret);
   - switching device↔site (a key is needed to switch to site; `sealed_key` and the due times are
     set or cleared; `qrz.link.storage` audited);
@@ -323,14 +323,14 @@ Account page shows what each pull added.
   - `WRONG_STATE` when paused.
 
   Tests go in `routes.test.ts`, written first.
-- [ ] T034 [US2] Account deletion and the export:
+- [X] T034 [US2] Account deletion and the export:
   - `deleteAccount` in `apps/worker/src/entrants/deletion.ts` deletes the member's `qrz_links` (and,
     by cascade, `qrz_records`) at once (US2-6);
   - `exportFor` in `apps/worker/src/entrants/export.ts` adds each link's callsign, storage, key tail
     and last pull, never the key, sealed key or hash.
 
   Tests are written first in the existing deletion and export tests.
-- [ ] T035 [US2] Build the "QRZ logbooks" section in `apps/web/src/pages/Account.tsx`, after "Your
+- [X] T035 [US2] Build the "QRZ logbooks" section in `apps/web/src/pages/Account.tsx`, after "Your
   other callsigns", following contracts/ui.md:
   - for each link: the last pull, contacts added and changed, the outcome in words, the next pull,
     and the paused message with its action;
@@ -338,7 +338,7 @@ Account page shows what each pull added.
   - Recent pulls (10).
 
   Web tests go in `apps/web/src/pages/account.test.tsx`.
-- [ ] T036 [US2] Golden and no-key checks for stored keys:
+- [X] T036 [US2] Golden and no-key checks for stored keys:
   - in `job.test.ts`, a stored-key pull of the stub's records gives credits equal to an upload of
     the same records (SC-002);
   - extend `no-key.test.ts` to show the key appears only as `sealed_key`, after an add, a job pull,

@@ -27,6 +27,7 @@ const stubs = (over: Partial<JobHandlers> = {}): JobHandlers => ({
   scoring: stub('scoring'),
   snapshot: stub('snapshot'),
   newsletter: stub('newsletter'),
+  qrz: stub('qrz'),
   ...over,
 });
 const cfg = { ...env, MEMBERS_CSV_URL: 'https://sheet.test/members.csv', INVITED_CSV_URLS: '{"SWINDON":"https://sheet.test/swindon.csv"}' };

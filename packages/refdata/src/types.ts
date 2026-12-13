@@ -110,7 +110,7 @@ export interface ContestRefPolicy {
 }
 
 export type JobName =
-  'country-check' | 'country-stage' | 'members-sync' | 'invited-sync' | 'freeze' | 'prune' | 'scoring' | 'snapshot' | 'organiser-digest' | 'newsletter';
+  'country-check' | 'country-stage' | 'members-sync' | 'invited-sync' | 'freeze' | 'prune' | 'scoring' | 'snapshot' | 'organiser-digest' | 'newsletter' | 'qrz';
 
 /** What one scheduled invocation did (also the log line, research R1). */
 export interface JobSummary {

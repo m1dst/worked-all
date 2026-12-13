@@ -127,6 +127,48 @@ describe('/me/qrz', () => {
     expect(qrz).toHaveBeenCalledTimes(2);
   });
 
+  describe('Pull now, for a kept key', () => {
+    const site = async () => (await c.post('/me/qrz/links', { callsign: 'M1ABC', key: KEY, storage: 'site' })).json.link.id as number;
+    const EMPTY = () => 'RESULT=FAIL&REASON=no log entries found&COUNT=0';
+
+    it('pulls the first page inside the request, audited as a button pull, and remembers the site for QRZ', async () => {
+      const id = await site();
+      answer(EMPTY);
+      const r = await c.post(`/me/qrz/links/${id}/pull`, {});
+      expect(r.status).toBe(202);
+      expect(r.json).toEqual({ pulling: true, added: 0 });
+      expect(qrz).toHaveBeenCalledTimes(1);
+      expect(String(qrz.mock.calls[0]![1].headers['user-agent'])).toMatch(/^WorkedAll\/\S+ \(\+http/);
+      const row = await db().prepare('SELECT last_pull_at, last_outcome, next_due_at FROM qrz_links WHERE id = ?1').bind(id).first();
+      expect(row).toMatchObject({ last_pull_at: NOW, last_outcome: 'empty' });
+      const audit = await db().prepare("SELECT detail_json FROM audit_log WHERE action = 'qrz.pull'").first<{ detail_json: string }>();
+      expect(JSON.parse(audit!.detail_json)).toMatchObject({ trigger: 'now', outcome: 'empty' });
+      expect(await db().prepare("SELECT value_json FROM settings WHERE key = 'qrz.origin'").first()).toBeTruthy();
+    });
+
+    it('only sets the due time while uploads are stopped (FR-014)', async () => {
+      const id = await site();
+      await db().prepare("INSERT INTO usage_daily (day, rows_written, uploads) VALUES ('2027-02-10', 999999, 0)").run();
+      answer(EMPTY);
+      const r = await c.post(`/me/qrz/links/${id}/pull`, {});
+      expect(r.status).toBe(202);
+      expect(r.json).toEqual({ pulling: true });
+      expect(qrz).not.toHaveBeenCalled();
+      expect((await db().prepare('SELECT next_due_at FROM qrz_links WHERE id = ?1').bind(id).first())!.next_due_at).toBe(NOW);
+    });
+
+    it('refuses a device link and a paused one, and is limited to 6 an hour', async () => {
+      const dev = (await addDevice()).json.link.id;
+      expect((await c.post(`/me/qrz/links/${dev}/pull`, {})).json.error.code).toBe('QRZ_SITE_KEYS_OFF');
+      await c.post(`/me/qrz/links/${dev}/remove`);
+      const id = await site();
+      await db().prepare("UPDATE qrz_links SET paused = 'refused', paused_at = 1 WHERE id = ?1").bind(id).run();
+      expect((await c.post(`/me/qrz/links/${id}/pull`, {})).json.error.code).toBe('WRONG_STATE');
+      for (let i = 0; i < 4; i++) await c.post(`/me/qrz/links/${id}/pull`, {});
+      expect((await c.post(`/me/qrz/links/${id}/pull`, {})).json.error.code).toBe('RATE_LIMITED');
+    });
+  });
+
   describe('the relay', () => {
     let id: number;
     beforeEach(async () => {

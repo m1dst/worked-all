@@ -43,3 +43,18 @@ It is one indexed query.
    Replies that weren't processed are dropped.
 
 The run never logs the key, the sealed key or the reply text.
+
+## As built (T031–T033)
+
+- `qrzJob` and `pullOneNow` in `apps/worker/src/qrz/job.ts` share one routine: one request per link,
+  together, then the replies in order under `STEP_CPU_MS`.
+- `pull_state` is `{k, n, d?, f, a, c}`: `k` is `b` (first pull, `BETWEEN`), `a` (new records,
+  `AFTERLOGID`), `m` (changed records, `MODSINCE` the day before the last pull) or `c` (the check);
+  `n` is the next `AFTERLOGID`; `f`, `a`, `c` count fetched, added and changed so far.
+- A finished pull queues an `entrant` re-score for the member's schemes open for uploads, and the
+  scoring job scores it, rather than reducing inline as `/finish` does. Each page is still folded
+  into the activity summaries as an upload is.
+- Audit rows have actor `job:qrz`, and `trigger` is `schedule` or `now` ("Pull now").
+- QRZ's User-Agent names the site from the setting `qrz.origin`, which a request that keeps a key on
+  the site (add, change, Pull now) writes. Before any has, it says `scheduled`.
+
