@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 
-export function StoryActions({ year, callsign, viewer }: { year: number; callsign: string; viewer: string | null }) {
+export function StoryActions({ year, callsign, viewer, onShareYear }: { year: number; callsign: string; viewer: string | null; onShareYear?: () => void }) {
   const own = viewer === callsign;
   const [copied, setCopied] = useState<'yes' | 'manual' | null>(null);
   const url = `${window.location.origin}/wrapped/${year}/${callsign}`;
@@ -19,6 +19,11 @@ export function StoryActions({ year, callsign, viewer }: { year: number; callsig
     <div className="wrap-actions">
       {own && (
         <>
+          {onShareYear && (
+            <button type="button" className="wrap-button" onClick={onShareYear}>
+              Share my year
+            </button>
+          )}
           <button type="button" className="wrap-button" onClick={() => void copy()}>
             Copy my link
           </button>

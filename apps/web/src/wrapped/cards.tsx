@@ -64,6 +64,7 @@ function big(m: MemberYear): Card {
   return {
     id: 'big',
     theme: 2,
+    headline: plural(m.contacts, 'contact'),
     title: (
       <>
         <CountUp value={m.contacts} /> {m.contacts === 1 ? 'contact' : 'contacts'}
@@ -144,8 +145,8 @@ function short(m: MemberYear): Card {
   };
 }
 
-/** The best figures on one card (US3 adds the share picture). */
-function summary(m: MemberYear, d: StoryData, actions?: ReactNode): Card {
+/** The six best figures, for the summary card and the share picture. */
+export function summaryFigures(m: MemberYear): [string, string][] {
   const figures: [string, string][] = [['Contacts', fmt(m.contacts)]];
   if (m.world) figures.push(['Countries', fmt(m.world.countries)]);
   if (m.bands) figures.push(['Top band', m.bands.top]);
@@ -153,6 +154,12 @@ function summary(m: MemberYear, d: StoryData, actions?: ReactNode): Card {
   if (m.furthest) figures.push(['Furthest', `${fmt(m.furthest.km)} km`]);
   if (m.grids) figures.push(['Squares', fmt(m.grids.count)]);
   if (figures.length < 6) figures.push(['Busiest month', MONTHS[m.rhythm.top - 1]!]);
+  return figures.slice(0, 6);
+}
+
+/** The best figures on one card (US3 adds the share picture). */
+function summary(m: MemberYear, d: StoryData, actions?: ReactNode): Card {
+  const figures = summaryFigures(m);
   return {
     id: 'summary',
     theme: 15,
@@ -160,7 +167,7 @@ function summary(m: MemberYear, d: StoryData, actions?: ReactNode): Card {
     body: (
       <>
         <dl className="wrap-summary">
-          {figures.slice(0, 6).map(([k, v]) => (
+          {figures.map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>
               <dd>{v}</dd>

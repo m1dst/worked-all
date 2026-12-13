@@ -207,11 +207,11 @@ download.
 **Independent Test**: on a phone emulation, Share offers a PNG file; on desktop it downloads;
 no request leaves the site (quickstart §4).
 
-- [ ] T031 [P] [US3] Web tests `apps/web/src/wrapped/share.test.tsx` (fail first, with a stubbed
+- [X] T031 [P] [US3] Web tests `apps/web/src/wrapped/share.test.tsx` (fail first, with a stubbed
   canvas, `navigator.canShare` and `navigator.share`): a 1080 × 1920 PNG blob; `share({ files, url })`
   when supported; a download via `<a download>` otherwise; only same-origin fetches (fonts, avatar,
   flags, club logo).
-- [ ] T032 [US3] `apps/web/src/wrapped/share.ts`: Canvas 2D drawing of the summary card and of any
+- [X] T032 [US3] `apps/web/src/wrapped/share.ts`: Canvas 2D drawing of the summary card and of any
   single card's headline (R12), with `FontFace` from the site's own font files, the avatar and flags
   via `createImageBitmap`, the club's name and logo and the site's address; Share buttons on the
   last card and a "Share this card" control on each card.

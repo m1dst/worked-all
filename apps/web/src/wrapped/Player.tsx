@@ -12,12 +12,14 @@ export interface Card {
   theme: number;
   title: ReactNode;
   body: ReactNode;
+  /** The headline as plain words, for the card's share picture (when the title isn't plain text). */
+  headline?: string;
 }
 
 export const PLAY_MS = 6000;
 const SWIPE_PX = 40;
 
-export function Player({ label, cards, start = 0 }: { label: string; cards: Card[]; start?: number }) {
+export function Player({ label, cards, start = 0, onShare }: { label: string; cards: Card[]; start?: number; onShare?: (card: Card) => void }) {
   const motion = useMotion();
   const [index, setIndex] = useState(Math.min(start, cards.length - 1));
   const [playing, setPlaying] = useState(false);
@@ -117,6 +119,18 @@ export function Player({ label, cards, start = 0 }: { label: string; cards: Card
           <button type="button" className="wrap-button" onClick={() => go(index + 1)} disabled={index === last}>
             Next
           </button>
+          {onShare && (
+            <button
+              type="button"
+              className="wrap-button"
+              onClick={() => {
+                setPlaying(false);
+                onShare(card);
+              }}
+            >
+              Share this card
+            </button>
+          )}
         </div>
       </div>
     </MotionContext.Provider>

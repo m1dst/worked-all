@@ -95,6 +95,7 @@ export function world(m: MemberYear): Card | null {
   return {
     id: 'world',
     theme: 6,
+    headline: plural(w.countries, 'country', 'countries'),
     title: (
       <>
         <CountUp value={w.countries} /> {w.countries === 1 ? 'country' : 'countries'}
@@ -153,6 +154,7 @@ export function furthest(m: MemberYear): Card | null {
   return {
     id: 'furthest',
     theme: 8,
+    headline: `${fmt(f.km)} km`,
     title: (
       <>
         <CountUp value={f.km} /> km
@@ -179,6 +181,7 @@ export function rarest(m: MemberYear): Card | null {
   return {
     id: 'rarest',
     theme: 9,
+    headline: r.name,
     title: 'Your rarest catch',
     body: (
       <>
@@ -199,6 +202,7 @@ export function buddy(m: MemberYear): Card | null {
   return {
     id: 'buddy',
     theme: 10,
+    headline: `${b.call} × ${b.n}`,
     title: 'Your QSO buddy',
     body: (
       <>
@@ -223,6 +227,7 @@ export function grids(m: MemberYear): Card | null {
   return {
     id: 'grids',
     theme: 11,
+    headline: plural(g.count, 'square'),
     title: (
       <>
         <CountUp value={g.count} /> {g.count === 1 ? 'square' : 'squares'}

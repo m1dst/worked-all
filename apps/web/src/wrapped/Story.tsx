@@ -8,6 +8,7 @@ import type { MemberYear } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
 import { useApp } from '../lib/app-state.js';
 import { StoryActions } from './Actions.js';
+import type { Card } from './Player.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { cardsFor, type StoryData } from './cards.js';
 import { Player } from './Player.js';
@@ -21,7 +22,8 @@ type MemberResponse =
 
 export function MemberStory({ year, callsign }: { year: string; callsign: string }) {
   const { navigate } = useRouter();
-  const { principal } = useApp();
+  const { principal, config } = useApp();
+  const [sharing, setSharing] = useState<string>('');
   const [data, setData] = useState<MemberResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Set when the signed-in owner is watching their own private story.
@@ -75,6 +77,40 @@ export function MemberStory({ year, callsign }: { year: string; callsign: string
         </p>
       </section>
     );
+  const story = data;
+  const club = story.club.name ?? config?.clubName ?? 'The club';
+  const link = `${window.location.origin}/wrapped/${story.year}/${story.member.callsign}`;
+  const file = (what: string) => `${story.member.callsign.toLowerCase().replace(/\//g, '-')}-${story.year}${what}.png`;
+  /** Draws a picture (its code loads only when asked) and offers it. */
+  const offer = async (draw: (s: typeof import('./share.js')) => Promise<Blob>, name: string) => {
+    setSharing('Making your picture…');
+    try {
+      const share = await import('./share.js');
+      const result = await share.sharePicture(await draw(share), name, link);
+      setSharing(result === 'downloaded' ? 'Your picture has downloaded.' : result === 'shared' ? 'Shared.' : '');
+    } catch (e) {
+      setSharing(e instanceof Error ? e.message : 'The picture could not be made.');
+    }
+  };
+  const shareYear = () =>
+    void offer(
+      (s) => s.drawSummaryPicture({ member: story.member, year: story.year, club, logoUrl: config?.clubLogoUrl ?? null, avatar: story.avatar }),
+      file(''),
+    );
+  const shareCard = (card: Card) =>
+    void offer(
+      (s) =>
+        s.drawCardPicture({
+          headline: card.headline ?? (typeof card.title === 'string' ? card.title : ''),
+          line: story.member.lines[card.id],
+          theme: card.theme,
+          callsign: story.member.callsign,
+          year: story.year,
+          club,
+        }),
+      file(`-${card.id}`),
+    );
+
   return (
     <section className="wrap-page">
       <h1 className="visually-hidden">
@@ -83,8 +119,16 @@ export function MemberStory({ year, callsign }: { year: string; callsign: string
       {ownPrivate && <p className="wrap-note">Only you can see this: your Year on the Air is private.</p>}
       <Player
         label={`${data.member.callsign}'s ${data.year} on the air`}
-        cards={cardsFor(data.member, data, <StoryActions year={data.year} callsign={data.member.callsign} viewer={principal?.callsign ?? null} />)}
+        cards={cardsFor(
+          data.member,
+          data,
+          <StoryActions year={data.year} callsign={data.member.callsign} viewer={principal?.callsign ?? null} onShareYear={shareYear} />,
+        )}
+        onShare={shareCard}
       />
+      <p role="status" className="wrap-note">
+        {sharing}
+      </p>
     </section>
   );
 }

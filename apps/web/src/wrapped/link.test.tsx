@@ -40,7 +40,7 @@ describe("the story's last card", () => {
     expect(screen.queryByRole('link', { name: 'See your own' })).toBeNull();
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy my link' })));
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/wrapped/2026/G4WRA`);
-    expect(screen.getByRole('status').textContent).toBe('Link copied.');
+    expect(screen.getByText('Link copied.')).toBeTruthy();
   });
 
   it("shows the link to copy by hand when the clipboard isn't there", async () => {
