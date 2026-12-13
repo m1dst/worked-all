@@ -221,6 +221,14 @@ describe('/me/qrz', () => {
       expect(out.map((x) => x.fingerprint)).toEqual(['M1ABC|G4WRA|a', 'M1ABC|G4WRA|b']);
     });
 
+    it('a pull sent in parts is recorded once, by its last part', async () => {
+      await c.post(`/me/qrz/links/${id}/records`, { pairs: [{ logid: 1, fingerprint: 'M1ABC|G4WRA|a' }], fetched: 2, added: 2, more: true });
+      await c.post(`/me/qrz/links/${id}/records`, { pairs: [{ logid: 2, fingerprint: 'M1ABC|G4WRA|b' }], fetched: 2, added: 2 });
+      expect((await c.get(`/me/qrz/links/${id}/logids`)).json.ids).toEqual([1, 2]);
+      const n = await db().prepare("SELECT count(*) AS n FROM audit_log WHERE action = 'qrz.pull'").first<{ n: number }>();
+      expect(n?.n).toBe(1);
+    });
+
     it('takes at most 500 pairs', async () => {
       const pairs = Array.from({ length: 501 }, (_, i) => ({ logid: i + 1, fingerprint: 'M1ABC|G4WRA|a' }));
       expect((await c.post(`/me/qrz/links/${id}/records`, { pairs })).json.error.code).toBe('VALIDATION_FAILED');

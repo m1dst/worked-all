@@ -1,6 +1,6 @@
 /**
  * 032: QRZ keys kept on this device only (data-model.md "Browser storage"; FR-003). One entry per
- * link, `wa.qrz.<player id>.<link id>`, holding the key and how far this device has pulled. The
+ * link, `wa.qrz.<registered callsign>.<link id>`, holding the key and how far this device has pulled. The
  * site never sees these except as the key sent through the relay for one read. Every access
  * tolerates storage being unavailable: then the key works for this visit and isn't remembered.
  */
@@ -13,11 +13,11 @@ export interface DeviceKey {
 }
 
 const PREFIX = 'wa.qrz.';
-export const deviceKeyName = (playerId: number, linkId: number) => `${PREFIX}${playerId}.${linkId}`;
+export const deviceKeyName = (owner: string | number, linkId: number) => `${PREFIX}${owner}.${linkId}`;
 
-export function readDeviceKey(playerId: number, linkId: number): DeviceKey | null {
+export function readDeviceKey(owner: string | number, linkId: number): DeviceKey | null {
   try {
-    const raw = localStorage.getItem(deviceKeyName(playerId, linkId));
+    const raw = localStorage.getItem(deviceKeyName(owner, linkId));
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<DeviceKey>;
     if (typeof d.key !== 'string' || !d.key) return null;
@@ -32,9 +32,9 @@ export function readDeviceKey(playerId: number, linkId: number): DeviceKey | nul
 }
 
 /** Keeps the key (and position) on this device; `remembered: false` when storage refuses. */
-export function saveDeviceKey(playerId: number, linkId: number, value: DeviceKey): { remembered: boolean } {
+export function saveDeviceKey(owner: string | number, linkId: number, value: DeviceKey): { remembered: boolean } {
   try {
-    localStorage.setItem(deviceKeyName(playerId, linkId), JSON.stringify(value));
+    localStorage.setItem(deviceKeyName(owner, linkId), JSON.stringify(value));
     return { remembered: true };
   } catch {
     return { remembered: false };
@@ -42,15 +42,15 @@ export function saveDeviceKey(playerId: number, linkId: number, value: DeviceKey
 }
 
 /** After a pull: moves this device's position on, if the key is remembered here. */
-export function savePosition(playerId: number, linkId: number, lastLogid: number, lastPullAt: number): void {
-  const d = readDeviceKey(playerId, linkId);
-  if (d) saveDeviceKey(playerId, linkId, { ...d, lastLogid: Math.max(d.lastLogid, lastLogid), lastPullAt });
+export function savePosition(owner: string | number, linkId: number, lastLogid: number, lastPullAt: number): void {
+  const d = readDeviceKey(owner, linkId);
+  if (d) saveDeviceKey(owner, linkId, { ...d, lastLogid: Math.max(d.lastLogid, lastLogid), lastPullAt });
 }
 
 /** On Remove, and when the site says the link is gone (404). */
-export function forgetDeviceKey(playerId: number, linkId: number): void {
+export function forgetDeviceKey(owner: string | number, linkId: number): void {
   try {
-    localStorage.removeItem(deviceKeyName(playerId, linkId));
+    localStorage.removeItem(deviceKeyName(owner, linkId));
   } catch {
     /* nothing kept */
   }
@@ -67,5 +67,17 @@ export function forgetQrzKeys(): void {
     for (const k of names) localStorage.removeItem(k);
   } catch {
     /* nothing kept */
+  }
+}
+
+/** Whether this browser lets the site keep anything (a private window or blocked storage won't). */
+export function deviceStorageWorks(): boolean {
+  try {
+    const k = `${PREFIX}probe`;
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
   }
 }

@@ -251,14 +251,16 @@ async function records(c: RequestContext<WorkerEnv>): Promise<Response> {
   if (orphans.length) writes.push(excludeIfOrphaned(db, p.playerId, orphans, importId, c.now));
   const outcome: Outcome = added > 0 || pairs.length > 0 || removed.length > 0 ? 'ok' : 'empty';
   const changed = replaced.length + gone.length;
-  writes.push(
-    db
-      .prepare(
-        'UPDATE qrz_links SET last_pull_at = ?2, last_outcome = ?3, last_added = ?4, last_changed = ?5, failures = 0, last_logid = max(last_logid, ?6) WHERE id = ?1',
-      )
-      .bind(link.id, c.now, outcome, added, changed, lastLogid),
-    audit(db, c.now, p.playerId, 'qrz.pull', link.callsign, { link: link.id, trigger: 'button', fetched, added, changed, removed: removed.length, outcome }),
-  );
+  // A pull sent in several parts (`more: true` on all but the last) is recorded once, by its last part.
+  if (body.more !== true)
+    writes.push(
+      db
+        .prepare(
+          'UPDATE qrz_links SET last_pull_at = ?2, last_outcome = ?3, last_added = ?4, last_changed = ?5, failures = 0, last_logid = max(last_logid, ?6) WHERE id = ?1',
+        )
+        .bind(link.id, c.now, outcome, added, changed, lastLogid),
+      audit(db, c.now, p.playerId, 'qrz.pull', link.callsign, { link: link.id, trigger: 'button', fetched, added, changed, removed: removed.length, outcome }),
+    );
   const done = await db.batch(writes);
   const excluded = orphans.length ? (done[excludeAt]?.meta.changes ?? 0) : 0;
   if (excluded) await queueQrzRescore(db, p.playerId, c.now).run();

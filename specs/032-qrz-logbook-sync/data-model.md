@@ -93,7 +93,8 @@ the list once 0021 has run.
 
 ## Browser storage (device links)
 
-`localStorage["wa.qrz.<player id>.<link id>"] = {key, lastLogid, lastPullAt}`. It is removed on
+`localStorage["wa.qrz.<registered callsign>.<link id>"] = {key, lastLogid, lastPullAt}` (the page
+knows the member by callsign, not by id). It is removed on
 "Remove", on sign-out (the existing sign-out clears the `wa.qrz.` prefix) and on a 404 for the link.
 If storage throws, the panel works with a typed key and says it won't be remembered (US1-6).
 

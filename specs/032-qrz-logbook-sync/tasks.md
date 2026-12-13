@@ -247,7 +247,7 @@ and sends the contacts.
   - errors map to plain messages per `QRZ_*` code.
 
   Then implement `apps/web/src/upload/qrz/pull.ts`.
-- [ ] T026 [US1] Build `apps/web/src/upload/qrz/QrzPanel.tsx`, following contracts/ui.md:
+- [X] T026 [US1] Build `apps/web/src/upload/qrz/QrzPanel.tsx`, following contracts/ui.md:
   - the "Pull from QRZ" choice beside "Choose a file", lazy-loaded with the upload page;
   - the add-key form with the where-to-find note, the read-only and subscription wording (FR-002),
     a password field with show/hide, and the choices worded as the spec words them: **Keep on this
@@ -258,7 +258,7 @@ and sends the contacts.
   - a progress line in a polite live region, and Stop.
 
   Use tokens only, no style props.
-- [ ] T027 [US1] Wire the panel into `apps/web/src/pages/Upload.tsx`:
+- [X] T027 [US1] Wire the panel into `apps/web/src/pages/Upload.tsx`:
   - the pulled records go through `previewRecords` (the same web worker path as a file), with the
     `source 'qrz:<call>'`;
   - "Pull my whole log" offers the usual replace option;
@@ -267,7 +267,7 @@ and sends the contacts.
     device store;
   - when a pull finds nothing new, or the member sends nothing, still call `/records` once with
     empty lists, so the pull is audited (FR-017).
-- [ ] T028 [P] [US1] Web tests in `apps/web/src/upload/qrz/panel.test.tsx` for adding, pulling,
+- [X] T028 [P] [US1] Web tests in `apps/web/src/upload/qrz/panel.test.tsx` for adding, pulling,
   previewing, sending, the not-remembered note, Remove, and error messages.
 - [ ] T029 [US1] Write the no-key test `apps/worker/test/qrz/no-key.test.ts` (SC-005). After a device
   add, a relay pull and a records call, search every table dump, captured log lines and audit rows

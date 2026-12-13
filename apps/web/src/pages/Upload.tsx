@@ -14,6 +14,13 @@ import type { Bootstrap, ContestPreview, CustomNeed, CustomValues, PreviewResult
 import { runPreview } from '../upload/run-preview.js';
 import { CountryName } from '../frame/Flag.js';
 import { LOGGERS } from '../lib/loggers.js';
+import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
+import { QrzPanel, type QrzPull } from '../upload/qrz/QrzPanel.js';
+import { savePosition } from '../upload/qrz/device-keys.js';
+
+/** What the preview reads: a file, or (032) what a QRZ pull found. */
+type Source = { kind: 'file'; file: File } | { kind: 'qrz'; pull: QrzPull };
+const QRZ_CHUNK = 500;
 
 const REASONS: Record<string, string> = {
   OUTSIDE_OPEN_CONTESTS: "outside every open contest's dates, bands and modes",
@@ -159,7 +166,9 @@ export function Upload() {
   const [replaceIds, setReplaceIds] = useState<string[] | null>(null);
   const send = useRef<{ token: string; importId?: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const fileRef = useRef<File | null>(null);
+  const sourceRef = useRef<Source | null>(null);
+  /** 032: a QRZ pull waiting to be recorded once its contacts are sent (or there are none). */
+  const qrzRef = useRef<QrzPull | null>(null);
   const heldCache = useRef(new Map<string, string[]>());
   const customRef = useRef<CustomValues>({});
 
@@ -188,21 +197,85 @@ export function Upload() {
     return out;
   };
 
-  const choose = async (file: File | undefined, how: { mode: 'merge' | 'replace'; ids: string[] | null } = { mode, ids: replaceIds }) => {
-    if (!file || !boot || !principal) return;
-    fileRef.current = file;
+  const choose = (file: File | undefined, how?: { mode: 'merge' | 'replace'; ids: string[] | null }) =>
+    file ? previewFrom({ kind: 'file', file }, how) : undefined;
+
+  /** 032: the pairs that tell the site which QRZ record each contact came from (FR-008b). */
+  const pairsOf = (pull: QrzPull) => {
+    const me = { callsign: principal?.callsign ?? '', aliases: principal?.aliases ?? [] };
+    const out: { logid: number; fingerprint: string }[] = [];
+    for (const r of pull.records) {
+      const n = normalizeQso(r.qso);
+      if (!n.ok) continue;
+      const st = resolveStation(n.qso, me);
+      if (st.ok) out.push({ logid: r.logid, fingerprint: qsoFingerprint(n.qso, st.stationBase) });
+    }
+    return out;
+  };
+
+  /** 032: records a QRZ pull once (FR-017): links what was sent, sets aside what changed or went. */
+  const finishQrz = async (importId: string | null, added: number) => {
+    const pull = qrzRef.current;
+    if (!pull || !principal) return;
+    qrzRef.current = null;
+    const pairs = pull.mode === 'check' ? [] : pairsOf(pull);
+    const parts = Math.max(1, Math.ceil(pairs.length / QRZ_CHUNK), Math.ceil(pull.removed.length / QRZ_CHUNK));
+    let excluded = 0;
+    for (let i = 0; i < parts; i++) {
+      const r = await api.post<{ linked: number; excluded: number; removed: number }>(`/me/qrz/links/${pull.link.id}/records`, {
+        ...(importId ? { importId } : {}),
+        pairs: pairs.slice(i * QRZ_CHUNK, (i + 1) * QRZ_CHUNK),
+        removed: pull.removed.slice(i * QRZ_CHUNK, (i + 1) * QRZ_CHUNK),
+        fetched: pull.fetched,
+        added,
+        lastLogid: pull.highestLogid,
+        ...(i < parts - 1 ? { more: true } : {}),
+      });
+      excluded += r.excluded;
+    }
+    if (pull.mode !== 'check' && pull.highestLogid > 0) savePosition(principal.callsign, pull.link.id, pull.highestLogid, Math.floor(Date.now() / 1000));
+    return excluded;
+  };
+
+  /** 032: what a QRZ pull found. A deletion check is recorded at once; records are previewed like a file. */
+  const pulled = async (pull: QrzPull) => {
+    qrzRef.current = pull;
+    if (pull.mode === 'check') {
+      try {
+        const n = await finishQrz(null, 0);
+        setStatus(
+          pull.removed.length
+            ? `${plural(pull.removed.length, 'contact')} deleted on QRZ; ${plural(n ?? 0, 'contact')} set aside.`
+            : 'Nothing was deleted on QRZ.',
+        );
+      } catch (e) {
+        setError(api.errorText(e));
+      }
+      return;
+    }
+    if (pull.mode === 'whole') {
+      setMode('replace');
+      return previewFrom({ kind: 'qrz', pull }, { mode: 'replace', ids: replaceIds });
+    }
+    return previewFrom({ kind: 'qrz', pull });
+  };
+
+  const previewFrom = async (source: Source, how: { mode: 'merge' | 'replace'; ids: string[] | null } = { mode, ids: replaceIds }) => {
+    if (!boot || !principal) return;
+    sourceRef.current = source;
+    const name = source.kind === 'file' ? source.file.name : `QRZ.com (${source.pull.link.callsign})`;
     setError(null);
     setPreview(null);
     setResults([]);
-    setFileName(file.name);
+    setFileName(source.kind === 'file' ? source.file.name : `qrz:${source.pull.link.callsign}`);
     setPhase('previewing');
-    setStatus(`Reading ${file.name}…`);
+    setStatus(`Reading ${name}…`);
     try {
       const ids = how.ids ?? boot.contests.map((c) => c.id);
       const replace = how.mode === 'replace' ? await heldFor(ids) : undefined;
       const result = await runPreview(
         {
-          file: await file.arrayBuffer(),
+          ...(source.kind === 'file' ? { file: await source.file.arrayBuffer() } : { records: source.pull.records.map((r) => r.qso) }),
           bootstrap: boot,
           callsign: principal.callsign,
           aliases: principal.aliases,
@@ -210,13 +283,21 @@ export function Upload() {
           ...(replace ? { replace } : {}),
           ...(Object.keys(customRef.current).length ? { custom: customRef.current } : {}),
         },
-        (done, total) => setStatus(`Reading ${file.name}: ${Math.round((done / Math.max(1, total)) * 100)}%`),
+        (done, total) => setStatus(`Reading ${name}: ${Math.round((done / Math.max(1, total)) * 100)}%`),
       );
       setPreview(result);
       setStatus(`Preview ready: ${plural(result.records, 'contact')} read.`);
       setPhase('preview');
       send.current = { token: newImportToken() };
+      // Nothing to send: the pull is still recorded, and links contacts already held.
+      if (source.kind === 'qrz' && result.toSend.length === 0) await finishQrz(null, 0);
     } catch (e) {
+      if (source.kind === 'qrz') {
+        setError(e instanceof Error ? `We couldn't read what QRZ sent. ${e.message}` : "We couldn't read what QRZ sent.");
+        setPhase('choose');
+        setStatus('');
+        return;
+      }
       setError(e instanceof Error ? `We couldn't read this file. ${e.message}` : "We couldn't read this file.");
       setPhase('choose');
       setStatus('');
@@ -277,6 +358,8 @@ export function Upload() {
         } else out.push({ title, finish: f.contest });
         if (!f.pending.length) break;
       }
+      // 032: a QRZ pull is recorded once its contacts are in.
+      await finishQrz(r.status.id, r.status.recordsAccepted);
       setResults(out);
       setPhase('done');
       setStatus('Upload complete.');
@@ -307,14 +390,14 @@ export function Upload() {
     const next: CustomValues = { ...customRef.current };
     for (const [fp, v] of Object.entries(values)) next[fp] = { ...next[fp], [contestId]: { ...next[fp]?.[contestId], [field]: v } };
     customRef.current = next;
-    if (fileRef.current) void choose(fileRef.current, { mode, ids: replaceIds });
+    if (sourceRef.current) void previewFrom(sourceRef.current, { mode, ids: replaceIds });
   };
 
   /** Changing the mode or the replaced contests previews the same file again. */
   const changeMode = (m: 'merge' | 'replace', ids: string[] | null) => {
     setMode(m);
     setReplaceIds(ids);
-    if (fileRef.current) void choose(fileRef.current, { mode: m, ids });
+    if (sourceRef.current) void previewFrom(sourceRef.current, { mode: m, ids });
   };
 
   const onDrop = (e: DragEvent) => {
@@ -393,6 +476,14 @@ export function Upload() {
           </div>
         );
       })()}
+
+      {principal && (
+        <QrzPanel
+          owner={principal.callsign}
+          disabled={!boot || open.length === 0 || phase === 'previewing' || phase === 'sending'}
+          onPulled={(p) => void pulled(p)}
+        />
+      )}
 
       <p role="status" aria-live="polite" className="upload-status">
         {status}
@@ -534,6 +625,8 @@ export function Upload() {
                 className="btn"
                 disabled={phase === 'sending'}
                 onClick={() => {
+                  // 032: a QRZ pull left unsent is still recorded (FR-017).
+                  if (qrzRef.current) void finishQrz(null, 0).catch(() => undefined);
                   setPreview(null);
                   setPhase('choose');
                   setStatus('');
