@@ -64,8 +64,10 @@ batch that:
 4. deletes the staging rows.
 
 Hand-entered contacts (`imports.source = 'hand'`, `routes/contacts.ts:66`) go into `hand`, not
-`uploads`. Organiser re-run imports (`rerun/run.ts:320`) are inserted already complete, so the
-re-run calls the same fold helper.
+`uploads`. Organiser re-run imports (`rerun/run.ts:320`) are left out. They are the organiser
+loading a finished season, not members uploading, and spec 025 (FR-016) already keeps them out of
+the activity feed. They don't pass through the upload store, so nothing is staged for them. The
+backfill skips them too (`source LIKE 'Organiser re-run:%'`).
 
 **Rationale**: "updated when an upload finishes" (FR-008), and the "still receiving" edge case.
 The cost is one more small statement per scheme per batch, plus one batch of about 4 statements

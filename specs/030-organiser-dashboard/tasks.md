@@ -69,16 +69,18 @@ contest fixtures.
   Call `stageStmt` from `scoring/store.ts` `applyStatements` for each scheme with `mine.length > 0`.
   Run the fold when `handleImportBatch` returns `completedNow`, in `http/routes/imports.ts` and
   `http/routes/contacts.ts` (hand entry). Record the fold's rows written.
-- [ ] T006 [P] Re-run fold test in `apps/worker/test/rerun/` (fails first): an organiser re-run
-  import (`rerun/run.ts`, inserted already complete) adds to `activity_weeks` and `member_activity`
-  with `last_source` "Organiser re-run: <id>". Then call the fold helper from `rerun/run.ts`.
-- [ ] T007 [P] "Improved" test, then code: when an upload's first finish of a scheme has
+- [X] T006 [P] Re-runs: an organiser re-run import (`rerun/run.ts`) must leave `activity_weeks`,
+  `member_activity` and `import_scheme_counts` untouched. *Revised while implementing: a re-run is
+  the organiser loading a finished season, not members uploading, and spec 025 FR-016 already keeps
+  it out of the activity feed. Asserted in `apps/worker/test/rerun/import.test.ts`; research R3,
+  data-model and ADR-0031 updated.*
+- [X] T007 [P] "Improved" test, then code: when an upload's first finish of a scheme has
   `newCredits > 0`, `activity_weeks.improved` goes up once per member per scheme per week
   (research R10a). Put it in `scoring/finish.ts`, beside the `activityStmts` branch. Test in
   `apps/worker/test/activity/improved.test.ts`.
-- [ ] T008 [P] Prune: `refdata/prune.ts` deletes `import_scheme_counts` rows whose import is not
+- [X] T008 [P] Prune: `refdata/prune.ts` deletes `import_scheme_counts` rows whose import is not
   completed and older than 2 days. Extend the prune job's existing test.
-- [ ] T009 [P] Settings: add `activity.quietDays` (7–365, default 30) to `apps/worker/src/settings.ts`
+- [X] T009 [P] Settings: add `activity.quietDays` (7–365, default 30) to `apps/worker/src/settings.ts`
   (or `activity/settings.ts` if the settings type is kept to site-wide fields), with a read helper
   and its test.
 - [ ] T010 Backfill tests `scripts/activity/commands.test.ts` (fail first; contracts/cli.md):

@@ -94,6 +94,8 @@ describe('runImport', () => {
     });
     expect(await count("SELECT count(*) AS n FROM audit_log WHERE action LIKE 'entry.%'")).toBe(0);
     expect(await count('SELECT count(*) AS n FROM activity')).toBe(0);
+    // 030: nor the organiser's activity summaries: a re-run is the organiser's load, not members' uploads.
+    for (const t of ['activity_weeks', 'member_activity', 'import_scheme_counts']) expect(await count(`SELECT count(*) AS n FROM ${t}`), t).toBe(0);
   });
 
   it('keeps an organiser’s note from the first run when a later run gives none', async () => {

@@ -35,7 +35,8 @@ every page view.
 
   Each batch upserts its per-scheme accepted count into staging. When the upload completes, one
   batch folds it into the summaries and deletes the staging rows. Removed contacts come from
-  `contact_exclusions.import_id`. Hand entries and organiser re-runs use the same fold. Nothing is
+  `contact_exclusions.import_id`. Hand entries count as hand-entered contacts. Organiser re-runs are
+  left out: they load a finished season, not members' uploads (spec 025 FR-016). Nothing is
   counted before an upload finishes.
 - **"Members whose score went up"** is counted in `finishContest`'s first-finish branch (R10a).
   Rank snapshots keep only 8 weeks, too few for a season.

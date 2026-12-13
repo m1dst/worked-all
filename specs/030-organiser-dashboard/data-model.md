@@ -32,7 +32,7 @@ One row per member who has finished an upload or entered a contact by hand.
 | `player_id` | INTEGER PRIMARY KEY | REFERENCES players (id) ON DELETE CASCADE |
 | `last_upload_at` | INTEGER | unix seconds; NULL when the member only entered contacts by hand |
 | `uploads` | INTEGER NOT NULL DEFAULT 0 | |
-| `last_source` | TEXT | `imports.source` of the last upload (`adif`, `Organiser re-run: …`, later `qrz`), ≤ 60 characters |
+| `last_source` | TEXT | `imports.source` of the last upload (as the upload page sends it; later `qrz`, 032), ≤ 60 characters. Re-runs aren't counted (research R3) |
 | `hand` | INTEGER NOT NULL DEFAULT 0 | contacts entered by hand |
 
 ## import_scheme_counts (staging)

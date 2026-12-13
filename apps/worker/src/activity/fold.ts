@@ -106,3 +106,17 @@ export function foldStmts(db: D1Database, importId: string, now: number): D1Prep
 export async function foldUpload(db: D1Database, importId: string, now: number): Promise<void> {
   await recordWrites(db, await db.batch(foldStmts(db, importId, now)), now);
 }
+
+/**
+ * 030 research R10a: one more member whose score in `contestId` went up this week, unless they
+ * already have an `activity` row (006) for it this week. Run before this finish's activity rows.
+ */
+export function improvedStmt(db: D1Database, contestId: string, playerId: number, now: number): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO activity_weeks (contest_id, week, improved)
+       SELECT ?1, ?3, 1 WHERE NOT EXISTS (SELECT 1 FROM activity a WHERE a.contest_id = ?1 AND a.player_id = ?2 AND a.at >= ?4)
+       ON CONFLICT (contest_id, week) DO UPDATE SET improved = improved + 1`,
+    )
+    .bind(contestId, playerId, isoWeek(now), weekStart(now));
+}
