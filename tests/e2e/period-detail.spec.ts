@@ -136,7 +136,7 @@ test('month tables show the detail; a secret month shows none of it until upload
   await expect(visitor.locator('.period-intro')).toContainText('×2 On a Saturday');
   for (const h of ['Contacts', 'Doubles (×2)', 'Best contact']) await expect(visitor.getByRole('columnheader', { name: h })).toBeVisible();
   const feb = rowOf(visitor, call);
-  await expect(feb.getByRole('cell').filter({ hasText: /^QZ1X · \d+ pts$/ })).toBeVisible();
+  await expect(feb.getByRole('cell').filter({ hasText: /^QZ1X(?: on QRZ\.com \(opens in a new tab\))? · \d+ pts$/ })).toBeVisible();
   const mine = febBodies.flatMap((b) => (JSON.parse(b) as { rows: { callsign: string; detail?: unknown }[] }).rows).find((r) => r.callsign === call);
   expect(mine?.detail).toMatchObject({ contacts: 2, bonuses: { '2': 1 }, best: { call: 'QZ1X', times: 1 } });
   await axe(visitor, 'February table');
@@ -153,7 +153,7 @@ test('month tables show the detail; a secret month shows none of it until upload
   await useClock(before, NOW);
   const bodies = await openBoard(before, 'mar');
   await expect(before.getByText('March’s bonuses are secret until 5 April 2027. Scores already include them.')).toBeVisible();
-  await expect(rowOf(before, call).getByRole('cell', { name: 'K1ABC · 39 pts', exact: true })).toBeVisible();
+  await expect(rowOf(before, call).getByRole('cell', { name: 'K1ABC on QRZ.com (opens in a new tab) · 39 pts', exact: true })).toBeVisible();
   await expect(before.getByRole('columnheader', { name: /Triples|Doubles/ })).toHaveCount(0);
   expect(await before.locator('main').innerText()).not.toMatch(SECRET_WORDS);
   expect(bodies.length).toBeGreaterThan(0);
@@ -166,6 +166,6 @@ test('month tables show the detail; a secret month shows none of it until upload
   await openBoard(after, 'mar');
   await expect(after.locator('.period-intro')).toContainText('×3 Friday at five');
   await expect(after.getByRole('columnheader', { name: 'Triples (×3)' })).toBeVisible();
-  await expect(rowOf(after, call).getByRole('cell', { name: 'K1ABC · 39 pts · ×3 Friday at five', exact: true })).toBeVisible();
+  await expect(rowOf(after, call).getByRole('cell', { name: 'K1ABC on QRZ.com (opens in a new tab) · 39 pts · ×3 Friday at five', exact: true })).toBeVisible();
   await axe(after, 'March table (revealed)');
 });
