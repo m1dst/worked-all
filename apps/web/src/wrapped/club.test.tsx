@@ -1,5 +1,5 @@
 /** 029 T034 (US5, FR-016): the club's year. */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { CONFIG, fakeApi } from '../test-api.js';
@@ -37,17 +37,21 @@ describe("the club's year", () => {
     });
     window.history.pushState(null, '', '/wrapped/2026');
     render(<App />);
-    const region = await screen.findByRole('region', { name: "Test Club's 2026 on the air" });
-    expect(region.textContent).toContain('40,646');
-    expect(region.textContent).toContain('12 members');
-    fireEvent.keyDown(region, { key: 'ArrowRight' });
-    expect(region.textContent).toContain('87 countries');
-    expect(region.querySelector('.wrap-map-worked')).toBeTruthy();
-    fireEvent.keyDown(region, { key: 'ArrowRight' });
-    expect(region.textContent).toContain('July');
+    // The story is looked up afresh each time: on a slow machine the page can draw it again after
+    // it first appears, leaving an earlier element behind on the first card.
+    const name = "Test Club's 2026 on the air";
+    const story = () => screen.getByRole('region', { name });
+    await screen.findByRole('region', { name });
+    await waitFor(() => expect(story().textContent).toContain('40,646'));
+    expect(story().textContent).toContain('12 members');
+    fireEvent.keyDown(story(), { key: 'ArrowRight' });
+    await waitFor(() => expect(story().textContent).toContain('87 countries'));
+    expect(story().querySelector('.wrap-map-worked')).toBeTruthy();
+    fireEvent.keyDown(story(), { key: 'ArrowRight' });
+    await waitFor(() => expect(story().textContent).toContain('July'));
     expect(within(screen.getByRole('table', { name: 'Contacts per band' })).getByRole('row', { name: /20m 30,000/ })).toBeTruthy();
-    expect(region.textContent).toContain('Phone 49%');
-    fireEvent.keyDown(region, { key: 'End' });
+    expect(story().textContent).toContain('Phone 49%');
+    fireEvent.keyDown(story(), { key: 'End' });
     const links = within(screen.getByRole('list', { name: 'Members who shared their year' })).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['G4WRA', '/wrapped/2026/G4WRA'],
