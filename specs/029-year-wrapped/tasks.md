@@ -233,14 +233,16 @@ no club card (quickstart §2, §4).
 
 ## Phase 9: Polish & cross-cutting
 
-- [ ] T035 [P] e2e `tests/e2e/wrapped.spec.ts`: publish on the e2e seed through the admin command;
+- [X] T035 [P] e2e `tests/e2e/wrapped.spec.ts`: publish on the e2e seed through the admin command;
   desktop and phone (320 px), light and dark: banner, every card in order, tap/swipe/keyboard, no
   automatic advance, reduced motion, axe on every card, share picture (PNG 1080 × 1920, no request
   to another origin), private and unknown links, alias redirect, club card, Open Graph tags in the
-  served HTML.
-- [ ] T036 [P] Rehearsal: a step in `tests/rehearsal/season.spec.ts` after judging that publishes
-  2027 and checks one member's story and the club card.
-- [ ] T037 [P] Docs: `docs/FREE_TIER_BUDGET.md` "## 029 year on the air" (R14, with the numbers
+  served HTML. *Done light only (the site has no dark theme, owner 2026-12-05); the phone project
+  is 360 px, with the reflow check on every card.*
+- [X] T036 [P] Rehearsal: a step in `tests/rehearsal/season.spec.ts` after judging that publishes
+  2027 and checks one member's story and the club card. *Step 13. It found that contacts in a
+  judging or final contest weren't counted; R2 says any contest, so now any status but draft.*
+- [X] T037 [P] Docs: `docs/FREE_TIER_BUDGET.md` "## 029 year on the air" (R14, with the numbers
   publish printed for the e2e seed and the estimate for 2026) and a history line;
   `docs/TRACEABILITY.md` 029 table (FR-001–FR-016, SC-001–SC-005 → tests); README feature line;
   Help page section "Year on the Air" (what it covers, who can see it, how to make it private).

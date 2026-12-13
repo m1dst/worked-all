@@ -789,3 +789,35 @@ Checks: `tests/e2e/a11y-checklist.ts`; sweep and self-checks: `tests/acceptance/
 | SC-005 accessibility checks pass; names read once | `flags.spec.ts` (axe on each page); `callsigns.test.tsx` | covered |
 | SC-006 no sideways scroll at 320 px | `flags.spec.ts` | covered |
 | SC-007 no request to another site | `flags.spec.ts` | covered |
+
+## 029 year on the air
+
+Engine tests are in `packages/rules-engine/test/unit/wrapped/`; Worker tests in
+`apps/worker/test/wrapped/`; page tests in `apps/web/src/wrapped/`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 contacts in the year, under the callsign and approved aliases, after disallowances, with the country file at publish | `read.test.ts` (periods, any contest but a draft, exclusions, disallowances, approved and revoked aliases); `scripts/wrapped/commands.test.ts` (country version recorded) | covered |
+| FR-002 worked out only by the organiser's local command | `commands.test.ts`; the Worker only reads rows (`view.test.ts`: no scoring) | covered |
+| FR-002a wording: contacts that counted, never "sent", no days on air or streaks | `lines.test.ts` ("never speaks of days on air, streaks or quiet months") | covered |
+| FR-003 fixed, documented and tested rules | `figures.test.ts` (byte-identical JSON in any order), `cards.test.ts`, `lines.test.ts`, `personality.test.ts` | covered |
+| FR-004 club comparisons use only members compared, revealing no one | `club.test.ts` (at least 5 compared; percentile floored to 10s, 10–90); `cards.test.ts` (rarest catch) | covered |
+| FR-005 new for you and change on last year from earlier contacts, else left out | `figures.test.ts`; `cards.test.ts`; `read.test.ts` (earlier contacts) | covered |
+| FR-006 one row per member (figures only) and one for the club; counted | `commands.test.ts`; `figures.test.ts` (under 8 KB); `migration-0017.test.ts`; FREE_TIER_BUDGET.md § 029 | covered |
+| FR-007 preview, publish, republish, take-down with a reason, audited | `commands.test.ts` | covered |
+| FR-008 one request, one row, no scoring | `view.test.ts` (at most 2 statements; 1 in practice) | covered |
+| FR-009 drawn by the site; nothing from outside | `cards.test.tsx`; `tests/e2e/wrapped.spec.ts` (no request to another origin) | covered |
+| FR-010 bright cards, each its own gradient, AA contrast | `cards.test.tsx` (a gradient per card); `apps/web/src/contrast.test.ts`; `wrapped.spec.ts` (axe on every card) | covered in the light theme; the site has no dark theme (owner, 2026-12-05) |
+| FR-011 animation per card, none with reduced motion | `story.test.tsx`, `cards.test.tsx` (no confetti); `wrapped.spec.ts` (no animation class) | covered; frame rate checked by eye, not by a test |
+| FR-012 touch, mouse and keyboard; no automatic advance; text versions | `story.test.tsx`; `wrapped.spec.ts` (keys, taps, 6.5 s without moving) | covered |
+| FR-013 a card left out when the contacts can't support it | `cards.test.ts` ("is left out …"); `cards.test.tsx`, `story.test.tsx` | covered |
+| FR-014 share picture made in the browser; share sheet or download | `share.test.tsx`, `share-buttons.test.tsx`; `wrapped.spec.ts` (PNG 1080 × 1920) | covered |
+| FR-015 public link without signing in; private; alias redirect; one "nothing to see" | `view.test.ts`, `choice.test.ts`, `choice.test.tsx`, `link.test.tsx`; `wrapped.spec.ts` | covered |
+| FR-015b callsigns on the buddy and furthest cards | `cards.test.tsx` | covered |
+| FR-015a link previews naming the member and club; one picture a year | `og.test.ts` (one read; picture by version); `scripts/wrapped/picture.node.test.ts`; `wrapped.spec.ts` (tags in the served HTML) | covered |
+| FR-016 club card: totals and public members only, with a minimum | `club.test.ts`; `view.test.ts` (choice read now); `commands.test.ts` (none under 3 members); `club.test.tsx` | covered |
+| SC-001 every figure matches a hand-worked count | engine tests above, on hand-worked logs | covered |
+| SC-002 opens in under 2 seconds from one request | one request and one read (`view.test.ts`); the story chunk is 1.7 KB | covered by design; not timed on a phone |
+| SC-003 100 members, fewer than 200 rows | `commands.test.ts` (members + 2); FREE_TIER_BUDGET.md § 029 | covered |
+| SC-004 accessibility checks; keyboard and screen reader | `wrapped.spec.ts` (axe and reflow on every card, desktop and 360 px phone); `story.test.tsx` | covered in the light theme (no dark theme) |
+| SC-005 share picture without another service | `wrapped.spec.ts`; `share.test.tsx` | covered; the 3 seconds not timed on a phone |

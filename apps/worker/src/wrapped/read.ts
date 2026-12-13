@@ -2,7 +2,7 @@
  * 029 (ADR-0030; research R2, R3): the contacts that count in a Year on the Air, read for the
  * organiser's local-Node command. Never called in a Worker request.
  *
- * A member's contact counts when it lies in some open or closed contest's period without being
+ * A member's contact counts when it lies in some contest's period (any status but draft) without being
  * excluded from that contest (a Replace removal or a judge's disallowance), isn't covered by an
  * active disallowance, and wasn't logged under one of the member's revoked aliases.
  */
@@ -15,7 +15,7 @@ export const WRAPPED_PAGE = 5_000;
 const COUNTS = `
   EXISTS (
     SELECT 1 FROM contests k
-     WHERE k.status IN ('open', 'closed') AND c.qso_at >= k.starts_at AND c.qso_at < k.ends_at
+     WHERE k.status <> 'draft' AND c.qso_at >= k.starts_at AND c.qso_at < k.ends_at
        AND NOT EXISTS (SELECT 1 FROM contact_exclusions x WHERE x.player_id = c.player_id AND x.contest_id = k.id AND x.fingerprint = c.fingerprint))
   AND NOT EXISTS (
     SELECT 1 FROM adjustments a

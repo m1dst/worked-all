@@ -41,10 +41,19 @@ describe('contacts that count', () => {
     await player(1, 'G4WRA');
   });
 
-  it('counts a contact in the period that lies in some open or closed contest', async () => {
+  it('counts a contact in the period that lies in some contest', async () => {
     await contact(1, T(3), { fp: 'in-a' });
     await contact(1, T(12, 10), { fp: 'after-period' });
     await expect(fps(1)).resolves.toEqual(['in-a']);
+  });
+
+  it('counts a contact in a contest that is judging or final, as at results night', async () => {
+    await db().prepare('DELETE FROM contests').run();
+    await contest('j', T(1, 1), T(3, 1), 'judging');
+    await contest('f', T(3, 1), T(6, 1), 'final');
+    await contact(1, T(2), { fp: 'in-judging' });
+    await contact(1, T(4), { fp: 'in-final' });
+    await expect(fps(1)).resolves.toEqual(['in-final', 'in-judging']);
   });
 
   it('does not count a contact in no contest, or only in a draft one', async () => {

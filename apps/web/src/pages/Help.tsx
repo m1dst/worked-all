@@ -1,4 +1,4 @@
-/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, your photo (027), and FAQs. */
+/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, your photo (027), Year on the Air (029), and FAQs. */
 import { Link } from '@sdarc/radio-kit/web';
 import { LOGGERS } from '../lib/loggers.js';
 
@@ -25,6 +25,9 @@ export function Help() {
           </li>
           <li>
             <a href="#photo">Your photo</a>
+          </li>
+          <li>
+            <a href="#wrapped">Year on the Air</a>
           </li>
           <li>
             <a href="#faq">Questions</a>
@@ -120,6 +123,26 @@ export function Help() {
         <p>
           The small flag beside a callsign is the country the contest's country file gives that callsign, so a callsign it doesn't place, such as one ending
           /MM, has none.
+        </p>
+      </section>
+
+      <section aria-labelledby="wrapped">
+        <h2 id="wrapped" tabIndex={-1}>
+          Year on the Air
+        </h2>
+        <p>
+          Each December the organisers publish a Year on the Air: a short story of cards about your contacts that counted in the club's schemes that year, such
+          as your bands and modes, the countries you worked, your furthest contact and your on-air personality. It covers only those contacts, not everything
+          you did on the air, and you can share it as a picture or a link.
+        </p>
+        <p>
+          It is public unless you choose otherwise: anyone with the link can see it, including the callsigns on its QSO buddy and furthest-contact cards, and
+          the club's card lists you among the members who shared their year. Members are only ever compared with the club as a whole, never shown each other's
+          figures.
+        </p>
+        <p>
+          To make yours private, choose Private under Year on the Air on <Link to="/account">your account page</Link>. It is hidden at once, from your link and
+          from the club's card, and you can still see it yourself when signed in. Choose "Don't make one" if you'd rather not have one at all.
         </p>
       </section>
 

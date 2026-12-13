@@ -247,4 +247,17 @@ test('the WAE 2027 season, end to end', async ({ browser }) => {
     // 015: the backup is recorded in the database, so the season watch has nothing left to say.
     expect(watchCodes(JUDGING)).toEqual([]);
   });
+
+  await step(13, async () => {
+    // 029 T036: the year's figures are published offline, then read by members and visitors.
+    expect(cliAt('admin', ['wrapped', '2027', 'publish', '--reason', 'Rehearsal: Year on the Air'], JUDGING)).toMatch(/Year on the Air 2027/);
+    const page = await at(browser, JUDGING);
+    await page.goto('/wrapped/2027/G4RHA');
+    await expect(page.getByRole('region', { name: "G4RHA's 2027 on the air" })).toBeVisible();
+    await page.goto('/wrapped/2027');
+    await expect(page.getByRole('region', { name: "Test Club's 2027 on the air" })).toBeVisible();
+    await page.keyboard.press('End');
+    const members = page.getByRole('list', { name: 'Members who shared their year' });
+    await expect(members.getByRole('link', { name: expected(13, 'G4RHA') })).toBeVisible();
+  });
 });
