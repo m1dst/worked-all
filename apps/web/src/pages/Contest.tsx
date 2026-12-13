@@ -145,7 +145,7 @@ function Rules({ id }: { id: string }) {
 }
 
 export function Contest({ contestId, tab, revision }: { contestId: string; tab: ContestTab; revision?: number }) {
-  const { principal, config } = useApp();
+  const { principal } = useApp();
   const { path } = useRouter();
   const { data: o, error } = useJson<Overview>(`/contests/${encodeURIComponent(contestId)}`);
   if (!o)
