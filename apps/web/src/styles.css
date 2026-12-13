@@ -749,11 +749,36 @@ input[type='radio'] {
     box-shadow 0.2s ease,
     border-color 0.2s ease;
 }
-.cards > .card:hover,
-.cards > li > .card:hover {
+/*
+ * A card whose heading is a link is clickable all over (owner, 2026-12-13: a card lit up on hover
+ * but did nothing). The heading link stretches over the card; the card's other links and buttons
+ * sit above it, so each still goes where it says. Only such cards lift on hover.
+ */
+.cards > .card {
+  position: relative;
+}
+.cards > .card > :is(h2, h3) > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.cards > .card a:not(:is(h2, h3) > a),
+.cards > .card button {
+  position: relative;
+  z-index: 1;
+}
+.cards > .card:has(> :is(h2, h3) > a):hover,
+.cards > .card:has(> :is(h2, h3) > a:focus-visible) {
   transform: translateY(-3px);
   border-color: var(--wa-blue);
   box-shadow: 0 8px 24px var(--wa-lift);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cards > .card:has(> :is(h2, h3) > a):hover,
+  .cards > .card:has(> :is(h2, h3) > a:focus-visible) {
+    transform: none;
+  }
 }
 .card p {
   margin: 0.25rem 0 0.75rem;
