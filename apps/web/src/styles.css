@@ -444,7 +444,11 @@ a:hover {
   margin: 0.5rem 0 0.75rem;
 }
 .winners li {
-  padding: 0.15rem 0;
+  padding: 0.15rem 0 0.15rem 1.6rem;
+  text-indent: -1.6rem;
+}
+.winners__call {
+  white-space: nowrap;
 }
 .winners .cup {
   vertical-align: -4px;

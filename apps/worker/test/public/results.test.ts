@@ -191,6 +191,10 @@ describe('a period table lists only those who took part (owner, 2026-12-13)', ()
     expect(calls((await get('/contests/seg-2027/boards/p2')).json.rows)).toEqual(['G4OED']);
     expect(calls((await get('/contests/seg-2027/boards/p1')).json.rows)).toEqual(['G4OED', 'M1DST']);
     expect(calls((await get('/contests/seg-2027/boards/all')).json.rows)).toEqual(['G4OED', 'M1DST']);
+    // The contest page's leaderboard cards count the same people as each table (owner, 2026-12-13).
+    const cards = async () =>
+      Object.fromEntries(((await get('/contests/seg-2027')).json.boards as { id: string; entrants: number }[]).map((b) => [b.id, b.entrants]));
+    expect(await cards()).toEqual({ p1: 2, p2: 1, all: 2 });
 
     await setStatus('seg-2027', 'judging');
     await finalise(env.DB, { contestId: 'seg-2027', actor: 'j', reason: 'r', now: JUDGING_NOW });
@@ -208,6 +212,7 @@ describe('a period table lists only those who took part (owner, 2026-12-13)', ()
       'apr',
     ]);
     expect(Object.fromEntries(boards.map((b) => [b.id, b.entrants]))).toEqual({ p1: 2, p2: 1, all: 2 });
+    expect(await cards()).toEqual({ p1: 2, p2: 1, all: 2 });
   });
 });
 
