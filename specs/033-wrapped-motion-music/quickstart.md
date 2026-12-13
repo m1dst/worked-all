@@ -27,7 +27,7 @@ Open `/wrapped/2026/<callsign>`:
 - **Every card:** each has its own entrance, and nothing is still moving after 3 s.
 - **Going back:** press ← and the transition mirrors the forward one.
 - **Fast moves:** hold → down. Every card shows, nothing queues, and focus lands on each heading.
-- **The end:** the summary plays the finale once, and the music fades out. Go back and forward:
+- **The end:** the summary plays the finale once, and the music plays on. Go back and forward:
   there's no second finale.
 - **Mute:** press "Music off", then reload. It stays off and nothing downloads (Network tab).
 - **Hidden tab:** switch away and the music pauses; switch back and it carries on.

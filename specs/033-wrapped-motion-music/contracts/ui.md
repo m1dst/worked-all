@@ -77,7 +77,7 @@ It is rendered only when `config.music` isn't null:
   starts loading the track. The home page and every other page never request it.
 - **The first gesture in the story** (`pointerup`, `click`, or a `keydown` other than Escape and
   modifiers) calls `AudioContext.resume()` and `play()`. The music then fades in over 2 s to 0.6.
-- **On the last card:** it fades out over 3 s, then pauses (`ended`).
+- **On the last card:** nothing changes; the music plays on (amended 2026-12-13).
 - **When the tab is hidden:** it pauses. When the tab is visible again, it resumes with a 0.5 s
   fade, if it was playing.
 - **On leaving the story** (unmount): it fades out over 1 s, then the element and the context are

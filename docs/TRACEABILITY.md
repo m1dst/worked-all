@@ -862,7 +862,7 @@ command's in `scripts/wrapped/`. The end-to-end checks are in `tests/e2e/wrapped
 | FR-008 music only from the first tap, click or key press, fading in | `sound.test.ts`; `player-sound.test.tsx`; `wrapped.spec.ts` (`idle` until the first move) | covered |
 | FR-009 a Music button on every card, state in words; none without music | `player-sound.test.tsx`; `wrapped.spec.ts` (keyboard, axe) | covered |
 | FR-010 the mute kept on the device only | `sound.test.ts` (storage, and memory when blocked); `wrapped.spec.ts` (reload) | covered |
-| FR-011 fades out at the end, on leaving and on muting; pauses when hidden; loops | `sound.test.ts` | covered; the loop is the element's own |
+| FR-011 plays on through the last card (amended 2026-12-13); fades out on leaving and on muting; pauses when hidden; loops | `sound.test.ts`; `player-sound.test.tsx`; `wrapped.spec.ts` | covered; the loop is the element's own |
 | FR-012 from the site, at most 2 MB, only when a story opens | `music.test.ts` (ranges, versions, statements); `scripts/wrapped/music.test.ts` (the cap); `wrapped.spec.ts` (none from the home page) | covered |
 | FR-012a installation data, set and cleared with an audited command | `scripts/wrapped/music.test.ts`; `migration-0019.test.ts` | covered; the live upload waits for the owner |
 | FR-013 the story works without the music | `sound.test.ts` (`error`, `blocked`); `player-sound.test.tsx` ("Music unavailable") | covered |

@@ -180,9 +180,6 @@ export function Player({
     // makeSound is fixed for a player's life; a new track version makes a new sound.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [musicUrl]);
-  useEffect(() => {
-    if (index === last) sound.current?.lastCard();
-  }, [index, last]);
 
   const onDown = (e: PointerEvent) => {
     down.current = { x: e.clientX, y: e.clientY };

@@ -4,16 +4,16 @@
  * An `<audio>` element streams the track, routed through a Web Audio gain node so fades work
  * everywhere (iOS ignores an element's own volume). Nothing plays before the visitor's first tap,
  * click or key press in the story (`gesture()`); the Music button calls `toggle()`, and the choice is
- * kept on this device only. The music fades out on the last card, on leaving and on muting, and
- * pauses while the tab is hidden.
+ * kept on this device only. The music plays on through the last card (owner, 2026-12-13); it fades
+ * out on leaving and on muting, and pauses while the tab is hidden.
  */
 
-export type SoundState = 'none' | 'off' | 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'blocked' | 'error';
+export type SoundState = 'none' | 'off' | 'idle' | 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
 
 /** The music's level once faded in: background, below full volume. */
 export const LEVEL = 0.6;
 /** Fade lengths, in seconds. */
-export const FADE = { in: 2, mute: 0.5, end: 3, leave: 1, resume: 0.5 } as const;
+export const FADE = { in: 2, mute: 0.5, leave: 1, resume: 0.5 } as const;
 export const STORAGE_KEY = 'wa.wrapped.music';
 const STEP_MS = 50;
 
@@ -36,8 +36,6 @@ export interface Sound {
   gesture(): void;
   /** The Music button. */
   toggle(): void;
-  /** The story's last card has arrived. */
-  lastCard(): void;
   /** The story is closing. */
   dispose(): void;
 }
@@ -173,8 +171,8 @@ export function createSound(music: { url: string } | null, deps: SoundDeps = bro
     }
     Promise.resolve(played).then(
       () => {
-        // Turned off (or the story ended) while starting: don't leave it running silently.
-        if (disposed || state === 'off' || state === 'ended') {
+        // Turned off while starting: don't leave it running silently.
+        if (disposed || state === 'off') {
           if (!disposed) audio?.pause();
           return;
         }
@@ -217,7 +215,7 @@ export function createSound(music: { url: string } | null, deps: SoundDeps = bro
     },
     toggle() {
       if (state === 'none' || state === 'error' || disposed) return;
-      if (state === 'off' || state === 'ended' || state === 'blocked') {
+      if (state === 'off' || state === 'blocked') {
         remember('on');
         tried = true;
         if (state !== 'blocked') set('loading');
@@ -231,17 +229,6 @@ export function createSound(music: { url: string } | null, deps: SoundDeps = bro
       else {
         clearTimers();
         audio?.pause();
-      }
-    },
-    lastCard() {
-      if (state === 'playing') {
-        set('ended');
-        fade(0, FADE.end);
-      } else if (state === 'idle' || state === 'paused' || state === 'loading') {
-        tried = true;
-        clearTimers();
-        audio?.pause();
-        set('ended');
       }
     },
     dispose() {

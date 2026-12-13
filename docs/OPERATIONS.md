@@ -515,7 +515,8 @@ out its last 6 seconds (here for a 127-second track; set `st` to the length less
 ffmpeg -i original.mp3 -map_metadata -1 -map 0:a -af "afade=t=out:st=121:d=6" -b:a 96k -ar 44100 track.mp3
 ```
 
-The music loops, then fades out on the story's last card, so a track of 1 to 3 minutes suits it.
+The music loops until the visitor mutes it or leaves the story, so a track of 1 to 3 minutes suits
+it.
 
 **3. Preview.** Without `--reason`, the command only checks the file and says what it would write.
 Nothing is changed:

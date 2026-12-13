@@ -3,7 +3,6 @@ import type { SoundState } from './sound.js';
 
 const LABEL: Record<Exclude<SoundState, 'none'>, string> = {
   off: 'Music off',
-  ended: 'Music off',
   idle: 'Music on',
   playing: 'Music on',
   paused: 'Music on',
@@ -15,7 +14,7 @@ const LABEL: Record<Exclude<SoundState, 'none'>, string> = {
 export function SoundButton({ state, onToggle }: { state: SoundState; onToggle: () => void }) {
   if (state === 'none') return null;
   const error = state === 'error';
-  const on = !error && state !== 'off' && state !== 'ended';
+  const on = !error && state !== 'off';
   return (
     <button
       type="button"
