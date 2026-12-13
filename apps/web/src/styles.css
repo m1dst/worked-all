@@ -1064,6 +1064,15 @@ section > .card {
 .table thead th :focus-visible {
   outline-color: var(--wa-on-th);
 }
+/* 034: a period table's best contact (worked station · points · bonus) stays on one line; the
+   table scrolls in its box on narrow screens. The introduction above lists the period's bonuses. */
+.table .period-best {
+  white-space: nowrap;
+}
+.period-intro {
+  margin: 0.75rem 0;
+  max-width: 60rem;
+}
 .table tbody tr:nth-child(even) > * {
   background: var(--wa-zebra);
 }

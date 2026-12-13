@@ -103,6 +103,12 @@ export const GROUPS: readonly Group[] = [
       { name: 'finalise', args: `<contest> ${R}`, line: 'Publish the results', writes: true },
       { name: 'correct', args: `<contest> --note "…" ${R}`, line: 'Publish corrections as a new revision', writes: true },
       { name: 'fun', args: `<contest> [on|off [--leave-out …] ${R}]`, line: 'Fun awards: preview, or switch on or off', writes: true },
+      {
+        name: 'detail',
+        args: `<contest>|--all [--apply ${R}]`,
+        line: "Fill period tables' contacts, bonus counts and best contacts for contests scored before them (dry run unless --apply)",
+        writes: true,
+      },
     ],
   },
   {

@@ -13,6 +13,7 @@ import { ordinal } from './Entrant.js';
 import { signed } from './Leaderboard.js';
 import { QrzLink } from '../frame/QrzLink.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
+import { BonusIntro, DetailCells, DetailHeaders, hasDetail, sizesOf, type PeriodBonuses, type RowDetail } from '../public/PeriodDetail.js';
 import { FunFigure, FunIcon, FunWaves } from '../results/FunIcon.js';
 
 interface Revision {
@@ -41,7 +42,7 @@ export interface ResultsData {
 }
 
 interface BoardData {
-  board: { id: string; title: string; breakdown: { key: string; label: string }[] };
+  board: { id: string; title: string; breakdown: { key: string; label: string }[]; bonuses?: PeriodBonuses };
   revision: number;
   rows: {
     rank: number;
@@ -54,6 +55,8 @@ interface BoardData {
     avatar?: number | null;
     /** 028: the entrant's flag, when they have a home country. */
     flag?: string;
+    /** 034: a period table's detail (contacts, bonus counts, best contact). */
+    detail?: RowDetail;
   }[];
 }
 
@@ -172,6 +175,7 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
       )}
       <ErrorSummary message={error} />
       {!table && !error && <p>Loading…</p>}
+      {table && <BonusIntro title={table.board.title} bonuses={table.board.bonuses} past />}
       {table && table.rows.length === 0 && <p>No scores on this table.</p>}
       {table && table.rows.length > 0 && (
         <div className="table-wrap" role="region" aria-label={`${table.board.title} final table`} tabIndex={0}>
@@ -186,6 +190,7 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
                 {adjusted && (
                   <ColumnHeader label="Adjustment" info="Points the judges added or removed; already in the total. The reasons are listed under Adjustments." />
                 )}
+                {hasDetail(table.rows) && <DetailHeaders sizes={sizesOf(table.rows)} />}
                 {table.board.breakdown.map((b) => (
                   <th key={b.key} scope="col">
                     {b.label}
@@ -205,6 +210,7 @@ function FinalTable({ contestId, data, revision }: { contestId: string; data: Re
                   {groups && <td>{r.group ?? ''}</td>}
                   <td>{r.total}</td>
                   {adjusted && <td>{signed(r.adjustment)}</td>}
+                  {hasDetail(table.rows) && <DetailCells detail={r.detail} sizes={sizesOf(table.rows)} />}
                   {table.board.breakdown.map((b) => (
                     <td key={b.key}>{r.breakdown[b.key] ?? 0}</td>
                   ))}

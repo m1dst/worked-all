@@ -27,6 +27,7 @@ import {
   MONTHS,
   plural,
   PROPAGATION,
+  squash,
 } from './phrases.js';
 import type { Block, RulesSection, RulesView } from './view.js';
 
@@ -155,14 +156,6 @@ function monthOf(when: unknown): number | null {
 }
 
 const TIMES_HEAD: Record<number, string> = { 2: 'Double points (×2)', 3: 'Treble points (×3)' };
-const squash = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[’']/g, '')
-    .replace(/\b(the|on|at|utc)\b/g, '')
-    .replace(/[^a-z0-9:]+/g, ' ')
-    .trim();
-
 /**
  * Owner, 2026-12-12: the month-by-month bonus times (Scrabble's) as one table, a row per month and a
  * column per multiplier, instead of a sentence each. Used when there are at least two multipliers

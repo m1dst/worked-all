@@ -14,7 +14,7 @@ import { awardsInShowingOrder } from './award-order.js';
 import { boardView, cachedStandings, type BoardView } from './boards.js';
 import { cachedJson } from './cache.js';
 import { countriesList, homeFlag, type CountryItem } from './countries.js';
-import { contestVersionStmt } from './versions.js';
+import { boardVersionStmt } from './versions.js';
 import { rulesBingo } from './bingo.js';
 import { SHOWING_SQL } from '../wrapped/view.js';
 
@@ -126,8 +126,8 @@ async function cachedBoard(db: D1Database, contestId: string, boardId: string, n
       await cachedJson(
         db,
         `board:${contestId}:${boardId}`,
-        contestVersionStmt(db, contestId),
-        async () => (await boardView(db, contestId, boardId)) ?? Promise.reject(new NoBoard()),
+        boardVersionStmt(db, contestId, now),
+        async () => (await boardView(db, contestId, boardId, now)) ?? Promise.reject(new NoBoard()),
         now,
       ),
     ) as BoardView;

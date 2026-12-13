@@ -99,3 +99,12 @@ export const DIMENSION_WORDS: Record<string, string> = {
   segment: 'period',
   weekOfYear: 'week',
 };
+
+/** A bonus's name or time folded for comparison: lower case, no apostrophes, filler words or punctuation. */
+export const squash = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/\b(the|on|at|utc)\b/g, '')
+    .replace(/[^a-z0-9:]+/g, ' ')
+    .trim();

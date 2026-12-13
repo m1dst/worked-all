@@ -47,6 +47,7 @@ export function writeScoresStmts(
     d: s.completedAt ?? null,
     k: canonicalJson(s.breakdown),
     n: canonicalJson(s.bonuses),
+    x: reduced.detail?.[s.board] ? JSON.stringify(reduced.detail[s.board]) : null,
   }));
   return [
     bumpScoresStmt(db, sc.row.id, now),
@@ -55,12 +56,12 @@ export function writeScoresStmts(
       .bind(sc.row.id, playerId, JSON.stringify(rows)),
     db
       .prepare(
-        `INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, versions_json, engine_version, rules_hash, computed_at)
+        `INSERT INTO scores (contest_id, board, player_id, total, entities, credits, reached_at, completed_at, breakdown_json, bonuses_json, detail_json, versions_json, engine_version, rules_hash, computed_at)
          SELECT ?1, json_extract(value, '$.b'), ?2, json_extract(value, '$.t'), json_extract(value, '$.e'), json_extract(value, '$.c'), json_extract(value, '$.r'),
-                json_extract(value, '$.d'), json_extract(value, '$.k'), json_extract(value, '$.n'), ?4, ?5, ?6, ?7
+                json_extract(value, '$.d'), json_extract(value, '$.k'), json_extract(value, '$.n'), json_extract(value, '$.x'), ?4, ?5, ?6, ?7
            FROM json_each(?3) WHERE true
          ON CONFLICT (contest_id, board, player_id) DO UPDATE SET total = excluded.total, entities = excluded.entities, credits = excluded.credits,
-           reached_at = excluded.reached_at, completed_at = excluded.completed_at, breakdown_json = excluded.breakdown_json, bonuses_json = excluded.bonuses_json,
+           reached_at = excluded.reached_at, completed_at = excluded.completed_at, breakdown_json = excluded.breakdown_json, bonuses_json = excluded.bonuses_json, detail_json = excluded.detail_json,
            versions_json = excluded.versions_json, engine_version = excluded.engine_version, rules_hash = excluded.rules_hash, computed_at = excluded.computed_at`,
       )
       .bind(sc.row.id, playerId, JSON.stringify(rows), versions, sc.engineVersion, sc.rulesHash, now),

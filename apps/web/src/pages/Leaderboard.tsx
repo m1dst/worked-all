@@ -15,6 +15,7 @@ import { QrzLink } from '../frame/QrzLink.js';
 import { columnTops, LeagueLegend, OverallMark, TopMark } from '../frame/League.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
 import { BoardSummary } from '../public/BoardSummary.js';
+import { BonusIntro, DetailCells, DetailHeaders, hasDetail, sizesOf, type PeriodBonuses, type RowDetail } from '../public/PeriodDetail.js';
 
 interface Row {
   rank: number;
@@ -30,9 +31,11 @@ interface Row {
   /** Judges' points (007), included in the total. */
   adjustment?: number;
   movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
+  /** 034: a period table's detail (contacts, bonus counts, best contact). */
+  detail?: RowDetail;
 }
 export interface BoardView {
-  board: { id: string; title: string; breakdown: { key: string; label: string }[]; tiles?: TileValues };
+  board: { id: string; title: string; breakdown: { key: string; label: string }[]; tiles?: TileValues; bonuses?: PeriodBonuses };
   contest: { id: string; title: string; status: string; groupLabel: string | null };
   boards: { id: string; title: string }[];
   snapshotWeek: string | null;
@@ -40,6 +43,9 @@ export interface BoardView {
 }
 
 type SortKey = 'rank' | 'callsign' | `b:${string}`;
+
+/** 034: a period that can no longer change says "there were", not "there are". */
+const PAST = new Set(['closed', 'judging', 'final']);
 
 const ARROWS = { up: '▲', down: '▼', same: '–', new: '★' } as const;
 function movementText(m: Row['movement']): string {
@@ -69,6 +75,9 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
 
   // 007: the adjustment column appears only when a judge has adjusted someone on this board.
   const adjusted = !!view?.rows.some((r) => (r.adjustment ?? 0) !== 0);
+  // 034: a period table's detail columns, a count for every bonus size any row has.
+  const detailed = !!view && hasDetail(view.rows);
+  const sizes = view ? sizesOf(view.rows) : [];
   // 021: the top score in each breakdown column, over the whole board (a search never changes it).
   const tops = useMemo(
     () =>
@@ -117,6 +126,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
         </p>
       </PageBanner>
       <BoardSummary contestId={view.contest.id} boardTitle={view.board.title} />
+      <BonusIntro title={view.board.title} bonuses={view.board.bonuses} past={PAST.has(view.contest.status)} />
       <div className="toolbar">
         {view.boards.length > 1 && (
           <label className="field">
@@ -161,6 +171,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                   {view.contest.groupLabel && <ColumnHeader label={view.contest.groupLabel} info="The club or group the entrant belongs to." />}
                   <ColumnHeader label="Total" info="The score: points from counting contacts, plus any bonuses and judges' adjustments." />
                   {adjusted && <ColumnHeader label="Adjustment" info="Points the judges added or removed. They're already in the total." />}
+                  {detailed && <DetailHeaders sizes={sizes} />}
                   {view.board.breakdown.map((b) => (
                     <ColumnHeader
                       key={b.key}
@@ -217,6 +228,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                       {r.bonuses.length > 0 && <span className="field__hint"> (includes {r.bonuses.map((b) => `${b.label} +${b.points}`).join(', ')})</span>}
                     </td>
                     {adjusted && <td className="num">{signed(r.adjustment ?? 0)}</td>}
+                    {detailed && <DetailCells detail={r.detail} sizes={sizes} />}
                     {view.board.breakdown.map((b, i) => {
                       const v = r.breakdown[b.key] ?? 0;
                       const top = tops[i] !== null && v === tops[i];

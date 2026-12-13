@@ -10,6 +10,8 @@ import { contestVersionStmt } from './versions.js';
 import type { Contest } from '@worked-all/rules-engine';
 import { rankScores } from './rank.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
+import { publicSecrets } from '../contests/secrets.js';
+import { periodView, rowDetail, type BoardBonuses, type PeriodView, type RowDetail } from './period-detail.js';
 
 export interface ScoreRow {
   player_id: number;
@@ -29,6 +31,8 @@ export interface ScoreRow {
   avatar?: number | null;
   /** 028: the entry's home country, for the flag; only `scoreRows` reads it. */
   home?: string | null;
+  /** 034: the period's stored detail (JSON); only `scoreRows` reads it. */
+  detail?: string | null;
 }
 
 /** 027: joins an entrant's approved photo (null for a suspended entrant), aliased `av`, to `players p`. */
@@ -45,7 +49,7 @@ export async function scoreRows(db: D1Database, contestId: string, boardId: stri
     db
       .prepare(
         `SELECT s.player_id, p.callsign, e.grp, e.first_upload_at, s.total, s.entities, s.credits, s.reached_at, s.completed_at, s.breakdown_json, s.bonuses_json,
-                av.id AS avatar, e.home_entity AS home
+                av.id AS avatar, e.home_entity AS home, s.detail_json AS detail
            FROM scores s JOIN entries e ON e.contest_id = s.contest_id AND e.player_id = s.player_id JOIN players p ON p.id = s.player_id ${AVATAR_JOIN}
           WHERE s.contest_id = ?1 AND s.board = ?2 AND e.status = 'active' AND p.status <> 'deleted'`,
       )
@@ -138,7 +142,14 @@ export function columnLabel(key: string): string {
 }
 
 export interface BoardView {
-  board: { id: string; title: string; breakdown: { key: string; label: string }[]; tiles?: { values: Record<string, number>; digits: 'face' | 'table' } };
+  board: {
+    id: string;
+    title: string;
+    breakdown: { key: string; label: string }[];
+    tiles?: { values: Record<string, number>; digits: 'face' | 'table' };
+    /** 034: a period table's bonuses, for its introduction; absent on other tables. */
+    bonuses?: BoardBonuses;
+  };
   contest: { id: string; title: string; status: string; groupLabel: string | null };
   boards: { id: string; title: string }[];
   snapshotWeek: string | null;
@@ -156,6 +167,8 @@ export interface BoardView {
     avatar: number | null;
     /** 028: the entrant's flag; absent when they have no home country. */
     flag?: string;
+    /** 034: a period table's contacts, bonus counts and best contact; absent when not stored. */
+    detail?: RowDetail;
   }[];
 }
 
@@ -173,6 +186,8 @@ export interface RecordRow {
   avatar: number | null;
   /** 028: the entry's home country, or null. */
   home: string | null;
+  /** 034: the period's detail frozen with the revision (JSON), or null. */
+  detail: string | null;
 }
 
 /**
@@ -183,7 +198,7 @@ export async function finalRecord(db: D1Database, contestId: string, board?: str
   const rows = (
     await db
       .prepare(
-        `SELECT r.board, r.player_id, r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar, he.home_entity AS home
+        `SELECT r.board, r.player_id, r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar, he.home_entity AS home, r.detail_json AS detail
            FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN} ${HOME_JOIN}
           WHERE r.contest_id = ?1 AND r.revision = (SELECT MAX(revision) FROM result_revisions WHERE contest_id = ?1) ${board ? 'AND r.board = ?2' : ''}
           ORDER BY r.board, r.rank, r.callsign`,
@@ -232,7 +247,18 @@ export function tookPart(board: { segment?: string | undefined }, total: number,
   return !board.segment || total !== 0 || Object.values(breakdown).some((v) => v !== 0);
 }
 
-export async function boardView(db: D1Database, contestId: string, boardId: string): Promise<BoardView | null> {
+/** 034: a period table's bonuses for the board, and a row's public detail (nothing on other tables). */
+export function detailParts(view: PeriodView | null) {
+  return {
+    board: view ? { bonuses: view.bonuses } : {},
+    row: (json: string | null | undefined): { detail?: RowDetail } => {
+      const d = view ? rowDetail(json, view) : undefined;
+      return d ? { detail: d } : {};
+    },
+  };
+}
+
+export async function boardView(db: D1Database, contestId: string, boardId: string, now = Math.floor(Date.now() / 1000)): Promise<BoardView | null> {
   const c = await db
     .prepare("SELECT id, title, status, rules_json FROM contests WHERE id = ?1 AND status <> 'draft'")
     .bind(contestId)
@@ -242,6 +268,9 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
   const visible = contest.leaderboards.filter((b) => !b.hidden);
   const board = visible.find((b) => b.id === boardId);
   if (!board) return null;
+  // No statement unless the contest has secret bonuses (and then only for a period table).
+  const pv = periodView(contest, boardId, c.status, board.segment ? await publicSecrets(db, contest, now) : null);
+  const parts = detailParts(pv);
   if (c.status === 'final') {
     const rec = await finalRecord(db, contestId, boardId);
     if (rec) {
@@ -251,7 +280,13 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         rows.flatMap((r) => Object.keys(JSON.parse(r.breakdown_json) as object)),
       );
       return {
-        board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...tilesOf(contest, board) },
+        board: {
+          id: board.id,
+          title: board.title,
+          breakdown: keys.map((key) => ({ key, label: columnLabel(key) })),
+          ...tilesOf(contest, board),
+          ...parts.board,
+        },
         contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
         boards: visible.map((b) => ({ id: b.id, title: b.title })),
         snapshotWeek: null,
@@ -267,6 +302,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
             adjustment: r.adjustment,
             avatar: r.avatar ?? null,
             ...homeFlag(r.home),
+            ...parts.row(r.detail),
           })),
       };
     }
@@ -284,6 +320,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
   const ranked = rankScores(contest, boardId, rows).filter((r) => tookPart(board, r.score.total, r.score.breakdown));
   const avatars = new Map(rows.map((r) => [r.player_id, r.avatar ?? null]));
   const homes = new Map(rows.map((r) => [r.player_id, r.home]));
+  const details = new Map(rows.map((r) => [r.player_id, r.detail]));
   const before = new Map(snap.results.map((s) => [s.player_id, s.rank]));
   const week = snap.results[0]?.week ?? null;
   const keys = columnOrder(
@@ -291,7 +328,13 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
     ranked.flatMap((r) => Object.keys(r.score.breakdown)),
   );
   return {
-    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...tilesOf(contest, board) },
+    board: {
+      id: board.id,
+      title: board.title,
+      breakdown: keys.map((key) => ({ key, label: columnLabel(key) })),
+      ...tilesOf(contest, board),
+      ...parts.board,
+    },
     contest: { id: c.id, title: c.title, status: c.status, groupLabel: contest.entry.groups?.label ?? null },
     boards: visible.map((b) => ({ id: b.id, title: b.title })),
     snapshotWeek: week,
@@ -318,6 +361,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         ...(movement ? { movement } : {}),
         avatar: avatars.get(r.playerId) ?? null,
         ...homeFlag(homes.get(r.playerId)),
+        ...parts.row(details.get(r.playerId)),
       };
     }),
   };

@@ -197,9 +197,12 @@ export async function writeRevision(db: D1Database, plan: RevisionPlan): Promise
     stmts.push(
       db
         .prepare(
-          `INSERT INTO result_rows (contest_id, revision, board, player_id, rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json)
+          // 034: each row's period detail is copied from its score as it stands now, in this statement.
+          `INSERT INTO result_rows (contest_id, revision, board, player_id, rank, callsign, grp, total, adjustment, breakdown_json, bonuses_json, detail_json)
            SELECT ?1, ?2, json_extract(value, '$.board'), json_extract(value, '$.playerId'), json_extract(value, '$.rank'), json_extract(value, '$.callsign'),
-                  json_extract(value, '$.grp'), json_extract(value, '$.total'), json_extract(value, '$.adjustment'), json_extract(value, '$.breakdown'), json_extract(value, '$.bonuses')
+                  json_extract(value, '$.grp'), json_extract(value, '$.total'), json_extract(value, '$.adjustment'), json_extract(value, '$.breakdown'), json_extract(value, '$.bonuses'),
+                  (SELECT s.detail_json FROM scores s
+                    WHERE s.contest_id = ?1 AND s.board = json_extract(value, '$.board') AND s.player_id = json_extract(value, '$.playerId'))
              FROM json_each(?3)`,
         )
         .bind(c, n, JSON.stringify(plan.rows.slice(i, i + CHUNK))),

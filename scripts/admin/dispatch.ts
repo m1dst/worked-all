@@ -67,6 +67,8 @@ export function writes(group: string, command: string | null, argv: readonly str
   if (group === 'wrapped' && argv[0] === 'music') return (argv[1] === 'set' || argv[1] === 'clear') && argv.includes('--reason');
   // 029: a Year on the Air preview reads only; publish, off and preview-picture write.
   if (group === 'wrapped') return argv.some((x) => x === 'publish' || x === 'off' || x === 'preview-picture');
+  // 034: the detail backfill's dry run reads only; --apply writes.
+  if (group === 'results' && command === 'detail') return argv.includes('--apply');
   // 030: quiet-days with no number shows the setting.
   if (group === 'settings' && command === 'quiet-days') return argv.some((x) => /^\d+$/.test(x));
   // 030: a backfill without --reason previews.

@@ -5,6 +5,8 @@
  * declaration changes, account deletion). A failed batch bumps nothing.
  */
 
+import { REVEALED_SECRETS_SQL } from '../contests/secrets.js';
+
 export function bumpScoresStmt(db: D1Database, contestId: string, now: number): D1PreparedStatement {
   return db
     .prepare(
@@ -41,6 +43,19 @@ export function contestVersionStmt(db: D1Database, contestId: string): D1Prepare
          FROM contests c LEFT JOIN contest_versions v ON v.contest_id = c.id WHERE c.id = ?1`,
     )
     .bind(contestId);
+}
+
+/**
+ * 034: a board's public version — the contest's, and how many of its secret-bonus scopes are
+ * revealed at `now`, so a period table's bonus detail appears on the first request after a reveal.
+ */
+export function boardVersionStmt(db: D1Database, contestId: string, now: number): D1PreparedStatement {
+  return db
+    .prepare(
+      `SELECT c.rules_hash || ':' || c.status || ':' || c.updated_at || ':' || COALESCE(v.scores_version, 0) || ':' || ${REVEALED_SECRETS_SQL} AS v
+         FROM contests c LEFT JOIN contest_versions v ON v.contest_id = c.id WHERE c.id = ?1`,
+    )
+    .bind(contestId, now);
 }
 
 /** The site-wide public version: every contest's version, and the Hall of Fame's (an SQL expression). */
