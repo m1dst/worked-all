@@ -3,7 +3,7 @@
  * Play buttons, the card's halves, swipes and the keyboard move between cards; focus follows the
  * card's heading. Nothing moves on by itself until Play is pressed.
  */
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { MotionContext, useMotion } from './count-up.js';
 import { FINALE, transitionFor } from './motion.js';
 
@@ -47,12 +47,15 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
   const finale = useRef<string | null>(null);
 
   /** Moves to the card `to` gives; every move, however quick, takes effect at once (FR-005). */
-  const step = (to: (i: number) => number) =>
-    setPos((p) => {
-      const next = Math.max(0, Math.min(last, to(p.index)));
-      if (next === p.index) return p;
-      return { index: next, from: p.index, direction: next > p.index ? 'forward' : 'back', n: p.n + 1 };
-    });
+  const step = useCallback(
+    (to: (i: number) => number) =>
+      setPos((p) => {
+        const next = Math.max(0, Math.min(last, to(p.index)));
+        if (next === p.index) return p;
+        return { index: next, from: p.index, direction: next > p.index ? 'forward' : 'back', n: p.n + 1 };
+      }),
+    [last],
+  );
   const go = (i: number) => {
     setPlaying(false);
     step(() => i);
@@ -92,7 +95,7 @@ export function Player({ label, cards, start = 0, onShare }: { label: string; ca
     }
     const t = setTimeout(() => step((i) => i + 1), PLAY_MS);
     return () => clearTimeout(t);
-  }, [playing, index, last]);
+  }, [playing, index, last, step]);
 
   // Keys work from anywhere on the page (focus starts on the page, not in the player), except in a
   // field or with a modifier held; Home, End and Space only when focus is in the player or on the

@@ -32,7 +32,7 @@ export function parseRange(header: string | null, size: number): Range {
 /** The response for `GET`/`HEAD /wrapped/music?v=<version>`; 404 when none is set or `v` isn't current. */
 export async function readMusic(db: D1Database, v: string | null, rangeHeader: string | null, method: string): Promise<Response> {
   const row = await db.prepare('SELECT value_json FROM settings WHERE key = ?1').bind(MUSIC_KEY).first<{ value_json: string }>();
-  let parsed: unknown = null;
+  let parsed: unknown;
   try {
     parsed = row ? JSON.parse(row.value_json) : null;
   } catch {
