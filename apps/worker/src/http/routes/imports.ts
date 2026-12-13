@@ -14,6 +14,7 @@ import { MAX_BATCH_BODY_BYTES, MAX_BATCHES, MAX_REPLACE_SCOPES, RECORDS_PER_BATC
 import { createScoringStore } from '../../scoring/store.js';
 import { openContestsFor } from '../../scoring/contest-cache.js';
 import { uploadsOpen } from '../../scoring/usage.js';
+import { foldUpload } from '../../activity/fold.js';
 import { codes } from '../errors.js';
 import { MAX_BODY_BYTES } from '../limits.js';
 
@@ -40,6 +41,8 @@ async function postBatch(c: RequestContext<WorkerEnv>): Promise<Response> {
   }
   const store = createScoringStore(c.env.DB, createD1RefStore(c.env.DB), { playerId: p.playerId, callsign: p.callsign }, c.now);
   const r = await handleImportBatch(c.env.DB, req, { playerId: p.playerId, now: c.now }, store);
+  // 030: a finished upload is folded into the organiser's activity summaries, once.
+  if (r.completedNow) await foldUpload(c.env.DB, r.status.id, c.now);
   return jsonResponse({ import: r.status, batch: r.batch, rejections: r.rejections, contests: r.batch.alreadyReceived ? [] : store.outcomes() });
 }
 

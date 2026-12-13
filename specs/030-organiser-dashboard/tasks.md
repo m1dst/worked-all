@@ -48,7 +48,7 @@ contest fixtures.
 
   Run `npm run check:migrations`. *Done; account deletion (004) also deletes the member's
   `member_activity` row, because the players row is kept and no cascade fires.*
-- [ ] T004 [P] Fold tests `apps/worker/test/activity/fold.test.ts` (fail first), through the real
+- [X] T004 [P] Fold tests `apps/worker/test/activity/fold.test.ts` (fail first), through the real
   upload route with `client()` and `registerAs`:
   - a merge upload in 2 batches touching 3 schemes adds 1 upload and the right accepted count to
     each scheme's week, and 1 upload to the `'*'` row;
@@ -62,7 +62,7 @@ contest fixtures.
   - `member_activity` has the right `last_upload_at`, `uploads`, `last_source` and `hand`;
   - the staging rows are gone after the fold;
   - the fold's writes are recorded in `usage_daily`.
-- [ ] T005 Fold `apps/worker/src/activity/fold.ts`:
+- [X] T005 Fold `apps/worker/src/activity/fold.ts`:
   - `stageStmt(db, importId, contestId, accepted)`;
   - `foldStmts(db, importId, playerId, now)`, following data-model.md "The fold", in one batch.
 
