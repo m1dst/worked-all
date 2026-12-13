@@ -4,6 +4,8 @@
  * and `players`. Nothing here reads `imports` or scores anything.
  */
 import { isoWeek } from '../public/snapshot.js';
+import { UPLOAD_ROWS_PER_DAY } from '../scoring/limits.js';
+import { dayOf, nextMidnight } from '../scoring/usage.js';
 import { weekStart } from './fold.js';
 import { quietDaysOf, quietDaysStmt } from './settings.js';
 
@@ -67,6 +69,10 @@ export interface Overview {
   };
   weeks: Omit<WeekRow, 'improved'>[];
   schemes: SchemeFigures[];
+  usage: {
+    today: { rowsWritten: number; stopAt: number; resetsAt: string };
+    days: { day: string; rowsWritten: number; paused: boolean }[];
+  };
 }
 
 /** Every ISO week from the one holding `from` to the one holding `to`, in order. */
@@ -115,7 +121,7 @@ export function schemeFigures(
 export async function activityOverview(db: D1Database, now: number): Promise<Overview> {
   const d = new Date(now * 1000);
   const monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000;
-  const [season, quiet, headline, weeks, entries] = await db.batch([
+  const [season, quiet, headline, weeks, entries, usage] = await db.batch([
     db.prepare(
       `WITH ${SEASON} SELECT id, title, status, starts_at, ends_at, uploads_close_at FROM contests WHERE id IN (SELECT id FROM season) ORDER BY starts_at, id`,
     ),
@@ -137,8 +143,16 @@ export async function activityOverview(db: D1Database, now: number): Promise<Ove
     db.prepare(
       `WITH ${SEASON} SELECT e.contest_id AS id, COUNT(*) AS entrants, COUNT(e.first_upload_at) AS uploaded ${TAKING_PART} AND e.contest_id IN (SELECT id FROM season) GROUP BY e.contest_id`,
     ),
+    // US4 (research R9): the ledger uploads and scoring read; every day is kept.
+    db.prepare('SELECT day, rows_written FROM usage_daily WHERE day >= ?1 AND day <= ?2').bind(dayOf(now - 29 * DAY), dayOf(now)),
   ]);
   const schemes = season!.results as SeasonRow[];
+  const written = new Map((usage!.results as { day: string; rows_written: number }[]).map((u) => [u.day, u.rows_written]));
+  const days = Array.from({ length: 30 }, (_, i) => {
+    const day = dayOf(now - (29 - i) * DAY);
+    const rowsWritten = written.get(day) ?? 0;
+    return { day, rowsWritten, paused: rowsWritten >= UPLOAD_ROWS_PER_DAY };
+  });
   const rows = weeks!.results as StoredWeek[];
   const h = headline!.results[0] as Omit<Overview['headline'], 'thisWeek' | 'lastWeek'>;
   const overall = new Map(rows.filter((r) => r.contest_id === '*').map((r) => [r.week, r]));
@@ -170,5 +184,9 @@ export async function activityOverview(db: D1Database, now: number): Promise<Ove
       return { week: w, uploads: r?.uploads ?? 0, uploaders: r?.uploaders ?? 0, accepted: r?.accepted ?? 0, removed: r?.removed ?? 0, hand: r?.hand ?? 0 };
     }),
     schemes: schemes.map((s) => schemeFigures(s, byEntries.get(s.id), rows, now)),
+    usage: {
+      today: { rowsWritten: written.get(dayOf(now)) ?? 0, stopAt: UPLOAD_ROWS_PER_DAY, resetsAt: new Date(nextMidnight(now) * 1000).toISOString() },
+      days,
+    },
   };
 }

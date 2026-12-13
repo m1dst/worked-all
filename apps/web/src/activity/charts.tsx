@@ -117,3 +117,35 @@ export function GroupedBars({ groups, series }: { groups: number[][]; series: nu
     </svg>
   );
 }
+
+/**
+ * US4: rows written each day against the stop point (the dashed line). Paused days are hatched as
+ * well as coloured, so they don't rely on colour; the page also names them in words.
+ */
+export function UsageBars({ days, stopAt }: { days: { rowsWritten: number; paused: boolean }[]; stopAt: number }) {
+  const W = 8;
+  const H = 60;
+  const max = Math.max(stopAt, ...days.map((d) => d.rowsWritten));
+  const y = (v: number) => H - (v / max) * (H - 2);
+  return (
+    <svg className="activity-chart" viewBox={`0 0 ${Math.max(1, days.length) * W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="activity-paused" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect className="activity-paused-ground" width="4" height="4" />
+          <rect className="activity-paused-stripe" width="2" height="4" />
+        </pattern>
+      </defs>
+      {days.map((d, i) => (
+        <rect
+          key={i}
+          className={d.paused ? 'activity-bar activity-bar--paused' : 'activity-bar'}
+          x={i * W + 1}
+          y={y(d.rowsWritten)}
+          width={W - 2}
+          height={H - y(d.rowsWritten)}
+        />
+      ))}
+      <line className="activity-stop" x1="0" x2={days.length * W} y1={y(stopAt)} y2={y(stopAt)} />
+    </svg>
+  );
+}

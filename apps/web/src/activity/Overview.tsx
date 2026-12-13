@@ -9,7 +9,7 @@ import { ErrorSummary, Notice } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
-import { Bars, ChartTable, shortDate, Sparkline, weekLabel } from './charts.js';
+import { Bars, ChartTable, shortDate, Sparkline, UsageBars, weekLabel } from './charts.js';
 import './activity.css';
 
 export interface WeekFigures {
@@ -47,6 +47,10 @@ export interface ActivityOverview {
   };
   weeks: WeekFigures[];
   schemes: SchemeFigures[];
+  usage: {
+    today: { rowsWritten: number; stopAt: number; resetsAt: string };
+    days: { day: string; rowsWritten: number; paused: boolean }[];
+  };
 }
 
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -145,6 +149,35 @@ function Weekly({ weeks }: { weeks: WeekFigures[] }) {
           />
         </>
       )}
+    </section>
+  );
+}
+
+const dayDate = (day: string) => shortDate(Date.parse(`${day}T00:00:00Z`) / 1000);
+
+/** US4: today's rows written against the point where uploads pause, and the last 30 days. */
+function FreePlan({ usage }: { usage: ActivityOverview['usage'] }) {
+  const { today, days } = usage;
+  const share = Math.round((today.rowsWritten / today.stopAt) * 100);
+  const paused = days.filter((d) => d.paused);
+  return (
+    <section className="card activity-section" aria-labelledby="activity-free-plan">
+      <h2 id="activity-free-plan">Free plan</h2>
+      <p>
+        Today: {n(today.rowsWritten)} of {n(today.stopAt)} rows ({share}%) before uploads pause. Resets at 00:00 UTC.
+      </p>
+      <p>
+        {paused.length === 0
+          ? `Uploads weren't paused on any of the last ${days.length} days.`
+          : `Uploads paused on ${paused.length} of the last ${days.length} days: ${paused.map((d) => dayDate(d.day)).join(', ')}.`}
+      </p>
+      <p className="muted">The dashed line is the stop point; paused days are striped.</p>
+      <UsageBars days={days} stopAt={today.stopAt} />
+      <ChartTable
+        caption="Rows written each day"
+        head={['Day', 'Rows written', 'Uploads']}
+        rows={days.map((d) => [dayDate(d.day), d.rowsWritten, d.paused ? 'paused' : 'open'])}
+      />
     </section>
   );
 }
@@ -257,6 +290,7 @@ export default function Overview() {
             <p>
               <Link to="/organiser/activity/members">Members</Link>: who's active, who has gone quiet, and who entered but never uploaded.
             </p>
+            {o.usage && <FreePlan usage={o.usage} />}
           </>
         )}
       </div>

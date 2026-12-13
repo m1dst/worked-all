@@ -29,5 +29,12 @@ export const ACTIVITY = {
       trend: [12, 40, 52],
     },
   ],
-  usage: { today: { rowsWritten: 18_400, stopAt: 70_000, resetsAt: '2027-12-03T00:00:00Z' }, days: [] },
+  usage: {
+    today: { rowsWritten: 18_400, stopAt: 70_000, resetsAt: '2027-12-03T00:00:00Z' },
+    days: [
+      { day: '2027-11-30', rowsWritten: 12_000, paused: false },
+      { day: '2027-12-01', rowsWritten: 70_004, paused: true },
+      { day: '2027-12-02', rowsWritten: 18_400, paused: false },
+    ],
+  },
 };

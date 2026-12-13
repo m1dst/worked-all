@@ -185,15 +185,15 @@ contest fixtures.
 
 ## Phase 6: User Story 4 - Are we within the Free plan? (P2)
 
-- [ ] T024 [P] [US4] Worker test, extending `overview.test.ts` (fails first): `usage.today` gives
+- [X] T024 [P] [US4] Worker test, extending `overview.test.ts` (fails first): `usage.today` gives
   `rowsWritten`, `stopAt` = `UPLOAD_ROWS_PER_DAY` and `resetsAt` = the next 00:00 UTC, from the same
   ledger `uploadsOpen` reads. `days` covers the last 30, with `paused` when a day reached the stop
   point.
-- [ ] T025 [US4] Usage in `overview.ts`.
-- [ ] T026 [P] [US4] Web test, extending `overview.test.tsx` (fails first): "Today: 18,400 of
+- [X] T025 [US4] Usage in `overview.ts`.
+- [X] T026 [P] [US4] Web test, extending `overview.test.tsx` (fails first): "Today: 18,400 of
   70,000 rows (26%) before uploads pause. Resets at 00:00 UTC."; paused days are marked in words
   and by pattern; the chart has a table version.
-- [ ] T027 [US4] The Free plan card in `Overview.tsx`, and the usage chart in `charts.tsx`.
+- [X] T027 [US4] The Free plan card in `Overview.tsx`, and the usage chart in `charts.tsx`.
 
 ## Phase 7: User Story 5 - Who's nearly there? (P2)
 

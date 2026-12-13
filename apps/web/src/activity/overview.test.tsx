@@ -76,6 +76,22 @@ describe('the Activity overview', () => {
     ]);
   });
 
+  it('shows the Free plan card, marking paused days in words, with a table version', async () => {
+    fakeApi(routes());
+    open();
+    const card = await screen.findByRole('region', { name: 'Free plan' });
+    expect(within(card).getByText('Today: 18,400 of 70,000 rows (26%) before uploads pause. Resets at 00:00 UTC.')).toBeTruthy();
+    expect(within(card).getByText('Uploads paused on 1 of the last 3 days: 1 Dec 2027.')).toBeTruthy();
+    expect(card.querySelectorAll('svg rect.activity-bar--paused').length).toBe(1);
+    const rows = within(within(card).getByRole('table')).getAllByRole('row');
+    expect(rows.map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent))).toEqual([
+      ['Day', 'Rows written', 'Uploads'],
+      ['30 Nov 2027', '12,000', 'open'],
+      ['1 Dec 2027', '70,004', 'paused'],
+      ['2 Dec 2027', '18,400', 'open'],
+    ]);
+  });
+
   it('is linked from the Organiser overview', async () => {
     fakeApi({
       ...routes(),

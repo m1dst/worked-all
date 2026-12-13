@@ -7,6 +7,8 @@ import { addOrganiser } from '../../src/organisers/role.js';
 import { isoWeek } from '../../src/public/snapshot.js';
 import { client, DAY, registerAs, registerContest, type Client } from '../client.js';
 import { countingDb, resetDb } from '../helpers.js';
+import { UPLOAD_ROWS_PER_DAY } from '../../src/scoring/limits.js';
+import { dayOf, nextMidnight, rowsWrittenToday } from '../../src/scoring/usage.js';
 import { NOW, playerId, recordsOf, setupWae, upload, wae2027 } from '../scoring-helpers.js';
 
 const records = recordsOf(g4oed1200);
@@ -142,5 +144,28 @@ describe('GET /organiser/activity', () => {
     expect(r.headline.takingPart).toBe(300);
     expect(c.queries()).toBe(1);
     expect(c.rowsRead()).toBeLessThan(5000);
+  });
+});
+
+describe('the Free plan card', () => {
+  it('gives today against the stop point, from the ledger uploads read, and the last 30 days', async () => {
+    const put = (day: number, rows: number) =>
+      env.DB.prepare('INSERT INTO usage_daily (day, rows_written, uploads) VALUES (?1, ?2, 0)')
+        .bind(dayOf(NOW - day * DAY), rows)
+        .run();
+    org.now = NOW;
+    await put(0, 18_400);
+    await put(3, UPLOAD_ROWS_PER_DAY + 5);
+    await put(31, 99_999);
+    const r = await org.get('/organiser/activity');
+    expect(r.json.usage.today).toEqual({ rowsWritten: 18_400, stopAt: UPLOAD_ROWS_PER_DAY, resetsAt: new Date(nextMidnight(NOW) * 1000).toISOString() });
+    expect(r.json.usage.today.rowsWritten).toBe(await rowsWrittenToday(env.DB, NOW));
+    const days = r.json.usage.days as { day: string; rowsWritten: number; paused: boolean }[];
+    expect(days.length).toBe(30);
+    expect(days[0]!.day).toBe(dayOf(NOW - 29 * DAY));
+    expect(days.at(-1)).toEqual({ day: dayOf(NOW), rowsWritten: 18_400, paused: false });
+    expect(days.find((d) => d.day === dayOf(NOW - 3 * DAY))).toEqual({ day: dayOf(NOW - 3 * DAY), rowsWritten: UPLOAD_ROWS_PER_DAY + 5, paused: true });
+    expect(days.filter((d) => d.paused).length).toBe(1);
+    expect(days.find((d) => d.day === dayOf(NOW - DAY))).toEqual({ day: dayOf(NOW - DAY), rowsWritten: 0, paused: false });
   });
 });

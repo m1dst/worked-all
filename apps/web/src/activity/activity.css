@@ -143,3 +143,22 @@
   font-weight: 400;
   color: var(--wa-muted);
 }
+
+.activity-bar--paused {
+  fill: url(#activity-paused);
+}
+
+.activity-paused-ground {
+  fill: var(--wa-white);
+}
+
+.activity-paused-stripe {
+  fill: var(--wa-cta);
+}
+
+.activity-stop {
+  stroke: var(--wa-ink);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
