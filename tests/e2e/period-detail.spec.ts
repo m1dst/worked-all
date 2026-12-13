@@ -133,7 +133,7 @@ test('month tables show the detail; a secret month shows none of it until upload
   await useClock(visitor, NOW);
   const febBodies = await openBoard(visitor, 'feb');
   await expect(visitor.getByText('February’s bonuses:')).toBeVisible();
-  await expect(visitor.locator('.period-intro')).toContainText('×2 Saturday');
+  await expect(visitor.locator('.period-intro')).toContainText('×2 On a Saturday');
   for (const h of ['Contacts', 'Doubles (×2)', 'Best contact']) await expect(visitor.getByRole('columnheader', { name: h })).toBeVisible();
   const feb = rowOf(visitor, call);
   await expect(feb.getByRole('cell').filter({ hasText: /^QZ1X · \d+ pts$/ })).toBeVisible();
