@@ -48,6 +48,11 @@ export function DetailHeaders({ sizes }: { sizes: readonly number[] }) {
   );
 }
 
+/** A bonus's size as a badge: "×2" blue, "×3" gold, bigger navy (owner, 2026-12-13). */
+export function BonusBadge({ times }: { times: number }) {
+  return <span className={`bonus-badge bonus-badge--${times === 2 ? '2' : times === 3 ? '3' : 'more'}`}>×{times}</span>;
+}
+
 export function bestText(best: NonNullable<RowDetail['best']>): string {
   const bonus = (best.times ?? 1) > 1 ? ` · ×${best.times}${best.label ? ` ${best.label}` : ''}` : '';
   return `${best.call} · ${N(best.points)} pts${bonus}`;
@@ -62,7 +67,22 @@ export function DetailCells({ detail, sizes }: { detail: RowDetail | undefined; 
           {detail?.bonuses ? N(detail.bonuses[String(n)] ?? 0) : ''}
         </td>
       ))}
-      <td className="period-best">{detail?.best ? bestText(detail.best) : ''}</td>
+      <td className="period-best">{detail?.best ? <BestContact best={detail.best} /> : ''}</td>
+    </>
+  );
+}
+
+function BestContact({ best }: { best: NonNullable<RowDetail['best']> }) {
+  return (
+    <>
+      {best.call} · {N(best.points)} pts
+      {(best.times ?? 1) > 1 && (
+        <>
+          {' · '}
+          <BonusBadge times={best.times!} />
+          {best.label && ` ${best.label}`}
+        </>
+      )}
     </>
   );
 }
@@ -82,7 +102,8 @@ export function BonusIntro({ title, bonuses, past }: { title: string; bonuses: P
       <strong>{title}’s bonuses:</strong>{' '}
       {bonuses.items.map((b, i) => (
         <span key={i}>
-          {i > 0 && ' · '}×{b.times} {b.label}
+          {i > 0 && ' · '}
+          <BonusBadge times={b.times} /> {b.label}
           {b.when && ` (${b.when})`}
         </span>
       ))}

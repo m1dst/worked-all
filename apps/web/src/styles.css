@@ -1073,6 +1073,26 @@ section > .card {
   margin: 0.75rem 0;
   max-width: 60rem;
 }
+.bonus-badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.bonus-badge--2 {
+  background: var(--wa-bonus-2);
+  color: var(--wa-on-bonus-2);
+}
+.bonus-badge--3 {
+  background: var(--wa-bonus-3);
+  color: var(--wa-on-bonus-3);
+}
+.bonus-badge--more {
+  background: var(--wa-bonus-more);
+  color: var(--wa-on-bonus-more);
+}
 .table tbody tr:nth-child(even) > * {
   background: var(--wa-zebra);
 }

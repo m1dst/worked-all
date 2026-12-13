@@ -114,6 +114,8 @@ describe('a period table (US1)', () => {
     expect(rows[1]!.slice(-4)).toEqual(['40', '0', '0', 'G4TST · 33 pts']);
     // The worked station is plain text: it isn't an entrant.
     expect(within(t).queryByRole('link', { name: /AT3TST/ })).toBeNull();
+    // The bonus's size is a badge, gold for a triple (owner, 2026-12-13); no badge without a bonus.
+    expect([...t.querySelectorAll('.bonus-badge')].map((b) => [b.textContent, b.className])).toEqual([['×3', 'bonus-badge bonus-badge--3']]);
   });
 
   it('the results table shows the same cells (FR-006)', async () => {
@@ -136,6 +138,10 @@ describe('the introduction (US2, US3)', () => {
     expect(screen.getByText(/January’s bonuses:/).closest('p')!.textContent).toBe(
       'January’s bonuses: ×3 Friday at five (on Fridays, 17:00–17:59 UTC) · ×2 Nine o’clock',
     );
+    expect([...document.querySelectorAll('.period-intro .bonus-badge')].map((b) => b.className)).toEqual([
+      'bonus-badge bonus-badge--3',
+      'bonus-badge bonus-badge--2',
+    ]);
   });
 
   it('says there were (or are) no bonuses, and shows no bonus columns', async () => {
