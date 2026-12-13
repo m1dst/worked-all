@@ -15,7 +15,7 @@ import { ColumnHeader } from '../frame/InfoTip.js';
 
 type Scheme =
   | { kind: 'site'; id: string; title: string; status: string; winners?: { table: string; callsigns: string[]; flags?: (string | null)[] }[] }
-  | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[] }[] };
+  | { kind: 'archive'; id: string; title: string; winners: { table: string; callsigns: string[]; flags?: (string | null)[] }[] };
 
 interface Archived {
   id: string;
@@ -25,7 +25,7 @@ interface Archived {
   endsOn: string | null;
   sourceUrl: string | null;
   note: string | null;
-  tables: { title: string; columns: string[]; rows: { place: number; callsign: string; score: string; extra: string[] }[] }[];
+  tables: { title: string; columns: string[]; rows: { place: number; callsign: string; flag?: string; score: string; extra: string[] }[] }[];
 }
 
 /** A table's winners: each callsign links to QRZ.com (021 US3), with the cup beside the table's name. */
@@ -184,6 +184,7 @@ export function ArchivedScheme({ id }: { id: string }) {
                   <tr key={r.callsign}>
                     <td className="league__place">{r.place}</td>
                     <td className="league__call">
+                      {r.flag && <Flag code={r.flag} />}
                       <QrzLink callsign={r.callsign} />
                       {r.place === 1 && <OverallMark label={winner} />}
                     </td>
