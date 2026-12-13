@@ -45,7 +45,7 @@ describe('renderConfig', () => {
       { binding: 'DB', database_name: 'test-club-db', database_id: '11111111-2222-4333-8444-555555555555', migrations_dir: 'migrations' },
     ]);
     expect(raw.triggers).toEqual({ crons: ['*/5 * * * *'] });
-    expect(raw.assets).toMatchObject({ directory: 'apps/web/dist', binding: 'ASSETS', run_worker_first: ['/api/*'] });
+    expect(raw.assets).toMatchObject({ directory: 'apps/web/dist', binding: 'ASSETS', run_worker_first: ['/api/*', '/wrapped/*'] });
     expect(raw.vars).toEqual({
       ENVIRONMENT: 'production',
       INSTALLATION_ID: 'test-club',

@@ -1,5 +1,6 @@
 /** The account page's data (004 FR-029): the entrant's own rows only. */
 import { isoUtc } from '@sdarc/radio-kit/ham';
+import { myWrapped } from '../wrapped/choice.js';
 import { entrySummaries } from '../entries/store.js';
 import { avatarState } from '../avatars/store.js';
 import { stateJson } from '../http/routes/avatars.js';
@@ -7,7 +8,7 @@ import { stateJson } from '../http/routes/avatars.js';
 const iso = (t: number | null | undefined) => (t === null || t === undefined ? null : isoUtc(t));
 
 export async function accountView(db: D1Database, playerId: number, currentSessionId: number | null, now: number) {
-  const [player, aliases, requests, sessions, entries] = await Promise.all([
+  const [player, aliases, requests, sessions, entries, wrapped] = await Promise.all([
     db.prepare('SELECT created_at FROM players WHERE id = ?1').bind(playerId).first<{ created_at: number }>(),
     db.prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign').bind(playerId).all<{ callsign: string; status: string }>(),
     db
@@ -23,6 +24,7 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
       .bind(playerId, now)
       .all<{ id: number; created_at: number; last_seen_at: number; expires_at: number }>(),
     entrySummaries(db, playerId, now),
+    myWrapped(db, playerId),
   ]);
   const avatar = stateJson(await avatarState(db, playerId));
   return {
@@ -38,6 +40,8 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
     })),
     entries,
     avatar,
+    // 029: who sees their Year on the Air, and the years they have.
+    wrapped,
     sessions: sessions.results.map((s) => ({
       current: s.id === currentSessionId,
       createdAt: iso(s.created_at),

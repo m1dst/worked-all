@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from '@sdarc/radio-kit/web';
 import type { MemberYear } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
+import { useApp } from '../lib/app-state.js';
+import { StoryActions } from './Actions.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { cardsFor, type StoryData } from './cards.js';
 import { Player } from './Player.js';
@@ -19,26 +21,39 @@ type MemberResponse =
 
 export function MemberStory({ year, callsign }: { year: string; callsign: string }) {
   const { navigate } = useRouter();
+  const { principal } = useApp();
   const [data, setData] = useState<MemberResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Set when the signed-in owner is watching their own private story.
+  const [ownPrivate, setOwnPrivate] = useState(false);
   const call = callsign.toUpperCase();
+  const viewer = principal?.callsign ?? null;
 
   useEffect(() => {
     let live = true;
     setData(null);
     setError(null);
-    api
-      .get<MemberResponse>(`/wrapped/${encodeURIComponent(year)}/${encodeURIComponent(call)}`)
-      .then((r) => {
+    setOwnPrivate(false);
+    const load = async () => {
+      const r = await api.get<MemberResponse>(`/wrapped/${encodeURIComponent(year)}/${encodeURIComponent(call)}`);
+      if (!live) return;
+      if (r.status === 'redirect') return navigate(`/wrapped/${year}/${r.callsign}`, { replace: true });
+      // The public link says "private" to everyone; the owner still gets to watch theirs.
+      if (r.status === 'private' && viewer === r.callsign) {
+        const mine = await api.get<MemberResponse>(`/me/wrapped/${encodeURIComponent(year)}`);
         if (!live) return;
-        if (r.status === 'redirect') navigate(`/wrapped/${year}/${r.callsign}`, { replace: true });
-        else setData(r);
-      })
-      .catch((e: unknown) => live && setError(api.errorText(e)));
+        if (mine.status === 'ok') {
+          setOwnPrivate(true);
+          return setData(mine);
+        }
+      }
+      setData(r);
+    };
+    load().catch((e: unknown) => live && setError(api.errorText(e)));
     return () => {
       live = false;
     };
-  }, [year, call, navigate]);
+  }, [year, call, viewer, navigate]);
 
   if (error) return <ErrorSummary title="We couldn't load this year on the air" message={error} />;
   if (!data || data.status === 'redirect') return <p role="status">Loading…</p>;
@@ -65,7 +80,11 @@ export function MemberStory({ year, callsign }: { year: string; callsign: string
       <h1 className="visually-hidden">
         {data.member.callsign}'s {data.year} on the air
       </h1>
-      <Player label={`${data.member.callsign}'s ${data.year} on the air`} cards={cardsFor(data.member, data)} />
+      {ownPrivate && <p className="wrap-note">Only you can see this: your Year on the Air is private.</p>}
+      <Player
+        label={`${data.member.callsign}'s ${data.year} on the air`}
+        cards={cardsFor(data.member, data, <StoryActions year={data.year} callsign={data.member.callsign} viewer={principal?.callsign ?? null} />)}
+      />
     </section>
   );
 }

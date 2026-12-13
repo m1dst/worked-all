@@ -106,3 +106,28 @@ export async function clubView(db: D1Database, year: number): Promise<ClubView> 
 
 /** The newest showing edition, for the home banner. */
 export const SHOWING_SQL = 'SELECT year, published_at FROM wrapped_years WHERE showing = 1 ORDER BY year DESC LIMIT 1';
+
+/** The signed-in member's own story for a showing edition, whatever their choice except `none`. */
+export async function ownView(db: D1Database, year: number, playerId: number): Promise<MemberView> {
+  const r = await db
+    .prepare(
+      `SELECT p.wrapped_choice AS choice, m.figures_json, y.period_from, y.period_to,
+              (SELECT id FROM avatars WHERE player_id = p.id AND state = 'approved') AS avatar,
+              (SELECT value_json FROM settings WHERE key = 'club.name') AS club
+         FROM players p
+         JOIN wrapped_years y ON y.year = ?1 AND y.showing = 1
+         JOIN wrapped_members m ON m.year = y.year AND m.player_id = p.id
+        WHERE p.id = ?2`,
+    )
+    .bind(year, playerId)
+    .first<{ choice: string; figures_json: string; period_from: number; period_to: number; avatar: number | null; club: string | null }>();
+  if (!r || r.choice === 'none') return { status: 'none', year };
+  return {
+    status: 'ok',
+    year,
+    period: { from: r.period_from, to: r.period_to },
+    club: { name: parseName(r.club) },
+    member: JSON.parse(r.figures_json) as unknown,
+    avatar: r.avatar === null ? null : { version: r.avatar },
+  };
+}

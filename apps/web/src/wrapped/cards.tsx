@@ -2,6 +2,7 @@
  * 029 (spec US2, data-model.md): the cards of a member's story, in order. A card whose block is
  * missing is left out; fewer than 10 contacts gives the short version.
  */
+import type { ReactNode } from 'react';
 import type { MemberYear } from '@worked-all/rules-engine';
 import { Avatar } from '../avatar/Avatar.js';
 import { CountUp, fmt } from './count-up.js';
@@ -144,7 +145,7 @@ function short(m: MemberYear): Card {
 }
 
 /** The best figures on one card (US3 adds the share picture). */
-function summary(m: MemberYear, d: StoryData): Card {
+function summary(m: MemberYear, d: StoryData, actions?: ReactNode): Card {
   const figures: [string, string][] = [['Contacts', fmt(m.contacts)]];
   if (m.world) figures.push(['Countries', fmt(m.world.countries)]);
   if (m.bands) figures.push(['Top band', m.bands.top]);
@@ -157,20 +158,36 @@ function summary(m: MemberYear, d: StoryData): Card {
     theme: 15,
     title: `Your ${d.year} in one picture`,
     body: (
-      <dl className="wrap-summary">
-        {figures.slice(0, 6).map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <>
+        <dl className="wrap-summary">
+          {figures.slice(0, 6).map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {actions}
+      </>
     ),
   };
 }
 
-export function cardsFor(m: MemberYear, d: StoryData): Card[] {
-  if (m.short) return [hello(m, d), short(m)];
+/** `actions`: what the last card offers (the story page adds the links and "Copy my link"). */
+export function cardsFor(m: MemberYear, d: StoryData, actions?: ReactNode): Card[] {
+  if (m.short)
+    return [
+      hello(m, d),
+      {
+        ...short(m),
+        body: (
+          <>
+            {short(m).body}
+            {actions}
+          </>
+        ),
+      },
+    ];
   return [
     hello(m, d),
     big(m),
@@ -186,6 +203,6 @@ export function cardsFor(m: MemberYear, d: StoryData): Card[] {
     outdoors(m),
     schemes(m),
     personality(m),
-    summary(m, d),
+    summary(m, d, actions),
   ].filter((c): c is Card => c !== null);
 }

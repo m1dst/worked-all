@@ -51,7 +51,10 @@ export function Player({ label, cards, start = 0 }: { label: string; cards: Card
   }, [playing, index, last]);
 
   const onKey = (e: KeyboardEvent) => {
-    const onControl = (e.target as HTMLElement).closest('button, a');
+    const target = e.target as HTMLElement;
+    // Typing in a field (the link to copy) never moves the story.
+    if (target.closest('input, textarea, select')) return;
+    const onControl = target.closest('button, a');
     if (e.key === 'ArrowRight') go(index + 1);
     else if (e.key === 'ArrowLeft') go(index - 1);
     else if (e.key === 'Home') go(0);

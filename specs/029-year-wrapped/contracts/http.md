@@ -44,6 +44,14 @@ Signed in; CSRF and origin checks. Body `{ choice: 'public' | 'private' | 'none'
 `{ choice }`. Writes `players.wrapped_choice` and an audit row `me.wrapped_choice`. 400
 `VALIDATION_FAILED` for any other value.
 
+## `GET /me/wrapped/:year`
+
+Signed in. The member's own story for a showing edition whatever their choice, except `none`:
+`{ status: 'ok', … }` as above, or `{ status: 'none', year }`. `Cache-Control: no-store`. The public
+link answers "private" to everyone, so the story page uses this when the owner opens their own
+private link (added during implementation, 2026-12-13: a private story should still be watchable by
+its member).
+
 ## HTML for `/wrapped/*` (changed serving)
 
 `run_worker_first` includes `/wrapped/*`. The Worker serves the SPA's `index.html` from `ASSETS` with

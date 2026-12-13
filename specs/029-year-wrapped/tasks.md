@@ -176,24 +176,24 @@ is left out when unsupported.
 **Independent Test**: signed out, open a public link, an alias link (redirect), a private one and
 an unknown one (quickstart §3, §4).
 
-- [ ] T026 [P] [US4] Worker tests in `apps/worker/test/wrapped/view.test.ts` and
+- [X] T026 [P] [US4] Worker tests in `apps/worker/test/wrapped/view.test.ts` and
   `apps/worker/test/wrapped/choice.test.ts` (fail first): private → `{ status: 'private' }`; approved
   alias → `{ status: 'redirect', callsign }`; unknown callsign, no row, `none`, suspended, deleted and
   edition not showing all → the identical `{ status: 'none', year }`; `POST /api/v1/me/wrapped`
   `{ choice }` with `'public' | 'private' | 'none'` only (else 400 `VALIDATION_FAILED`), CSRF-checked,
   audit `me.wrapped_choice` `{ from, to }`; `GET /me` gains `wrapped: { choice, years }`.
-- [ ] T027 [US4] Implement in `apps/worker/src/wrapped/view.ts`,
+- [X] T027 [US4] Implement in `apps/worker/src/wrapped/view.ts`,
   `apps/worker/src/http/routes/me.ts`, and the `/me` response.
-- [ ] T028 [P] [US4] Worker tests `apps/worker/test/wrapped/og.test.ts` (fail first): for
+- [X] T028 [P] [US4] Worker tests `apps/worker/test/wrapped/og.test.ts` (fail first): for
   `/wrapped/2026/G4WRA` the served HTML has `og:title` "G4WRA's 2026 on the air", `og:description`,
   `og:image` absolute `…/api/v1/wrapped/2026/preview.png?v=<og_version>`, `og:url`, `og:type`,
   `twitter:card`; private and unknown callsigns get the generic club title; values are HTML-escaped;
   one statement; and `GET /api/v1/wrapped/:year/preview.png` (immutable cache when `v` matches,
   404 when none).
-- [ ] T029 [US4] `apps/worker/src/wrapped/og.ts` (HTMLRewriter over `ASSETS` `index.html`), the route
+- [X] T029 [US4] `apps/worker/src/wrapped/og.ts` (HTMLRewriter over `ASSETS` `index.html`), the route
   in the Worker's fetch for `/wrapped/*`, the picture route, and `run_worker_first: ["/api/*",
   "/wrapped/*"]` in `wrangler.jsonc.example` and wherever setup writes it (check `scripts/setup`).
-- [ ] T030 [US4] Web: private page ("This one's private"), the "Nothing to see here" page (same for
+- [X] T030 [US4] Web: private page ("This one's private"), the "Nothing to see here" page (same for
   every case), alias redirect with `history.replaceState`, last card for visitors ("See the club's
   year", and "See your own" when signed in), and "Copy my link". Account section "Year on the Air"
   in `apps/web/src/pages/Account.tsx` (Public / Private / Don't make one, Save, links to published
