@@ -9,6 +9,7 @@ import { useApp } from '../lib/app-state.js';
 import { api, formatUtc } from '../lib/site.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
+import { WrappedBanner } from '../wrapped/Banner.js';
 
 interface HomeContest {
   id: string;
@@ -26,6 +27,8 @@ interface HomeView {
   activity: { contest: string; callsign: string; label: string; on: string }[];
   /** 007: contests whose results came out in the last 30 days. */
   winners?: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
+  /** 029: the Year on the Air edition showing, for the banner. */
+  wrapped?: { year: number } | null;
 }
 
 /** "12 days left to upload", "1 day left", "Last day to upload". */
@@ -49,6 +52,7 @@ export function Home() {
 
   return (
     <>
+      {view?.wrapped && <WrappedBanner year={view.wrapped.year} callsign={principal?.callsign ?? null} club={config?.clubName ?? 'The club'} />}
       <PageBanner
         pill={config?.clubName ?? 'Club'}
         title={`${config?.clubName ?? 'Club'} Worked All`}

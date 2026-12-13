@@ -18,7 +18,6 @@ import { NotFound } from './pages/NotFound.js';
 import { Recover } from './pages/Recover.js';
 import { Register } from './pages/Register.js';
 import { SignIn } from './pages/SignIn.js';
-import { Upload } from './pages/Upload.js';
 
 // The rules playground loads as its own chunk (010 FR-021): other pages don't grow.
 const Playground = lazy(() => import('./pages/Playground.js'));
@@ -32,6 +31,10 @@ const Organiser = lazy(() => import('./pages/Organiser.js'));
 const OrganiserContest = lazy(() => import('./pages/OrganiserContest.js'));
 // The certificates (artwork, world map, QR encoder) load as their own chunk.
 const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
+// The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
+const Upload = lazy(() => import('./pages/Upload.js').then((m) => ({ default: m.Upload })));
+// 029: Year on the Air (the story player and its cards) loads as its own chunk.
+const MemberStory = lazy(() => import('./wrapped/Story.js'));
 const FunCertificates = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.FunCertificates })));
 
 const TITLES: Record<string, string> = {
@@ -64,38 +67,47 @@ function Routes() {
   const cards = matchPath('/contests/:id/cards', path);
   const orgContest = matchPath('/organiser/contests/:id', path);
   const secrets = matchPath('/contests/:id/secrets', path);
+  const wrapped = matchPath('/wrapped/:year/:callsign', path);
   const tabMatch =
     (['rules', 'leaderboards', 'results', 'activity', 'changelog'] as const).map((t) => ({ t, m: matchPath(`/contests/:id/${t}`, path) })).find((x) => x.m) ??
     (matchPath('/contests/:id', path) ? { t: 'overview' as const, m: matchPath('/contests/:id', path) } : null);
-  const page = orgContest
-    ? 'Organisers'
-    : secrets
-      ? 'Check the secret bonuses'
-      : cards
-        ? 'Check the Bingo cards'
-        : enter
-          ? 'Enter a contest'
-          : mine
-            ? 'Your contacts'
-            : board
-              ? 'Leaderboard'
-              : person
-                ? 'Entrant'
-                : archived
-                  ? 'Hall of Fame'
-                  : cert
-                    ? 'Certificate'
-                    : funCerts
-                      ? 'Fun certificates'
-                      : verify || path === '/verify'
-                        ? 'Verify a certificate'
-                        : revision || tabMatch
-                          ? 'Contest'
-                          : (TITLES[path] ?? 'Not found');
+  const page = wrapped
+    ? 'Year on the Air'
+    : orgContest
+      ? 'Organisers'
+      : secrets
+        ? 'Check the secret bonuses'
+        : cards
+          ? 'Check the Bingo cards'
+          : enter
+            ? 'Enter a contest'
+            : mine
+              ? 'Your contacts'
+              : board
+                ? 'Leaderboard'
+                : person
+                  ? 'Entrant'
+                  : archived
+                    ? 'Hall of Fame'
+                    : cert
+                      ? 'Certificate'
+                      : funCerts
+                        ? 'Fun certificates'
+                        : verify || path === '/verify'
+                          ? 'Verify a certificate'
+                          : revision || tabMatch
+                            ? 'Contest'
+                            : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
 
+  if (wrapped)
+    return (
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <MemberStory key={wrapped.callsign} year={wrapped.year!} callsign={wrapped.callsign!} />
+      </Suspense>
+    );
   if (orgContest)
     return (
       <Suspense fallback={<p role="status">Loading…</p>}>
@@ -146,7 +158,11 @@ function Routes() {
     case '/account':
       return <Account />;
     case '/upload':
-      return <Upload />;
+      return (
+        <Suspense fallback={<p role="status">Loading the upload page…</p>}>
+          <Upload />
+        </Suspense>
+      );
     case '/contacts/new':
       return <NewContact />;
     case '/hall-of-fame':

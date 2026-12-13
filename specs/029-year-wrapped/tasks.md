@@ -105,27 +105,30 @@ reader.
 **Independent Test**: publish on the e2e seed, open the story signed in, step through every card on
 desktop and phone, light and dark, keyboard only, reduced motion (quickstart §4).
 
-- [ ] T015 [P] [US1] Worker tests `apps/worker/test/wrapped/view.test.ts` (fail first) for
+- [X] T015 [P] [US1] Worker tests `apps/worker/test/wrapped/view.test.ts` (fail first) for
   `GET /api/v1/wrapped/:year/:callsign` public case: 200 `{ status: 'ok', year, period, club: {name},
-  member, avatar }`; ≤ 2 statements; `Cache-Control: no-cache` and an `ETag`; 400 `INVALID_INPUT`
+  member, avatar }`; ≤ 2 statements; `Cache-Control: no-cache` and an `ETag`; 400 `VALIDATION_FAILED`
   for a bad year or callsign shape. And `GET /home` gains `wrapped: { year } | null` (newest showing
   edition).
-- [ ] T016 [US1] `apps/worker/src/wrapped/view.ts` and `apps/worker/src/http/routes/wrapped.ts`
+- [X] T016 [US1] `apps/worker/src/wrapped/view.ts` and `apps/worker/src/http/routes/wrapped.ts`
   (registered in the router), plus `home` in `apps/worker/src/http/routes/public.ts`.
-- [ ] T017 [P] [US1] Theme tokens `--wa-wrap-1-from`, `--wa-wrap-1-to` … `--wa-wrap-15-*`, with dark
+- [X] T017 [P] [US1] Theme tokens `--wa-wrap-1-from`, `--wa-wrap-1-to` … `--wa-wrap-15-*`, with dark
   variants, in `apps/web/src/theme.css`; `apps/web/src/contrast.test.ts` checks the card text tokens
-  against both ends of every gradient at 4.5:1 (3:1 for large figures).
-- [ ] T018 [P] [US1] Web tests `apps/web/src/wrapped/story.test.tsx` (fail first): cards in order;
+  against both ends of every gradient at 4.5:1 (3:1 for large figures). *Done light-only: the site has
+  no dark theme (owner, 2026-12-05; `contrast.test.ts` enforces it).*
+- [X] T018 [P] [US1] Web tests `apps/web/src/wrapped/story.test.tsx` (fail first): cards in order;
   a segmented progress bar with "Card n of m"; Next/Back buttons, ArrowLeft/ArrowRight, Home/End,
   left/right halves; focus moves to each card's heading; no automatic advance; Play advances every
   6 s and any other control pauses; missing blocks leave their cards out; `short` shows the short
   version; with `prefers-reduced-motion: reduce` no animation class is applied and figures show
   final values at once.
-- [ ] T019 [US1] The lazy route chunk `apps/web/src/wrapped/` registered in the app's routes for
+- [X] T019 [US1] The lazy route chunk `apps/web/src/wrapped/` registered in the app's routes for
   `/wrapped/:year/:callsign` and `/wrapped/:year`: `Story.tsx` (the player per contracts/ui.md),
   `count-up.ts`, `wrapped.css`, and the first cards: Hello (avatar or initials over animated waves),
-  The big number, Your rhythm, and the summary card. Main chunk stays ≤ 150 KB.
-- [ ] T020 [US1] Home banner in `apps/web/src/pages/Home.tsx` (from `home.wrapped`): "Your <year> on
+  The big number, Your rhythm, and the summary card. Main chunk stays ≤ 150 KB. *The member route is
+  registered here; `/wrapped/:year` arrives with the club card (T026–T030). The upload page became
+  its own lazy chunk to make room (main chunk 150.2 → 145.0 KB locally).*
+- [X] T020 [US1] Home banner in `apps/web/src/pages/Home.tsx` (from `home.wrapped`): "Your <year> on
   the air is here" for a signed-in member, else "<club>'s <year> on the air"; dismissible for the
   visit. Test in `apps/web/src/pages/home.test.tsx`.
 
@@ -176,7 +179,7 @@ an unknown one (quickstart §3, §4).
   `apps/worker/test/wrapped/choice.test.ts` (fail first): private → `{ status: 'private' }`; approved
   alias → `{ status: 'redirect', callsign }`; unknown callsign, no row, `none`, suspended, deleted and
   edition not showing all → the identical `{ status: 'none', year }`; `POST /api/v1/me/wrapped`
-  `{ choice }` with `'public' | 'private' | 'none'` only (else 400 `INVALID_INPUT`), CSRF-checked,
+  `{ choice }` with `'public' | 'private' | 'none'` only (else 400 `VALIDATION_FAILED`), CSRF-checked,
   audit `me.wrapped_choice` `{ from, to }`; `GET /me` gains `wrapped: { choice, years }`.
 - [ ] T027 [US4] Implement in `apps/worker/src/wrapped/view.ts`,
   `apps/worker/src/http/routes/me.ts`, and the `/me` response.

@@ -16,7 +16,7 @@ function block(selector: string): Record<string, string> {
   const open = css.indexOf('{', start);
   const close = css.indexOf('}', open);
   const out: Record<string, string> = {};
-  for (const m of css.slice(open + 1, close).matchAll(/(--wa-[a-z-]+)\s*:\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
+  for (const m of css.slice(open + 1, close).matchAll(/(--wa-[a-z0-9-]+)\s*:\s*([^;]+);/g)) out[m[1]!] = m[2]!.trim();
   return out;
 }
 
@@ -137,6 +137,68 @@ const PAIRS: [string, string, number, string][] = [
   ['--wa-cert-muted', '--wa-cert-map-own', 4.5, 'small print over the map’s own continent'],
   ['--wa-cert-muted', '--wa-cert-map', 4.5, 'small print over the map'],
   ['--wa-cert-qr', '--wa-cert-panel', 7, 'the QR code'],
+  // 029: Year on the Air: words on both ends of every card's gradient; the gold accent is only
+  // used for large figures (3:1).
+  ['--wa-on-wrap', '--wa-wrap-1-from', 4.5, 'Hello card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-1-from', 3, 'Hello card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-1-to', 4.5, 'Hello card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-1-to', 3, 'Hello card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-2-from', 4.5, 'The big number card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-2-from', 3, 'The big number card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-2-to', 4.5, 'The big number card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-2-to', 3, 'The big number card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-3-from', 4.5, 'Your rhythm card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-3-from', 3, 'Your rhythm card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-3-to', 4.5, 'Your rhythm card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-3-to', 3, 'Your rhythm card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-4-from', 4.5, 'Bands card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-4-from', 3, 'Bands card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-4-to', 4.5, 'Bands card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-4-to', 3, 'Bands card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-5-from', 4.5, 'Modes card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-5-from', 3, 'Modes card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-5-to', 4.5, 'Modes card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-5-to', 3, 'Modes card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-6-from', 4.5, 'Around the world card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-6-from', 3, 'Around the world card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-6-to', 4.5, 'Around the world card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-6-to', 3, 'Around the world card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-7-from', 4.5, 'New for you card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-7-from', 3, 'New for you card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-7-to', 4.5, 'New for you card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-7-to', 3, 'New for you card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-8-from', 4.5, 'Furthest contact card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-8-from', 3, 'Furthest contact card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-8-to', 4.5, 'Furthest contact card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-8-to', 3, 'Furthest contact card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-9-from', 4.5, 'Rarest catch card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-9-from', 3, 'Rarest catch card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-9-to', 4.5, 'Rarest catch card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-9-to', 3, 'Rarest catch card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-10-from', 4.5, 'Your QSO buddy card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-10-from', 3, 'Your QSO buddy card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-10-to', 4.5, 'Your QSO buddy card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-10-to', 3, 'Your QSO buddy card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-11-from', 4.5, 'Grid squares card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-11-from', 3, 'Grid squares card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-11-to', 4.5, 'Grid squares card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-11-to', 3, 'Grid squares card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-12-from', 4.5, 'Out and about card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-12-from', 3, 'Out and about card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-12-to', 4.5, 'Out and about card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-12-to', 3, 'Out and about card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-13-from', 4.5, 'Your schemes card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-13-from', 3, 'Your schemes card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-13-to', 4.5, 'Your schemes card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-13-to', 3, 'Your schemes card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-14-from', 4.5, 'Your on-air personality card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-14-from', 3, 'Your on-air personality card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-14-to', 4.5, 'Your on-air personality card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-14-to', 3, 'Your on-air personality card big figure (to)'],
+  ['--wa-on-wrap', '--wa-wrap-15-from', 4.5, 'Your year in one picture card text (from)'],
+  ['--wa-wrap-accent', '--wa-wrap-15-from', 3, 'Your year in one picture card big figure (from)'],
+  ['--wa-on-wrap', '--wa-wrap-15-to', 4.5, 'Your year in one picture card text (to)'],
+  ['--wa-wrap-accent', '--wa-wrap-15-to', 3, 'Your year in one picture card big figure (to)'],
 ];
 
 describe.each([['light', light]])('the %s theme', (_name, t) => {

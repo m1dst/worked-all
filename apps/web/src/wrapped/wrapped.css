@@ -1,0 +1,265 @@
+/* 029: Year on the Air. Colours come only from theme.css tokens. */
+.wrap-page {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+.wrap-message {
+  padding: 2rem 0;
+}
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.wrap-progress {
+  display: flex;
+  gap: 4px;
+}
+.wrap-progress > span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--wa-line);
+  position: relative;
+  overflow: hidden;
+}
+.wrap-progress > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: var(--wa-blue);
+}
+.wrap-progress > .wrap-progress--done::after,
+.wrap-progress > .wrap-progress--now::after {
+  transform: scaleX(1);
+}
+.wrap-progress > .wrap-progress--playing::after {
+  transform: scaleX(1);
+}
+.wrap--animate .wrap-progress > .wrap-progress--playing::after {
+  animation: wrap-fill 6s linear;
+}
+@keyframes wrap-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.wrap-card {
+  position: relative;
+  min-height: min(70vh, 40rem);
+  border-radius: var(--wa-radius);
+  color: var(--wa-on-wrap);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+.wrap--animate .wrap-card {
+  animation: wrap-in 0.35s ease-out;
+}
+@keyframes wrap-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.wrap-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 1;
+  cursor: pointer;
+}
+.wrap-half--back {
+  left: 0;
+}
+.wrap-half--next {
+  right: 0;
+}
+.wrap-card-content {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: inherit;
+  text-align: center;
+}
+.wrap-card-content a,
+.wrap-card-content button {
+  pointer-events: auto;
+}
+.wrap-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  line-height: 1.15;
+  color: var(--wa-on-wrap);
+}
+.wrap-title:focus-visible {
+  outline: 3px solid var(--wa-on-wrap);
+  outline-offset: 4px;
+}
+.wrap-figure {
+  display: block;
+  font-size: clamp(3rem, 14vw, 5rem);
+  font-weight: 800;
+  color: var(--wa-wrap-accent);
+  font-variant-numeric: tabular-nums;
+}
+.wrap-lead {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.wrap-line {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.wrap-hello-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 12rem;
+  height: 12rem;
+}
+.wrap-hello-art .avatar {
+  position: relative;
+}
+.wrap-waves {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--wa-wrap-soft);
+  stroke-width: 3;
+}
+.wrap--animate .wrap-waves circle {
+  transform-origin: center;
+  animation: wrap-wave 2.4s ease-out infinite;
+}
+.wrap--animate .wrap-waves circle:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.wrap--animate .wrap-waves circle:nth-child(3) {
+  animation-delay: 1.6s;
+}
+@keyframes wrap-wave {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+.wrap-bars {
+  width: 100%;
+  height: 10rem;
+}
+.wrap-bar {
+  fill: var(--wa-wrap-soft);
+}
+.wrap-bar--top {
+  fill: var(--wa-wrap-accent);
+}
+.wrap-bar-labels {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.wrap-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0;
+}
+.wrap-summary > div {
+  background: var(--wa-wrap-softer);
+  border-radius: var(--wa-radius);
+  padding: 0.75rem;
+}
+.wrap-summary dt {
+  font-size: 0.9rem;
+}
+.wrap-summary dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--wa-wrap-accent);
+}
+
+.wrap-controls {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.wrap-button {
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+}
+.wrap-card--1 {
+  background: linear-gradient(160deg, var(--wa-wrap-1-from), var(--wa-wrap-1-to));
+}
+.wrap-card--2 {
+  background: linear-gradient(160deg, var(--wa-wrap-2-from), var(--wa-wrap-2-to));
+}
+.wrap-card--3 {
+  background: linear-gradient(160deg, var(--wa-wrap-3-from), var(--wa-wrap-3-to));
+}
+.wrap-card--4 {
+  background: linear-gradient(160deg, var(--wa-wrap-4-from), var(--wa-wrap-4-to));
+}
+.wrap-card--5 {
+  background: linear-gradient(160deg, var(--wa-wrap-5-from), var(--wa-wrap-5-to));
+}
+.wrap-card--6 {
+  background: linear-gradient(160deg, var(--wa-wrap-6-from), var(--wa-wrap-6-to));
+}
+.wrap-card--7 {
+  background: linear-gradient(160deg, var(--wa-wrap-7-from), var(--wa-wrap-7-to));
+}
+.wrap-card--8 {
+  background: linear-gradient(160deg, var(--wa-wrap-8-from), var(--wa-wrap-8-to));
+}
+.wrap-card--9 {
+  background: linear-gradient(160deg, var(--wa-wrap-9-from), var(--wa-wrap-9-to));
+}
+.wrap-card--10 {
+  background: linear-gradient(160deg, var(--wa-wrap-10-from), var(--wa-wrap-10-to));
+}
+.wrap-card--11 {
+  background: linear-gradient(160deg, var(--wa-wrap-11-from), var(--wa-wrap-11-to));
+}
+.wrap-card--12 {
+  background: linear-gradient(160deg, var(--wa-wrap-12-from), var(--wa-wrap-12-to));
+}
+.wrap-card--13 {
+  background: linear-gradient(160deg, var(--wa-wrap-13-from), var(--wa-wrap-13-to));
+}
+.wrap-card--14 {
+  background: linear-gradient(160deg, var(--wa-wrap-14-from), var(--wa-wrap-14-to));
+}
+.wrap-card--15 {
+  background: linear-gradient(160deg, var(--wa-wrap-15-from), var(--wa-wrap-15-to));
+}

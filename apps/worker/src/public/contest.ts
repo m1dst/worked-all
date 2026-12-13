@@ -15,6 +15,7 @@ import { cachedJson } from './cache.js';
 import { countriesList, type CountryItem } from './countries.js';
 import { contestVersionStmt } from './versions.js';
 import { rulesBingo } from './bingo.js';
+import { SHOWING_SQL } from '../wrapped/view.js';
 
 interface ContestRow {
   id: string;
@@ -41,6 +42,8 @@ export interface HomeView {
   activity: ActivityLine[];
   /** 007 (FR-024): contests whose results were published in the last 30 days, with their winners. */
   winners: { id: string; title: string; publishedAt: string; awards: { title: string; callsigns: string[] }[] }[];
+  /** 029: the newest Year on the Air edition showing, for the banner; null when none is. */
+  wrapped: { year: number } | null;
 }
 
 const WINNERS_DAYS = 30;
@@ -131,7 +134,13 @@ export async function homeView(db: D1Database, now: number): Promise<HomeView> {
       top: top.map((t) => ({ rank: t.rank, callsign: t.callsign, total: t.total })),
     });
   }
-  return { contests, activity: await recentActivity(db, { limit: 10 }), winners: await recentWinners(db, now) };
+  const showing = await db.prepare(SHOWING_SQL).first<{ year: number }>();
+  return {
+    contests,
+    activity: await recentActivity(db, { limit: 10 }),
+    winners: await recentWinners(db, now),
+    wrapped: showing ? { year: showing.year } : null,
+  };
 }
 
 export interface ContestView {

@@ -15,6 +15,7 @@ import { REVEALED_SECRETS_SQL } from '../../contests/secrets.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
 import { cardsView } from '../../public/bingo.js';
 import { codes } from '../errors.js';
+import { SHOWING_SQL } from '../../wrapped/view.js';
 import { RULES_TEXT_VERSION } from '@worked-all/rules-engine';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -62,8 +63,11 @@ const contestId = (c: RequestContext<WorkerEnv>) => {
 };
 
 async function home(c: RequestContext<WorkerEnv>): Promise<Response> {
-  // The hour is part of the version: "taking uploads" changes when uploads close.
-  const version = c.env.DB.prepare(`SELECT (${SITE_VERSION_SQL}) || '|' || ?1 AS v`).bind(Math.floor(c.now / 3600));
+  // The hour is part of the version: "taking uploads" changes when uploads close. 029: so is the
+  // Year on the Air edition showing, for the banner.
+  const version = c.env.DB.prepare(
+    `SELECT (${SITE_VERSION_SQL}) || '|' || ?1 || '|' || COALESCE((SELECT year || ':' || published_at FROM (${SHOWING_SQL})), '') AS v`,
+  ).bind(Math.floor(c.now / 3600));
   return serve(c, 'home', version, () => homeView(c.env.DB, c.now), 'Not found.');
 }
 

@@ -14,7 +14,7 @@ member) and read the member row with the edition.
 | Approved alias of a member with a row | 200 | `{ status: 'redirect', callsign: '<registered>' }` |
 | Anything else (unknown callsign, no row, `none`, suspended, deleted, edition not showing) | 200 | `{ status: 'none', year }` |
 
-`:year` must be 4 digits and `:callsign` a valid callsign shape, otherwise 400 `INVALID_INPUT`.
+`:year` must be 4 digits and `:callsign` a valid callsign shape, otherwise 400 `VALIDATION_FAILED`.
 `Cache-Control: no-cache` with an `ETag` (R15). `MemberYear` is in data-model.md.
 
 ## `GET /wrapped/:year`
@@ -42,7 +42,7 @@ this member.
 
 Signed in; CSRF and origin checks. Body `{ choice: 'public' | 'private' | 'none' }`. 200
 `{ choice }`. Writes `players.wrapped_choice` and an audit row `me.wrapped_choice`. 400
-`INVALID_INPUT` for any other value.
+`VALIDATION_FAILED` for any other value.
 
 ## HTML for `/wrapped/*` (changed serving)
 

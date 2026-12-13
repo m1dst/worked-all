@@ -168,6 +168,42 @@
   --wa-cert-path-a: #22d3ee;
   --wa-cert-path-b: #f472b6;
   --wa-cert-path-c: #facc15;
+  /* 029: Year on the Air. One deep gradient per card (in card order), white words over it and a
+     gold accent for the big figures; the bars and waves use translucent white. */
+  --wa-on-wrap: #ffffff;
+  --wa-wrap-accent: #fde68a;
+  --wa-wrap-soft: rgb(255 255 255 / 22%);
+  --wa-wrap-softer: rgb(255 255 255 / 10%);
+  --wa-wrap-1-from: #3b1a78;
+  --wa-wrap-1-to: #1d4ed8;
+  --wa-wrap-2-from: #b91c1c;
+  --wa-wrap-2-to: #7e22ce;
+  --wa-wrap-3-from: #0f766e;
+  --wa-wrap-3-to: #1d4ed8;
+  --wa-wrap-4-from: #c2410c;
+  --wa-wrap-4-to: #b91c1c;
+  --wa-wrap-5-from: #7e22ce;
+  --wa-wrap-5-to: #be185d;
+  --wa-wrap-6-from: #1e40af;
+  --wa-wrap-6-to: #0f766e;
+  --wa-wrap-7-from: #15803d;
+  --wa-wrap-7-to: #0f766e;
+  --wa-wrap-8-from: #0a1a3f;
+  --wa-wrap-8-to: #1c3474;
+  --wa-wrap-9-from: #be185d;
+  --wa-wrap-9-to: #7e22ce;
+  --wa-wrap-10-from: #c2410c;
+  --wa-wrap-10-to: #be185d;
+  --wa-wrap-11-from: #334155;
+  --wa-wrap-11-to: #1d4ed8;
+  --wa-wrap-12-from: #15803d;
+  --wa-wrap-12-to: #3f6212;
+  --wa-wrap-13-from: #9a3412;
+  --wa-wrap-13-to: #7a4b00;
+  --wa-wrap-14-from: #6d28d9;
+  --wa-wrap-14-to: #be185d;
+  --wa-wrap-15-from: #0b2a4a;
+  --wa-wrap-15-to: #7e22ce;
 
   --wa-radius: 12px;
   --wa-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
