@@ -409,7 +409,7 @@ check, and the open schemes are re-scored.
 3. Pull and check.
 4. Standings match an upload of the stub's current records (SC-006).
 
-- [ ] T042 [P] [US4] Write failing tests in `apps/worker/test/qrz/changes.test.ts` for
+- [X] T042 [P] [US4] Write failing tests in `apps/worker/test/qrz/changes.test.ts` for
   `applyChanged(db, link, page)` and `applyLogids(db, link, ids, window)` in
   `apps/worker/src/qrz/changes.ts`:
   - **Changed records:**
@@ -424,13 +424,13 @@ check, and the open schemes are re-scored.
   - **Afterwards:** an entrant re-score is queued for schemes open for uploads only. A closed or
     published scheme's results are unchanged (US4-6).
   - Each statement stays under 100 bound parameters.
-- [ ] T043 [US4] Implement `apps/worker/src/qrz/changes.ts`. Then:
+- [X] T043 [US4] Implement `apps/worker/src/qrz/changes.ts`. Then:
   - the job (`job.ts`) runs the changed-records sequence after the first pull, from the day before
     the last pull (research R1);
   - the weekly check runs `TYPE:LOGIDS` from `pull_state` phase `check`, then sets `check_due_at`
     = now + 7 d ± 12 h and audits `qrz.check`;
   - `last_changed` is recorded.
-- [ ] T044 [US4] In the browser:
+- [X] T044 [US4] In the browser:
   - `pullDevice` asks for changed records (research R1), and `mode: 'check'` fetches `TYPE:LOGIDS`;
   - the browser compares the logids against the ones the site holds. Add
     `GET /me/qrz/links/:id/logids?after=n` to `qrz.ts`, paged by 1,000 ids, with tests written
@@ -439,9 +439,25 @@ check, and the open schemes are re-scored.
   - after the import, `removed` and the new pairs go to `/records`.
 
   Web tests are written first.
-- [ ] T045 [US4] Golden test (SC-006) in `changes.test.ts`: after an edit and a deletion, a pull
+- [X] T045 [US4] Golden test (SC-006) in `changes.test.ts`: after an edit and a deletion, a pull
   and a check, the standings equal an upload of the stub's current records. This holds for both
   stored-key and device paths.
+
+**As built (US4)**:
+
+- There is no `changes.ts`. The work was already done by `records.ts` (`replacedFingerprints`,
+  `removedFingerprints`, `excludeIfOrphaned`), `processPage` in `pull.ts`, and the job's `m` and
+  `c` states in `job.ts`.
+- `changes.test.ts` tests the behaviour end to end, including both SC-006 goldens.
+- Two gaps came to light and are fixed:
+  - A held record edited to another station now drops its row and sets the old contact aside, on
+    both paths.
+  - Device imports are named `qrz:<callsign>` by `/records`, because the import protocol drops the
+    colon. Before this, on the device path, edited or deleted contacts weren't set aside.
+- An unchanged record fetched again by `MODSINCE` writes no contact, credit, exclusion, re-score or
+  `qrz_records` change. The import record and the pull's audit line are still written.
+- US4-6 (closed or published schemes unchanged) is covered in `records.test.ts`.
+- The browser counts edits through the new `GET …/held`. A deletion check asks before removing.
 
 ## Phase 7: Polish & cross-cutting
 

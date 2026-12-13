@@ -11,7 +11,7 @@ import { qrzRecords } from '@sdarc/radio-kit/qrz';
 import type { RefStore } from '../refdata/d1-store.js';
 import { RECORDS_PER_BATCH } from '../scoring/limits.js';
 import { createScoringStore, type ContestOutcome } from '../scoring/store.js';
-import { excludeIfOrphaned, linkRecords, queueQrzRescore, replacedFingerprints, type LogidPair } from './records.js';
+import { deleteLogidsStmt, excludeIfOrphaned, linkRecords, queueQrzRescore, removedFingerprints, replacedFingerprints, type LogidPair } from './records.js';
 
 /** Records asked of QRZ per request: one page is one import batch (R3; T020 may lower it). */
 export const QRZ_PAGE = RECORDS_PER_BATCH;
@@ -95,16 +95,22 @@ export async function processPage(db: D1Database, refStore: RefStore, link: Page
 
   // FR-008b: which log id brought which contact. An edited record (a known log id, a new
   // fingerprint) replaces its contact; the old one is set aside unless something still sends it.
+  // A refused record (now another station's, say) whose log id the site holds no longer sends
+  // that contact: its row goes, and the contact is set aside as for a deletion.
   const fps = store.fingerprints();
   const pairs: LogidPair[] = [];
+  const refused: number[] = [];
   records.forEach((x, i) => {
     const fp = fps.get(i);
     if (fp) pairs.push([x.logid, fp]);
+    else refused.push(x.logid);
   });
-  if (!pairs.length) return { ...base, changed: 0 };
-  const old = await replacedFingerprints(db, link.id, pairs);
-  const writes = [linkRecords(db, link, pairs)];
+  const [replaced, gone] = await Promise.all([replacedFingerprints(db, link.id, pairs), removedFingerprints(db, link.id, refused)]);
+  const old = [...new Set([...replaced, ...gone])];
+  const writes: D1PreparedStatement[] = [];
+  if (pairs.length) writes.push(linkRecords(db, link, pairs));
+  if (gone.length) writes.push(deleteLogidsStmt(db, link.id, refused));
   if (old.length) writes.push(excludeIfOrphaned(db, link.player_id, old, r.status.id, ctx.now), queueQrzRescore(db, link.player_id, ctx.now));
-  await db.batch(writes);
+  if (writes.length) await db.batch(writes);
   return { ...base, changed: old.length };
 }

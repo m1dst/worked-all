@@ -263,6 +263,24 @@ describe('/me/qrz', () => {
       expect(out.map((x) => x.fingerprint)).toEqual(['M1ABC|G4WRA|a', 'M1ABC|G4WRA|b']);
     });
 
+    it('gives the fingerprints it holds for given log ids, for the preview to count edits (US4-5)', async () => {
+      await c.post(`/me/qrz/links/${id}/records`, {
+        pairs: [
+          { logid: 1, fingerprint: 'M1ABC|G4WRA|a' },
+          { logid: 2, fingerprint: 'M1ABC|G4WRA|b' },
+        ],
+      });
+      expect((await c.get(`/me/qrz/links/${id}/held?logids=2,1,9`)).json).toEqual({
+        pairs: [
+          [1, 'M1ABC|G4WRA|a'],
+          [2, 'M1ABC|G4WRA|b'],
+        ],
+      });
+      expect((await c.get(`/me/qrz/links/${id}/held?logids=`)).json).toEqual({ pairs: [] });
+      for (const bad of ['x', '1,-2', Array.from({ length: 251 }, (_, i) => i + 1).join(',')])
+        expect((await c.get(`/me/qrz/links/${id}/held?logids=${bad}`)).json.error.code).toBe('VALIDATION_FAILED');
+    });
+
     it('a pull sent in parts is recorded once, by its last part', async () => {
       await c.post(`/me/qrz/links/${id}/records`, { pairs: [{ logid: 1, fingerprint: 'M1ABC|G4WRA|a' }], fetched: 2, added: 2, more: true });
       await c.post(`/me/qrz/links/${id}/records`, { pairs: [{ logid: 2, fingerprint: 'M1ABC|G4WRA|b' }], fetched: 2, added: 2 });

@@ -21,6 +21,8 @@ import { savePosition } from '../upload/qrz/device-keys.js';
 /** What the preview reads: a file, or (032) what a QRZ pull found. */
 type Source = { kind: 'file'; file: File } | { kind: 'qrz'; pull: QrzPull };
 const QRZ_CHUNK = 500;
+/** Log ids per `held` request. */
+const QRZ_HELD = 250;
 
 const REASONS: Record<string, string> = {
   OUTSIDE_OPEN_CONTESTS: "outside every open contest's dates, bands and modes",
@@ -169,6 +171,9 @@ export function Upload() {
   const sourceRef = useRef<Source | null>(null);
   /** 032: a QRZ pull waiting to be recorded once its contacts are sent (or there are none). */
   const qrzRef = useRef<QrzPull | null>(null);
+  /** 032 US4-5: contacts a pull found changed on QRZ, and a deletion check waiting for the member's word. */
+  const [qrzChanged, setQrzChanged] = useState(0);
+  const [qrzCheck, setQrzCheck] = useState<QrzPull | null>(null);
   const heldCache = useRef(new Map<string, string[]>());
   const customRef = useRef<CustomValues>({});
 
@@ -219,13 +224,20 @@ export function Upload() {
     if (!pull || !principal) return;
     qrzRef.current = null;
     const pairs = pull.mode === 'check' ? [] : pairsOf(pull);
-    const parts = Math.max(1, Math.ceil(pairs.length / QRZ_CHUNK), Math.ceil(pull.removed.length / QRZ_CHUNK));
+    // A held record that is no longer one of the member's contacts (edited to another station, say)
+    // no longer sends its old contact: it goes as a deletion does.
+    const paired = new Set(pairs.map((x) => x.logid));
+    const removed =
+      pull.mode === 'check'
+        ? pull.removed
+        : [...pull.removed, ...pull.records.filter((r) => r.logid <= pull.link.maxLogid && !paired.has(r.logid)).map((r) => r.logid)];
+    const parts = Math.max(1, Math.ceil(pairs.length / QRZ_CHUNK), Math.ceil(removed.length / QRZ_CHUNK));
     let excluded = 0;
     for (let i = 0; i < parts; i++) {
       const r = await api.post<{ linked: number; excluded: number; removed: number }>(`/me/qrz/links/${pull.link.id}/records`, {
         ...(importId ? { importId } : {}),
         pairs: pairs.slice(i * QRZ_CHUNK, (i + 1) * QRZ_CHUNK),
-        removed: pull.removed.slice(i * QRZ_CHUNK, (i + 1) * QRZ_CHUNK),
+        removed: removed.slice(i * QRZ_CHUNK, (i + 1) * QRZ_CHUNK),
         fetched: pull.fetched,
         added,
         lastLogid: pull.highestLogid,
@@ -237,21 +249,59 @@ export function Upload() {
     return excluded;
   };
 
-  /** 032: what a QRZ pull found. A deletion check is recorded at once; records are previewed like a file. */
-  const pulled = async (pull: QrzPull) => {
+  /** 032 US4-5: how many pulled records the site holds with another fingerprint (edited on QRZ). */
+  const changedOf = async (pull: QrzPull) => {
+    const mine = pairsOf(pull).filter((x) => x.logid <= pull.link.maxLogid);
+    let n = 0;
+    for (let i = 0; i < mine.length; i += QRZ_HELD) {
+      const part = mine.slice(i, i + QRZ_HELD);
+      const held = await api.get<{ pairs: [number, string][] }>(`/me/qrz/links/${pull.link.id}/held?logids=${part.map((x) => x.logid).join(',')}`);
+      const was = new Map(held.pairs);
+      n += part.filter((x) => was.has(x.logid) && was.get(x.logid) !== x.fingerprint).length;
+    }
+    return n;
+  };
+
+  /** 032: a deletion check the member agreed to: removes what QRZ no longer has. */
+  const confirmCheck = async () => {
+    const pull = qrzCheck;
+    if (!pull) return;
+    setQrzCheck(null);
     qrzRef.current = pull;
+    try {
+      const n = await finishQrz(null, 0);
+      setStatus(`${plural(pull.removed.length, 'contact')} deleted on QRZ; ${plural(n ?? 0, 'contact')} set aside.`);
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  };
+
+  /** 032: what a QRZ pull found. A deletion check asks before removing; records are previewed like a file. */
+  const pulled = async (pull: QrzPull) => {
+    setQrzCheck(null);
+    setQrzChanged(0);
     if (pull.mode === 'check') {
+      if (pull.removed.length) {
+        setStatus('');
+        setQrzCheck(pull);
+        return;
+      }
+      qrzRef.current = pull;
       try {
-        const n = await finishQrz(null, 0);
-        setStatus(
-          pull.removed.length
-            ? `${plural(pull.removed.length, 'contact')} deleted on QRZ; ${plural(n ?? 0, 'contact')} set aside.`
-            : 'Nothing was deleted on QRZ.',
-        );
+        await finishQrz(null, 0);
+        setStatus('Nothing was deleted on QRZ.');
       } catch (e) {
         setError(api.errorText(e));
       }
       return;
+    }
+    qrzRef.current = pull;
+    if (pull.mode === 'new' && pull.link.maxLogid > 0) {
+      try {
+        setQrzChanged(await changedOf(pull));
+      } catch {
+        // Only the preview's count: the pull goes on without it.
+      }
     }
     if (pull.mode === 'whole') {
       setMode('replace');
@@ -263,6 +313,7 @@ export function Upload() {
   const previewFrom = async (source: Source, how: { mode: 'merge' | 'replace'; ids: string[] | null } = { mode, ids: replaceIds }) => {
     if (!boot || !principal) return;
     sourceRef.current = source;
+    if (source.kind === 'file') setQrzChanged(0);
     const name = source.kind === 'file' ? source.file.name : `QRZ.com (${source.pull.link.callsign})`;
     setError(null);
     setPreview(null);
@@ -489,12 +540,31 @@ export function Upload() {
         {status}
       </p>
 
+      {qrzCheck && (
+        <Notice tone="warn">
+          <p>
+            {qrzCheck.removed.length === 1
+              ? '1 contact was deleted on QRZ. It will be removed from the contests still open for uploads.'
+              : `${plural(qrzCheck.removed.length, 'contact')} were deleted on QRZ. They will be removed from the contests still open for uploads.`}
+          </p>
+          <p className="row">
+            <button type="button" className="btn btn--primary" onClick={() => void confirmCheck()}>
+              Remove from my contests
+            </button>{' '}
+            <button type="button" className="btn" onClick={() => setQrzCheck(null)}>
+              Not now
+            </button>
+          </p>
+        </Notice>
+      )}
+
       {preview && phase !== 'done' && (
         <section aria-labelledby="preview-heading">
           <h2 id="preview-heading">What this log adds (preview)</h2>
           <p>
             {plural(preview.records, 'contact')} in the file; {plural(preview.toSend.length, 'contact')} can be sent.
           </p>
+          {qrzChanged > 0 && <p>{plural(qrzChanged, 'contact')} changed on QRZ since the last pull.</p>}
           <fieldset className="choices" disabled={phase === 'sending'}>
             <legend>What should this upload do?</legend>
             <label className="check">

@@ -282,7 +282,12 @@ async function records(c: RequestContext<WorkerEnv>): Promise<Response> {
   const [replaced, gone] = await Promise.all([replacedFingerprints(db, link.id, pairs), removedFingerprints(db, link.id, removed)]);
   const orphans = [...new Set([...replaced, ...gone])];
   const writes: D1PreparedStatement[] = [];
+  // The import protocol keeps only plain characters of a source, so the browser's `qrz:CALL`
+  // arrives without its colon: name the import as the stored-key path does, so the contacts it
+  // brought count as QRZ's when their records change or go (excludeIfOrphaned).
+  if (importId) writes.push(db.prepare('UPDATE imports SET source = ?2 WHERE id = ?1').bind(importId, `qrz:${link.callsign}`));
   if (removed.length) writes.push(deleteLogidsStmt(db, link.id, removed));
+  const linkAt = writes.length;
   if (pairs.length) writes.push(linkRecords(db, link, pairs));
   const excludeAt = writes.length;
   if (orphans.length) writes.push(excludeIfOrphaned(db, p.playerId, orphans, importId, c.now));
@@ -301,7 +306,7 @@ async function records(c: RequestContext<WorkerEnv>): Promise<Response> {
   const done = await db.batch(writes);
   const excluded = orphans.length ? (done[excludeAt]?.meta.changes ?? 0) : 0;
   if (excluded) await queueQrzRescore(db, p.playerId, c.now).run();
-  const linked = pairs.length ? (done[removed.length ? 1 : 0]?.meta.changes ?? 0) : 0;
+  const linked = pairs.length ? (done[linkAt]?.meta.changes ?? 0) : 0;
   return jsonResponse({ linked, excluded, removed: removed.length });
 }
 
@@ -318,6 +323,26 @@ async function logids(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse({ ids, next: r.results.length > LOGIDS_PAGE ? r.results[LOGIDS_PAGE]!.logid : null });
 }
 
+/** At most this many log ids in one `held` request. */
+const HELD_MAX = 250;
+
+/** The fingerprints the site holds for given log ids of a device link: the preview counts edits by them (US4-5). */
+async function held(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const p = await auth.requireSession(c);
+  const link = await deviceLink(c, p.playerId, linkIdOf(c));
+  const raw = c.url.searchParams.get('logids') ?? '';
+  const ids = raw ? raw.split(',').map(Number) : [];
+  if (ids.length > HELD_MAX || ids.some((n) => !Number.isSafeInteger(n) || n < 0))
+    throw codes.fail('VALIDATION_FAILED', `logids must be up to ${HELD_MAX} whole numbers.`, { field: 'logids' });
+  if (!ids.length) return jsonResponse({ pairs: [] });
+  const r = await c.env.DB.prepare(
+    'SELECT logid, fingerprint FROM qrz_records WHERE link_id = ?1 AND logid IN (SELECT value FROM json_each(?2)) ORDER BY logid',
+  )
+    .bind(link.id, JSON.stringify(ids))
+    .all<{ logid: number; fingerprint: string }>();
+  return jsonResponse({ pairs: r.results.map((x) => [x.logid, x.fingerprint]) });
+}
+
 export function registerQrzRoutes(router: Router<WorkerEnv>): void {
   router.get('/me/qrz', overview);
   router.post('/me/qrz/links', add);
@@ -327,4 +352,5 @@ export function registerQrzRoutes(router: Router<WorkerEnv>): void {
   router.post('/me/qrz/fetch', relay);
   router.post('/me/qrz/links/:id/records', records);
   router.get('/me/qrz/links/:id/logids', logids);
+  router.get('/me/qrz/links/:id/held', held);
 }

@@ -133,6 +133,12 @@ Request:
 
 Response: `{linked, excluded, removed}`.
 
+As built: when `importId` names one of the member's imports, the server sets its source to
+`qrz:<callsign>`. The import protocol drops the colon from the browser's `qrz:CALL`, and without
+it the contacts that import brought wouldn't count as QRZ's when their records later change or go.
+The browser also sends as `removed` any pulled record whose log id the site holds but which is no
+longer one of the member's contacts (edited to another station, say).
+
 ## POST /me/qrz/links/:id/pull (site links, "Pull now")
 
 Sets `next_due_at = now` and, if CPU allows, processes the first page inline. It never pulls
@@ -149,3 +155,10 @@ Response: `202 {pulling: true, added?}`.
 Response: `{ids: number[], next: number|null}`. The ids are the QRZ log ids the site holds for the
 link, from `after` upwards, ascending, 1,000 per page. The browser compares them with QRZ's
 `TYPE:LOGIDS` list and sends the missing ones as `removed` to `/records`.
+
+## GET /me/qrz/links/:id/held?logids=1,2,… (device links, the preview's edit count)
+
+Added in T044 (US4-5). Response: `{pairs: [logid, fingerprint][]}`, the fingerprints the site
+holds for up to 250 of the link's log ids, ascending. The upload page compares them with the pulled
+records' fingerprints and shows "N contacts changed on QRZ since the last pull." in the preview.
+More than 250 ids, or anything but whole numbers, gives `400 VALIDATION_FAILED`.

@@ -31,6 +31,12 @@ two buttons.
   work as for a file.
 - **Errors** are shown as plain sentences per `QRZ_*` code.
 
+  As built (T044): the preview's line reads "N contacts changed on QRZ since the last pull.".
+  Deletions come from **Check for deletions**, which has no records to preview. It asks first:
+  "N contacts were deleted on QRZ. They will be removed from the contests still open for
+  uploads.", with **Remove from my contests** and **Not now**. A check that finds nothing is
+  recorded at once ("Nothing was deleted on QRZ.").
+
 ## Account page: "QRZ logbooks" section
 
 It sits after "Your other callsigns". Each link has:

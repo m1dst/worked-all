@@ -1,5 +1,8 @@
 /** 032 T028: "Pull from QRZ" on the upload page: add, pull, preview, send, remove, errors (contracts/ui.md; US1). */
+import { recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { compileCountryTable, parseCountryFile } from '@sdarc/radio-kit/dxcc';
+import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
+import { qrzRecords } from '@sdarc/radio-kit/qrz';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -234,4 +237,94 @@ describe('Pull from QRZ', () => {
     await waitFor(() => expect(api.calls.find((c) => c.path === '/me/qrz/links/7' && c.method === 'POST')?.body).toEqual({ callsign: 'G4OED' }));
     expect(p.getByRole('button', { name: 'Remove' })).toBeTruthy();
   });
+
+  it('a later pull counts the contacts changed on QRZ in the preview (US4-5)', async () => {
+    const pulledAt = Date.UTC(2027, 10, 30) / 1000;
+    localStorage.setItem('wa.qrz.G4OED.7', JSON.stringify({ key: KEY, lastLogid: 102, lastPullAt: pulledAt }));
+    // New records first (none), then those changed since the day before the last pull.
+    const relay: Route = (body) =>
+      (body as { options: { modSince?: string } }).options.modSince ? { json: { kind: 'records', adif: ADIF, count: 2 } } : { json: { kind: 'empty' } };
+    // 101 was held with another fingerprint (edited on QRZ); 102 is held as it is.
+    const api = fakeApi({
+      ...routes({ links: [{ ...LINK, maxLogid: 102, lastPullAt: pulledAt }], relay }),
+      'GET /me/qrz/links/7/held': () => ({
+        json: {
+          pairs: [
+            [101, 'G4OED|DL1AA|old'],
+            [102, fingerprintOf(ADIF, 102)],
+          ],
+        },
+      }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await (await panel()).findByRole('button', { name: 'Pull' }));
+    expect(await screen.findByRole('heading', { name: 'What this log adds (preview)' })).toBeTruthy();
+    expect(await screen.findByText('1 contact changed on QRZ since the last pull.')).toBeTruthy();
+    expect(api.calls.some((c) => c.path === '/me/qrz/links/7/held')).toBe(true);
+  });
+
+  it('a held record edited to another station is sent as removed, so its old contact goes (US4)', async () => {
+    const pulledAt = Date.UTC(2027, 10, 30) / 1000;
+    localStorage.setItem('wa.qrz.G4OED.7', JSON.stringify({ key: KEY, lastLogid: 102, lastPullAt: pulledAt }));
+    const moved = '<APP_QRZLOG_LOGID:3>101 <CALL:5>DL1AA <QSO_DATE:8>20270301 <TIME_ON:4>1200 <BAND:3>20m <MODE:2>CW <STATION_CALLSIGN:5>G0OTH <EOR>';
+    const relay: Route = (body) =>
+      (body as { options: { modSince?: string } }).options.modSince ? { json: { kind: 'records', adif: moved, count: 1 } } : { json: { kind: 'empty' } };
+    const api = fakeApi({
+      ...routes({ links: [{ ...LINK, maxLogid: 102, lastPullAt: pulledAt }], relay }),
+      'GET /me/qrz/links/7/held': () => ({ json: { pairs: [[101, 'G4OED|DL1AA|old']] } }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await (await panel()).findByRole('button', { name: 'Pull' }));
+    await waitFor(() => expect(api.calls.find((c) => c.path === '/me/qrz/links/7/records')?.body).toMatchObject({ pairs: [], removed: [101] }));
+  });
+
+  it('a deletion check asks before removing what QRZ no longer has (US4-5)', async () => {
+    localStorage.setItem('wa.qrz.G4OED.7', JSON.stringify({ key: KEY, lastLogid: 102, lastPullAt: 1 }));
+    const api = fakeApi({
+      ...routes({ links: [{ ...LINK, maxLogid: 102, lastPullAt: 1 }], relay: () => ({ json: { kind: 'logids', ids: [101] } }) }),
+      'GET /me/qrz/links/7/logids': () => ({ json: { ids: [101, 102], next: null } }),
+      'POST /me/qrz/links/7/records': () => ({ json: { linked: 0, excluded: 1, removed: 1 } }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await (await panel()).findByRole('button', { name: 'Check for deletions' }));
+    expect(await screen.findByText(/1 contact was deleted on QRZ\. It will be removed from the contests still open for uploads\./)).toBeTruthy();
+    expect(api.calls.some((c) => c.path === '/me/qrz/links/7/records')).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Remove from my contests' }));
+    await waitFor(() => expect(api.calls.find((c) => c.path === '/me/qrz/links/7/records')?.body).toMatchObject({ pairs: [], removed: [102] }));
+    expect(await screen.findByText('1 contact deleted on QRZ; 1 contact set aside.')).toBeTruthy();
+  });
+
+  it('a deletion check can be left for later, and one that finds nothing is recorded at once', async () => {
+    localStorage.setItem('wa.qrz.G4OED.7', JSON.stringify({ key: KEY, lastLogid: 102, lastPullAt: 1 }));
+    let held = [101, 102];
+    const api = fakeApi({
+      ...routes({ links: [{ ...LINK, maxLogid: 102, lastPullAt: 1 }], relay: () => ({ json: { kind: 'logids', ids: [101] } }) }),
+      'GET /me/qrz/links/7/logids': () => ({ json: { ids: held, next: null } }),
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await (await panel()).findByRole('button', { name: 'Check for deletions' }));
+    await user.click(await screen.findByRole('button', { name: 'Not now' }));
+    expect(screen.queryByRole('button', { name: 'Remove from my contests' })).toBeNull();
+    expect(api.calls.some((c) => c.path === '/me/qrz/links/7/records')).toBe(false);
+    held = [101];
+    await user.click(await (await panel()).findByRole('button', { name: 'Check for deletions' }));
+    expect(await screen.findByText('Nothing was deleted on QRZ.')).toBeTruthy();
+    await waitFor(() => expect(api.calls.find((c) => c.path === '/me/qrz/links/7/records')?.body).toMatchObject({ removed: [] }));
+  });
 });
+
+/** The fingerprint the page gives a record of `adif`, as pulled for G4OED. */
+function fingerprintOf(adif: string, logid: number): string {
+  const rec = qrzRecords(adif).find((r) => r.logid === logid)!.record;
+  const qso = recordToQsoInput(rec, { extended: true });
+  if (!qso.station && !qso.operator) qso.station = 'G4OED';
+  const n = normalizeQso(qso);
+  if (!n.ok) throw new Error('unreadable');
+  const st = resolveStation(n.qso, { callsign: 'G4OED', aliases: [] });
+  if (!st.ok) throw new Error('not mine');
+  return qsoFingerprint(n.qso, st.stationBase);
+}
