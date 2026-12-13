@@ -2,6 +2,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
+import { Winners } from './HallOfFame.js';
 import { CONFIG, fakeApi } from '../test-api.js';
 
 const signedOut = { 'GET /config': () => ({ json: CONFIG }), 'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }) };
@@ -37,6 +38,22 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Hall of Fame', () => {
+  it('reads a tie as "A and B", each flag kept with its callsign (owner, 2026-12-13)', () => {
+    const { container } = render(
+      <Winners
+        winners={[
+          { table: 'March winner', callsigns: ['G0ZAA', 'M0ZBB'], flags: ['gb-eng', 'gb-eng'] },
+          { table: 'October winner', callsigns: ['G0ZAA', 'M0ZBB', '2E0ZCC'] },
+        ]}
+      />,
+    );
+    const items = container.querySelectorAll('li');
+    expect(items[0]!.textContent).toMatch(/March winner: G0ZAA and M0ZBB$/);
+    expect(items[1]!.textContent).toMatch(/October winner: G0ZAA, M0ZBB and 2E0ZCC$/);
+    expect(items[0]!.querySelectorAll('.winners__call')).toHaveLength(2);
+    expect(within(items[0]!.querySelectorAll<HTMLElement>('.winners__call')[1]!).getByRole('link', { name: /M0ZBB/ })).toBeTruthy();
+  });
+
   it('lists years with winners and site contests by state', async () => {
     window.history.replaceState(null, '', '/hall-of-fame');
     fakeApi({ ...signedOut, 'GET /hall-of-fame': () => ({ json: HOF }) });

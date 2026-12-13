@@ -36,11 +36,15 @@ export function Winners({ winners }: { winners: { table: string; callsigns: stri
         // The first whole-contest award after the period awards is set apart (owner, 2026-12-13).
         <li key={w.table} className={w.whole && i > 0 && !winners[i - 1]!.whole ? 'winners__whole' : undefined}>
           <Cup /> {w.table}:{' '}
+          {/* A tie reads "A and B" (or "A, B and C"); each flag stays with its callsign, and a wrapped
+              line starts under the words, not the cup (owner, 2026-12-13). */}
           {w.callsigns.map((c, i) => (
             <span key={c}>
-              {i > 0 && ', '}
-              <Flag code={w.flags?.[i] ?? ''} />
-              <QrzLink callsign={c} />
+              {i > 0 && (i === w.callsigns.length - 1 ? ' and ' : ', ')}
+              <span className="winners__call">
+                <Flag code={w.flags?.[i] ?? ''} />
+                <QrzLink callsign={c} />
+              </span>
             </span>
           ))}
         </li>

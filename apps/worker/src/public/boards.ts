@@ -107,7 +107,8 @@ export async function standingsView(db: D1Database, contest: Contest, contestId:
   if (final) {
     const boards: Standings['boards'] = {};
     for (const b of contest.leaderboards.filter((x) => !x.hidden)) {
-      const rows = final.get(b.id) ?? [];
+      // A period counts only those who took part in it, as its table does (owner, 2026-12-13).
+      const rows = (final.get(b.id) ?? []).filter((r) => tookPart(b, r.total, JSON.parse(r.breakdown_json) as Record<string, number>));
       boards[b.id] = { entrants: rows.length, rows: Object.fromEntries(rows.map((r) => [String(r.player_id), [r.rank, r.total, r.adjustment]])) };
     }
     return { boards };
@@ -115,7 +116,7 @@ export async function standingsView(db: D1Database, contest: Contest, contestId:
   const byBoard = await scoreRowsByBoard(db, contestId);
   const boards: Standings['boards'] = {};
   for (const b of contest.leaderboards.filter((x) => !x.hidden)) {
-    const ranked = rankScores(contest, b.id, byBoard.get(b.id) ?? [], { breakdowns: false });
+    const ranked = rankScores(contest, b.id, byBoard.get(b.id) ?? [], { breakdowns: !!b.segment }).filter((r) => tookPart(b, r.score.total, r.score.breakdown));
     boards[b.id] = { entrants: ranked.length, rows: Object.fromEntries(ranked.map((r) => [String(r.playerId), [r.rank, r.score.total, r.adjustment]])) };
   }
   return { boards };
