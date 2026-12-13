@@ -546,7 +546,7 @@ week reads a few thousand rows each time, about 1% of the daily read allowance.
 | `/config` | unchanged: still 1 statement | The music's details ride in the settings read it already makes |
 | Storage | the track's size, at most 2 MB | Of a 500 MB database |
 | The main page bundle | +0.1 KB (146.3 KB) | The Help credit and the config type; the music and motion are in the story's lazy chunk |
-| The story's chunk | 7.9 KB, was 6.0 KB (JavaScript, gzipped) | The styles add about 1.9 KB gzipped (SC-005: at most 15 KB more) |
+| The story's chunks | about 3.8 KB more, gzipped | Measured against main: the story's script 5.8 → 7.9 KB and its styles 2.5 → 4.1 KB; the member and club pages +0.1 KB (SC-005 allows 15 KB) |
 
 **Estimate:** 20 members each watching their story a few times, and visitors to the club's, is a
 few hundred track requests a year, each at most 17 rows read: nothing next to 5 million a day.

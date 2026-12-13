@@ -171,7 +171,7 @@ mirrors going back. Holding → shows every card in turn with focus on each head
   card, with a matching exit animation (fade or scale out, mirrored for back), and
   `.wrap-card`'s container becomes `position: relative`. Reduced motion sets `animation: none` and
   hides `.wrap-ghost`.
-- [ ] T014 [US2] Tests `tests/e2e/wrapped.spec.ts` (extend), on desktop and phone (320 px):
+- [X] T014 [US2] Tests `tests/e2e/wrapped.spec.ts` (extend), on desktop and phone (320 px):
   - **Normal motion:** step through the member's story and the club's story. Each arriving card has
     `data-transition`. Every running animation has `getComputedTiming().endTime ≤ 3000`, and the
     ghost's ≤ 700. Holding → reaches the last card with focus on its heading.
@@ -347,7 +347,7 @@ never requests the track.
 
   Add `--wa-wrap-sound-*` tokens in `apps/web/src/theme.css`, and contrast pairs for the button over
   each of the 15 card gradients in `apps/web/src/contrast.test.ts` (AA: 4.5:1 for text).
-- [ ] T028 [US3] Tests `tests/e2e/wrapped.spec.ts` (extend). The setup makes a 1-second silent WAV
+- [X] T028 [US3] Tests `tests/e2e/wrapped.spec.ts` (extend). The setup makes a 1-second silent WAV
   in the test and uploads it with
   `wrapped music set <tmp>.wav --title "Test tune" --artist "Test band" --licence "Test licence"
   --reason e2e` on the e2e database. Checks:
@@ -391,7 +391,7 @@ artist and licence. With none set, there is no music sentence.
   - `docs/OPERATIONS.md`: a "Year on the Air music" section covering set, show and clear, never
     committing the track, and that a live upload is a live write.
   - `README.md`: one line.
-- [ ] T032 [P] Size checks:
+- [X] T032 [P] Size checks:
   - The story chunk grows ≤ 15 KB gzipped: compare `npm run build` output with `main`'s and record
     both in `docs/FREE_TIER_BUDGET.md`.
   - The main chunk stays ≤ 150 KB.
