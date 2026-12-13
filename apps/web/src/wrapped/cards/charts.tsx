@@ -3,11 +3,26 @@ import { WORLD_DOTS, WORLD_MAP_SIZE, type Continent } from '../../pages/world-ma
 import { useMotion } from '../count-up.js';
 import { lonBucket } from '../motion.js';
 
-/** A donut of shares, slice colours from --wa-wrap-series-1…6 (the rest share the last). */
+/** Slices that each get a colour of their own (--wa-wrap-series-1…6). */
+export const DONUT_SLICES = 6;
+
+/**
+ * The largest shares, largest first; past five, the rest are one share ("4 more bands"), so every
+ * slice has a colour of its own. The cards' tables still list every share.
+ */
+export function topShares(parts: readonly [label: string, n: number][], noun = 'band'): [label: string, n: number][] {
+  const sorted = [...parts].sort((a, b) => b[1] - a[1]);
+  if (sorted.length <= DONUT_SLICES) return sorted;
+  const rest = sorted.slice(DONUT_SLICES - 1);
+  return [...sorted.slice(0, DONUT_SLICES - 1), [`${rest.length} more ${noun}s`, rest.reduce((s, [, n]) => s + n, 0)]];
+}
+
+/** A donut of shares (at most six: see topShares), with a thin gap between slices. */
 export function Donut({ parts }: { parts: [label: string, n: number][] }) {
   const total = parts.reduce((s, [, n]) => s + n, 0) || 1;
   const R = 40;
   const C = 2 * Math.PI * R;
+  const gap = parts.length > 1 ? 1.2 : 0;
   let at = 0;
   return (
     <svg className="wrap-donut" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -16,12 +31,12 @@ export function Donut({ parts }: { parts: [label: string, n: number][] }) {
         const el = (
           <circle
             key={label}
-            className={`wrap-slice wrap-slice--${Math.min(i, 5) + 1}`}
+            className={`wrap-slice wrap-slice--${Math.min(i, DONUT_SLICES - 1) + 1}`}
             data-slice={Math.min(i, 11)}
             cx="50"
             cy="50"
             r={R}
-            strokeDasharray={`${len} ${C - len}`}
+            strokeDasharray={`${Math.max(len - gap, 0.01)} ${C - Math.max(len - gap, 0.01)}`}
             strokeDashoffset={-at}
             transform="rotate(-90 50 50)"
           />
