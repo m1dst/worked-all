@@ -488,6 +488,18 @@ read moved into the existing count.
 
 The daily allowance is 100,000 requests; a club site has tens of visitors a day.
 
+## 028 country flags
+
+| What | Cost | Notes |
+|---|---|---|
+| A flag picture | no Worker request, no row | `/flags/<code>.png` is a static file served without the Worker (`run_worker_first` covers only `/api/*`); a week's browser cache |
+| The flag beside a country name | no extra query | Worked out in the Worker from the contest's country file, already loaded |
+| The flag beside a callsign | no extra query | `entries.home_entity`, read through joins the board, entrant, results and Hall of Fame queries already make (`apps/worker/test/flags/callsign-flags.test.ts` records the counts) |
+| Keeping the home country | one `UPDATE` per score write, no row written when unchanged | `home_entity IS NOT ?3`; a re-run's step budget allows the one extra statement |
+| The backfill command | one `UPDATE` per changed entry, once | `entrants home-countries`; a dry run reads only |
+| A first visit to a 200-row leaderboard | one picture per country shown, 489 bytes on average, 1.8 KB at most | All 258 pictures total 126 KB. A board of English, Scottish, Welsh, Irish and German entrants adds about 3 KB. FR-020's 50 KB holds for any 27 countries, and about 100 at the average size |
+| The main page bundle | +0.6 KB | The flag table (≈ 10 KB) loads only with the upload preview's lazy chunk |
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -507,6 +519,8 @@ The daily allowance is 100,000 requests; a club site has tens of visitors a day.
 
 ## History
 
+- 2026-12-12: 028 country flags (section above): static pictures, no added reads; one guarded
+  `UPDATE` per score write; main chunk +0.6 KB.
 - 2026-12-12: 027 entrant avatars (section above): pictures cost one request and one row read per
   photo per browser and version; no extra queries for the version; up to 112 KB of storage per
   entrant.

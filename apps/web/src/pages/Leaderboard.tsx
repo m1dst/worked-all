@@ -4,6 +4,7 @@
  * movement in words. Public: no sign-in needed.
  */
 import { Avatar } from '../avatar/Avatar.js';
+import { Flag } from '../frame/Flag.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
@@ -20,6 +21,8 @@ interface Row {
   callsign: string;
   /** 027: the approved photo's version, or null for the callsign badge. */
   avatar?: number | null;
+  /** 028: the entrant's flag, when they have a home country. */
+  flag?: string;
   group: string | null;
   total: number;
   breakdown: Record<string, number>;
@@ -194,6 +197,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                     )}
                     <td className="league__call">
                       <Avatar callsign={r.callsign} size="small" version={r.avatar} />
+                      {r.flag && <Flag code={r.flag} />}
                       <Link to={`/contests/${encodeURIComponent(view.contest.id)}/entrants/${encodeURIComponent(r.callsign)}`}>
                         {view.board.tiles ? (
                           <>

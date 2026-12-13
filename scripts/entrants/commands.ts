@@ -6,6 +6,8 @@
  */
 import { addAlias, approveAliasRequest, rejectAliasRequest, revokeAlias } from '../../apps/worker/src/entrants/aliases.js';
 import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src/avatars/store.js';
+import { applyHomeCountriesStmts, planHomeCountries, type HomeCountryPlan } from '../../apps/worker/src/entrants/home-countries.js';
+import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { deleteAccount } from '../../apps/worker/src/entrants/deletion.js';
 import { bumpPlayerContestsStmt } from '../../apps/worker/src/public/versions.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
@@ -43,7 +45,7 @@ export interface CommandResult {
 
 export class UsageError extends Error {}
 
-const BOOLEAN_FLAGS = new Set(['json', 'yes', 'private', 'clear']);
+const BOOLEAN_FLAGS = new Set(['json', 'yes', 'private', 'clear', 'apply', 'all']);
 
 interface Args {
   positional: string[];
@@ -122,8 +124,57 @@ async function mustPlayer(c: CommandContext, callsign: string): Promise<PlayerRo
 
 // ── entrants ─────────────────────────────────────────────────────────────────────────────────
 
+// ── home countries (028 contracts/cli.md) ────────────────────────────────────────────────────
+
+const HOME_USAGE = 'usage: entrants home-countries <contest>|--all [--apply --reason "<why>"]';
+const SAMPLE = 10;
+
+async function homeCountries(c: CommandContext, a: Args): Promise<CommandResult> {
+  const all = flag(a, 'all') === 'true';
+  const one = a.positional[0];
+  if (all === !!one) throw new UsageError(HOME_USAGE);
+  const apply = flag(a, 'apply') === 'true';
+  const reason = apply ? reasonOf(a) : null;
+  const ids = all ? (await c.db.prepare('SELECT id FROM contests ORDER BY id').all<{ id: string }>()).results.map((r) => r.id) : [one!];
+  const store = createD1RefStore(c.db);
+  const plans: HomeCountryPlan[] = [];
+  for (const id of ids) {
+    const plan = await planHomeCountries(c.db, store, id, c.now);
+    if (!plan) return refused(`No contest ${id}.`);
+    plans.push(plan);
+  }
+  if (apply)
+    for (const plan of plans) {
+      const stmts = applyHomeCountriesStmts(c.db, plan, c.now);
+      if (!stmts.length) continue;
+      const batch = [...stmts, audit(c, 'entrants.home_countries', plan.contest, reason, { rows: plan.changes.length })];
+      for (let i = 0; i < batch.length; i += 500) await c.db.batch(batch.slice(i, i + 500));
+    }
+  const show = (v: string | null) => v ?? '—';
+  const text = [
+    ...plans.flatMap((p) => [
+      `${p.contest}: ${p.set} to set, ${p.changed} to change, ${p.right} already right`,
+      ...p.changes.slice(0, SAMPLE).map((ch) => `  ${ch.callsign}: ${show(ch.from)} → ${show(ch.to)}`),
+      ...(p.changes.length > SAMPLE ? [`  … and ${p.changes.length - SAMPLE} more`] : []),
+    ]),
+    apply ? 'Applied.' : 'Dry run: nothing was written. Add --apply --reason "<why>" to write these changes.',
+  ].join('\n');
+  return ok(
+    text,
+    plans.map((p) => ({
+      contest: p.contest,
+      set: p.set,
+      changed: p.changed,
+      right: p.right,
+      sample: p.changes.slice(0, SAMPLE).map((ch) => ({ callsign: ch.callsign, from: ch.from, to: ch.to })),
+    })),
+  );
+}
+
 async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
   switch (cmd) {
+    case 'home-countries':
+      return await homeCountries(c, a);
     case 'list': {
       const contest = flag(a, 'contest');
       const group = flag(a, 'group')?.toUpperCase();

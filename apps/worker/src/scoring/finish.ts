@@ -18,11 +18,24 @@ import { storedWinners } from './winners.js';
 import { createJob } from './jobs.js';
 import { bumpScoresStmt } from '../public/versions.js';
 import { activityStmts } from '../public/activity.js';
+import { lookup } from '@sdarc/radio-kit/dxcc';
 
 export { reduceAll, type ReducedScores } from './reduce-all.js';
 
-/** Statements replacing the entrant's `scores` rows for a contest. */
-export function writeScoresStmts(db: D1Database, sc: ScoringContest, playerId: number, reduced: ReducedScores, now: number): D1PreparedStatement[] {
+/**
+ * Statements replacing the entrant's `scores` rows for a contest, and keeping their entry's home
+ * country (028: the entity of their registered `callsign` by the contest's country file, for the
+ * flag beside it; NULL when the callsign has none). The last statement changes no row when the
+ * home country is already right.
+ */
+export function writeScoresStmts(
+  db: D1Database,
+  sc: ScoringContest,
+  playerId: number,
+  reduced: ReducedScores,
+  now: number,
+  callsign: string | null,
+): D1PreparedStatement[] {
   const versions = canonicalJson(sc.versions);
   const rows = reduced.scores.map((s) => ({
     b: s.board,
@@ -50,7 +63,17 @@ export function writeScoresStmts(db: D1Database, sc: ScoringContest, playerId: n
            versions_json = excluded.versions_json, engine_version = excluded.engine_version, rules_hash = excluded.rules_hash, computed_at = excluded.computed_at`,
       )
       .bind(sc.row.id, playerId, JSON.stringify(rows), versions, sc.engineVersion, sc.rulesHash, now),
+    db
+      .prepare('UPDATE entries SET home_entity = ?3 WHERE contest_id = ?1 AND player_id = ?2 AND home_entity IS NOT ?3')
+      .bind(sc.row.id, playerId, homeEntity(sc, callsign)),
   ];
+}
+
+/** The callsign's DXCC entity (its primary prefix) by the contest's country file, or null. */
+function homeEntity(sc: ScoringContest, callsign: string | null): string | null {
+  if (!callsign) return null;
+  const r = lookup(sc.cc.ref.countryTable, callsign);
+  return r.kind === 'entity' ? r.entity.primaryPrefix : null;
 }
 
 /** Re-reduces an entrant's contest from the stored credits. Returns null when there's no active entry. */
@@ -68,7 +91,7 @@ export async function reduceContest(
   if (!entrant) return null;
   const sc = await compiledFrom(refStore, loaded.row, loaded.contest, now);
   const reduced = reduceAll(sc, await storedWinners(db, contestId, playerId), entrant);
-  await db.batch(writeScoresStmts(db, sc, playerId, reduced, now));
+  await db.batch(writeScoresStmts(db, sc, playerId, reduced, now, entrant.callsign));
   return { ...reduced, sc };
 }
 

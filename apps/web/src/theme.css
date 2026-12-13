@@ -126,6 +126,8 @@
   --wa-avatar-orange: #c2410c;
   --wa-avatar-slate: #334155;
   --wa-avatar-pink: #be185d;
+  /* 028: the thin edge round a flag, so white and pale flags show on white. */
+  --wa-flag-edge: #8a8f98;
   --wa-cert-ribbon-a: #d7372a;
   --wa-cert-ribbon-b: #1474c4;
   /* classic: the club's navy with blue waves and a gold rule. */

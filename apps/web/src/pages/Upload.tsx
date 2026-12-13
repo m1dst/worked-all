@@ -12,6 +12,7 @@ import { api, formatUtc } from '../lib/site.js';
 import { batchSizeFor } from '../upload/batch-size.js';
 import type { Bootstrap, ContestPreview, CustomNeed, CustomValues, PreviewResult } from '../upload/preview.js';
 import { runPreview } from '../upload/run-preview.js';
+import { CountryName } from '../frame/Flag.js';
 import { LOGGERS } from '../lib/loggers.js';
 
 const REASONS: Record<string, string> = {
@@ -60,6 +61,8 @@ function CustomNeeds({ contestId, need, onApply }: { contestId: string; need: Cu
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const listId = `opts-${contestId}-${need.field}`;
+  // 028: a Country column in a country contest.
+  const country = need.contacts.some((q) => 'country' in q);
   const allowed = need.options ? new Set(need.options) : null;
   const check = (fp: string, v: string) => {
     const value = v.trim().toUpperCase();
@@ -94,6 +97,7 @@ function CustomNeeds({ contestId, need, onApply }: { contestId: string; need: Cu
           <thead>
             <tr>
               <th scope="col">Callsign</th>
+              {country && <th scope="col">Country</th>}
               <th scope="col">Time (UTC)</th>
               <th scope="col">Band</th>
               <th scope="col">Mode</th>
@@ -104,6 +108,7 @@ function CustomNeeds({ contestId, need, onApply }: { contestId: string; need: Cu
             {need.contacts.slice(0, SHOWN).map((q) => (
               <tr key={q.fingerprint}>
                 <td>{q.call}</td>
+                {country && <td>{q.country ? <CountryName {...q.country} /> : 'Not recognised'}</td>}
                 <td>{formatUtc(q.qsoAt)}</td>
                 <td>{q.band}</td>
                 <td>{q.mode}</td>

@@ -115,6 +115,12 @@ export const GROUPS: readonly Group[] = [
       { name: 'suspend', args: `<CALL> ${R}`, line: 'Suspend sign-in', writes: true },
       { name: 'restore', args: `<CALL> ${R}`, line: 'Lift a suspension', writes: true },
       { name: 'delete', args: `<CALL> --confirm <CALL> ${R}`, line: 'Delete an account and its data', writes: true },
+      {
+        name: 'home-countries',
+        args: `<contest>|--all [--apply ${R}]`,
+        line: "Set each entry's home country, for the flag beside callsigns (dry run unless --apply)",
+        writes: true,
+      },
     ],
   },
   {

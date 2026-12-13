@@ -64,6 +64,15 @@ describe('refdata CLI commands', () => {
     expect((await s.audit()).find((a) => a.action === 'country.import')).toMatchObject({ actor: 'organiser@club', target: 'import:cty-big.dat' });
   });
 
+  it('028: country import names the entities that have no flag, and says nothing when all do', async () => {
+    const r1 = await run(['country', 'import', 'cty-older.dat']);
+    expect(r1.text).not.toMatch(/without a flag/);
+    expect((r1.json as { flagless: string[] }).flagless).toEqual([]);
+    const r2 = await run(['country', 'import', 'cty-big.dat']);
+    expect(r2.text).toMatch(/^Entities without a flag: XB0$/m);
+    expect((r2.json as { flagless: string[] }).flagless).toEqual(['XB0']);
+  });
+
   it('country import refuses an older file with exit code 1 and says why', async () => {
     await run(['country', 'import', 'cty-newer.dat']);
     const r = await run(['country', 'import', 'cty-older.dat']);

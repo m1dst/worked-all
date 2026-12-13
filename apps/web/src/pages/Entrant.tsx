@@ -15,11 +15,14 @@ import { BingoCard, type CardData } from '../public/BingoCard.js';
 import { signed } from './Leaderboard.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
+import { Flag } from '../frame/Flag.js';
 
 interface EntrantView {
   callsign: string;
   /** 027: the approved photo's version, or null for the callsign badge. */
   avatar?: number | null;
+  /** 028: the entrant's flag, when they have a home country. */
+  flag?: string;
   group: string | null;
   contest: { id: string; title: string };
   boards: { id: string; title: string; rank: number; total: number; breakdown: Record<string, number>; entrants: number; adjustment?: number }[];
@@ -37,7 +40,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   const { principal } = useApp();
   const [view, setView] = useState<EntrantView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [next, setNext] = useState<{ label: string; holders: number }[] | null>(null);
+  const [next, setNext] = useState<{ label: string; flag?: string; holders: number }[] | null>(null);
   const [ownCard, setOwnCard] = useState<CardData | null>(null);
   const own = principal?.callsign === callsign.toUpperCase();
 
@@ -61,7 +64,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   useEffect(() => {
     setNext(null);
     if (own)
-      api.get<{ items: { label: string; holders: number }[] }>(`/contests/${encodeURIComponent(contestId)}/me/next`).then(
+      api.get<{ items: { label: string; flag?: string; holders: number }[] }>(`/contests/${encodeURIComponent(contestId)}/me/next`).then(
         (r) => setNext(r.items),
         () => setNext([]),
       );
@@ -79,7 +82,16 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   const base = `/contests/${encodeURIComponent(view.contest.id)}`;
   return (
     <>
-      <PageBanner art="antenna" pill={view.contest.title} title={view.callsign}>
+      <PageBanner
+        art="antenna"
+        pill={view.contest.title}
+        title={
+          <>
+            {view.flag && <Flag code={view.flag} />}
+            {view.callsign}
+          </>
+        }
+      >
         <p className="crumbs hero__crumbs">
           <Link to={base}>← {view.contest.title}</Link>
           {' · '}
@@ -137,6 +149,7 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
             <ol>
               {next.map((n) => (
                 <li key={n.label}>
+                  {n.flag && <Flag code={n.flag} />}
                   {n.label}{' '}
                   <span className="field__hint">
                     ({n.holders} {n.holders === 1 ? 'entrant has' : 'entrants have'} it)

@@ -7,6 +7,7 @@ import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
 import { AVATAR_JOIN, columnLabel } from './boards.js';
+import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ResultsView {
   contest: { id: string; title: string; status: string };
@@ -17,13 +18,13 @@ export interface ResultsView {
     title: string;
     board: string;
     segment: string | null;
-    places: { place: number; shared: boolean; winners: { callsign: string; score: number; certificate: string | null }[] }[];
+    places: { place: number; shared: boolean; winners: { callsign: string; flag?: string; score: number; certificate: string | null }[] }[];
   }[];
   boards: { id: string; title: string; segment: string | null; entrants: number }[];
-  segments: { id: string; title: string; winners: { award: string; callsign: string }[] }[];
+  segments: { id: string; title: string; winners: { award: string; callsign: string; flag?: string }[] }[];
   adjustments: { callsign: string; board: string | null; kind: string; effect: string; reason: string; revision: number }[];
   /** 026 (FR-011): the revision's unofficial fun awards, in table order; empty when off. */
-  funAwards: { kind: string; label: string; winners: { callsign: string; certificate: string | null }[]; figure: string; joint: boolean }[];
+  funAwards: { kind: string; label: string; winners: { callsign: string; flag?: string; certificate: string | null }[]; figure: string; joint: boolean }[];
 }
 
 export type ResultsState = { published: false; status: string; uploadsCloseAt: string } | { published: true; contest: Contest; title: string; status: string };
@@ -65,7 +66,8 @@ export async function resultsView(
   const [awards, certs, counts, adjs, funRows, funCerts] = await db.batch([
     db
       .prepare(
-        'SELECT award_id, title, board, segment, place, seq, player_id, callsign, score FROM award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY place, seq',
+        `SELECT r.award_id, r.title, r.board, r.segment, r.place, r.seq, r.player_id, r.callsign, r.score, he.home_entity AS home
+           FROM award_results r ${HOME_JOIN} WHERE r.contest_id = ?1 AND r.revision = ?2 ORDER BY r.place, r.seq`,
       )
       .bind(contestId, n),
     db.prepare(`SELECT ref, player_id, award_id, place FROM certificates WHERE kind = 'award' AND ${CERTS_IN}`).bind(contestId, n),
@@ -77,7 +79,10 @@ export async function resultsView(
       )
       .bind(contestId, n),
     db
-      .prepare('SELECT kind, player_id, callsign, figure, joint FROM fun_award_results WHERE contest_id = ?1 AND revision = ?2 ORDER BY kind, callsign')
+      .prepare(
+        `SELECT r.kind, r.player_id, r.callsign, r.figure, r.joint, he.home_entity AS home
+           FROM fun_award_results r ${HOME_JOIN} WHERE r.contest_id = ?1 AND r.revision = ?2 ORDER BY r.kind, r.callsign`,
+      )
       .bind(contestId, n),
     db.prepare(`SELECT ref, player_id, award_id FROM certificates WHERE kind = 'fun' AND ${CERTS_IN}`).bind(contestId, n),
   ]);
@@ -91,6 +96,7 @@ export async function resultsView(
     player_id: number | null;
     callsign: string | null;
     score: number | null;
+    home: string | null;
   };
   const aw = awards!.results as AwardRow[];
   const ref = new Map(
@@ -104,7 +110,12 @@ export async function resultsView(
       const places = [...new Set(rows.map((r) => r.place))].map((place) => {
         const winners = rows
           .filter((r) => r.place === place && r.player_id !== null)
-          .map((r) => ({ callsign: r.callsign!, score: r.score!, certificate: ref.get(`${r.award_id}|${r.place}|${r.player_id}`) ?? null }));
+          .map((r) => ({
+            callsign: r.callsign!,
+            ...homeFlag(r.home),
+            score: r.score!,
+            certificate: ref.get(`${r.award_id}|${r.place}|${r.player_id}`) ?? null,
+          }));
         return { place, shared: winners.length > 1, winners };
       });
       return { id: rows[0]!.award_id, title: rows[0]!.title, board: rows[0]!.board, segment: rows[0]!.segment, places };
@@ -117,16 +128,18 @@ export async function resultsView(
     title: s.title,
     winners: view
       .filter((a) => a.segment === s.id)
-      .flatMap((a) => (a.places[0]?.place === 1 ? a.places[0].winners.map((w) => ({ award: a.title, callsign: w.callsign })) : [])),
+      .flatMap((a) =>
+        a.places[0]?.place === 1 ? a.places[0].winners.map((w) => ({ award: a.title, callsign: w.callsign, ...(w.flag ? { flag: w.flag } : {}) })) : [],
+      ),
   }));
   const funRef = new Map((funCerts!.results as { ref: string; player_id: number; award_id: string }[]).map((c) => [`${c.award_id}|${c.player_id}`, c.ref]));
-  const fr = funRows!.results as { kind: string; player_id: number; callsign: string; figure: string; joint: number }[];
+  const fr = funRows!.results as { kind: string; player_id: number; callsign: string; figure: string; joint: number; home: string | null }[];
   const funAwards: ResultsView['funAwards'] = FUN_KINDS.map((k) => ({ k, rows: fr.filter((x) => x.kind === k.id) }))
     .filter(({ rows }) => rows.length > 0)
     .map(({ k, rows }) => ({
       kind: k.id,
       label: k.label,
-      winners: rows.map((x) => ({ callsign: x.callsign, certificate: funRef.get(`${x.kind}|${x.player_id}`) ?? null })),
+      winners: rows.map((x) => ({ callsign: x.callsign, ...homeFlag(x.home), certificate: funRef.get(`${x.kind}|${x.player_id}`) ?? null })),
       figure: rows[0]!.figure,
       joint: rows.length > 1,
     }));
@@ -171,6 +184,8 @@ export interface ResultsBoardView {
     bonuses: { label: string; points: number }[];
     /** 027: the approved photo's version, or null for the badge. */
     avatar: number | null;
+    /** 028: the entrant's flag; absent when they have no home country. */
+    flag?: string;
   }[];
 }
 
@@ -194,8 +209,8 @@ export async function resultsBoardView(
   const rows = (
     await db
       .prepare(
-        `SELECT r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar
-           FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN}
+        `SELECT r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar, he.home_entity AS home
+           FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN} ${HOME_JOIN}
           WHERE r.contest_id = ?1 AND r.revision = ?2 AND r.board = ?3 ORDER BY r.rank, r.callsign`,
       )
       .bind(contestId, n, boardId)
@@ -208,6 +223,7 @@ export async function resultsBoardView(
         breakdown_json: string;
         bonuses_json: string;
         avatar: number | null;
+        home: string | null;
       }>()
   ).results;
   const parsed = rows.map((r) => ({ ...r, breakdown: JSON.parse(r.breakdown_json) as Record<string, number> }));
@@ -224,6 +240,7 @@ export async function resultsBoardView(
       adjustment: r.adjustment,
       bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
       avatar: r.avatar ?? null,
+      ...homeFlag(r.home),
     })),
   };
 }

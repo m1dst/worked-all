@@ -117,6 +117,10 @@ export function Help() {
           again when it arrives. PNG, JPEG and WebP photos work; some phones save HEIC photos, which not every browser can open, so if yours won't open, save it
           as JPEG first.
         </p>
+        <p>
+          The small flag beside a callsign is the country the contest's country file gives that callsign, so a callsign it doesn't place, such as one ending
+          /MM, has none.
+        </p>
       </section>
 
       <section aria-labelledby="faq">

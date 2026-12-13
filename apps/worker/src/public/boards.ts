@@ -9,6 +9,7 @@ import { cachedJson } from './cache.js';
 import { contestVersionStmt } from './versions.js';
 import type { Contest } from '@worked-all/rules-engine';
 import { rankScores } from './rank.js';
+import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ScoreRow {
   player_id: number;
@@ -26,6 +27,8 @@ export interface ScoreRow {
   adjustment: number;
   /** 027: the approved photo's version (its id), for an active entrant; only `scoreRows` reads it. */
   avatar?: number | null;
+  /** 028: the entry's home country, for the flag; only `scoreRows` reads it. */
+  home?: string | null;
 }
 
 /** 027: joins an entrant's approved photo (null for a suspended entrant), aliased `av`, to `players p`. */
@@ -42,7 +45,7 @@ export async function scoreRows(db: D1Database, contestId: string, boardId: stri
     db
       .prepare(
         `SELECT s.player_id, p.callsign, e.grp, e.first_upload_at, s.total, s.entities, s.credits, s.reached_at, s.completed_at, s.breakdown_json, s.bonuses_json,
-                av.id AS avatar
+                av.id AS avatar, e.home_entity AS home
            FROM scores s JOIN entries e ON e.contest_id = s.contest_id AND e.player_id = s.player_id JOIN players p ON p.id = s.player_id ${AVATAR_JOIN}
           WHERE s.contest_id = ?1 AND s.board = ?2 AND e.status = 'active' AND p.status <> 'deleted'`,
       )
@@ -151,6 +154,8 @@ export interface BoardView {
     movement?: { kind: 'up' | 'down' | 'same' | 'new'; by?: number };
     /** 027: the approved photo's version, or null for the badge. */
     avatar: number | null;
+    /** 028: the entrant's flag; absent when they have no home country. */
+    flag?: string;
   }[];
 }
 
@@ -166,6 +171,8 @@ export interface RecordRow {
   bonuses_json: string;
   /** 027: the approved photo's version, or null. */
   avatar: number | null;
+  /** 028: the entry's home country, or null. */
+  home: string | null;
 }
 
 /**
@@ -176,8 +183,8 @@ export async function finalRecord(db: D1Database, contestId: string, board?: str
   const rows = (
     await db
       .prepare(
-        `SELECT r.board, r.player_id, r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar
-           FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN}
+        `SELECT r.board, r.player_id, r.rank, r.callsign, r.grp, r.total, r.adjustment, r.breakdown_json, r.bonuses_json, av.id AS avatar, he.home_entity AS home
+           FROM result_rows r LEFT JOIN players p ON p.id = r.player_id ${AVATAR_JOIN} ${HOME_JOIN}
           WHERE r.contest_id = ?1 AND r.revision = (SELECT MAX(revision) FROM result_revisions WHERE contest_id = ?1) ${board ? 'AND r.board = ?2' : ''}
           ORDER BY r.board, r.rank, r.callsign`,
       )
@@ -232,6 +239,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
           bonuses: (JSON.parse(r.bonuses_json) as { label: string; points: number }[]).map((b) => ({ label: b.label, points: b.points })),
           adjustment: r.adjustment,
           avatar: r.avatar ?? null,
+          ...homeFlag(r.home),
         })),
       };
     }
@@ -248,6 +256,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
   ]);
   const ranked = rankScores(contest, boardId, rows);
   const avatars = new Map(rows.map((r) => [r.player_id, r.avatar ?? null]));
+  const homes = new Map(rows.map((r) => [r.player_id, r.home]));
   const before = new Map(snap.results.map((s) => [s.player_id, s.rank]));
   const week = snap.results[0]?.week ?? null;
   const keys = [...new Set(ranked.flatMap((r) => Object.keys(r.score.breakdown)))].sort();
@@ -278,6 +287,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         adjustment: r.adjustment,
         ...(movement ? { movement } : {}),
         avatar: avatars.get(r.playerId) ?? null,
+        ...homeFlag(homes.get(r.playerId)),
       };
     }),
   };

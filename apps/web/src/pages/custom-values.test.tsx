@@ -1,6 +1,6 @@
 /** 005 T043 (US4): filling in custom values on the preview, and the single-contact form. */
 import { compileCountryTable, parseCountryFile } from '@sdarc/radio-kit/dxcc';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import wac2015 from '../../../../contests/presets/wac-2015.json';
@@ -74,6 +74,27 @@ afterEach(() => {
 });
 
 describe('custom values on the preview', () => {
+  it('028: shows a Country column, with the flag, when the contest counts countries', async () => {
+    window.history.replaceState(null, '', '/upload');
+    const countries = { ...rules, entity: { of: 'country', label: 'country', labelPlural: 'countries' } };
+    fakeApi(routes({ 'GET /scoring/bootstrap': () => ({ json: { ...boot, contests: [{ ...boot.contests[0]!, rules: countries }] } }) }));
+    const user = userEvent.setup();
+    render(<App />);
+    const input = await screen.findByLabelText('Log file (ADIF)');
+    await waitFor(() => expect((input as HTMLInputElement).disabled).toBe(false));
+    await user.upload(input, new File([adif], 'log.adi'));
+    expect(await screen.findByText('3 contacts need a county')).toBeTruthy();
+    const table = screen.getByRole('combobox', { name: /County for G3AAA/ }).closest('table')!;
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent)[1],
+    ).toBe('Country');
+    const cell = within(within(table).getAllByRole('row')[1]!).getAllByRole('cell')[1]!;
+    expect(cell.textContent).toBe('England');
+    expect(cell.querySelector('img.flag')!.getAttribute('src')).toBe('/flags/gb-eng.png');
+  });
+
   it('lists contacts needing a county, limits the combobox to the list, and updates the counts', async () => {
     window.history.replaceState(null, '', '/upload');
     fakeApi(routes());

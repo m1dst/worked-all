@@ -12,6 +12,7 @@ import { HttpError } from '@sdarc/radio-kit/http';
 import { auditStmt } from '../../apps/worker/src/refdata/audit.js';
 import { listMembersAt, listSizes } from '../../apps/worker/src/refdata/contest-policy.js';
 import { runAllStages, DEFAULT_COUNTRY_FILE_URL } from '../../apps/worker/src/refdata/country-stages.js';
+import { flaglessEntities, flaglessLine } from '../../apps/worker/src/refdata/flag-coverage.js';
 import type { RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { importList } from '../../apps/worker/src/refdata/invited.js';
 import { addOverride, removeOverride, withdrawOverride } from '../../apps/worker/src/refdata/lists.js';
@@ -221,7 +222,11 @@ async function countryRun(
   const latest = await c.store.latestVersion();
   if (outcome === 'applied') {
     const summary = latest?.summaryJson ? (JSON.parse(latest.summaryJson) as CountryFileDiff) : null;
-    return ok(`Accepted country file ${latest!.id}.\n${summary ? describeDiff(summary) : ''}`.trim(), { outcome, version: latest!.id, summary });
+    // 028: entities the flag table doesn't cover yet show the placeholder; say so.
+    const compiled = (await c.store.getVersion(latest!.id, { compiled: true }))?.compiledJson;
+    const flagless = compiled ? flaglessEntities(compiled) : [];
+    const text = [`Accepted country file ${latest!.id}.`, summary ? describeDiff(summary) : '', flaglessLine(flagless) ?? ''].filter(Boolean).join('\n');
+    return ok(text, { outcome, version: latest!.id, summary, flagless });
   }
   if (outcome === 'not-modified') return ok('The published file hasn’t changed since the last check.', { outcome });
   if (outcome === 'unchanged')

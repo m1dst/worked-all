@@ -8,7 +8,8 @@
  * Pure: runs in the preview Web Worker, in Node tests and in Workers tests.
  */
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
-import type { CountryTable } from '@sdarc/radio-kit/dxcc';
+import { lookup, type CountryTable } from '@sdarc/radio-kit/dxcc';
+import { flagForEntity } from '@sdarc/radio-kit/flags';
 import { normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
 import {
   compareCredits,
@@ -84,7 +85,15 @@ export interface CustomNeed {
   label: string;
   /** Allowed values (sorted), or null when any value is allowed. */
   options: string[] | null;
-  contacts: { fingerprint: string; call: string; qsoAt: number; band: string; mode: string }[];
+  contacts: {
+    fingerprint: string;
+    call: string;
+    qsoAt: number;
+    band: string;
+    mode: string;
+    /** 028: the worked station's country and flag in a country contest; null when not recognised. */
+    country?: { name: string; flag: string } | null;
+  }[];
 }
 
 /** Values the entrant filled in: fingerprint → contest → field → value. */
@@ -183,6 +192,12 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
     let inWindow = 0;
     const seen = new Set<string>();
     const needs = new Map<string, CustomNeed['contacts']>();
+    // 028: a Country column in a country contest (the table stays in this lazy chunk).
+    const countries = cc.entityIsCountry && cc.entityOf === 'country';
+    const countryOf = (call: string) => {
+      const found = lookup(input.countryTable, call);
+      return found.kind === 'entity' ? { name: found.entity.name, flag: flagForEntity(found.entity.primaryPrefix) } : null;
+    };
     for (const [vi, v] of valid.entries()) {
       if (vi % 1000 === 0) input.onProgress?.(records.length * (1 + ci) + vi, units);
       if (!couldCount(window, v.eq.qso)) continue;
@@ -197,7 +212,14 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
       for (const f of b.rules.customFields ?? []) {
         if (!f.required || custom?.[f.id]) continue;
         const need = needs.get(f.id) ?? needs.set(f.id, []).get(f.id)!;
-        need.push({ fingerprint: v.eq.fingerprint, call: v.eq.qso.workedCallsign, qsoAt: v.eq.qso.qsoAt, band: v.eq.qso.band, mode: v.eq.qso.mode });
+        need.push({
+          fingerprint: v.eq.fingerprint,
+          call: v.eq.qso.workedCallsign,
+          qsoAt: v.eq.qso.qsoAt,
+          band: v.eq.qso.band,
+          mode: v.eq.qso.mode,
+          ...(countries ? { country: countryOf(v.eq.qso.workedCallsign) } : {}),
+        });
       }
       if (held && held !== 'withdrawn') continue;
       const enriched = enrichQso(cc, custom ? { ...v.eq, custom } : v.eq);

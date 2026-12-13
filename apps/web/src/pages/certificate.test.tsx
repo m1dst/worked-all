@@ -48,7 +48,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('certificate page', () => {
   it('shows the certificate, prints it, and says how to keep a PDF copy', async () => {
     window.history.replaceState(null, '', '/certificates/ABCDEFGHJKMN');
-    fakeApi({ ...signedOut, 'GET /certificates/ABCDEFGHJKMN': () => ({ json: AWARD }) });
+    fakeApi({ ...signedOut, 'GET /certificates/ABCDEFGHJKMN': () => ({ json: { ...AWARD, flag: 'gb-eng' } }) });
     const print = vi.fn();
     vi.stubGlobal('print', print);
     window.print = print;
@@ -64,6 +64,7 @@ describe('certificate page', () => {
     ])
       expect(within(cert).getByText(text)).toBeTruthy();
     expect(within(cert).getByText(/^Verify at .*\/verify\/ABCDEFGHJKMN$/)).toBeTruthy();
+    expect(document.querySelector('.flag')).toBeNull(); // 028: never a flag on a certificate, even with a flag in the data
     expect(screen.getByText('To keep a copy, choose Save as PDF in the print dialog.')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Print' }));
     expect(print).toHaveBeenCalled();

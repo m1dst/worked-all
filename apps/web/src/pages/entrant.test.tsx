@@ -18,8 +18,8 @@ const VIEW = {
     board: 'overall',
     columns: ['20m · CW', '40m · Voice'],
     entities: [
-      { id: 'DL', label: 'Germany', done: true, worked: ['20m · CW'] },
-      { id: 'C3', label: 'Andorra', done: false, worked: [] },
+      { id: 'DL', label: 'Germany', flag: 'de', done: true, worked: ['20m · CW'] },
+      { id: 'C3', label: 'Andorra', flag: 'ad', done: false, worked: [] },
     ],
     validSetSize: 73,
     workedCount: 41,
@@ -61,6 +61,7 @@ describe('Entrant page', () => {
     expect(within(grid).getByText('Andorra, 40m · Voice: needed')).toBeTruthy();
     const map = screen.getByRole('img', { name: /G4OED's Worked All Europe 2027 map/ });
     expect(map.querySelector('desc')?.textContent).toBe('1 of 2 worked');
+    expect(map.querySelector('.flag, image, img')).toBeNull(); // 028 (FR-018): no flags on the map, even with flags in the grid
     expect(screen.queryByRole('heading', { name: 'What you need next' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Your contacts' })).toBeNull();
   });

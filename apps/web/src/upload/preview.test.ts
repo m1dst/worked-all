@@ -189,3 +189,21 @@ describe('optional fields reach the upload', () => {
     ).toBe(125);
   });
 });
+
+describe('028: the Country column of contacts needing a custom value', () => {
+  const withNote = (rules: Contest) =>
+    ({ ...rules, customFields: [{ id: 'note', label: 'Note', required: true, validSet: { values: ['A', 'B'] } }] }) as unknown as Contest;
+
+  it('a country contest gives each contact its country and flag', () => {
+    const need = run(bootstrap({ rules: withNote(wae2027 as unknown as Contest) })).contests[0]!.needs![0]!;
+    const byCall = new Map(need.contacts.map((q) => [q.call, q.country]));
+    expect(need.contacts.every((q) => 'country' in q)).toBe(true);
+    expect(byCall.get('GM3GD')).toEqual({ name: 'Scotland', flag: 'gb-sct' });
+  });
+
+  it('another contest gives none', () => {
+    const squares = { ...(wae2027 as unknown as Contest), entity: { of: 'grid4', label: 'square', labelPlural: 'squares' } } as unknown as Contest;
+    const need = run(bootstrap({ rules: withNote(squares) })).contests[0]!.needs?.[0];
+    expect(need?.contacts.some((q) => 'country' in q) ?? false).toBe(false);
+  });
+});
