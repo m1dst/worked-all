@@ -73,4 +73,6 @@ jobs:
           # Optional: a Workers Custom Domain in a zone of the same account.
           WA_CUSTOM_DOMAIN: ${{ vars.WA_CUSTOM_DOMAIN }}
           WA_ORGANISER_EMAIL_FROM: ${{ vars.WA_ORGANISER_EMAIL_FROM }}
+          # Optional: resend (default; the secret RESEND_API_KEY is set with wrangler) or cloudflare.
+          WA_EMAIL_SERVICE: ${{ vars.WA_EMAIL_SERVICE }}
           WA_BUILD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}

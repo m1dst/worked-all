@@ -31,8 +31,13 @@ export interface WorkerEnv {
    * and says email isn't set up.
    */
   EMAIL?: OrganiserMailer;
-  /** 024: the sender address for organiser email, on a domain onboarded for Cloudflare Email Service. */
+  /** 024: the sender address for organiser email and the newsletter, on a domain the mail service has verified. */
   ORGANISER_EMAIL_FROM?: string;
+  /**
+   * ADR-0036, secret, optional: a Resend API key with sending access. When set, email goes through
+   * Resend's API instead of the `send_email` binding, to any address.
+   */
+  RESEND_API_KEY?: string;
   /**
    * 032, secret, optional: ≥ 32 random bytes, base64, sealing members' QRZ logbook keys kept on the
    * site (research R4). Without it only device-only keys are offered.

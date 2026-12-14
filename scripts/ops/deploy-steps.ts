@@ -34,6 +34,8 @@ export interface Target {
   customDomain: string | undefined;
   /** 024: the organiser email sender (WA_ORGANISER_EMAIL_FROM), when email is set up. */
   organiserEmailFrom?: string | undefined;
+  /** ADR-0036: WA_EMAIL_SERVICE, `resend` (default) or `cloudflare`. */
+  emailService?: 'resend' | 'cloudflare' | undefined;
   manifest: Manifest | null;
 }
 
@@ -80,6 +82,11 @@ export async function deploy(c: OpsContext, argv: readonly string[]): Promise<nu
 }
 
 /** The installation to act on: from the environment with --ci, else the manifest (015's watch uses it too). */
+/** ADR-0036: WA_EMAIL_SERVICE; anything other than `cloudflare` means Resend. */
+export function emailServiceFrom(v: string | undefined): 'resend' | 'cloudflare' {
+  return v?.trim().toLowerCase() === 'cloudflare' ? 'cloudflare' : 'resend';
+}
+
 export function resolveTarget(c: OpsContext, a: Args): Target {
   if (a.has('ci')) {
     const missing = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'WA_INSTALLATION_ID'].filter((n) => !c.env[n]);
@@ -91,6 +98,7 @@ export function resolveTarget(c: OpsContext, a: Args): Target {
       accountId: c.env.CLOUDFLARE_ACCOUNT_ID,
       customDomain: c.env.WA_CUSTOM_DOMAIN || undefined,
       organiserEmailFrom: c.env.WA_ORGANISER_EMAIL_FROM || undefined,
+      emailService: emailServiceFrom(c.env.WA_EMAIL_SERVICE),
       manifest: null,
     };
   }
@@ -104,6 +112,7 @@ export function resolveTarget(c: OpsContext, a: Args): Target {
     accountId: c.env.CLOUDFLARE_ACCOUNT_ID ?? same?.accountId,
     customDomain: c.env.WA_CUSTOM_DOMAIN || same?.customDomain,
     organiserEmailFrom: c.env.WA_ORGANISER_EMAIL_FROM || undefined,
+    emailService: emailServiceFrom(c.env.WA_EMAIL_SERVICE),
     manifest: same,
   };
 }
@@ -160,6 +169,7 @@ async function runDeploy(c: OpsContext, a: Args): Promise<number> {
       ...(t.accountId ? { accountId: t.accountId } : {}),
       ...(t.customDomain ? { customDomain: t.customDomain } : {}),
       ...(t.organiserEmailFrom ? { organiserEmailFrom: t.organiserEmailFrom } : {}),
+      ...(t.emailService ? { emailService: t.emailService } : {}),
     }),
   );
   // 018 (FR-011): a database holding another product's data is refused before any change.

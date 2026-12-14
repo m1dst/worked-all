@@ -285,16 +285,29 @@ command), the amendment's projected standings (`contest amend`), backups and res
 file, the members sheet set-up and the installation's settings.
 
 **Email for organisers (optional).** Without it the site works and the organiser page says email
-isn't set up. To switch it on:
+isn't set up. The site sends through [Resend](https://resend.com)'s API (ADR-0036), as the club
+website's contact form does. To switch it on:
 
-1. In Cloudflare, onboard a sending domain for **Email Service** (the club's domain or a subdomain).
-2. Choose a sender address on it, for example `worked-all@<that domain>`. Set the repository
-   variable `WA_ORGANISER_EMAIL_FROM` to it (Settings → Secrets and variables → Actions →
-   Variables), or set it in your shell for `npm run deploy`. The next deploy adds the email binding.
-3. On Cloudflare's free plan, mail goes **only to verified addresses**. When an organiser adds their
-   address on the organiser page, add it under Email Service → Email Routing → Destination
-   addresses. Cloudflare emails the organiser a link to verify it. Until then the page says
-   Cloudflare won't deliver yet; afterwards they press "Send a test".
+1. In Resend, verify the sending domain (the club's domain or a subdomain) by adding the SPF and
+   DKIM records it gives you in Cloudflare DNS. If the club website already sends through Resend,
+   the domain is verified already.
+2. Create a Resend API key with **sending access** only (a separate key from the website's, so either
+   can be revoked alone). Store it as a Worker secret, typed in, never pasted into a file or chat:
+   `npx wrangler secret put RESEND_API_KEY`, which prompts for the value.
+3. Choose a sender address on that domain, for example `worked-all@<that domain>`. Set the
+   repository variable `WA_ORGANISER_EMAIL_FROM` to it (Settings → Secrets and variables → Actions →
+   Variables), or set it in your shell for `npm run deploy`. It takes effect at the next deploy.
+4. On the organiser page, add your address and press "Send a test".
+
+Resend's free plan sends 100 emails a day and 3,000 a month, to any address. The site sends a few a
+day at most.
+
+*Cloudflare instead.* Set the repository variable `WA_EMAIL_SERVICE` to `cloudflare` and leave
+`RESEND_API_KEY` unset: the deploy adds Cloudflare's `send_email` binding. Onboard the sending domain
+for Cloudflare **Email Service**. On the free plan it delivers **only to verified addresses**: add
+each organiser's address (and the newsletter's list) under Email Service → Email Routing →
+Destination addresses, where Cloudflare emails it a link to verify. Until then the page says
+Cloudflare won't deliver yet.
 
 Organisers then get **at most one email a day** (about 07:00 UTC) when something new is waiting,
 and nothing on days with nothing new. They also get a note straight away when the organiser list
@@ -311,14 +324,14 @@ first uploads, completed sets, who is nearly there, what's coming up, and new re
 appears only when it has something to say. The site emails one address, the list's. It never holds
 a member's own address.
 
-**What it needs.** Email set up for the site (the `EMAIL` binding and `ORGANISER_EMAIL_FROM`, as for
-organiser email), and the list's posting address, verified with Cloudflare (below).
+**What it needs.** Email set up for the site (as for organiser email, above), and the list's
+posting address. With Groups.io, the site's From address must be allowed to post (below).
 
 **Setting it up.** On the Organiser page, open *Weekly newsletter*, then *Set it up*:
 
 1. Enter the list's posting address (for Groups.io, `yourgroup@groups.io`) and a reason, and Save.
-2. Press *Send test*. "Delivered." means it's working. "Cloudflare needs to verify this address
-   first" means: do the steps below, then send another test.
+2. Press *Send test*. "Delivered." means it's working. With Cloudflare's binding, "Cloudflare needs
+   to verify this address first" means: verify the list (below), then send another test.
 3. Choose what a quiet week does: send nothing (the default), or a short issue with what's coming up
    and the leaderboards.
 
@@ -331,27 +344,26 @@ is marked failed, and the organiser notices and the daily digest say so.
 `npm run admin -- newsletter preview [--week 2027-W09]` writes a week's issue to
 `data/private/newsletter-<week>.html` (and `.txt`) without storing or sending anything.
 
-### Verifying a mailing list without emailing every member
+### Letting the site post to a Groups.io list
 
-On the Free plan, Cloudflare only delivers to addresses verified in the account. Verifying sends a
-confirmation email to the address, here the whole list. With Groups.io you can catch that email
-before it reaches anyone:
+1. Subscribe the site's From address (`WA_ORGANISER_EMAIL_FROM`) to the group, with its posts not
+   moderated (or make it a moderator if the group is announcement-only) and its delivery set to
+   **No Email**.
+2. In **Admin › Settings › Message Formatting**, leave **Plain Text Only** and **Normalize HTML
+   Emails** off, or the newsletter loses its design.
+
+### Only with Cloudflare's binding: verifying the list without emailing every member
+
+Cloudflare's free plan delivers only to addresses verified in the account, and verifying sends a
+confirmation email to the address, here the whole list. With Groups.io you can catch it first:
 
 1. In Groups.io, **Admin › Settings › Message Policies**: allow non-members to post, and make sure
    messages from non-members are moderated. This is for a moment only.
-2. In the Cloudflare dashboard, **Email › Email Routing › Destination addresses** (or the Email
-   Service's destination addresses): add the list's posting address. Cloudflare sends its
-   confirmation email.
+2. In the Cloudflare dashboard, **Email › Email Routing › Destination addresses**: add the list's
+   posting address. Cloudflare sends its confirmation email.
 3. In Groups.io, **Admin › Pending**: open the held message from Cloudflare, click the verification
    link in it, then **Delete** the message (not Reject). Nothing reaches the members.
-4. Turn the non-member setting back to what it was.
-5. Subscribe the site's From address (`ORGANISER_EMAIL_FROM`) to the group, with its posts not
-   moderated (or make it a moderator if the group is announcement-only) and its delivery set to
-   **No Email**.
-6. In **Admin › Settings › Message Formatting**, leave **Plain Text Only** and **Normalize HTML
-   Emails** off, or the newsletter loses its design.
-
-Then press *Send test* on the newsletter page again.
+4. Turn the non-member setting back to what it was, then press *Send test* again.
 
 Groups.io adds its own footer to every message, with the unsubscribe link, so the newsletter has
 none of its own. If the From address's domain has a strict DMARC policy, Groups.io shows the sender
