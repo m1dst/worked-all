@@ -14,6 +14,9 @@ test('register, sign in elsewhere, then sign out everywhere', async ({ page, bro
   // The key is never shown again.
   await page.reload();
   await expect(page.getByTestId('access-key')).toHaveCount(0);
+  // Let the page's own loads finish (the QRZ logbooks section loads late), so the request below is
+  // the first to meet the ended session rather than one of them.
+  await page.waitForLoadState('networkidle');
 
   const other = await browser.newContext();
   const phone = await other.newPage();
