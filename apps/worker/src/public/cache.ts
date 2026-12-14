@@ -16,8 +16,10 @@ const MAX_CACHED_BYTES = 1_048_576;
  * f1: 028 country flags.
  * f2: awards in showing order, the whole-contest awards last (owner, 2026-12-13).
  * f3: 034 period tables' bonus detail and introductions.
+ * f4: a period board counts only those who took part (owner, 2026-12-13, not bumped then), and
+ *     the progress grid's column cap.
  */
-export const PUBLIC_VIEWS_FORMAT = 'f3';
+export const PUBLIC_VIEWS_FORMAT = 'f4';
 const memo = new Map<string, { version: string; json: string; at: number }>();
 const MAX_MEMO = 200;
 
