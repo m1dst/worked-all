@@ -43,3 +43,17 @@
 - Cross-repo governance: War Machines' adoption needs its own War Machines spec and PR (FR-061).
   This spec provides the acceptance criteria.
 - Validation iteration 1: all items pass.
+
+## Success criteria (001 T089, 2026-12-14)
+
+Evidence for each is in `docs/TRACEABILITY.md`, section 001.
+
+- [x] SC-001 War Machines' tests pass on the kit, and existing keys and sessions keep working
+  (changed expectations are War Machines 011's accepted differences D1–D10 only)
+- [x] SC-002 no generic code in two places (`check:no-duplicates`: 0 copies in either product)
+- [x] SC-003 reference corpus: 7,615/7,615 agree (`VER20261130`)
+- [x] SC-004 a 500-QSO batch within each product's per-request budget
+- [x] SC-005 one tag and one dependency line per product (v0.1.0–v0.9.0)
+- [ ] SC-006 a fork builds from its own kit fork: not run (needs a second account or organisation)
+- [ ] SC-007 production deployment with no data change: not recorded (no before/after comparison was
+  taken when War Machines switched on 2026-12-04)
