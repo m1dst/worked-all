@@ -230,10 +230,10 @@ detail follows each change without organiser action.
   and introduction in `docs/results.md`.
 - [X] T030 [P] Update `docs/TRACEABILITY.md` (FR-001–FR-012 → tests) and `docs/FREE_TIER_BUDGET.md`
   (no extra statements; the one-off backfill reads ~80k and writes ~480 rows).
-- [ ] T031 Run `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test` (every
+- [X] T031 Run `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm test` (every
   project), then the whole e2e suite with `WA_E2E_PORT=8790 npx playwright test`. All must be green
   before asking to push.
-- [ ] T032 Ask the owner before pushing and opening the PR. The PR touches `migrations/`, so its body
+- [X] T032 Ask the owner before pushing and opening the PR. The PR touches `migrations/`, so its body
   needs a `## Rollback` section. After the merge (its own OK) and deploy, ask before each live step
   in quickstart.md: the backup, the `results detail scrabble-2026` dry run, then `--apply`.
 
