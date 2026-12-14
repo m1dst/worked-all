@@ -782,6 +782,10 @@ input[type='radio'] {
   margin-top: 2rem;
 }
 /* The account page's entry cards: facts, then one link a line (owner, 2026-12-12: the run-on links were hard to read). */
+/* One entry a row, the width of the account column like its other sections (owner, 2026-12-14). */
+.cards.account-entries {
+  grid-template-columns: 1fr;
+}
 .card .facts {
   margin: 0.25rem 0 0.75rem;
 }
