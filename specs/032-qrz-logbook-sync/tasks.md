@@ -480,7 +480,7 @@ check, and the open schemes are re-scored.
   - fixed for the e2e suite: the keyboard test's Tab limit, raised to 120 because the upload page now
     has the QRZ panel, and the QRZ test, which takes the first result line when other contests are
     open.
-- [ ] T048 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
+- [X] T048 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
   - migration 0022 is dropped by dropping both tables and rebuilding `job_state`;
   - unset the secret;
   - radio-kit can be pinned back to v0.8.0.

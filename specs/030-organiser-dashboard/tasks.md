@@ -231,7 +231,7 @@ contest fixtures.
   - `docs/TRACEABILITY.md` 030 table (FR-001–FR-011, SC-001–SC-004 → tests);
   - a README feature line;
   - the Help page, if it has an organisers' section; otherwise the organiser docs.
-- [ ] T035 Full checks:
+- [X] T035 Full checks:
   - `npm test`, typecheck, lint, format and `check:*`;
   - build, with the main chunk ≤ 150 KB;
   - `npm run rehearse`;
@@ -239,8 +239,9 @@ contest fixtures.
 
   Then STOP: ask the owner before pushing, opening the PR and merging. It touches `migrations/`
   and `scripts/`, so it needs a `## Rollback` section.
-- [ ] T036 STOP: running `activity backfill` on the live site is a live database write. Ask the
-  owner first, with the dry run's output.
+- [X] T036 STOP: running `activity backfill` on the live site is a live database write. Ask the
+  owner first, with the dry run's output. (2026-12-14: the dry run found 0 uploads to fold, so nothing was
+  written.)
 
 ## Dependencies
 

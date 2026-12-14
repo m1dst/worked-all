@@ -29,7 +29,7 @@ before the member's (US1–US4), then the club card (US5, P2).
   a test table covering every ADIF 3.1 mode (CW → cw; SSB, AM, FM, DIGITALVOICE (as phone), C4FM
   submode etc. → phone; FT8, FT4, RTTY, PSK, JT65, MFSK submodes, OLIVIA, JS8 etc. → digital;
   unknown → other). Export from `src/ham/index.ts`; CHANGELOG entry for v0.7.0.
-- [ ] T003 STOP: ask the owner before pushing radio-kit `feat/mode-group`, opening and merging its
+- [X] T003 STOP: ask the owner before pushing radio-kit `feat/mode-group`, opening and merging its
   PR, and tagging v0.7.0. Then `npm_config_allow_git=all npm run kit:switch` to v0.7.0 here; until
   then develop against the local link.
 
@@ -246,11 +246,11 @@ no club card (quickstart §2, §4).
   publish printed for the e2e seed and the estimate for 2026) and a history line;
   `docs/TRACEABILITY.md` 029 table (FR-001–FR-016, SC-001–SC-005 → tests); README feature line;
   Help page section "Year on the Air" (what it covers, who can see it, how to make it private).
-- [ ] T038 Full checks: `npm test`, typecheck, lint, format, `check:*`, build (main chunk ≤ 150 KB),
+- [X] T038 Full checks: `npm test`, typecheck, lint, format, `check:*`, build (main chunk ≤ 150 KB),
   `npm run rehearse`, and the whole e2e suite (`WA_E2E_PORT=8790 npm run test:e2e`). Then STOP:
   ask the owner before pushing, opening the PR (it touches `migrations/` and
   `wrangler.jsonc.example`, so it needs a `## Rollback` section) and merging.
-- [ ] T039 STOP: publishing the 2026 edition on the live site is a live database write; ask the
+- [X] T039 STOP: publishing the 2026 edition on the live site is a live database write; ask the
   owner first, with the preview's output.
 
 ## Dependencies & Execution Order
