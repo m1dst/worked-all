@@ -1,17 +1,58 @@
 /**
- * Organiser email (024 US3; FR-018–FR-021; research R7–R9). Sent only through the installation's
- * own optional `send_email` binding (no outside service). On the free plan Cloudflare delivers
- * only to addresses verified in the account, so a refused address is `unverified`, not an error.
+ * Organiser email (024 US3; FR-018–FR-021; research R7–R9) and the newsletter (031). Sent through
+ * Resend's HTTP API when the secret RESEND_API_KEY is set (ADR-0036), otherwise through Cloudflare's
+ * optional `send_email` binding. Cloudflare's free plan delivers only to addresses verified in the
+ * account, so an address it refuses is `unverified`, not an error.
  * Emails hold counts, kinds and callsigns only. A failure is recorded as an organiser notice
  * (error code only, never the address) and never breaks the request or job that sent it.
  */
-import type { WorkerEnv } from '../env.js';
+import type { OrganiserMailer, WorkerEnv } from '../env.js';
 import { addNoticeStmt, listOrganisers, type OrganiserRow } from './role.js';
 
 export type EmailStatus = 'ok' | 'unverified' | 'failed';
 
-export function emailAvailable(env: Pick<WorkerEnv, 'EMAIL' | 'ORGANISER_EMAIL_FROM'>): boolean {
-  return !!env.EMAIL && !!env.ORGANISER_EMAIL_FROM?.includes('@');
+type MailEnv = Pick<WorkerEnv, 'EMAIL' | 'ORGANISER_EMAIL_FROM' | 'RESEND_API_KEY'>;
+
+export const RESEND_URL = 'https://api.resend.com/emails';
+
+/**
+ * ADR-0036: one send through Resend's API. The From domain must be verified in Resend. A refusal
+ * throws with Resend's error name (for example `validation_error`) as its code: never the key or
+ * the address.
+ */
+export function resendMailer(key: string, fetcher: typeof fetch = fetch): OrganiserMailer {
+  return {
+    async send(m) {
+      const from = typeof m.from === 'string' ? m.from : `"${m.from.name.replace(/["\\\r\n]/g, '')}" <${m.from.email}>`;
+      const res = await fetcher(RESEND_URL, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ from, to: [m.to], subject: m.subject, text: m.text, ...(m.html ? { html: m.html } : {}) }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        let code = `http_${res.status}`;
+        try {
+          const body = (await res.json()) as { name?: unknown };
+          if (typeof body.name === 'string' && /^[a-z_]{1,40}$/.test(body.name)) code = body.name;
+        } catch {
+          /* not JSON: keep the status */
+        }
+        throw Object.assign(new Error(code), { code });
+      }
+      return {};
+    },
+  };
+}
+
+/** The mailer in use: Resend when its key is set, otherwise the `send_email` binding, or none. */
+export function mailer(env: MailEnv): OrganiserMailer | null {
+  if (env.RESEND_API_KEY) return resendMailer(env.RESEND_API_KEY);
+  return env.EMAIL ?? null;
+}
+
+export function emailAvailable(env: MailEnv): boolean {
+  return (!!env.RESEND_API_KEY || !!env.EMAIL) && !!env.ORGANISER_EMAIL_FROM?.includes('@');
 }
 
 /** A plain mailbox address: one `@`, a dotted domain, no spaces or control characters, ≤ 254. */
@@ -41,7 +82,7 @@ export async function sendEmail(
   if (!emailAvailable(env)) return { status: 'failed', code: 'not_set_up' };
   try {
     const from = msg.fromName ? { email: env.ORGANISER_EMAIL_FROM!, name: msg.fromName } : env.ORGANISER_EMAIL_FROM!;
-    await env.EMAIL!.send({ to: msg.to, from, subject: msg.subject, text: msg.text, ...(msg.html ? { html: msg.html } : {}) });
+    await mailer(env)!.send({ to: msg.to, from, subject: msg.subject, text: msg.text, ...(msg.html ? { html: msg.html } : {}) });
     return { status: 'ok' };
   } catch (e) {
     const code = String((e as { code?: unknown }).code ?? (e instanceof Error ? e.message : e)).slice(0, 60);

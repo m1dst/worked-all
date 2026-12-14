@@ -61,7 +61,8 @@ Set these in the repository's **Settings → Secrets and variables → Actions**
 | `CLOUDFLARE_ACCOUNT_ID` | variable (or secret) | Deploy, Season watch | the account's id |
 | `WA_INSTALLATION_ID` | variable | Deploy, Season watch | the installation's name, as given to setup (for example `sdarc-wa`) |
 | `WA_CUSTOM_DOMAIN` | variable, optional | Deploy | the custom domain, if setup used one |
-| `WA_ORGANISER_EMAIL_FROM` | variable, optional | Deploy | 024: the sender for organiser email (on a domain onboarded for Cloudflare Email Service); without it the site sends no email |
+| `WA_ORGANISER_EMAIL_FROM` | variable, optional | Deploy | 024: the sender for organiser email and the newsletter (on a domain verified with the mail service); without it the site sends no email |
+| `WA_EMAIL_SERVICE` | variable, optional | Deploy | ADR-0036: `resend` (the default; the Worker secret `RESEND_API_KEY` is set with wrangler) or `cloudflare` (adds the `send_email` binding) |
 | `WA_WATCH` | variable, optional | Season watch | `off` switches the season watch off; unset means on |
 
 ### The Cloudflare API token

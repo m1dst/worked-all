@@ -437,8 +437,8 @@ read moved into the existing count.
 - **Not in a request (constitution I):** finalising, corrections and the amendment's projected
   standings stay on the command line. A disallowance queues one entrant's re-scoring for the
   scheduled job.
-- **Email:** optional (`send_email` binding). On the free plan it reaches verified addresses only,
-  and those sends don't count against Cloudflare's sending quota. There is at most one digest per
+- **Email:** optional, through Resend's API (ADR-0036; free plan 100 emails a day, 3,000 a month,
+  one subrequest each) or Cloudflare's `send_email` binding (free to verified addresses only). There is at most one digest per
   organiser per day, sent by a light scheduled job (one status batch and up to about 10 sends), plus
   a note per organiser-list change.
 
@@ -570,7 +570,7 @@ few hundred track requests a year, each at most 17 rows read: nothing next to 5 
 | Gathering an issue | 9,242 rows read for 300 members; a few dozen for 20 | Measured by `gather.test.ts`. Catch of the week is the largest part (about 5,600: 5 keys × the scheme's entrants, by primary key). Done twice a week (Sunday's preview, Monday's send), over a few five-minute runs of 3 sections each |
 | Writes | about 10 rows a week | The issue row (created, a few cursor updates, rendered, sent), audit rows, the note; 12 weeks of issues kept |
 | Storage | under 160 KB an issue | HTML under 100 KB (checked), text under 50 KB, facts under 64 KB |
-| Email | one send a week, plus tests and copies (5 a day each) | Free to addresses verified in the Cloudflare account; the list is one address |
+| Email | one send a week, plus tests and copies (5 a day each) | One Resend call each, well inside its free 100 a day; the list is one address |
 | The organiser pages | one small batch | The newsletter overview reads the settings and two issue rows |
 | Status report | no extra statement | The failed-issue check rides on an existing query |
 

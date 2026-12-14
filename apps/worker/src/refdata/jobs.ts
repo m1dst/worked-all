@@ -8,6 +8,7 @@ import type { JobName, JobSummary } from '@worked-all/refdata';
 import { createD1RefStore, type RefStore } from './d1-store.js';
 import type { WorkerEnv } from '../env.js';
 import { nextNewsletterRun } from '../newsletter/week.js';
+import { emailAvailable } from '../organisers/email.js';
 
 export const HOUR = 3_600;
 export const DAY = 86_400;
@@ -62,9 +63,9 @@ const SCHEDULE: {
   { job: 'snapshot', due: (c) => c.now >= c.nextRunAt, next: (now) => nextMondayUtc(now) },
   // 031: the weekly newsletter, Sunday 20:00 and Monday 07:00 UTC, only when email is set up (before
   // the digest, so a failed send is in that morning's digest).
-  { job: 'newsletter', due: (c) => !!c.env.EMAIL && c.now >= c.nextRunAt, next: (now) => nextNewsletterRun(now) },
+  { job: 'newsletter', due: (c) => emailAvailable(c.env) && c.now >= c.nextRunAt, next: (now) => nextNewsletterRun(now) },
   // 024: the organiser digest, daily at 07:00 UTC, only when email is set up.
-  { job: 'organiser-digest', due: (c) => !!c.env.EMAIL && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 7) },
+  { job: 'organiser-digest', due: (c) => emailAvailable(c.env) && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 7) },
   // 005: after 003's due jobs; due while re-score requests or scoring jobs are pending.
   { job: 'scoring', due: (c) => c.scoring, next: (now) => now },
   // 032: after scoring, so re-scores from edits aren't starved; due while a kept QRZ key is due.
