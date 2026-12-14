@@ -122,7 +122,7 @@ export function Home() {
         <section aria-labelledby="home-winners">
           <h2 id="home-winners">Winners announced</h2>
           {/* The Hall of Fame's card and winner list, in the same order (owner, 2026-12-13). */}
-          <ul className="cards">
+          <ul className="cards winners-cards">
             {view.winners!.map((w) => (
               <li key={w.id} className="card">
                 <h3>

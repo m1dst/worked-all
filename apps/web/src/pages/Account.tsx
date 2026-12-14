@@ -294,7 +294,7 @@ export function Account() {
             You haven't entered a contest yet. <Link to="/">See the contests</Link>.
           </p>
         ) : (
-          <ul className="cards">
+          <ul className="cards account-entries">
             {me.entries.map((e) => (
               <li key={e.contestId} className="card">
                 <h3>{e.title}</h3>

@@ -97,6 +97,7 @@ test('scores with the secret bonus, keeps it secret until uploads close, then ch
   await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
 
   await page.goto(`/contests/${ID}/my-contacts`);
+  await page.locator('.result__how summary').first().click();
   await expect(page.getByText(/13 × 3 \(secret bonus\) = 39/)).toBeVisible();
   await expect(page.getByText(/Friday at five/)).toHaveCount(0);
 

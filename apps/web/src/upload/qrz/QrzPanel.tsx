@@ -170,7 +170,7 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
   const off = disabled || busy !== null;
 
   return (
-    <section className="qrz" aria-labelledby="qrz-heading">
+    <section className="qrz-panel" aria-labelledby="qrz-heading">
       <h2 id="qrz-heading">Pull from QRZ.com</h2>
       {error && (
         <p className="field__error" role="alert">
@@ -272,7 +272,7 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
         </p>
       )}
       {free.length > 0 && (
-        <form onSubmit={(e) => void add(e)} aria-labelledby="qrz-add-heading">
+        <form className="form" onSubmit={(e) => void add(e)} aria-labelledby="qrz-add-heading">
           <h3 id="qrz-add-heading">{view.links.length ? 'Link another logbook' : 'Link your QRZ logbook'}</h3>
           <p>
             Your logbook’s API key is on QRZ.com under Logbook › Settings › API key. QRZ’s key can also change your logbook, but this site only ever reads with
