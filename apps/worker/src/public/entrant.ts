@@ -253,6 +253,9 @@ export async function nextFor(
   if (!entry) return null;
   const board = sc.cc.contest.leaderboards.find((b) => !b.hidden)?.id;
   if (!board) return { items: [] };
+  // 2026-12-14: the worked callsign with no list to choose from (Scrabble) has no sensible "next",
+  // and counting every credit by callsign read 161,000 rows a view, which used up the day's reads.
+  if (sc.cc.entityOf === 'call' && !sc.cc.validSet) return { items: [] };
   const rows = (
     await db
       .prepare(
