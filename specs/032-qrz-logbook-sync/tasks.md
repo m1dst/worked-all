@@ -468,9 +468,18 @@ check, and the open schemes are re-scored.
     per day, and a History line;
   - `docs/TRACEABILITY.md` (FR-001–FR-018, FR-008a–f, FR-012a–d, SC-001–SC-006 → tests);
   - a short member-facing "Pull from QRZ" note in the site's help or guide page if one exists.
-- [ ] T047 Run `npm run typecheck`, `npm run lint`, `npm run format:check`,
+- [X] T047 Run `npm run typecheck`, `npm run lint`, `npm run format:check`,
   `npm run check:migrations`, `npm test` (every project), `npm run bench` and `npm run build` (main
   bundle ≤ 150 KB). Run the whole e2e suite locally (`WA_E2E_PORT=8792`).
+  As built (2026-12-14):
+  - typecheck, lint, format, migrations, the whole test suite (3,031 passed) and the build
+    (148.6 KB) pass, and so does the whole e2e suite (119 passed, 3 skipped);
+  - four benches fail their query cap: a cold upload batch makes 21 queries against 20. Main does the
+    same; CI doesn't run the benches, so nobody had noticed, and it isn't 032's doing;
+  - the engine timing bench sometimes misses (4.8 ms against 4 ms), on main too;
+  - fixed for the e2e suite: the keyboard test's Tab limit, raised to 120 because the upload page now
+    has the QRZ panel, and the QRZ test, which takes the first result line when other contests are
+    open.
 - [ ] T048 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
   - migration 0022 is dropped by dropping both tables and rebuilding `job_state`;
   - unset the secret;

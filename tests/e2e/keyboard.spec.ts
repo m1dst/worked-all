@@ -14,9 +14,9 @@ test.beforeAll(() => {
   cli('refdata', ['contest', 'register', 'contests/presets/wae-2027.json', '--status', 'open', '--reason', 'e2e']);
 });
 
-/** Presses Tab until `target` has focus (at most 60 times), checking the focus is visible. */
+/** Presses Tab until `target` has focus (at most 120 times: the upload page has the QRZ panel and a card per open contest), checking the focus is visible. */
 async function tabTo(page: Page, target: Locator, key: 'Tab' | 'Shift+Tab' = 'Tab') {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) {
       const outline = await target.evaluate((el) => getComputedStyle(el).outlineStyle);
       expect(outline, 'focus must be visible').not.toBe('none');

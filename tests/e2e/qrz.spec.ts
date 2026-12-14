@@ -56,7 +56,7 @@ test('links a key kept on this device, pulls, previews and sends; a second pull 
   await expect(p.getByRole('status')).toHaveText(/^\d+ records found\.$/);
   await page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ }).click();
   await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/[\d,]+ new credits?, score \d+/)).toBeVisible();
+  await expect(page.getByText(/[\d,]+ new credits?, score \d+/).first()).toBeVisible();
 
   // The site kept no key: only the link and its position, and the import is marked as from QRZ.
   const keyHere = await page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(`wa.qrz.${c}.`)), call);
