@@ -72,6 +72,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { name: 'What this log adds (preview)' })).toBeVisible({ timeout: 20_000 });
     await page.getByRole('radio', { name: /Replace my earlier contacts/ }).check();
     await expect(page.getByRole('group', { name: 'Contests to replace' })).toBeVisible();
+    // Checking a choice can scroll; from the top, nothing sits under the sticky header by chance.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await checkPage(page, `${scheme} /upload (preview, replace)`);
     await page.getByRole('radio', { name: "Add to what I've uploaded" }).check();
     await page.getByRole('button', { name: /^Upload [\d,]+ contacts$/ }).click();
