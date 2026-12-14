@@ -35,18 +35,23 @@ export function Winners({ winners }: { winners: { table: string; callsigns: stri
       {winners.map((w, i) => (
         // The first whole-contest award after the period awards is set apart (owner, 2026-12-13).
         <li key={w.table} className={w.whole && i > 0 && !winners[i - 1]!.whole ? 'winners__whole' : undefined}>
-          <Cup /> {w.table}:{' '}
+          {/* Two aligned columns, the award then its winners (owner, 2026-12-14: the run-on lines were messy). */}
+          <span className="winners__award">
+            <Cup /> {w.table}:
+          </span>{' '}
           {/* A tie reads "A and B" (or "A, B and C"); each flag stays with its callsign, and a wrapped
-              line starts under the words, not the cup (owner, 2026-12-13). */}
-          {w.callsigns.map((c, i) => (
-            <span key={c}>
-              {i > 0 && (i === w.callsigns.length - 1 ? ' and ' : ', ')}
-              <span className="winners__call">
-                <Flag code={w.flags?.[i] ?? ''} />
-                <QrzLink callsign={c} />
+              line stays in the winners' column (owner, 2026-12-13). */}
+          <span className="winners__who">
+            {w.callsigns.map((c, i) => (
+              <span key={c}>
+                {i > 0 && (i === w.callsigns.length - 1 ? ' and ' : ', ')}
+                <span className="winners__call">
+                  <Flag code={w.flags?.[i] ?? ''} />
+                  <QrzLink callsign={c} />
+                </span>
               </span>
-            </span>
-          ))}
+            ))}
+          </span>
         </li>
       ))}
     </ul>
@@ -83,7 +88,7 @@ export function HallOfFame() {
       {data?.years.map((y) => (
         <section key={y.year} aria-labelledby={`y${y.year}`}>
           <h2 id={`y${y.year}`}>{y.year}</h2>
-          <ul className="cards">
+          <ul className="cards winners-cards">
             {y.schemes.map((s) => (
               <li key={s.id} className="card">
                 {s.kind === 'site' ? (

@@ -131,7 +131,7 @@ function AwardCard({ award: a, hero }: { award: Award; hero: boolean }) {
                       {w.certificate && <QrzLink callsign={w.callsign} compact />}
                     </span>
                     <span className="award-winner__score">
-                      <span className="award-winner__score-label">Score</span> {w.score.toLocaleString('en-GB')}
+                      <span className="award-winner__score-label">Score</span> <span className="award-winner__points">{w.score.toLocaleString('en-GB')}</span>
                     </span>
                   </div>
                 ))

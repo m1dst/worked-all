@@ -429,10 +429,23 @@ a:hover {
   list-style: none;
   padding: 0;
   margin: 0.5rem 0 0.75rem;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 0.6rem;
+  row-gap: 0.3rem;
 }
+/* Each award a row of the list's two columns: the award (with its cup), then its winners. */
 .winners li {
-  padding: 0.15rem 0 0.15rem 1.6rem;
-  text-indent: -1.6rem;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.winners__award {
+  white-space: nowrap;
+}
+/* Wide enough for an award and its winner on one line. */
+.cards.winners-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 .winners__call {
   white-space: nowrap;
@@ -1496,6 +1509,11 @@ th[aria-sort='descending'] button.sort::after {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.award-winner__points {
+  font-family: var(--wa-font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
 .award-winner__score-label {
   color: var(--wa-muted);
   font-size: 0.75rem;
@@ -1554,6 +1572,10 @@ th[aria-sort='descending'] button.sort::after {
 .award-card--hero .award-winner__call {
   font-size: 2.1rem;
 }
+/* The overall winner's score large too (owner, 2026-12-14). */
+.award-card--hero .award-winner__points {
+  font-size: 1.8rem;
+}
 .award-card--hero a {
   color: var(--wa-on-navy);
   text-decoration-thickness: 1px;
@@ -1572,6 +1594,9 @@ th[aria-sort='descending'] button.sort::after {
   }
   .award-card--hero .award-winner__call {
     font-size: 1.6rem;
+  }
+  .award-card--hero .award-winner__points {
+    font-size: 1.4rem;
   }
 }
 .podium {
