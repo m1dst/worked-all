@@ -606,6 +606,13 @@ a:hover {
 .form > .row {
   margin-top: 0.4rem;
 }
+/* Owner, 2026-12-14: a form that uses the page's width (the QRZ link form); its key field grows. */
+.form--wide {
+  max-width: none;
+}
+.key-input input {
+  flex: 1 1 16rem;
+}
 .form--inline {
   max-width: 40rem;
   align-items: end;
@@ -3354,6 +3361,18 @@ input[type='file']:hover::file-selector-button {
 }
 .result__how {
   margin-top: 0.2rem;
+}
+/* Owner, 2026-12-14: a letter-scored contact as its tiles, with its bonus badge and name. */
+.result__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0;
+}
+.result__bonus {
+  color: var(--wa-muted);
+  font-size: 0.9rem;
 }
 .result__how summary {
   display: inline-flex;
