@@ -170,7 +170,7 @@ export function QrzPanel({ owner, disabled, onPulled }: { owner: string; disable
   const off = disabled || busy !== null;
 
   return (
-    <section className="qrz" aria-labelledby="qrz-heading">
+    <section className="qrz-panel" aria-labelledby="qrz-heading">
       <h2 id="qrz-heading">Pull from QRZ.com</h2>
       {error && (
         <p className="field__error" role="alert">

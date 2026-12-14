@@ -1037,8 +1037,8 @@ input[type='radio'] {
 .upload-status:empty {
   display: none;
 }
-/* 032: the QRZ panel on the upload page. */
-.qrz {
+/* 032: the QRZ panel on the upload page (not .qrz: that is the QRZ.com link beside a callsign). */
+.qrz-panel {
   margin: 1.5rem 0;
 }
 .qrz-links {
