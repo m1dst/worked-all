@@ -4,6 +4,7 @@
  */
 import type { CompiledContest } from '@worked-all/rules-engine';
 import { flagForEntity } from '@sdarc/radio-kit/flags';
+import { lookup, type CountryTable } from '@sdarc/radio-kit/dxcc';
 
 /** A list longer than this is not listed by name (the grid, "next" and the rules page agree). */
 export const LISTABLE_UP_TO = 500;
@@ -53,3 +54,10 @@ export function homeFlag(home: string | null | undefined): { flag?: string } {
 
 /** Joins the entrant's entry, aliased `he`, to a results row `r` (for `he.home_entity`). */
 export const HOME_JOIN = 'LEFT JOIN entries he ON he.contest_id = r.contest_id AND he.player_id = r.player_id';
+
+/** Any callsign's flag from a country table (the Hall of Fame's, a best contact's), or null. */
+export function callsignFlag(table: CountryTable | null, call: string): string | null {
+  if (!table) return null;
+  const found = lookup(table, call);
+  return found.kind === 'entity' ? (homeFlag(found.entity.primaryPrefix).flag ?? null) : null;
+}

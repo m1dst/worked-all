@@ -152,6 +152,17 @@ describe('the introduction (US2, US3)', () => {
     expect(screen.getByText('There were no bonuses in March.')).toBeTruthy();
   });
 
+  it("puts the worked station's flag before a best contact's callsign (owner, 2026-12-14)", async () => {
+    const t = await leaderboard({ bonuses: { kind: 'none' } }, [
+      row(1, 'M0TST', { contacts: 4, best: { call: 'IQ9TST', points: 9, times: 1, flag: 'it' } }),
+      row(2, 'G0TST', { contacts: 3, best: { call: 'XX0TST', points: 5, times: 1 } }),
+    ]);
+    const best = [...t.querySelectorAll('td.period-best')];
+    expect(best[0]!.querySelector('img.flag')?.getAttribute('src')).toBe('/flags/it.png');
+    expect(best[1]!.querySelector('img.flag')).toBeNull();
+    expect(cells(t).rows[0]!.at(-1)).toBe('IQ9TST · 9 pts');
+  });
+
   it('says the bonuses are secret until their reveal, with no bonus columns or names', async () => {
     const t = await leaderboard({ bonuses: { kind: 'secret', revealsAt: '2027-12-01T00:00:00Z' } }, [
       row(1, 'M0TST', { contacts: 12, best: { call: 'AT3TST', points: 99 } }),

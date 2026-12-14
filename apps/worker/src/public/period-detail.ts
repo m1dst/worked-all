@@ -5,6 +5,9 @@
  */
 import { detailFor, periodBonuses, type Contest, type PeriodBonus, type PeriodDetail } from '@worked-all/rules-engine';
 import type { PublicSecretScope } from '../contests/secrets.js';
+import { latestCountryTable } from '../refdata/contest-policy.js';
+import type { RefStore } from '../refdata/d1-store.js';
+import { callsignFlag } from './countries.js';
 
 export type BoardBonuses = { kind: 'none' } | { kind: 'listed'; items: PeriodBonus[] } | { kind: 'secret'; revealsAt: string };
 
@@ -12,7 +15,21 @@ export type BoardBonuses = { kind: 'none' } | { kind: 'listed'; items: PeriodBon
 export interface RowDetail {
   contacts: number;
   bonuses?: Record<string, number>;
-  best?: { call: string; points: number; times?: number; label?: string };
+  best?: { call: string; points: number; times?: number; label?: string; flag?: string };
+}
+
+/**
+ * Owner, 2026-12-14: a best contact's worked callsign carries its flag too, from the newest country
+ * file as in the Hall of Fame. Reads the country file only when some row has a best contact.
+ */
+export async function addBestFlags(store: RefStore | undefined, rows: readonly { detail?: RowDetail }[]): Promise<void> {
+  if (!store || !rows.some((r) => r.detail?.best)) return;
+  const table = await latestCountryTable(store);
+  for (const r of rows) {
+    const best = r.detail?.best;
+    const flag = best ? callsignFlag(table, best.call) : null;
+    if (best && flag) best.flag = flag;
+  }
 }
 
 export interface PeriodView {

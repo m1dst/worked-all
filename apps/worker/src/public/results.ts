@@ -9,7 +9,8 @@ import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
 import { AVATAR_JOIN, columnLabel, columnOrder, detailParts, tookPart } from './boards.js';
 import { publicSecrets } from '../contests/secrets.js';
-import { periodView, type BoardBonuses, type RowDetail } from './period-detail.js';
+import { addBestFlags, periodView, type BoardBonuses, type RowDetail } from './period-detail.js';
+import type { RefStore } from '../refdata/d1-store.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ResultsView {
@@ -209,7 +210,14 @@ export async function resultsBoardView(
   contest: Contest,
   boardId: string,
   revision?: number,
+  refStore?: RefStore,
 ): Promise<ResultsBoardView | null> {
+  const v = await resultsBoardRows(db, contestId, contest, boardId, revision);
+  if (v) await addBestFlags(refStore, v.rows);
+  return v;
+}
+
+async function resultsBoardRows(db: D1Database, contestId: string, contest: Contest, boardId: string, revision?: number): Promise<ResultsBoardView | null> {
   const board = contest.leaderboards.find((b) => b.id === boardId && !b.hidden);
   if (!board) return null;
   const n =

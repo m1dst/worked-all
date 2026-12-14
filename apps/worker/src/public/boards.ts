@@ -11,7 +11,8 @@ import type { Contest } from '@worked-all/rules-engine';
 import { rankScores } from './rank.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 import { publicSecrets } from '../contests/secrets.js';
-import { periodView, rowDetail, type BoardBonuses, type PeriodView, type RowDetail } from './period-detail.js';
+import { addBestFlags, periodView, rowDetail, type BoardBonuses, type PeriodView, type RowDetail } from './period-detail.js';
+import type { RefStore } from '../refdata/d1-store.js';
 
 export interface ScoreRow {
   player_id: number;
@@ -259,7 +260,20 @@ export function detailParts(view: PeriodView | null) {
   };
 }
 
-export async function boardView(db: D1Database, contestId: string, boardId: string, now = Math.floor(Date.now() / 1000)): Promise<BoardView | null> {
+/** The board as the public sees it; with `refStore`, a period table's best contacts carry flags. */
+export async function boardView(
+  db: D1Database,
+  contestId: string,
+  boardId: string,
+  now = Math.floor(Date.now() / 1000),
+  refStore?: RefStore,
+): Promise<BoardView | null> {
+  const v = await boardRows(db, contestId, boardId, now);
+  if (v) await addBestFlags(refStore, v.rows);
+  return v;
+}
+
+async function boardRows(db: D1Database, contestId: string, boardId: string, now: number): Promise<BoardView | null> {
   const c = await db
     .prepare("SELECT id, title, status, rules_json FROM contests WHERE id = ?1 AND status <> 'draft'")
     .bind(contestId)

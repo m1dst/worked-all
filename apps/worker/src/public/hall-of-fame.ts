@@ -2,11 +2,10 @@
  * The Hall of Fame (006 US4; research R11): every scheme by year. Archived past schemes show their
  * published winners; this site's contests show their state until 007 finalises them.
  */
-import { lookup, type CountryTable } from '@sdarc/radio-kit/dxcc';
 import { getArchive } from '../archive/store.js';
 import { latestCountryTable } from '../refdata/contest-policy.js';
 import type { RefStore } from '../refdata/d1-store.js';
-import { homeFlag } from './countries.js';
+import { callsignFlag, homeFlag } from './countries.js';
 import { awardsInShowingOrder } from './award-order.js';
 
 export type SiteState = 'In progress' | 'Results pending' | 'Final';
@@ -34,12 +33,6 @@ export interface HallOfFame {
  * A winner's flag from their callsign, by the newest country file: archived schemes keep no home
  * country, so every past winner gets one this way (owner, 2026-12-13). Null when the call resolves to none.
  */
-function callsignFlag(table: CountryTable | null, call: string): string | null {
-  if (!table) return null;
-  const found = lookup(table, call);
-  return found.kind === 'entity' ? (homeFlag(found.entity.primaryPrefix).flag ?? null) : null;
-}
-
 export async function hallOfFameView(db: D1Database, refStore: RefStore, now: number): Promise<HallOfFame> {
   const [schemes, winners, contests, siteWinners] = await db.batch<Record<string, unknown>>([
     db.prepare('SELECT id, title, year FROM archive_schemes ORDER BY year DESC, title'),

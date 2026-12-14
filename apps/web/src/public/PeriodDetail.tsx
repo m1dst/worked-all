@@ -5,6 +5,7 @@
  * QRZ.com page (owner, 2026-12-13), never to an entrant page: it isn't an entrant (research R10).
  */
 import { ColumnHeader } from '../frame/InfoTip.js';
+import { Flag } from '../frame/Flag.js';
 import { QrzLink } from '../frame/QrzLink.js';
 
 export interface PeriodBonusItem {
@@ -17,7 +18,7 @@ export type PeriodBonuses = { kind: 'none' } | { kind: 'listed'; items: PeriodBo
 export interface RowDetail {
   contacts: number;
   bonuses?: Record<string, number>;
-  best?: { call: string; points: number; times?: number; label?: string };
+  best?: { call: string; points: number; times?: number; label?: string; flag?: string };
 }
 
 const N = (n: number) => n.toLocaleString('en-GB');
@@ -76,6 +77,7 @@ export function DetailCells({ detail, sizes }: { detail: RowDetail | undefined; 
 function BestContact({ best }: { best: NonNullable<RowDetail['best']> }) {
   return (
     <>
+      {best.flag && <Flag code={best.flag} />}
       <QrzLink callsign={best.call} /> · {N(best.points)} pts
       {(best.times ?? 1) > 1 && (
         <>
