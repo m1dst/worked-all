@@ -143,6 +143,12 @@ export function columnLabel(key: string): string {
     .join(' · ');
 }
 
+/** A table's breakdown columns with their headings: a period's id starts with a capital ("Jan"; owner, 2026-12-14). */
+export function breakdownColumns(contest: Pick<Contest, 'period'>, keys: readonly string[]): { key: string; label: string }[] {
+  const periods = new Set((contest.period.segments ?? []).map((s) => s.id));
+  return keys.map((key) => ({ key, label: periods.has(key) ? key.charAt(0).toUpperCase() + key.slice(1) : columnLabel(key) }));
+}
+
 export interface BoardView {
   board: {
     id: string;
@@ -220,7 +226,8 @@ export async function finalRecord(db: D1Database, contestId: string, board?: str
  * the page needs no rules lookup.
  */
 function tilesOf(contest: Contest, board: Contest['leaderboards'][number]): { tiles?: { values: Record<string, number>; digits: 'face' | 'table' } } {
-  if (!board.callsignTiles) return {};
+  // Owner, 2026-12-14: tiles take too much room beside breakdown columns, so those tables show plain callsigns.
+  if (!board.callsignTiles || board.breakdown?.length) return {};
   const seg = board.segment ? contest.period.segments?.find((s) => s.id === board.segment) : undefined;
   const v = (seg?.rules?.points ?? contest.points).value;
   return typeof v !== 'number' && v.fn === 'letterValues' ? { tiles: { values: v.values, digits: v.digits ?? 'face' } } : {};
@@ -298,7 +305,7 @@ async function boardRows(db: D1Database, contestId: string, boardId: string, now
         board: {
           id: board.id,
           title: board.title,
-          breakdown: keys.map((key) => ({ key, label: columnLabel(key) })),
+          breakdown: breakdownColumns(contest, keys),
           ...tilesOf(contest, board),
           ...parts.board,
         },
@@ -346,7 +353,7 @@ async function boardRows(db: D1Database, contestId: string, boardId: string, now
     board: {
       id: board.id,
       title: board.title,
-      breakdown: keys.map((key) => ({ key, label: columnLabel(key) })),
+      breakdown: breakdownColumns(contest, keys),
       ...tilesOf(contest, board),
       ...parts.board,
     },

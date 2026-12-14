@@ -18,7 +18,8 @@ const MAX_CACHED_BYTES = 1_048_576;
  * f3: 034 period tables' bonus detail and introductions.
  * f4: a period board counts only those who took part (owner, 2026-12-13, not bumped then), and
  *     the progress grid's column cap.
- * f5: a period table's best contact carries the worked callsign's flag (owner, 2026-12-14).
+ * f5: a period table's best contact carries the worked callsign's flag; period column headings
+ *     start with a capital; no callsign tiles beside breakdown columns (owner, 2026-12-14).
  */
 export const PUBLIC_VIEWS_FORMAT = 'f5';
 const memo = new Map<string, { version: string; json: string; at: number }>();

@@ -112,6 +112,8 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
       </>
     );
 
+  // Owner, 2026-12-14: the group column only when someone in the table has a group.
+  const groupLabel = view.contest.groupLabel && view.rows.some((r) => r.group) ? view.contest.groupLabel : null;
   const sortBy = (key: SortKey) =>
     setSort((s) => ({ key, dir: s.key === key && s.dir === 'ascending' ? 'descending' : key === 'rank' || key === 'callsign' ? 'ascending' : 'descending' }));
   const header = (key: SortKey, label: string, info: string) => (
@@ -168,7 +170,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                   {header('rank', 'Rank', "The place on this table. Ties are broken as the contest's rules say. Select the heading to sort.")}
                   {view.snapshotWeek && <ColumnHeader label="Since last week" info="How each place has changed since the weekly snapshot." />}
                   {header('callsign', 'Callsign', 'The entrant. Their callsign opens their page here; QRZ opens their QRZ.com page in a new tab.')}
-                  {view.contest.groupLabel && <ColumnHeader label={view.contest.groupLabel} info="The club or group the entrant belongs to." />}
+                  {groupLabel && <ColumnHeader label={groupLabel} info="The club or group the entrant belongs to." />}
                   <ColumnHeader label="Total" info="The score: points from counting contacts, plus any bonuses and judges' adjustments." />
                   {adjusted && <ColumnHeader label="Adjustment" info="Points the judges added or removed. They're already in the total." />}
                   {detailed && <DetailHeaders sizes={sizes} />}
@@ -222,7 +224,7 @@ export function Leaderboard({ contestId, boardId }: { contestId: string; boardId
                       {r.rank === 1 && <OverallMark />}
                       <QrzLink callsign={r.callsign} compact />
                     </td>
-                    {view.contest.groupLabel && <td>{r.group ?? ''}</td>}
+                    {groupLabel && <td>{r.group ?? ''}</td>}
                     <td className={r.rank === 1 ? 'num league__overall' : 'num'}>
                       {r.total}
                       {r.bonuses.length > 0 && <span className="field__hint"> (includes {r.bonuses.map((b) => `${b.label} +${b.points}`).join(', ')})</span>}
