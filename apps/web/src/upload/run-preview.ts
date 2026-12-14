@@ -9,10 +9,13 @@
 import type { CompiledCountryTable } from '@sdarc/radio-kit/dxcc';
 import type { ListSnapshot } from '@worked-all/rules-engine';
 import { api } from '../lib/site.js';
+import type { QsoInput } from '@sdarc/radio-kit/ham';
 import type { Bootstrap, CustomValues, PreviewResult } from './preview.js';
 
 export interface PreviewRequest {
-  file: ArrayBuffer;
+  /** An ADIF file, or (032) records already read, such as a QRZ pull. */
+  file?: ArrayBuffer;
+  records?: QsoInput[];
   bootstrap: Bootstrap;
   callsign: string;
   aliases: string[];
@@ -86,7 +89,7 @@ export async function runPreview(req: PreviewRequest, onProgress: (done: number,
         else reject(new Error(m.message));
       };
       worker.onerror = (e) => reject(new Error(e.message || 'The preview stopped unexpectedly.'));
-      worker.postMessage(input, [input.file]);
+      worker.postMessage(input, input.file ? [input.file] : []);
     });
   } finally {
     worker.terminate();

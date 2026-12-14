@@ -40,6 +40,10 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
   writes.push(store.db.prepare('DELETE FROM public_cache WHERE created_at < ?').bind(now - 30 * DAY));
   // 024: organiser notices older than 180 days.
   writes.push(store.db.prepare('DELETE FROM organiser_notices WHERE at < ?').bind(now - 180 * DAY));
+  // 032: a key kept on the site for a callsign the member no longer holds, after 30 days paused.
+  const aliasGone = "SELECT id FROM qrz_links WHERE storage = 'site' AND paused = 'alias' AND paused_at < ?";
+  writes.push(store.db.prepare(`DELETE FROM qrz_records WHERE link_id IN (${aliasGone})`).bind(now - 30 * DAY));
+  writes.push(store.db.prepare(`DELETE FROM qrz_links WHERE id IN (${aliasGone})`).bind(now - 30 * DAY));
   // 031: newsletter issues older than 12 weeks (their HTML is the largest row the site keeps).
   writes.push(store.db.prepare('DELETE FROM newsletter_issues WHERE updated_at < ?').bind(now - 12 * 7 * DAY));
   // 030: activity staging rows of uploads abandoned while receiving (finished ones are folded and deleted).

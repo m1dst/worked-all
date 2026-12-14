@@ -28,7 +28,7 @@ export const DOCTOR_BOOLEANS = ['local', 'json'] as const;
 export const FREE_ROWS_WRITTEN = 100_000;
 export const FREE_DB_BYTES = 500 * 1024 * 1024;
 const DOCTOR_CONFIG = 'wrangler.doctor.generated.jsonc';
-const OPTIONAL_SECRETS = ['TURNSTILE_SECRET_KEY', 'MEMBERS_CSV_URL', 'INVITED_CSV_URLS'];
+const OPTIONAL_SECRETS = ['TURNSTILE_SECRET_KEY', 'MEMBERS_CSV_URL', 'INVITED_CSV_URLS', 'QRZ_KEY_SECRET'];
 const MARK: Record<Status, string> = { ok: '✓', advice: '!', fail: '✗' };
 
 export async function doctor(c: OpsContext, argv: readonly string[]): Promise<number> {
@@ -265,6 +265,37 @@ export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts
         status: 'ok',
         detail: `IP_HASH_SALT set${optional.length ? `; also ${optional.join(', ')}` : '; no optional secrets'}`,
       });
+    }
+    // 032: keys kept on the site are sealed with QRZ_KEY_SECRET. Without it members can keep keys only
+    // on their devices (advice); with keys already kept, the daily pulls can't run (a failure).
+    if (names !== null && !names.includes('QRZ_KEY_SECRET')) {
+      const { db: d1, dispose } = await c.openDb(config);
+      let kept = 0;
+      try {
+        kept = (await d1.prepare("SELECT count(*) AS n FROM qrz_links WHERE storage = 'site'").first<{ n: number }>())?.n ?? 0;
+      } catch {
+        kept = 0;
+      } finally {
+        await dispose();
+      }
+      const fix = 'npx wrangler secret put QRZ_KEY_SECRET (paste 32 random bytes, base64; see docs/OPERATIONS.md)';
+      add(
+        kept > 0
+          ? {
+              section: 'Cloudflare',
+              name: 'QRZ keys',
+              status: 'fail',
+              detail: `${kept} kept on the site, but QRZ_KEY_SECRET is missing, so they can't be pulled`,
+              fix,
+            }
+          : {
+              section: 'Cloudflare',
+              name: 'QRZ keys',
+              status: 'advice',
+              detail: 'QRZ_KEY_SECRET isn’t set, so members can keep QRZ keys only on their devices',
+              fix,
+            },
+      );
     }
 
     // Site.

@@ -62,6 +62,7 @@ function routes(extra: Record<string, Route> = {}, boot = bootstrap()) {
     routes: {
       ...signedIn,
       'GET /scoring/bootstrap': () => ({ json: boot }),
+      'GET /me/qrz': () => ({ json: { siteKeys: true, callsigns: [{ callsign: 'G4OED', kind: 'registered' }], links: [], pulls: [] } }),
       'GET /refdata/country/2027-01-15': () => ({ json: { version: '2027-01-15', source: {}, table } }),
       'GET /refdata/lists/members/1': () => ({ json: { name: 'members', version: 'members@1', entries: [{ value: 'G4OED' }] } }),
       'POST /imports': (body: unknown) => {

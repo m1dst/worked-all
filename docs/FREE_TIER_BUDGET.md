@@ -577,6 +577,20 @@ few hundred track requests a year, each at most 17 rows read: nothing next to 5 
 **Estimate:** about 20,000 rows read and 10 written a week for 300 members; negligible beside the
 daily allowance.
 
+## 032 QRZ logbook sync
+
+| What | Cost | Notes |
+|---|---|---|
+| A page of 125 QRZ records, cold | 7 ms CPU median (max 10), 17 queries | `bench/qrz-page.bench-test.ts`: decode, parse and store through the upload path, 5,000 members, three contests. Under 8 ms, so the page stays at 125 (research R3) |
+| The same, warm | 3 ms CPU median, 14 queries | |
+| The first page for a member | 19 ms CPU, 35 queries | It also enters them in the open contests, as a first upload batch does; reported, not budgeted |
+
+| A `qrz` job run | 2 QRZ requests at most, fetched together; one page stored per run at the cold cost | A reply left over when the 6 ms step budget is spent is dropped and asked for again next run (FR-012c) |
+| 100 kept keys, one page of 20 each a day | every link pulled; worst 34 minutes after its due time; never more than 2 QRZ requests a run | `test/qrz/load.test.ts` (SC-004): five-minute runs for a day, each stored page charged 7 ms. A later pull is two runs (new records, then changed ones) |
+| Writes per pull | an upload's writes for the page, plus one `qrz_records` row per stored contact and 1–2 `qrz_links` updates | A pull with nothing new: one request, one `qrz_links` update, no import (SC-003) |
+
+Measured 2026-12-13.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -596,6 +610,8 @@ daily allowance.
 
 ## History
 
+- 2026-12-13: 032 QRZ logbook sync (section above): at most 2 QRZ requests a run; 100 kept keys a
+  day are pulled at most 34 minutes late; one `qrz_records` row per pulled contact.
 - 2026-12-13: 031 weekly newsletter (section above): about 9,300 rows read per gather for 300
   members, twice a week; about 10 rows written a week; one email a week.
 - 2026-12-13: 030 organiser dashboard (section above): about 5 rows more per upload for the

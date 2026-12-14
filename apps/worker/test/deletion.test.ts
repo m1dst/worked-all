@@ -110,3 +110,20 @@ describe('027: photos', () => {
     expect((await client().raw('GET', '/avatars/M1DST')).status).toBe(404);
   });
 });
+
+describe('032: QRZ logbooks', () => {
+  it('deleting an account deletes its QRZ links, kept keys and the records they brought, at once (US2-6)', async () => {
+    await setSetting('registration.mode', 'open');
+    const { c } = await registerAs('M1DST');
+    const pid = (await env.DB.prepare("SELECT id FROM players WHERE callsign = 'M1DST'").first<{ id: number }>())!.id;
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO qrz_links (id, player_id, callsign, storage, key_hash, key_tail, sealed_key, first_from, created_at) VALUES (1, ?1, 'M1DST', 'site', ?2, 'ABCD', 'v1.sealed', '2027-01-01', 0)",
+      ).bind(pid, 'a'.repeat(64)),
+      env.DB.prepare("INSERT INTO qrz_records (link_id, logid, player_id, fingerprint) VALUES (1, 5, ?1, 'x')").bind(pid),
+    ]);
+    expect((await c.post('/me/delete', { confirmCallsign: 'M1DST' })).status).toBe(200);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM qrz_links').first<{ n: number }>())!.n).toBe(0);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM qrz_records').first<{ n: number }>())!.n).toBe(0);
+  });
+});

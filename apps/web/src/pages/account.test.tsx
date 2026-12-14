@@ -323,3 +323,122 @@ describe('Your photo (027 US2)', () => {
     expect(screen.getByRole('button', { name: 'Save photo' })).toBeTruthy();
   });
 });
+
+describe('032: QRZ logbooks', () => {
+  const T = Date.UTC(2027, 2, 1, 9, 30) / 1000;
+  const LINK = {
+    id: 7,
+    callsign: 'G4OED',
+    storage: 'site',
+    keyTail: '3F9A',
+    maxLogid: 40,
+    firstFrom: '2027-01-01',
+    lastPullAt: T,
+    lastOutcome: 'ok',
+    lastAdded: 12,
+    lastChanged: 1,
+    paused: null,
+    nextDueAt: T + 86_400,
+    pulling: false,
+  };
+  const overview = (links: object[], pulls: object[] = []) => ({
+    json: {
+      siteKeys: true,
+      callsigns: [
+        { callsign: 'G4OED', kind: 'registered' },
+        { callsign: 'M7OED', kind: 'alias' },
+      ],
+      links,
+      pulls,
+    },
+  });
+  const section = async () => within(await screen.findByRole('region', { name: 'QRZ logbooks' }));
+
+  it('shows each logbook, its last and next pull and recent pulls, and pulls now', async () => {
+    const api = fakeApi(
+      routes({
+        'GET /me/qrz': () => overview([LINK], [{ at: T, callsign: 'G4OED', trigger: 'schedule', added: 12, changed: 1, removed: 0, outcome: 'ok' }]),
+        'POST /me/qrz/links/7/pull': () => ({ status: 202, json: { pulling: true, added: 3 } }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    const s = await section();
+    expect(await s.findByText('Kept on the site, ending …3F9A')).toBeTruthy();
+    expect(s.getByText('1 Mar 2027, 09:30 UTC: 12 contacts added, 1 contact changed. Done.')).toBeTruthy();
+    expect(s.getByText('2 Mar 2027, 09:30 UTC')).toBeTruthy();
+    const row = within(s.getByRole('table')).getAllByRole('row')[1]!;
+    expect(row.textContent).toBe('1 Mar 2027, 09:30 UTCG4OEDDaily121Done');
+    await user.click(s.getByRole('button', { name: 'Pull now' }));
+    expect(await s.findByText('Pulling G4OED: 3 contacts added so far.')).toBeTruthy();
+    expect(api.calls.some((x) => x.method === 'POST' && x.path === '/me/qrz/links/7/pull')).toBe(true);
+  });
+
+  it('a refused key is paused in words, and giving it again sends it', async () => {
+    const api = fakeApi(
+      routes({
+        'GET /me/qrz': () => overview([{ ...LINK, paused: 'refused', lastOutcome: 'refused' }]),
+        'POST /me/qrz/links/7': () => ({ json: { link: LINK } }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    const s = await section();
+    expect(await s.findByText(/Paused: QRZ refused the key/)).toBeTruthy();
+    expect(s.queryByRole('button', { name: 'Pull now' })).toBeNull();
+    await user.click(s.getByLabelText('Key for G4OED'));
+    await user.paste('NEW1-2345-KEY9');
+    await user.click(s.getByRole('button', { name: 'Use this key' }));
+    await waitFor(() => expect(api.calls.find((x) => x.path === '/me/qrz/links/7' && x.method === 'POST')?.body).toEqual({ key: 'NEW1-2345-KEY9' }));
+  });
+
+  it('moves a device key to the site with the key, and removes a logbook and this browser’s copy', async () => {
+    localStorage.setItem('wa.qrz.G4OED.7', JSON.stringify({ key: 'ABCD-1234-EFGH-5678', lastLogid: 3, lastPullAt: null }));
+    const device = { ...LINK, storage: 'device', keyTail: null, nextDueAt: null };
+    const api = fakeApi(
+      routes({
+        'GET /me/qrz': () => overview([device]),
+        'POST /me/qrz/links/7': () => ({ json: { link: LINK } }),
+        'POST /me/qrz/links/7/remove': () => ({ json: { removed: true } }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    const s = await section();
+    expect(await s.findByText('Kept on your device')).toBeTruthy();
+    expect(s.queryByText('Next pull')).toBeNull();
+    await user.click(s.getByRole('button', { name: 'Keep the key on the site instead' }));
+    await user.click(s.getByLabelText('Key for G4OED'));
+    await user.paste('ABCD-1234-EFGH-5678');
+    await user.click(s.getByRole('button', { name: 'Keep on the site' }));
+    await waitFor(() =>
+      expect(api.calls.find((x) => x.path === '/me/qrz/links/7' && x.method === 'POST')?.body).toEqual({ storage: 'site', key: 'ABCD-1234-EFGH-5678' }),
+    );
+    expect(localStorage.getItem('wa.qrz.G4OED.7')).toBeNull();
+    await user.click(s.getByRole('button', { name: 'Remove' }));
+    expect(await s.findByText(/no longer linked/)).toBeTruthy();
+  });
+
+  it('a logbook paused for a callsign no longer held can be moved to one that is (US3)', async () => {
+    const api = fakeApi(
+      routes({
+        'GET /me/qrz': () => overview([{ ...LINK, callsign: 'GB2OED', paused: 'alias' }]),
+        'POST /me/qrz/links/7': () => ({ json: { link: LINK } }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    const s = await section();
+    expect(await s.findByText(/Paused: GB2OED is no longer one of your callsigns/)).toBeTruthy();
+    await user.selectOptions(s.getByLabelText('Move to'), 'M7OED');
+    await user.click(s.getByRole('button', { name: 'Move' }));
+    await waitFor(() => expect(api.calls.find((x) => x.path === '/me/qrz/links/7' && x.method === 'POST')?.body).toEqual({ callsign: 'M7OED' }));
+  });
+
+  it('says how to link one when none is', async () => {
+    fakeApi(routes({ 'GET /me/qrz': () => overview([]) }));
+    render(<App />);
+    const s = await section();
+    expect((await s.findByRole('link', { name: 'Link one on the upload page' })).getAttribute('href')).toBe('/upload');
+  });
+});

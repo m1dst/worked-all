@@ -47,6 +47,22 @@ export async function exportFor(db: D1Database, playerId: number, now: number) {
         }
       : null;
   };
+  // 032: linked QRZ logbooks: where each key is kept and its last four characters, never the key,
+  // its sealed form or its hash.
+  const qrz = (
+    await db
+      .prepare('SELECT callsign, storage, key_tail, created_at, last_pull_at, last_outcome, last_added FROM qrz_links WHERE player_id = ?1 ORDER BY id')
+      .bind(playerId)
+      .all<{
+        callsign: string;
+        storage: string;
+        key_tail: string | null;
+        created_at: number;
+        last_pull_at: number | null;
+        last_outcome: string | null;
+        last_added: number;
+      }>()
+  ).results;
   return {
     exportedAt: isoUtc(now),
     site: 'Worked All',
@@ -71,5 +87,14 @@ export async function exportFor(db: D1Database, playerId: number, now: number) {
     organiser: organiser ? { since: isoUtc(organiser.granted_at), email: organiser.email } : null,
     avatar: { approved: photo('approved'), waiting: photo('waiting') },
     activity: activity.results.map((a) => ({ at: isoUtc(a.at), action: a.action })),
+    qrzLogbooks: qrz.map((q) => ({
+      callsign: q.callsign,
+      keptOn: q.storage,
+      keyEndsWith: q.key_tail,
+      linkedAt: isoUtc(q.created_at),
+      lastPullAt: q.last_pull_at === null ? null : isoUtc(q.last_pull_at),
+      lastOutcome: q.last_outcome,
+      lastAdded: q.last_added,
+    })),
   };
 }

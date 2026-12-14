@@ -83,3 +83,31 @@ describe('GET /me/export (027 photos)', () => {
     expect(r.waiting).toEqual({ sentAt: '2027-01-10T12:00:00Z', large: uri('large.png', 'image/png'), small: uri('small.png', 'image/png') });
   });
 });
+
+describe('GET /me/export (032 QRZ logbooks)', () => {
+  it('lists each linked logbook with where its key is kept and its tail, never the key, sealed key or hash', async () => {
+    const { c } = await registerAs('M1DST');
+    expect((await c.get('/me/export')).json.qrzLogbooks).toEqual([]);
+    const pid = (await env.DB.prepare("SELECT id FROM players WHERE callsign = 'M1DST'").first<{ id: number }>())!.id;
+    await env.DB.prepare(
+      "INSERT INTO qrz_links (player_id, callsign, storage, key_hash, key_tail, sealed_key, first_from, last_pull_at, last_outcome, last_added, created_at) VALUES (?1, 'M1DST', 'site', ?2, 'WXYZ', 'v1.SEALEDKEYTEXT', '2027-01-01', ?3, 'ok', 4, ?3)",
+    )
+      .bind(pid, 'b'.repeat(64), T0)
+      .run();
+    const r = (await c.get('/me/export')).json;
+    expect(r.qrzLogbooks).toEqual([
+      {
+        callsign: 'M1DST',
+        keptOn: 'site',
+        keyEndsWith: 'WXYZ',
+        linkedAt: '2027-01-10T12:00:00Z',
+        lastPullAt: '2027-01-10T12:00:00Z',
+        lastOutcome: 'ok',
+        lastAdded: 4,
+      },
+    ]);
+    const text = JSON.stringify(r);
+    expect(text).not.toContain('SEALEDKEYTEXT');
+    expect(text).not.toContain('b'.repeat(64));
+  });
+});

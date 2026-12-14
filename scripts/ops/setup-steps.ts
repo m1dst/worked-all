@@ -242,6 +242,8 @@ async function runSetup(c: OpsContext, a: Args): Promise<number> {
   const names = (await secretNames(configPath, c.run, env)) ?? [];
   const withDeploy: Record<string, string> = {};
   if (!names.includes('IP_HASH_SALT')) withDeploy.IP_HASH_SALT = c.randomHex(32);
+  // 032: lets members keep a QRZ logbook key on the site (sealed with it); never printed.
+  if (!names.includes('QRZ_KEY_SECRET')) withDeploy.QRZ_KEY_SECRET = c.randomHex(32);
   let deployed: { url: string | null };
   try {
     deployed = await deployWorker({ config: configPath, secrets: withDeploy, message: `setup ${version}`, env, run: c.run });

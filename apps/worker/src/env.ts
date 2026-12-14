@@ -33,6 +33,15 @@ export interface WorkerEnv {
   EMAIL?: OrganiserMailer;
   /** 024: the sender address for organiser email, on a domain onboarded for Cloudflare Email Service. */
   ORGANISER_EMAIL_FROM?: string;
+  /**
+   * 032, secret, optional: ≥ 32 random bytes, base64, sealing members' QRZ logbook keys kept on the
+   * site (research R4). Without it only device-only keys are offered.
+   */
+  QRZ_KEY_SECRET?: string;
+  /** 032, secret, only while rotating: the previous QRZ_KEY_SECRET (npm run admin -- qrz rotate-secret). */
+  QRZ_KEY_SECRET_OLD?: string;
+  /** 032, local runs only: a stand-in for QRZ's Logbook API, honoured only on localhost (contracts/qrz-api.md). */
+  QRZ_API_URL?: string;
 }
 
 /**

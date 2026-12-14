@@ -95,10 +95,14 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       db.prepare('SELECT list, status, finished_at FROM sync_runs ORDER BY started_at DESC, id DESC LIMIT 1'),
       db.prepare("SELECT COUNT(*) AS n FROM sync_runs WHERE status = 'held'"),
       // 027: photos waiting for approval ride along (the report stays within its statement budget).
-      db.prepare(
-        `SELECT (SELECT COUNT(*) FROM alias_requests WHERE status = 'requested') AS n, (SELECT COUNT(*) FROM avatars WHERE state = 'waiting') AS avatars,
-          (SELECT week FROM newsletter_issues WHERE week = (SELECT MAX(week) FROM newsletter_issues) AND state = 'failed') AS newsletter_failed`,
-      ),
+      db
+        .prepare(
+          `SELECT (SELECT COUNT(*) FROM alias_requests WHERE status = 'requested') AS n, (SELECT COUNT(*) FROM avatars WHERE state = 'waiting') AS avatars,
+          (SELECT week FROM newsletter_issues WHERE week = (SELECT MAX(week) FROM newsletter_issues) AND state = 'failed') AS newsletter_failed,
+          (SELECT COUNT(*) FROM qrz_links WHERE storage = 'site' AND paused IS NULL AND next_due_at < ?1 - 10800) AS qrz_overdue,
+          (SELECT COUNT(*) FROM qrz_links WHERE storage = 'site' AND paused = 'refused' AND paused_at < ?1 - 604800) AS qrz_refused`,
+        )
+        .bind(now),
       db
         .prepare(
           "SELECT COUNT(*) AS n FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?1)",
@@ -244,6 +248,19 @@ export async function statusReport(db: D1Database, now: number, backups: readonl
       `npm run admin -- newsletter show${env}`,
     );
 
+  // 032: kept QRZ keys more than 3 hours overdue (FR-012d), and keys refused for over a week (FR-018);
+  // counts only, never whose.
+  const qrzOverdue = Number(aliases!.results[0]?.qrz_overdue ?? 0);
+  if (qrzOverdue)
+    act(
+      `qrz-overdue:${qrzOverdue}`,
+      `${plural(qrzOverdue, 'QRZ logbook')} kept on the site more than 3 hours overdue (qrz status)`,
+      `npm run admin -- qrz status${env}`,
+    );
+  const qrzRefused = Number(aliases!.results[0]?.qrz_refused ?? 0);
+  if (qrzRefused)
+    act(`qrz-refused:${qrzRefused}`, `${plural(qrzRefused, 'QRZ key')} refused by QRZ for more than a week (qrz status)`, `npm run admin -- qrz status${env}`);
+
   const mine = backups.filter((b) => b.environment === environment).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const newest = mine[0];
   // 015: a backup recorded in the audit log counts too (the scheduled watch has no backups folder).
@@ -309,7 +326,15 @@ export function waitingItems(r: StatusReport): WaitingItem[] {
                 ? `/organiser/contests/${contest}`
                 : null;
     const count =
-      a.code === 'aliases-waiting' ? r.aliasRequests : a.code === 'avatars-waiting' ? r.avatarsWaiting : a.code === 'members-held' ? r.members.held : 1;
+      a.code === 'aliases-waiting'
+        ? r.aliasRequests
+        : a.code === 'avatars-waiting'
+          ? r.avatarsWaiting
+          : a.code === 'members-held'
+            ? r.members.held
+            : a.code.startsWith('qrz-')
+              ? Number(a.code.split(':')[1] ?? 1)
+              : 1;
     return { ...a, site, count };
   });
 }

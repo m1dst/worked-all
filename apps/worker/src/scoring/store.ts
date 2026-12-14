@@ -46,6 +46,8 @@ export type { Custom };
 
 export interface ScoringStore extends ImportStore<Prepared> {
   outcomes(): ContestOutcome[];
+  /** 032: the last batch's record index → fingerprint, for every record stored or already held (not refused). */
+  fingerprints(): ReadonlyMap<number, string>;
 }
 
 export function createScoringStore(
@@ -59,6 +61,7 @@ export function createScoringStore(
   let snap: UploadSnapshot | null = null;
   /** Entry facts for contests entered during this request (ensureEntry). */
   const entered = new Map<string, SnapshotContest['entry']>();
+  const kept = new Map<number, string>();
   const outcome = new Map<string, ContestOutcome>();
   /** Contest id → the entrant's main board (for new-credit counts). */
   const boardOf = new Map<string, string>();
@@ -76,6 +79,7 @@ export function createScoringStore(
 
   return {
     outcomes: () => [...outcome.values()],
+    fingerprints: () => kept,
 
     async prepare(records) {
       snap = await loadUploadSnapshot(db, player, now);
@@ -135,6 +139,7 @@ export function createScoringStore(
 
       const accepted: Prepared[] = [];
       const seen = new Set<string>();
+      kept.clear();
       let inBatchDuplicates = 0;
       for (const c of candidates) {
         const contests = c.contests.filter((id) => status.has(id));
@@ -142,6 +147,7 @@ export function createScoringStore(
           rejections.push({ index: c.index, code: 'OUTSIDE_OPEN_CONTESTS' });
           continue;
         }
+        kept.set(c.index, c.eq.fingerprint);
         if (seen.has(c.eq.fingerprint)) {
           inBatchDuplicates++;
           continue;

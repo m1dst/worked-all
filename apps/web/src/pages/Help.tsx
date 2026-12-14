@@ -1,4 +1,4 @@
-/** Help (006 US5; FR-023): exporting ADIF, the station rules as the site applies them, your photo (027), Year on the Air (029; its music's credit, 033), and FAQs. */
+/** Help (006 US5; FR-023): exporting ADIF, pulling from QRZ.com (032), the station rules as the site applies them, your photo (027), Year on the Air (029; its music's credit, 033), and FAQs. */
 import { Link } from '@sdarc/radio-kit/web';
 import { LOGGERS } from '../lib/loggers.js';
 import { useConfig } from '../lib/app-state.js';
@@ -12,6 +12,9 @@ export function Help() {
         <ul>
           <li>
             <a href="#export">Exporting your log (ADIF)</a>
+          </li>
+          <li>
+            <a href="#qrz">Pulling from QRZ.com</a>
           </li>
           <li>
             <a href="#rules">Writing contest rules</a>
@@ -51,6 +54,25 @@ export function Help() {
         ))}
         <p>
           Then go to <Link to="/upload">Upload a log</Link>. No log file? <Link to="/contacts/new">Add a contact by hand</Link>.
+        </p>
+      </section>
+
+      <section aria-labelledby="qrz">
+        <h2 id="qrz" tabIndex={-1}>
+          Pulling from QRZ.com
+        </h2>
+        <p>
+          If you log on QRZ.com, the site can read your logbook for you instead of you exporting a file. This needs a QRZ subscription that includes the logbook
+          API. On <Link to="/upload">Upload a log</Link>, under Pull from QRZ.com, add the API key from your QRZ logbook's settings and choose where it's kept:
+        </p>
+        <ul>
+          <li>On this device only: the key stays in this browser, and you press Pull when you want.</li>
+          <li>On the site (when the site offers it): the key is kept encrypted, and the site pulls once a day by itself.</li>
+        </ul>
+        <p>
+          The site only reads your logbook; it never changes it. Contacts you correct on QRZ are picked up at the next pull. For contacts you delete there, use
+          Check for deletions, or for a key kept on the site, the site checks each week. You can link one logbook per callsign you hold, and see or remove them
+          on your <Link to="/account">account</Link>.
         </p>
       </section>
 

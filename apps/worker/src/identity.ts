@@ -37,6 +37,10 @@ export const LIMITS = {
   avatar: { name: 'avatar', max: SAVES_PER_DAY, windowSeconds: 86400 },
   // 031: newsletter test sends and copies, five a day each (contracts/http.md)
   newsletterTest: { name: 'newsletter-test', max: 5, windowSeconds: 86400 },
+  // 032: QRZ logbook links, per member (contracts/http.md)
+  qrzRelay: { name: 'qrz-relay', max: 120, windowSeconds: 3600 },
+  qrzLink: { name: 'qrz-link', max: 20, windowSeconds: 86400 },
+  qrzPullNow: { name: 'qrz-pull-now', max: 6, windowSeconds: 3600 },
 } as const;
 
 const AUDIT_ACTION: Record<AuditFact['action'], string | null> = {

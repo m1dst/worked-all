@@ -67,6 +67,15 @@ export const AUDIT_ACTIONS = [
   'newsletter.sent',
   'newsletter.failed',
   'newsletter.skipped',
+  // 032 (data-model.md): QRZ logbook links; never the key, its tail or its hash in detail
+  'qrz.link.add',
+  'qrz.link.remove',
+  'qrz.link.move',
+  'qrz.link.storage',
+  'qrz.pull',
+  'qrz.check',
+  'qrz.pause',
+  'qrz.rotate',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

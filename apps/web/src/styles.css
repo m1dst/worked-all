@@ -1020,6 +1020,18 @@ input[type='radio'] {
 .upload-status:empty {
   display: none;
 }
+/* 032: the QRZ panel on the upload page. */
+.qrz {
+  margin: 1.5rem 0;
+}
+.qrz-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qrz-tail {
+  font-weight: 400;
+}
 section > .card {
   margin: 1rem 0;
 }

@@ -1,12 +1,12 @@
 /** The preview chunk's entry (005 T025): loads the compiled country table and runs `previewLog`. */
 import { loadCompiledTable } from '@sdarc/radio-kit/dxcc';
-import { previewLog, type PreviewResult } from './preview.js';
+import { previewLog, previewRecords, type PreviewInput, type PreviewResult } from './preview.js';
 import type { PreviewWorkerInput } from './run-preview.js';
 
 /** Runs the preview, reporting progress at most once a second (plus the end). */
 export function previewInWorker(input: PreviewWorkerInput, onProgress: (done: number, total: number) => void): PreviewResult {
   let last = 0;
-  return previewLog(new Uint8Array(input.file), {
+  const options: PreviewInput = {
     callsign: input.callsign,
     aliases: input.aliases,
     bootstrap: input.bootstrap,
@@ -22,5 +22,8 @@ export function previewInWorker(input: PreviewWorkerInput, onProgress: (done: nu
         onProgress(done, total);
       }
     },
-  });
+  };
+  if (input.records) return previewRecords(input.records, options);
+  if (!input.file) throw new Error('Nothing to preview.');
+  return previewLog(new Uint8Array(input.file), options);
 }

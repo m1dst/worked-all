@@ -50,7 +50,7 @@ const hasInvited = (env: WorkerEnv) => {
 /** Order matters: the first due job runs. `due` gets the job's state; `next` is the schedule after a run. */
 const SCHEDULE: {
   job: HeavyJob;
-  due: (c: { env: WorkerEnv; now: number; nextRunAt: number; staging: boolean; scoring: boolean }) => boolean;
+  due: (c: { env: WorkerEnv; now: number; nextRunAt: number; staging: boolean; scoring: boolean; qrz: boolean }) => boolean;
   next: (now: number) => number;
 }[] = [
   { job: 'country-stage', due: (c) => c.staging, next: (now) => now },
@@ -67,6 +67,8 @@ const SCHEDULE: {
   { job: 'organiser-digest', due: (c) => !!c.env.EMAIL && c.now >= c.nextRunAt, next: (now) => nextDailyAt(now, 7) },
   // 005: after 003's due jobs; due while re-score requests or scoring jobs are pending.
   { job: 'scoring', due: (c) => c.scoring, next: (now) => now },
+  // 032: after scoring, so re-scores from edits aren't starved; due while a kept QRZ key is due.
+  { job: 'qrz', due: (c) => c.qrz, next: (now) => now + 5 * 60 },
 ];
 
 /** The next Monday 00:00 UTC strictly after `now`. */
@@ -114,7 +116,8 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   const staging = (await store.getStaging()) !== null;
   const { scoringDue } = await import('../scoring/scheduled.js');
   const scoring = await scoringDue(env.DB);
-  const pick = SCHEDULE.find((s) => s.due({ env, now, nextRunAt: states.get(s.job)?.nextRunAt ?? 0, staging, scoring }));
+  const qrz = !scoring && (await (await import('../qrz/job.js')).qrzDue(env, now));
+  const pick = SCHEDULE.find((s) => s.due({ env, now, nextRunAt: states.get(s.job)?.nextRunAt ?? 0, staging, scoring, qrz }));
 
   let summary: JobSummary;
   if (!pick) {

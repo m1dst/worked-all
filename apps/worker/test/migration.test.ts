@@ -101,6 +101,9 @@ describe('migration 0001_refdata', () => {
         'soundtrack_chunks',
         // 031 (migration 0021)
         'newsletter_issues',
+        // 032 (migration 0022)
+        'qrz_links',
+        'qrz_records',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);
@@ -112,7 +115,7 @@ describe('migration 0001_refdata', () => {
       { name: 'invited', kind: 'managed', revision: 0 },
       { name: 'members', kind: 'synced', revision: 0 },
     ]);
-    expect((await db().prepare('SELECT count(*) AS n FROM job_state').first<{ n: number }>())?.n).toBe(10);
+    expect((await db().prepare('SELECT count(*) AS n FROM job_state').first<{ n: number }>())?.n).toBe(11);
   });
 
   it('rejects values outside each enumeration', async () => {

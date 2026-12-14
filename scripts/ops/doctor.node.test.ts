@@ -66,6 +66,29 @@ describe('doctor', () => {
     expect(out).toMatch(/✓ Database size: 0\.2 MB of 500 MB \(0%\)/);
   }, 300_000);
 
+  it('032: setup sets QRZ_KEY_SECRET; without it, advice, and a failure once keys are kept on the site', async () => {
+    const { f, c } = await installed();
+    expect(f.secrets.has('QRZ_KEY_SECRET')).toBe(true);
+    f.secrets.delete('QRZ_KEY_SECRET');
+    expect(await doctor(c, [])).toBe(0);
+    expect(c.lines.join('\n')).toMatch(/! QRZ keys: QRZ_KEY_SECRET isn’t set, so members can keep QRZ keys only on their devices/);
+    c.lines.length = 0;
+    const { db, dispose } = await f.openDb(join(c.root, 'wrangler.jsonc'));
+    try {
+      await db.prepare("INSERT INTO players (id, callsign, status, created_at, updated_at) VALUES (900, 'G9QRZ', 'active', 0, 0)").run();
+      await db
+        .prepare(
+          "INSERT INTO qrz_links (player_id, callsign, storage, key_hash, key_tail, sealed_key, first_from, created_at) VALUES (900, 'G9QRZ', 'site', ?1, 'ABCD', 'v1.x', '2027-01-01', 0)",
+        )
+        .bind('c'.repeat(64))
+        .run();
+    } finally {
+      await dispose();
+    }
+    expect(await doctor(c, [])).toBe(1);
+    expect(failing(c).join('\n')).toMatch(/QRZ keys: 1 kept on the site, but QRZ_KEY_SECRET is missing/);
+  }, 300_000);
+
   it('028: says whether every entity of the country file in force has a flag; a gap is advice, never a failure', async () => {
     const { f, c } = await installed();
     expect(await doctor(c, [])).toBe(0);

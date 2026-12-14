@@ -164,6 +164,10 @@ export async function revokeAlias(
       .bind(call, input.now, `organiser:${input.organiser}`, input.reason, held.playerId),
     audit(db, input.now, `organiser:${input.organiser}`, 'alias.revoke', call, input.reason, { player: held.playerId }),
     playerRescoreStmt(db, held.playerId, 'alias', input.now),
+    // 032 (US3): a QRZ logbook linked for that callsign stops until it's moved to one they hold.
+    db
+      .prepare("UPDATE qrz_links SET paused = 'alias', paused_at = ?3, pull_state = NULL WHERE player_id = ?1 AND callsign = ?2")
+      .bind(held.playerId, call, input.now),
   ]);
   return { callsign: call, holder: held.holder };
 }
