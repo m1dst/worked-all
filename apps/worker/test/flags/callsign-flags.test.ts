@@ -165,5 +165,8 @@ describe('statements', () => {
   });
 });
 
-/** Measured on the code before 028's callsign flags (T020). */
-const BEFORE = { board: 3, entrant: 21, results: 2, resultsBoard: 3, hallOfFame: 1 };
+/**
+ * Measured on the code before 028's callsign flags (T020). The entrant view's 21 became 20 when a
+ * cold isolate began reading a country table with its version row in one query.
+ */
+const BEFORE = { board: 3, entrant: 20, results: 2, resultsBoard: 3, hallOfFame: 1 };

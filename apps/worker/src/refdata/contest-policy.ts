@@ -210,12 +210,15 @@ const RECHECK_MS = 10_000;
 async function countryTable(store: RefStore, id: string): Promise<CountryTable> {
   const recent = recentlyChecked.get(id);
   if (recent && Date.now() - recent.at < RECHECK_MS) return recent.table;
-  const meta = await store.getVersion(id);
+  // No table for this version in the isolate (a cold start): the compiled table is needed anyway,
+  // so read it with the version row in one query rather than checking the hash first.
+  const held = [...tableCache.keys()].some((k) => k.startsWith(`${id}:`));
+  const meta = await store.getVersion(id, { compiled: !held });
   if (!meta) throw new RefdataError('REFDATA_VERSION_MISSING', `Country file ${id} isn't held by this installation.`);
   const key = `${id}:${meta.sha256}`;
   let table = tableCache.get(key);
   if (!table) {
-    const v = (await store.getVersion(id, { compiled: true }))!;
+    const v = meta.compiledJson !== undefined ? meta : (await store.getVersion(id, { compiled: true }))!;
     table = loadCompiledTable(JSON.parse(v.compiledJson!) as CompiledCountryTable);
     tableCache.set(key, table);
   }

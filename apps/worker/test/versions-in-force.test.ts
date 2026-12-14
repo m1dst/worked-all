@@ -3,7 +3,7 @@ import type { Contest } from '@worked-all/rules-engine';
 import { fakeFetch } from '@sdarc/radio-kit/testing';
 import { describe, expect, it, vi } from 'vitest';
 import wac2015 from '../../../contests/presets/wac-2015.json';
-import { listMembersAt, listSizes, refDataFor, registerContest, versionsInForce } from '../src/refdata/contest-policy.js';
+import { clearCountryTableCache, listMembersAt, listSizes, refDataFor, registerContest, versionsInForce } from '../src/refdata/contest-policy.js';
 import { addOverride } from '../src/refdata/lists.js';
 import { runRefdataJobs, type JobHandlers } from '../src/refdata/jobs.js';
 import { env } from 'cloudflare:test';
@@ -91,6 +91,16 @@ describe('refDataFor', () => {
     const b = await refDataFor(s, 'wae', JAN_15);
     expect(compiledReads()).toBe(first);
     expect(b.countryTable).toBe(a.countryTable);
+  });
+
+  it('reads a country table into a cold isolate in one query', async () => {
+    await seed();
+    await openContest('wae', JAN_15);
+    clearCountryTableCache();
+    const s = store();
+    const spy = vi.spyOn(s, 'getVersion');
+    await refDataFor(s, 'wae', JAN_15);
+    expect(spy.mock.calls).toEqual([['2026-11-30', { compiled: true }]]);
   });
 
   it('refuses a contest with no country file applied', async () => {
