@@ -63,6 +63,9 @@ describe('GET /contests/:id/me/contacts', () => {
     expect(notCounted.flatMap((r) => r.explanations).some((e) => e.code === 'ENTITY_NOT_IN_SET')).toBe(true);
     // Only boards the entrant is on (not the club boards).
     expect(new Set(rows.flatMap((r) => r.explanations.map((e) => e.board)))).toEqual(new Set(['overall']));
+    // The same boards, named, to show beside a contact's points (2026-12-14); and each counted line's points.
+    expect((await g.get('/contests/wae-2027/me/contacts')).json.boards).toEqual([{ id: 'overall', title: expect.any(String) }]);
+    expect(counted[0]!.explanations.find((e) => e.board === 'overall')).toMatchObject({ credit: { points: expect.any(Number) } });
   });
 
   it("never includes another entrant's contacts, and needs an entry and a session", async () => {

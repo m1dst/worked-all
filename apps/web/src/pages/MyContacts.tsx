@@ -10,13 +10,8 @@ import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
 import { CountryName } from '../frame/Flag.js';
+import { contactResult, type Explanation } from './contact-result.js';
 
-interface Explanation {
-  board: string;
-  outcome: 'counted' | 'not-counted';
-  code: string;
-  message: string;
-}
 interface Contact {
   fingerprint: string;
   workedCall: string;
@@ -84,6 +79,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
   const [rows, setRows] = useState<Contact[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [countryColumn, setCountryColumn] = useState(false);
+  const [boards, setBoards] = useState<{ id: string; title: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -91,10 +87,11 @@ export function MyContacts({ contestId }: { contestId: string }) {
     async (cursor: string | null, f: Filter) => {
       try {
         const q = new URLSearchParams({ ...(f !== 'all' ? { filter: f } : {}), ...(cursor ? { cursor } : {}) });
-        const r = await api.get<{ contacts: Contact[]; next: string | null; countryColumn?: true }>(
+        const r = await api.get<{ contacts: Contact[]; next: string | null; boards?: { id: string; title: string }[]; countryColumn?: true }>(
           `/contests/${encodeURIComponent(contestId)}/me/contacts?${q}`,
         );
         setCountryColumn(r.countryColumn === true);
+        setBoards(r.boards ?? []);
         setRows((prev) => (cursor && prev ? [...prev, ...r.contacts] : r.contacts));
         setNext(r.next);
         setError(null);
@@ -140,42 +137,56 @@ export function MyContacts({ contestId }: { contestId: string }) {
                 <th scope="col">Time (UTC)</th>
                 <th scope="col">Band</th>
                 <th scope="col">Mode</th>
+                <th scope="col">Points</th>
                 <ColumnHeader
                   label="Result"
-                  info="Whether the contact counts in this contest and, if not, why (for example outside the dates, a band that does not count, or worked already)."
+                  info="Whether the contact counts in this contest and, if not, why (for example outside the dates, a band that does not count, or worked already). How? shows the detail."
                 />
               </tr>
             </thead>
             <tbody>
-              {rows.map((c) => (
-                <tr key={c.fingerprint}>
-                  <td>
-                    {c.workedCall}
-                    {c.handEntered && <span className="field__hint"> (added by hand)</span>}
-                  </td>
-                  {countryColumn && <td>{c.country ? <CountryName {...c.country} /> : 'Not recognised'}</td>}
-                  <td>{formatUtc(c.qsoAt)}</td>
-                  <td>{c.band}</td>
-                  <td>{c.mode}</td>
-                  <td>
-                    {c.explanations.map((e) => (
-                      <p key={e.board} className={`result result--${e.outcome}`}>
-                        {e.outcome === 'counted' ? 'Counted' : 'Not counted'}: {e.message.replace(/^(Counts|Already credited): /, '')}
+              {rows.map((c) => {
+                const r = contactResult(c.explanations, boards, formatUtc, c.workedCall);
+                return (
+                  <tr key={c.fingerprint}>
+                    <td>
+                      {c.workedCall}
+                      {c.handEntered && <span className="field__hint"> (added by hand)</span>}
+                    </td>
+                    {countryColumn && <td>{c.country ? <CountryName {...c.country} /> : 'Not recognised'}</td>}
+                    <td>{formatUtc(c.qsoAt)}</td>
+                    <td>{c.band}</td>
+                    <td>{c.mode}</td>
+                    <td className="num">{r.points ?? '–'}</td>
+                    <td>
+                      <p className={`result result--${r.counted ? 'counted' : 'not-counted'}`}>
+                        <span aria-hidden="true">{r.counted ? '✓ ' : '✗ '}</span>
+                        {r.counted ? 'Counted' : `Not counted: ${r.reason ?? ''}`}
                       </p>
-                    ))}
-                    {c.missing.length > 0 && (
-                      <Missing
-                        contestId={contestId}
-                        c={c}
-                        onDone={(msg) => {
-                          setSaved(msg);
-                          void load(null, filter);
-                        }}
-                      />
-                    )}
-                  </td>
-                </tr>
-              ))}
+                      {r.lines.length > 0 && (r.counted || r.lines.length > 1) && (
+                        <details className="result__how">
+                          <summary>
+                            How? <span className="visually-hidden">({c.workedCall})</span>
+                          </summary>
+                          {r.lines.map((l) => (
+                            <p key={l}>{l}</p>
+                          ))}
+                        </details>
+                      )}
+                      {c.missing.length > 0 && (
+                        <Missing
+                          contestId={contestId}
+                          c={c}
+                          onDone={(msg) => {
+                            setSaved(msg);
+                            void load(null, filter);
+                          }}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

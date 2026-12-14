@@ -16,7 +16,7 @@ const contact = (i: number, counted: boolean) => ({
   missing: i === 3 ? [{ field: 'county', label: 'County' }] : [],
   explanations: [
     counted
-      ? { board: 'overall', outcome: 'counted', code: 'COUNTED', message: 'Counts: Germany 20m CW, 1 point.' }
+      ? { board: 'overall', outcome: 'counted', code: 'COUNTED', message: 'Counts: Germany 20m CW, 1 point.', credit: { label: 'Germany 20m CW', points: 1 } }
       : {
           board: 'overall',
           outcome: 'not-counted',
@@ -51,8 +51,16 @@ describe('/contests/:id/my-contacts', () => {
     render(<App />);
     const table = await screen.findByRole('table', { name: 'Your contacts and whether each counts' });
     expect(within(table).getAllByRole('row')).toHaveLength(5);
+    // 2026-12-14: a Points column, a short result, and the detail behind How?
+    expect(within(table).getByRole('columnheader', { name: 'Points' })).toBeTruthy();
+    const first = within(table).getAllByRole('row')[1]!;
+    expect(within(first).getByRole('cell', { name: '1' })).toBeTruthy();
+    expect(within(first).getByText('How?')).toBeTruthy();
     expect(within(table).getAllByText('Counted: Germany 20m CW, 1 point.').length).toBe(2);
-    expect(within(table).getAllByText(/^Not counted: Germany 20m CW was first worked with DL0AA/).length).toBe(2);
+    const second = within(table).getAllByRole('row')[2]!;
+    expect(within(second).getByRole('cell', { name: '–' })).toBeTruthy();
+    expect(within(second).getByText(/Not counted: Germany 20m CW was first worked with DL0AA/)).toBeTruthy();
+    expect(within(second).queryByText('How?')).toBeNull();
     expect(within(table).getByText('(added by hand)')).toBeTruthy();
     expect(within(table).getByLabelText('Add county')).toBeTruthy();
 

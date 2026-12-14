@@ -3337,3 +3337,33 @@ input[type='file']:hover::file-selector-button {
   font: inherit;
   cursor: pointer;
 }
+
+/* "Your contacts": a contact's points, a short result, the detail behind How? (owner, 2026-12-14). */
+.table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.result {
+  margin: 0;
+}
+.result--counted > [aria-hidden] {
+  color: var(--wa-ok);
+}
+.result--not-counted > [aria-hidden] {
+  color: var(--wa-danger);
+}
+.result__how {
+  margin-top: 0.2rem;
+}
+.result__how summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--wa-blue);
+  cursor: pointer;
+}
+.result__how p {
+  margin: 0.3rem 0 0;
+  color: var(--wa-muted);
+  font-size: 0.9rem;
+}

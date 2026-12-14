@@ -187,7 +187,7 @@ export async function myContacts(
   playerId: number,
   now: number,
   opts: { cursor?: string | null; filter?: 'counted' | 'not-counted' | null } = {},
-): Promise<{ contacts: MyContact[]; next: string | null; countryColumn?: true } | null> {
+): Promise<{ contacts: MyContact[]; next: string | null; boards: { id: string; title: string }[]; countryColumn?: true } | null> {
   const sc = await compiledFor(refStore, db, contestId, now);
   const entrant = sc ? await entrantContextFor(db, contestId, playerId, now) : null;
   if (!sc || !entrant) return null;
@@ -255,6 +255,8 @@ export async function myContacts(
   return {
     contacts,
     next: rows.length > MY_CONTACTS_PAGE && last ? `${last.qso_at}~${last.fingerprint}` : null,
+    // The entrant's tables in the contest's order, the main one first, to name them beside a contact's points.
+    boards: sc.cc.contest.leaderboards.filter((b) => !b.hidden && boards.has(b.id)).map((b) => ({ id: b.id, title: b.title })),
     ...(countries ? { countryColumn: true as const } : {}),
   };
 }
