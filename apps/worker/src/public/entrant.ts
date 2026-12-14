@@ -16,6 +16,12 @@ import { cardView, type CardView, type PublicMark } from './bingo.js';
 
 /** Bounded valid sets up to this size are listed in full (worked and needed). */
 const GRID_FIELDS = new Set(['grid2', 'grid4', 'grid6']);
+/**
+ * The most columns a progress grid shows. Above it (a board counted once per contact, such as by
+ * date and time) the grid keeps one "worked" column: a column per contact is thousands wide, and no
+ * browser can draw it. Shipped presets need at most 52 (a weekly segment) or 42 (band × mode group).
+ */
+export const GRID_MAX_COLUMNS = 60;
 
 export interface EntrantView {
   callsign: string;
@@ -124,11 +130,13 @@ export async function progressView(
       .all<{ dims_json: string }>()
   ).results.map((r) => JSON.parse(r.dims_json) as Record<string, Scalar>);
   const column = (d: Record<string, Scalar>) => others.map((k) => String(d[k] ?? '—')).join(' · ');
+  const columns = others.length ? [...new Set(credits.map(column))].sort() : [];
+  const wide = columns.length > GRID_MAX_COLUMNS;
   const worked = new Map<string, Set<string>>();
   for (const d of credits) {
     const e = String(d.entity);
     const set = worked.get(e) ?? worked.set(e, new Set()).get(e)!;
-    if (others.length) set.add(column(d));
+    if (others.length && !wide) set.add(column(d));
   }
   const members = cc.validSet?.members ?? null;
   const listable = !!members && members.size <= LISTABLE_UP_TO;
@@ -138,7 +146,7 @@ export async function progressView(
     .sort((a, b) => a.label.localeCompare(b.label, 'en-GB'));
   const grid: EntrantView['grid'] = {
     board: main,
-    columns: [...new Set(credits.map(column))].filter(() => others.length > 0).sort(),
+    columns: wide ? [] : columns,
     entities,
     validSetSize: cc.validSet?.size ?? null,
     workedCount: worked.size,

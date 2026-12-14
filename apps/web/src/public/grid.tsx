@@ -11,8 +11,11 @@ export interface GridData {
   listable: boolean;
 }
 
+/** As the Worker's GRID_MAX_COLUMNS: wider grids (a column per contact) show one worked column, even from an older cached response. */
+const MAX_COLUMNS = 60;
+
 export function ProgressGrid({ grid, caption }: { grid: GridData; caption: string }) {
-  const cols = grid.columns;
+  const cols = grid.columns.length > MAX_COLUMNS ? [] : grid.columns;
   return (
     // A focusable, named region so the keyboard can scroll it sideways on a phone (WCAG 2.1.1).
     <div className="table-wrap" role="region" aria-label={caption} tabIndex={0}>
@@ -39,26 +42,29 @@ export function ProgressGrid({ grid, caption }: { grid: GridData; caption: strin
           </tr>
         </thead>
         <tbody>
-          {grid.entities.map((e) => (
-            <tr key={e.id}>
-              <th scope="row">
-                {e.flag && <Flag code={e.flag} />}
-                {e.label}
-              </th>
-              {(cols.length ? cols : ['']).map((c) => {
-                const isWorked = cols.length ? e.worked.includes(c) : e.done;
-                return (
-                  <td key={c} className={isWorked ? 'grid__worked' : 'grid__needed'}>
-                    <span aria-hidden="true">{isWorked ? '✓' : '·'}</span>
-                    <span className="visually-hidden">
-                      {e.label}
-                      {c ? `, ${c}` : ''}: {isWorked ? 'worked' : 'needed'}
-                    </span>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+          {grid.entities.map((e) => {
+            const worked = new Set(e.worked);
+            return (
+              <tr key={e.id}>
+                <th scope="row">
+                  {e.flag && <Flag code={e.flag} />}
+                  {e.label}
+                </th>
+                {(cols.length ? cols : ['']).map((c) => {
+                  const isWorked = cols.length ? worked.has(c) : e.done;
+                  return (
+                    <td key={c} className={isWorked ? 'grid__worked' : 'grid__needed'}>
+                      <span aria-hidden="true">{isWorked ? '✓' : '·'}</span>
+                      <span className="visually-hidden">
+                        {e.label}
+                        {c ? `, ${c}` : ''}: {isWorked ? 'worked' : 'needed'}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
