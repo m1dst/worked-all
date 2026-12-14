@@ -231,10 +231,10 @@ with two presses at once.
   phone and computer) using Send me a copy on a local or rehearsal install, and record the results in
   `specs/031-weekly-newsletter/quickstart.md` (FR-005c). Fix what doesn't hold up in the radio-kit
   blocks or `render.ts`.
-- [ ] T032 Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` (every project),
+- [X] T032 Run `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` (every project),
   `npm run build` (bundle ≤ 150 KB) and the whole e2e suite with `WA_E2E_PORT=8790 npx playwright
   test`. All must be green before asking to push.
-- [ ] T033 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section
+- [X] T033 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section
   (it touches `migrations/` and `scripts/`). After the merge (its own OK), each live step needs its
   own OK: verifying the list address with Cloudflare and the Groups.io settings (quickstart § 4),
   then setting the address and Send test.

@@ -234,7 +234,7 @@ table; guards for non-empty targets, tampering and wrong passphrases.
   - README status;
   - `docs/FREE_TIER_BUDGET.md` (backup reads, restore writes, preview reads, status queries).
 - [X] T031 Run the quickstart scenarios against a fresh local database and record the evidence in `specs/008-organiser-operations/checklists/requirements.md`, including the time for scenario 2 (SC-002 under 10 minutes) and a backup of a season-sized local database (SC-007 under 2 minutes).
-- [ ] T032 Run the full gate:
+- [X] T032 Run the full gate:
   - typecheck, lint, `npm test`, e2e, build, the benches serially on an idle machine (closing 007's T049) and `bench:preview`;
   - the radio-kit tests;
   - `git status` in both repositories shows no forbidden files.

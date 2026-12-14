@@ -12,7 +12,7 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 |---|---|---|
 | FR-001–FR-003 (repository, modules, releases) | `radio-kit/package.json` exports; `radio-kit/test/release-check.test.ts`; kit ADRs 0001–0003 (018) | covered (local; tags are the owner's) |
 | FR-004 pin check in each product's CI | `radio-kit/src/ops/kit-pin.test.ts`; Worked All and War Machines `check:kit-pin` (018) | covered (local mode until the tag) |
-| FR-005 the kit's own CI | `npm run release:check` runs lint, format, typecheck and tests (018) | partial: no hosted workflow until the repository is pushed (001 T009) |
+| FR-005 the kit's own CI | `radio-kit/.github/workflows/ci.yml` (lint, format, typecheck, tests, audit; kit PR #9); `npm run release:check` locally (018) | covered: hosted CI on every PR and push to main, required by branch protection on `main` (2026-12-14) |
 | FR-010 extended ADIF fields | `radio-kit/src/adif/extended-fields.test.ts` | covered (local) |
 | FR-011 normalisation identical to War Machines | `radio-kit/src/ham/ham.test.ts`, `radio-kit/src/adif/adif.test.ts` | covered (local) |
 | FR-012 product-specific code stays in War Machines | `radio-kit/src/ham/ham.test.ts` (mode-rule helpers removed) | partial |
@@ -25,9 +25,15 @@ Kit tests live in the separate `radio-kit` repository (`src/**/*.test.ts`).
 | FR-040–FR-041 organiser tooling, War Machines unchanged | `radio-kit/src/ops/*.test.ts` (008, 009); War Machines `scripts/test/characterise-ops.test.ts` (017) | covered (local) |
 | FR-042 one product never touches another's installation | `radio-kit/src/ops/isolation.test.ts`, `src/auth/identity.test.ts`; Worked All `scripts/ops/{deploy,doctor}.node.test.ts`; War Machines `scripts/test/{unit,integration}.test.ts` (018) | covered (local) |
 | FR-050 web building blocks | `radio-kit/src/web/web.test.tsx` (004) | covered (local) |
-| FR-060–FR-061 War Machines on the kit, its own governance | War Machines spec 011 and `ci:local` after each stage (017) | covered (local); production adoption is T090 (owner) |
+| FR-060–FR-061 War Machines on the kit, its own governance | War Machines spec 011 and `ci:local` after each stage (017) | covered: War Machines in production on the kit since 2026-12-04 (v0.1.0, now v0.3.0); the before/after record is T090 |
 | FR-062–FR-063 no copies in either product | `check:no-duplicates` in both products (018); War Machines' copies removed (017) | covered (local; the tag is T059, owner) |
-| SC-001–SC-007 | 001 quickstart scenarios | blocked: need the released kit (001 T089) |
+| SC-001 War Machines' tests pass, no player signs in again | War Machines `ci:local` and CI (main `e84a0fe` green); `apps/worker/test/identity.test.ts` pins the `WM` key prefix, crypto domain and cookie | covered: expectations changed only for War Machines 011's accepted differences D1–D10 (owner-approved, FR-006/FR-010), chiefly D4's import protocol; the rest moved with the ADIF code into the kit |
+| SC-002 no generic code in two places | `check:no-duplicates` in both products | covered (2026-12-14: Worked All 1,697 files, War Machines 484, 0 copies) |
+| SC-003 reference corpus | `npm run corpus -- --cty .cache/cty.dat` in `radio-kit` | covered (2026-12-14: 7,615/7,615, `VER20261130`; DL1ABC → Germany EU 14/28, F/M1DST/P → France WPX F0, MM0XYZ/MM → none) |
+| SC-004 a 500-QSO batch within the per-request budget | `radio-kit/bench/dxcc.bench-test.ts`; Worked All `bench/engine.bench-test.ts`, `apps/worker/bench/scoring.bench-test.ts`; docs/FREE_TIER_BUDGET.md | covered (2026-12-14: table load 1.74 ms, 500 lookups 0.175 ms; Worked All benches all pass) |
+| SC-005 a fix reaches both products by one tag and one line each | kit tags v0.1.0–v0.9.0; bump commits such as `9c6611b`, `cabe56f`, `9b935b6` change only the dependency line and the lock file | covered (Worked All through v0.9.0, War Machines through v0.3.0, both CIs green) |
+| SC-006 a fork builds from its own kit fork | — | not run: forking needs a second account or organisation (001 T088) |
+| SC-007 production deployment with no data change | — | not recorded: War Machines has run on the kit in production since 2026-12-04, but no before/after comparison was taken, and backups from before the switch don't restore (War Machines 011 D3) (001 T090) |
 
 ## 002 contest rules engine
 

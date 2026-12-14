@@ -395,7 +395,7 @@ own; verify both references.
   - `docs/scoring.md` (segment deadlines, adjustments);
   - `docs/TRACEABILITY.md` 007 rows with their tests.
 - [X] T048 Run the quickstart scenarios against a fresh local database and record the evidence in `specs/007-contest-results/checklists/requirements.md`, including the time taken from judging to published results with the command and its help alone (SC-005: under 10 minutes)
-- [ ] T049 Run the full gate:
+- [X] T049 Run the full gate:
   - typecheck, lint, `npm test` (engine goldens included), e2e, build (bundle budget), the benches serially and `bench:preview`;
   - the radio-kit tests;
   - `git status` shows no forbidden files.

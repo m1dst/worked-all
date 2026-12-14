@@ -412,7 +412,7 @@ artist and licence. With none set, there is no music sentence.
 - [X] T036 Walk through quickstart.md §§ 1–3 on the local site with the real track (from outside
   the repo), on desktop and a phone-sized window. Check smoothness by eye (SC-006). Then
   `git status` and `git ls-files` must show no audio file.
-- [ ] T037 STOP: ask the owner before:
+- [X] T037 STOP: ask the owner before:
   - pushing the branch and opening the PR (it needs a `## Rollback` section, since it touches
     `migrations/`);
   - merging (deploys live);

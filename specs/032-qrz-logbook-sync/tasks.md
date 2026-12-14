@@ -34,7 +34,7 @@ contracts/http.md, contracts/job.md, contracts/ui.md, contracts/cli.md, quicksta
 - [X] T001 Rebase `032-qrz-logbook-sync` onto `main` once 031 has merged. Confirm with
   `ls migrations docs/decisions` that the next free migration is `0022` and the next ADR is `0035`,
   and renumber every reference in `specs/032-qrz-logbook-sync/` if not.
-- [ ] T002 Real-API check (quickstart.md § 4), with the owner present and their test logbook key
+- [X] T002 Real-API check (quickstart.md § 4), with the owner present and their test logbook key
   (never written to a file or the transcript).
   - Confirm each "verify" item in research R1, R2, R7 and R9:
     - the reply encoding of `ADIF`;
@@ -480,7 +480,7 @@ check, and the open schemes are re-scored.
   - fixed for the e2e suite: the keyboard test's Tab limit, raised to 120 because the upload page now
     has the QRZ panel, and the QRZ test, which takes the first result line when other contests are
     open.
-- [ ] T048 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
+- [X] T048 Ask the owner before pushing and opening the PR. Its body needs a `## Rollback` section:
   - migration 0022 is dropped by dropping both tables and rebuilding `job_state`;
   - unset the secret;
   - radio-kit can be pinned back to v0.8.0.
