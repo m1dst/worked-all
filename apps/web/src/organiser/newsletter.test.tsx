@@ -84,7 +84,9 @@ describe('the Organiser page section', () => {
     fakeApi(routes(BASE));
     render(<App />);
     const s = await screen.findByRole('region', { name: 'Weekly newsletter' });
-    expect(await within(s).findByText(/Goes to c…@groups.example every Monday at 07:00 UTC. Next issue: Monday 8 March at 07:00 UTC./)).toBeTruthy();
+    expect(await within(s).findByText('c…@groups.example')).toBeTruthy();
+    expect(within(s).getByText('Every Monday at 07:00 UTC')).toBeTruthy();
+    expect(within(s).getByText('Next issue: Monday 8 March at 07:00 UTC.')).toBeTruthy();
     expect(within(s).getByRole('link', { name: 'Preview and settings' })).toBeTruthy();
   });
 });

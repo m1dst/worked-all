@@ -110,7 +110,7 @@ describe('the Activity overview', () => {
       'GET /organiser/avatars': () => ({ json: { waiting: [] } }),
     });
     open('/organiser');
-    expect((await screen.findByRole('link', { name: 'Activity' })).getAttribute('href')).toBe('/organiser/activity');
+    expect((await screen.findByRole('link', { name: 'See the activity' })).getAttribute('href')).toBe('/organiser/activity');
   });
 
   it('tells anyone else the page is for organisers', async () => {

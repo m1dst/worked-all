@@ -244,7 +244,7 @@ function Recovery() {
   const [callsign, setCallsign] = useState('');
   const [issued, setIssued] = useState<{ callsign: string; code: string; expiresAt: number; restored: boolean } | null>(null);
   return (
-    <section className="card organiser-section" aria-labelledby="org-recovery" id="recovery">
+    <section className="card organiser-section organiser-section--half" aria-labelledby="org-recovery" id="recovery">
       <h2 id="org-recovery">
         <Explained
           label="About recovery codes"
@@ -335,12 +335,24 @@ function Organisers({ o, onChange }: { o: Overview; onChange: () => void }) {
     <section className="card organiser-section" aria-labelledby="org-organisers" id="organisers">
       <h2 id="org-organisers">Organisers</h2>
       {done && <Notice tone="ok">{done}</Notice>}
-      <ul className="organiser-list">
+      <ul className="organiser-people">
         {o.organisers.map((r) => (
           <li key={r.callsign}>
-            <strong>{r.callsign}</strong>
-            {r.you ? ' (you)' : ''}, since {formatUtc(r.grantedAt)}
-            {r.email ? `; email ${r.email}` : ''}{' '}
+            <div>
+              <strong>{r.callsign}</strong>
+              {r.you && <span className="organiser-you"> (you)</span>}
+              <span className="organiser-people__meta">
+                Organiser since {formatUtc(r.grantedAt)}
+                {r.email ? (
+                  <>
+                    {' '}
+                    · <span className="organiser-email">{r.email}</span>
+                  </>
+                ) : (
+                  ''
+                )}
+              </span>
+            </div>
             <ConfirmDialog
               label={`Remove ${r.callsign}`}
               confirmLabel="Remove"
@@ -391,6 +403,9 @@ function Organisers({ o, onChange }: { o: Overview; onChange: () => void }) {
   );
 }
 
+/** A notice from the command line names its actor "organiser"; say where it came from instead. */
+export const noticeText = (text: string) => text.replace(/ by organiser\.$/, ' from the command line.');
+
 function Notices({ notices }: { notices: Overview['notices'] }) {
   return (
     <section className="card organiser-section" aria-labelledby="org-notices">
@@ -398,10 +413,11 @@ function Notices({ notices }: { notices: Overview['notices'] }) {
       {notices.length === 0 ? (
         <p>No notices in the last 60 days.</p>
       ) : (
-        <ul className="organiser-list">
+        <ul className="organiser-notices">
           {notices.map((n, i) => (
             <li key={i}>
-              {formatUtc(n.at)}: {n.text}
+              <span className="organiser-notices__at">{formatUtc(n.at)}</span>
+              <span>{noticeText(n.text)}</span>
             </li>
           ))}
         </ul>
@@ -438,7 +454,7 @@ function YourEmail({ o, onChange }: { o: Overview; onChange: () => void }) {
     void run(() => api.post('/organiser/me/email', { email }));
   };
   return (
-    <section className="card organiser-section" aria-labelledby="org-email" id="email">
+    <section className="card organiser-section organiser-section--half" aria-labelledby="org-email" id="email">
       <h2 id="org-email">Your email</h2>
       <p>
         At most one email a day when something new needs an organiser, plus a note when the organiser list changes. Only organisers' addresses are stored;
@@ -514,11 +530,6 @@ export default function Organiser() {
     <>
       <PageBanner title="Organisers" subtitle="Requests, contests and who runs the site" art="book" />
       <div className="organiser-page">
-        {o && state === 'ok' && (
-          <p>
-            <Link to="/organiser/activity">Activity</Link>: how the season is going, which schemes are popular and who has gone quiet.
-          </p>
-        )}
         {state === 'loading' && <p role="status">Loading…</p>}
         {state === 'none' && <Notice tone="warn">This page is for the club's organisers. If you should be one, ask an organiser to add you.</Notice>}
         {state === 'error' && <ErrorSummary message={error} />}
@@ -528,12 +539,19 @@ export default function Organiser() {
             <AliasRequests onChange={changed} />
             <AvatarReview onChange={changed} />
             <HeldSyncs onChange={changed} />
-            <Recovery />
             <Contests contests={o.contests} />
-            <Organisers o={o} onChange={changed} />
-            <Notices notices={o.notices} />
-            <YourEmail key={o.you.email ?? ''} o={o} onChange={changed} />
+            <section className="card organiser-section organiser-section--half organiser-activity" aria-labelledby="org-activity">
+              <h2 id="org-activity">Activity</h2>
+              <p>How the season is going, which schemes are popular and who has gone quiet.</p>
+              <Link to="/organiser/activity" className="btn">
+                See the activity
+              </Link>
+            </section>
             <NewsletterSection />
+            <Organisers o={o} onChange={changed} />
+            <Recovery />
+            <YourEmail key={o.you.email ?? ''} o={o} onChange={changed} />
+            <Notices notices={o.notices} />
           </>
         )}
       </div>

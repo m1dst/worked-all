@@ -97,34 +97,53 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
           </button>
         </Notice>
       )}
-      <div className="entrant-head">
+      {/* Owner, 2026-12-15: the photo beside its text and controls, not stacked under it. */}
+      <div className="your-photo">
         <Avatar callsign={callsign} size="large" version={state.approved} />
-        <p>
-          {state.approved
-            ? 'This is your photo. It shows beside your callsign across the site.'
-            : 'You have no photo, so the site shows your badge: the last three characters of your callsign.'}
-        </p>
-      </div>
-      {state.approved &&
-        (confirming ? (
-          <div className="notice notice--warn" role="group" aria-label="Remove your photo?">
-            <p>Remove your photo? It is deleted from the site and everyone sees your badge instead.</p>
-            <div className="row">
-              <button type="button" className="btn btn--danger btn--small" disabled={busy} onClick={() => void remove()}>
-                Yes, remove it
-              </button>
-              <button type="button" className="btn btn--small" disabled={busy} onClick={() => setConfirming(false)}>
-                Keep it
-              </button>
-            </div>
-          </div>
-        ) : (
+        <div className="your-photo__body">
           <p>
-            <button type="button" className="btn btn--small" onClick={() => setConfirming(true)}>
-              Remove photo
-            </button>
+            {state.approved
+              ? 'This is your photo. It shows beside your callsign across the site.'
+              : 'You have no photo, so the site shows your badge: the last three characters of your callsign.'}
           </p>
-        ))}
+          {!picture && (
+            <div className="field">
+              <label htmlFor={inputId}>{state.approved || state.waiting ? 'Change photo' : 'Choose a photo'}</label>
+              <p className="field__hint" id={`${inputId}-hint`}>
+                A photo of yourself, PNG, JPEG or WebP. An organiser approves it before others see it. Details such as where it was taken are removed.
+              </p>
+              <input
+                ref={input}
+                id={inputId}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/*"
+                aria-describedby={`${inputId}-hint`}
+                onChange={(e) => void choose(e)}
+              />
+            </div>
+          )}
+          {state.approved &&
+            (confirming ? (
+              <div className="notice notice--warn" role="group" aria-label="Remove your photo?">
+                <p>Remove your photo? It is deleted from the site and everyone sees your badge instead.</p>
+                <div className="row">
+                  <button type="button" className="btn btn--danger btn--small" disabled={busy} onClick={() => void remove()}>
+                    Yes, remove it
+                  </button>
+                  <button type="button" className="btn btn--small" disabled={busy} onClick={() => setConfirming(false)}>
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p>
+                <button type="button" className="btn btn--small" onClick={() => setConfirming(true)}>
+                  Remove photo
+                </button>
+              </p>
+            ))}
+        </div>
+      </div>
 
       {state.waiting && (
         <div className="entrant-head">
@@ -145,24 +164,7 @@ export function YourPhoto({ callsign, state, onChanged }: { callsign: string; st
         </div>
       )}
 
-      {picture ? (
-        <AvatarEditor picture={picture} onSave={save} onCancel={close} onError={(e) => setError(api.errorText(e))} />
-      ) : (
-        <div className="field">
-          <label htmlFor={inputId}>{state.approved || state.waiting ? 'Change photo' : 'Choose a photo'}</label>
-          <p className="field__hint" id={`${inputId}-hint`}>
-            A photo of yourself, PNG, JPEG or WebP. An organiser approves it before others see it. Details such as where it was taken are removed.
-          </p>
-          <input
-            ref={input}
-            id={inputId}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/*"
-            aria-describedby={`${inputId}-hint`}
-            onChange={(e) => void choose(e)}
-          />
-        </div>
-      )}
+      {picture && <AvatarEditor picture={picture} onSave={save} onCancel={close} onError={(e) => setError(api.errorText(e))} />}
     </section>
   );
 }

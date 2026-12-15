@@ -13,7 +13,7 @@ export function NewsletterSection() {
     api.get<NewsletterOverview>('/organiser/newsletter').then(setO, (e) => setError(api.errorText(e)));
   }, []);
   return (
-    <section className="card organiser-section" aria-labelledby="org-newsletter" id="newsletter">
+    <section className="card organiser-section organiser-section--half" aria-labelledby="org-newsletter" id="newsletter">
       <h2 id="org-newsletter">Weekly newsletter</h2>
       <ErrorSummary message={error} />
       {!o && !error && <p role="status">Loading…</p>}
@@ -30,11 +30,18 @@ export function NewsletterSection() {
       )}
       {o && o.email.available && o.address.set && (
         <>
+          <dl className="facts">
+            <dt>Goes to</dt>
+            <dd>{o.address.masked}</dd>
+            <dt>When</dt>
+            <dd>Every Monday at 07:00 UTC</dd>
+            <dt>This week</dt>
+            <dd>{stateLine(o)}</dd>
+          </dl>
           <p>
-            Goes to {o.address.masked} every Monday at 07:00 UTC. {stateLine(o)}
-          </p>
-          <p>
-            <Link to="/organiser/newsletter">Preview and settings</Link>
+            <Link to="/organiser/newsletter" className="btn btn--small">
+              Preview and settings
+            </Link>
           </p>
         </>
       )}
