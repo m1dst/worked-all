@@ -204,6 +204,17 @@ function letterBreakdown(cc: CompiledContest, eq: EnrichedQso, credit: { points:
   return text;
 }
 
+/** A letter-scored contact's bonus size (points over its letters' total), or null when not letter-scored. */
+function letterTimes(cc: CompiledContest, eq: EnrichedQso, points: number): number | null {
+  const seg = cc.segments.length ? cc.segmentAt(eq.qsoAt) : undefined;
+  const v = ((seg && cc.segmentRules[seg]) || cc.rules).points.value;
+  if (typeof v === 'number' || v.fn !== 'letterValues') return null;
+  const call = eq.values[v.of];
+  if (typeof call !== 'string') return null;
+  const total = letterValue(call, v).total;
+  return total > 0 ? points / total : 1;
+}
+
 export function explainQso(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantContext, winners?: WinnerLookup, opts: ExplainOptions = {}): Explanation[] {
   const explained = explainBoards(cc, eq, entrant, winners, opts);
   const extras = bonusCredits(cc, eq, entrant);
@@ -247,6 +258,7 @@ function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
       continue;
     }
     const letters = letterBreakdown(cc, eq, { points: r.credit.points, ...(name ? { multiplierLabel: name } : {}) });
+    const tiles = letterTimes(cc, eq, r.credit.points);
     out.push({
       board: r.board,
       outcome: 'counted',
@@ -254,7 +266,12 @@ function explainBoards(cc: CompiledContest, eq: EnrichedQso, entrant: EntrantCon
       message: letters
         ? `Counts: ${label}, ${plural(r.credit.points, 'point')}: ${letters}.`
         : `Counts: ${label}, ${plural(r.credit.points, 'point')}${mult}${approx}.`,
-      credit: { key: r.credit.key, label, points: r.credit.points },
+      credit: {
+        key: r.credit.key,
+        label,
+        points: r.credit.points,
+        ...(tiles !== null ? { letters: { times: tiles, ...(tiles > 1 && name ? { bonus: name } : {}) } } : {}),
+      },
       ...(secret ? { secret } : {}),
     });
   }

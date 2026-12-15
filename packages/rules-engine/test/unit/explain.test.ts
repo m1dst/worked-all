@@ -155,6 +155,15 @@ describe('explanations: letter values (023 T011)', () => {
     );
   });
 
+  it('gives the bonus size and name for tiles and a badge (owner, 2026-12-14)', () => {
+    expect(explain(scrabble, q('K1ABC', '2027-03-03 12:00', '20m', 'CW')).credit?.letters).toEqual({ times: 1 });
+    expect(explain(scrabble, q('K1ABC', '2027-03-05 17:30', '20m', 'CW')).credit?.letters).toEqual({ times: 3, bonus: 'Friday tea time' });
+  });
+
+  it('gives no letter detail when a contest is not scored by letters', () => {
+    expect(explain(wae, q('DL1ABC', '2027-03-03 12:00', '20m', 'CW')).credit?.letters).toBeUndefined();
+  });
+
   it('lists characters that score nothing', () => {
     expect(explain(scrabble, q('K1ABC/P', '2027-03-03 12:00', '20m', 'CW')).message).toContain(
       '16 points: K 5 + 1 1 + A 1 + B 3 + C 3 + P 3 = 16 (/ not scored).',
@@ -177,6 +186,7 @@ describe('explanations: secret bonuses (023 T026)', () => {
     expect(e.message).toContain('= 13 × 3 (secret bonus) = 39');
     expect(e.message).not.toContain('Friday');
     expect(e.secret).toEqual({ times: 3, revealed: false });
+    expect(e.credit?.letters).toEqual({ times: 3, bonus: 'secret bonus' });
   });
 
   it('after the reveal: the rule’s label and description', () => {

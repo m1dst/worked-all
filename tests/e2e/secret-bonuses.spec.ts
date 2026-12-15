@@ -97,8 +97,11 @@ test('scores with the secret bonus, keeps it secret until uploads close, then ch
   await expect(page.getByRole('heading', { name: 'Uploaded' })).toBeVisible({ timeout: 30_000 });
 
   await page.goto(`/contests/${ID}/my-contacts`);
-  await page.locator('.result__how summary').first().click();
-  await expect(page.getByText(/13 × 3 \(secret bonus\) = 39/)).toBeVisible();
+  // Owner, 2026-12-14: a letter-scored contact shows its tiles and bonus badge, its bonus unnamed until revealed.
+  const tiles = page.locator('.result__tiles').first();
+  await expect(tiles.locator('.bonus-badge')).toHaveText('×3');
+  await expect(tiles.getByText('Secret bonus', { exact: true })).toBeVisible();
+  await expect(page.locator('td.num').first()).toHaveText('39');
   await expect(page.getByText(/Friday at five/)).toHaveCount(0);
 
   const visitor = await (await browser.newContext()).newPage();

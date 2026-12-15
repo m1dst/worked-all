@@ -10,6 +10,8 @@ import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api, formatUtc } from '../lib/site.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
 import { CountryName } from '../frame/Flag.js';
+import { CallsignTiles, type TileValues } from '../frame/CallsignTiles.js';
+import { BonusBadge } from '../public/PeriodDetail.js';
 import { contactResult, type Explanation } from './contact-result.js';
 
 interface Contact {
@@ -80,6 +82,7 @@ export function MyContacts({ contestId }: { contestId: string }) {
   const [next, setNext] = useState<string | null>(null);
   const [countryColumn, setCountryColumn] = useState(false);
   const [boards, setBoards] = useState<{ id: string; title: string }[]>([]);
+  const [tiles, setTiles] = useState<TileValues | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -87,11 +90,16 @@ export function MyContacts({ contestId }: { contestId: string }) {
     async (cursor: string | null, f: Filter) => {
       try {
         const q = new URLSearchParams({ ...(f !== 'all' ? { filter: f } : {}), ...(cursor ? { cursor } : {}) });
-        const r = await api.get<{ contacts: Contact[]; next: string | null; boards?: { id: string; title: string }[]; countryColumn?: true }>(
-          `/contests/${encodeURIComponent(contestId)}/me/contacts?${q}`,
-        );
+        const r = await api.get<{
+          contacts: Contact[];
+          next: string | null;
+          boards?: { id: string; title: string }[];
+          countryColumn?: true;
+          tiles?: TileValues;
+        }>(`/contests/${encodeURIComponent(contestId)}/me/contacts?${q}`);
         setCountryColumn(r.countryColumn === true);
         setBoards(r.boards ?? []);
+        setTiles(r.tiles ?? null);
         setRows((prev) => (cursor && prev ? [...prev, ...r.contacts] : r.contacts));
         setNext(r.next);
         setError(null);
@@ -163,6 +171,16 @@ export function MyContacts({ contestId }: { contestId: string }) {
                         <span aria-hidden="true">{r.counted ? '✓ ' : '✗ '}</span>
                         {r.counted ? 'Counted' : `Not counted: ${r.reason ?? ''}`}
                       </p>
+                      {r.letters && tiles && (
+                        <p className="result__tiles">
+                          <CallsignTiles callsign={c.workedCall} tiles={tiles} />
+                          {r.letters.times > 1 && <BonusBadge times={r.letters.times} />}
+                          {r.letters.bonus && <span className="result__bonus">{r.letters.bonus.charAt(0).toUpperCase() + r.letters.bonus.slice(1)}</span>}
+                          <span className="visually-hidden">
+                            {`${c.workedCall}'s letters${r.letters.times > 1 ? `, ×${r.letters.times}` : ''}: ${r.points ?? 0} points.`}
+                          </span>
+                        </p>
+                      )}
                       {r.lines.length > 0 && (r.counted || r.lines.length > 1) && (
                         <details className="result__how">
                           <summary>

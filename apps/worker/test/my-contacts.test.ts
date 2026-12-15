@@ -4,6 +4,9 @@ import g4oed1200 from './fixtures/logs/g4oed-1200.adi?raw';
 import m1dst300 from './fixtures/logs/m1dst-300.adi?raw';
 import { client, registerAs, type Client } from './client.js';
 import { resetDb } from './helpers.js';
+import type { Contest } from '@worked-all/rules-engine';
+import { lettersOf } from '../src/scoring/contacts.js';
+import { scrabble2026 } from './rerun/helpers.js';
 import { finishAll, NOW, recordsOf, setupWae, upload } from './scoring-helpers.js';
 
 let g: Client;
@@ -65,6 +68,8 @@ describe('GET /contests/:id/me/contacts', () => {
     expect(new Set(rows.flatMap((r) => r.explanations.map((e) => e.board)))).toEqual(new Set(['overall']));
     // The same boards, named, to show beside a contact's points (2026-12-14); and each counted line's points.
     expect((await g.get('/contests/wae-2027/me/contacts')).json.boards).toEqual([{ id: 'overall', title: expect.any(String) }]);
+    // Not scored by letters: no tile values (2026-12-14).
+    expect((await g.get('/contests/wae-2027/me/contacts')).json.tiles).toBeUndefined();
     expect(counted[0]!.explanations.find((e) => e.board === 'overall')).toMatchObject({ credit: { points: expect.any(Number) } });
   });
 
@@ -74,5 +79,13 @@ describe('GET /contests/:id/me/contacts', () => {
     expect((await client({ now: NOW }).get('/contests/wae-2027/me/contacts')).status).toBe(401);
     expect((await g.get('/contests/nope/me/contacts')).status).toBe(404);
     expect((await g.get('/contests/wae-2027/me/contacts?filter=all')).status).toBe(400);
+  });
+});
+
+describe('letter values for tiles (owner, 2026-12-14)', () => {
+  it("a contest scored by letter values sends them once, with the table's digit rule", () => {
+    const tiles = lettersOf(scrabble2026 as unknown as Contest).tiles;
+    expect(tiles?.values).toMatchObject({ Q: 10, Z: 10, A: 1 });
+    expect(tiles?.digits === 'face' || tiles?.digits === 'table').toBe(true);
   });
 });

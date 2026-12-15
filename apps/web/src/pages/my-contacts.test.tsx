@@ -36,6 +36,37 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('/contests/:id/my-contacts', () => {
+  it('shows a letter-scored contact as its tiles with its bonus badge, not the letter sum (owner, 2026-12-14)', async () => {
+    window.history.replaceState(null, '', '/contests/scrabble-2027/my-contacts');
+    const c = {
+      ...contact(0, true),
+      workedCall: 'K1ABC',
+      explanations: [
+        {
+          board: 'year',
+          outcome: 'counted',
+          code: 'COUNTED',
+          message: 'Counts: K1ABC · 2027-03-05, 39 points: K 5 + 1 1 + A 1 + B 3 + C 3 = 13 × 3 (Friday at five) = 39.',
+          credit: { label: 'K1ABC · 2027-03-05', points: 39, letters: { times: 3, bonus: 'Friday at five' } },
+        },
+      ],
+    };
+    fakeApi({
+      ...signedIn,
+      'GET /contests/scrabble-2027/me/contacts': () => ({
+        json: { contacts: [c], next: null, boards: [{ id: 'year', title: 'The year' }], tiles: { values: { K: 5, A: 1, B: 3, C: 3 }, digits: 'face' } },
+      }),
+    });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: 'Your contacts and whether each counts' });
+    const row = within(table).getAllByRole('row')[1]!;
+    expect(row.querySelectorAll('.tile')).toHaveLength(5);
+    expect(row.querySelector('.bonus-badge')?.textContent).toBe('×3');
+    expect(within(row).getByText('Friday at five')).toBeTruthy();
+    expect(within(row).queryByText('How?')).toBeNull();
+    expect(within(row).queryByText(/K 5 \+ 1 1/)).toBeNull();
+  });
+
   it('shows each contact’s result in words, filters and pages', async () => {
     window.history.replaceState(null, '', '/contests/wae-2027/my-contacts');
     const api = fakeApi({

@@ -5,7 +5,7 @@
  */
 import { loadSecretRows, revealedScopes } from '../contests/secrets.js';
 import type { NormalizedQso, QsoExtras, StationSource } from '@sdarc/radio-kit/ham';
-import { enrichQso, explainQso, isOnBoard, type EngineQso, type Explanation } from '@worked-all/rules-engine';
+import { enrichQso, explainQso, isOnBoard, type Contest, type EngineQso, type Explanation } from '@worked-all/rules-engine';
 import { entrantContextFor } from '../entries/service.js';
 import type { RefStore } from '../refdata/d1-store.js';
 import { compiledFor } from './contest-cache.js';
@@ -187,7 +187,13 @@ export async function myContacts(
   playerId: number,
   now: number,
   opts: { cursor?: string | null; filter?: 'counted' | 'not-counted' | null } = {},
-): Promise<{ contacts: MyContact[]; next: string | null; boards: { id: string; title: string }[]; countryColumn?: true } | null> {
+): Promise<{
+  contacts: MyContact[];
+  next: string | null;
+  boards: { id: string; title: string }[];
+  countryColumn?: true;
+  tiles?: { values: Record<string, number>; digits: 'face' | 'table' };
+} | null> {
   const sc = await compiledFor(refStore, db, contestId, now);
   const entrant = sc ? await entrantContextFor(db, contestId, playerId, now) : null;
   if (!sc || !entrant) return null;
@@ -258,5 +264,13 @@ export async function myContacts(
     // The entrant's tables in the contest's order, the main one first, to name them beside a contact's points.
     boards: sc.cc.contest.leaderboards.filter((b) => !b.hidden && boards.has(b.id)).map((b) => ({ id: b.id, title: b.title })),
     ...(countries ? { countryColumn: true as const } : {}),
+    ...lettersOf(sc.cc.contest),
   };
+}
+
+/** Owner, 2026-12-14: a contest scored by letter values sends them once, so contacts show as tiles. */
+export function lettersOf(contest: Contest): { tiles?: { values: Record<string, number>; digits: 'face' | 'table' } } {
+  for (const v of [contest.points.value, ...(contest.period.segments ?? []).map((s) => s.rules?.points?.value)])
+    if (v && typeof v !== 'number' && v.fn === 'letterValues') return { tiles: { values: v.values, digits: v.digits ?? 'face' } };
+  return {};
 }

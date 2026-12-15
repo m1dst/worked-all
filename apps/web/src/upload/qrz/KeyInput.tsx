@@ -11,7 +11,7 @@ export function KeyInput({ id, label, value, onChange, hint }: { id: string; lab
           {hint}
         </p>
       )}
-      <div className="row">
+      <div className="row key-input">
         <input
           id={id}
           type={shown ? 'text' : 'password'}

@@ -28,7 +28,22 @@ describe('contactResult', () => {
       points: 13,
       reason: null,
       lines: ['The year, JAN. Counted: 13 points: I 1 + I 1 + 2 2 + W 4 + W 4 + A 1 = 13.'],
+      letters: null,
     });
+  });
+
+  it('a letter-scored contact: tiles and a badge instead of the letter sum (owner, 2026-12-14)', () => {
+    const tiled = (board: string): Explanation => ({ ...counts(board), credit: { label, points: 39, letters: { times: 3, bonus: 'Friday at five' } } });
+    const r = contactResult([outside('mar'), tiled('jan'), tiled('year')], boards, when, 'II2WWA');
+    expect(r).toEqual({ counted: true, points: 39, reason: null, lines: [], letters: { times: 3, bonus: 'Friday at five' } });
+    // Lines that aren't the letter sum stay.
+    const other = contactResult(
+      [tiled('year'), { ...outside('jan'), code: 'BAND_NOT_ALLOWED', message: 'A band that does not count.' }],
+      boards,
+      when,
+      'II2WWA',
+    );
+    expect(other.lines).toEqual(['JAN. Not counted: A band that does not count.']);
   });
 
   it('already counted: names the earlier contact', () => {

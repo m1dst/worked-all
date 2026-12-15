@@ -144,7 +144,16 @@ export interface Explanation {
   outcome: 'counted' | 'not-counted';
   code: ExplanationCode;
   message: string;
-  credit?: { key: string; label: string; points: number };
+  credit?: {
+    key: string;
+    label: string;
+    points: number;
+    /**
+     * Owner, 2026-12-14: a contact scored by its callsign's letter values. `times` is its bonus (1 for
+     * none) and `bonus` the bonus's name as the message gives it, so a page can show tiles and a badge.
+     */
+    letters?: { times: number; bonus?: string };
+  };
   supersededBy?: { call: string; qsoAt: Epoch };
   /** 023 (ADR-0024): a secret bonus applied; its rule is named only once its period is revealed. */
   secret?: { times: number; revealed: boolean; label?: string; description?: string };
