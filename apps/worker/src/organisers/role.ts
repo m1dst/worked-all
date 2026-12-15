@@ -90,7 +90,9 @@ export async function addOrganiser(
     throw refuse('not_registered', `${input.callsign.trim().toUpperCase()} isn't a registered, active entrant. They register on the site first.`);
   if (await isOrganiser(db, p.id)) throw refuse('already_organiser', `${p.callsign} is already an organiser.`);
   const actor = prefixed(input.actor);
-  const text = `${p.callsign} was made an organiser by ${actor.slice('organiser:'.length)}.`;
+  const by = actor.slice('organiser:'.length);
+  // The command line's default actor is the bare word "organiser" (scripts/admin): say where it came from.
+  const text = `${p.callsign} was made an organiser ${by === 'organiser' ? 'from the command line' : `by ${by}`}.`;
   await db.batch([
     db.prepare('INSERT INTO organisers (player_id, granted_at, granted_by) VALUES (?1, ?2, ?3)').bind(p.id, input.now, actor),
     audit(db, input.now, actor, 'organiser.grant', p.callsign, input.reason, {}),

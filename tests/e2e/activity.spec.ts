@@ -93,7 +93,7 @@ test('Activity: figures, schemes, a scheme page, members, quiet days and Downloa
 
   // The overview, from the Organiser page.
   await org.goto('/organiser');
-  await org.getByRole('link', { name: 'Activity', exact: true }).click();
+  await org.getByRole('link', { name: 'See the activity' }).click();
   await expect(org.getByRole('heading', { level: 1, name: 'Activity' })).toBeVisible();
   const season = org.getByRole('region', { name: 'This season', exact: true });
   await expect(season.getByText(/^Open schemes: .*Activity Test 2027/)).toBeVisible();

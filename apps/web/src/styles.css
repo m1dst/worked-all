@@ -2462,6 +2462,29 @@ th[aria-sort='descending'] button.sort::after {
   color: var(--wa-ink);
 }
 
+/* 027, owner 2026-12-15: the account photo beside its text, picker and Remove button. */
+.your-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.your-photo > .avatar {
+  flex: none;
+}
+.your-photo__body {
+  flex: 1 1 18rem;
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.your-photo__body p {
+  margin: 0;
+}
+.your-photo__body input[type='file'] {
+  justify-self: start;
+}
 /* 021: every file picker gets the site's button (the upload page's own is styled with its drop area). */
 input[type='file'] {
   /* A grid item (.field) won't shrink below its natural width otherwise (027: 320 px). */
@@ -2662,7 +2685,6 @@ input[type='file']:hover::file-selector-button {
 .organiser-section > h2 {
   margin-top: 0;
 }
-.organiser-waiting,
 .newsletter-preview {
   display: block;
   width: 100%;
@@ -2680,6 +2702,8 @@ input[type='file']:hover::file-selector-button {
   max-height: 30rem;
   overflow: auto;
 }
+/* 031 had split this rule, so the Waiting list took the newsletter frame's 900 px box. */
+.organiser-waiting,
 .organiser-list {
   display: grid;
   gap: 0.6rem;
@@ -2690,6 +2714,87 @@ input[type='file']:hover::file-selector-button {
 .organiser-list a {
   display: inline-block;
   min-height: 24px;
+}
+/* Owner, 2026-12-15: tidier organiser sections. Activity is a card with its button at the side. */
+/* Two columns on a wide screen: short sections pair up, tables and lists keep the full width. */
+@media (min-width: 60rem) {
+  .organiser-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .organiser-page > * {
+    grid-column: 1 / -1;
+  }
+  .organiser-page > .organiser-section--half {
+    grid-column: auto;
+  }
+}
+.organiser-activity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.organiser-activity p {
+  margin: 0;
+}
+.organiser-people {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.organiser-people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--wa-line);
+}
+.organiser-people li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.organiser-people li > div {
+  min-width: 0;
+}
+.organiser-people__meta {
+  display: block;
+  color: var(--wa-muted);
+  font-size: 0.95rem;
+}
+.organiser-you {
+  color: var(--wa-muted);
+}
+.organiser-email {
+  overflow-wrap: anywhere;
+}
+.organiser-notices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.organiser-notices li {
+  display: grid;
+  grid-template-columns: 12.5rem 1fr;
+  gap: 0.25rem 1rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--wa-line);
+}
+.organiser-notices li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.organiser-notices__at {
+  white-space: nowrap;
+  color: var(--wa-muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 36rem) {
+  .organiser-notices li {
+    grid-template-columns: 1fr;
+  }
 }
 .organiser-command {
   display: block;
