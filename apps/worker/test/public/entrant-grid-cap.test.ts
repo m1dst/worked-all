@@ -1,7 +1,6 @@
 /**
- * The progress grid's column cap: a main board counted once per contact (Scrabble: date, hour,
- * minute, band and mode) gives a column per contact, thousands of them, so the grid falls back to
- * one "worked" column rather than sending a table no browser can draw.
+ * The progress grid's column cap, and no grid at all for a board of open callsigns (Scrabble), whose
+ * grid would only list every station worked (owner, 2026-12-15).
  */
 import { beforeEach, expect, it } from 'vitest';
 import g4oed1200 from '../fixtures/logs/g4oed-1200.adi?raw';
@@ -29,14 +28,12 @@ beforeEach(async () => {
   await finishAll(g, importId);
 });
 
-it('a board counted once per contact gets one worked column, not a column per contact', async () => {
+it('a board of open callsigns (Scrabble) has no grid: there is no "all" to work through', async () => {
   const r = await client({ now: NOW }).get('/contests/scrabble-test/entrants/G4OED');
   expect(r.status).toBe(200);
-  const grid = r.json.grid;
-  expect(grid.workedCount).toBeGreaterThan(GRID_MAX_COLUMNS);
-  expect(grid.columns).toEqual([]);
-  expect(grid.entities.length).toBe(grid.workedCount);
-  expect(grid.entities.every((e: { done: boolean; worked: string[] }) => e.done && e.worked.length === 0)).toBe(true);
+  expect(r.json.grid).toBeNull();
+  expect(r.json.map).toBeNull();
+  expect(r.json.boards.length).toBeGreaterThan(0);
 });
 
 it('keeps the columns of a board with few combinations', async () => {

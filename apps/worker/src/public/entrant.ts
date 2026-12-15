@@ -121,6 +121,9 @@ export async function progressView(
   const cc = sc.cc;
   const board = cc.boards.find((b) => b.id === main);
   if (!board) return none;
+  // Owner, 2026-12-15: an open set of callsigns has no "all" to work through, so a grid would only
+  // list every station worked (6,972 ticks for one Scrabble entrant), read from credits. As in nextFor.
+  if (cc.entityOf === 'call' && !cc.validSet) return none;
   const others = board.keyDims.filter((d) => d !== 'entity');
   const credits = (
     await db

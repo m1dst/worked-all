@@ -20,8 +20,9 @@ const MAX_CACHED_BYTES = 1_048_576;
  *     the progress grid's column cap.
  * f5: a period table's best contact carries the worked callsign's flag; period column headings
  *     start with a capital; no callsign tiles beside breakdown columns (owner, 2026-12-14).
+ * f6: no progress grid on a board of open callsigns (owner, 2026-12-15).
  */
-export const PUBLIC_VIEWS_FORMAT = 'f5';
+export const PUBLIC_VIEWS_FORMAT = 'f6';
 const memo = new Map<string, { version: string; json: string; at: number }>();
 const MAX_MEMO = 200;
 
