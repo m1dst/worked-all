@@ -53,7 +53,13 @@ async function serve(
 async function board(c: RequestContext<WorkerEnv>): Promise<Response> {
   const { id, board: b } = c.params as { id: string; board: string };
   if (!ID.test(id) || !ID.test(b)) throw codes.fail('NOT_FOUND', 'No such leaderboard.');
-  return serve(c, `board:${id}:${b}`, boardVersionStmt(c.env.DB, id, c.now), () => boardView(c.env.DB, id, b, c.now), 'No such leaderboard.');
+  return serve(
+    c,
+    `board:${id}:${b}`,
+    boardVersionStmt(c.env.DB, id, c.now),
+    () => boardView(c.env.DB, id, b, c.now, createD1RefStore(c.env.DB)),
+    'No such leaderboard.',
+  );
 }
 
 const contestId = (c: RequestContext<WorkerEnv>) => {

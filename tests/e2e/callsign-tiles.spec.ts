@@ -25,7 +25,14 @@ test.beforeAll(() => {
   const { secretBonuses: _unused, ...rest } = template;
   void _unused;
   const file = join(dir, `${ID}.json`);
-  writeFileSync(file, JSON.stringify({ ...rest, id: ID, title: 'Tiles 2027' }));
+  // Tiles show only on a table without breakdown columns (owner, 2026-12-14), so this year table has none.
+  const leaderboards = (rest.leaderboards as Record<string, unknown>[]).map((b) => {
+    if (!b.callsignTiles) return b;
+    const { breakdown: _b, ...plain } = b;
+    void _b;
+    return plain;
+  });
+  writeFileSync(file, JSON.stringify({ ...rest, leaderboards, id: ID, title: 'Tiles 2027' }));
   try {
     cli('refdata', ['contest', 'register', file, '--status', 'open', '--reason', 'e2e']);
   } catch {

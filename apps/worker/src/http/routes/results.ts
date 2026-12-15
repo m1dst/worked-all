@@ -7,6 +7,7 @@ import type { RequestContext, Router } from '@sdarc/radio-kit/http';
 import type { WorkerEnv } from '../../env.js';
 import { contestVersionStmt } from '../../public/versions.js';
 import { resultsBoardView, resultsState, resultsView } from '../../public/results.js';
+import { createD1RefStore } from '../../refdata/d1-store.js';
 import { codes } from '../errors.js';
 import { ID, serve } from './public.js';
 
@@ -51,7 +52,7 @@ async function board(c: RequestContext<WorkerEnv>): Promise<Response> {
     c,
     `results-board:${id}:${b}:r${n ?? 'current'}`,
     contestVersionStmt(c.env.DB, id),
-    () => resultsBoardView(c.env.DB, id, s.contest, b, n),
+    () => resultsBoardView(c.env.DB, id, s.contest, b, n, createD1RefStore(c.env.DB)),
     'No such leaderboard or revision.',
   );
 }

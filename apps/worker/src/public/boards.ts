@@ -11,7 +11,8 @@ import type { Contest } from '@worked-all/rules-engine';
 import { rankScores } from './rank.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 import { publicSecrets } from '../contests/secrets.js';
-import { periodView, rowDetail, type BoardBonuses, type PeriodView, type RowDetail } from './period-detail.js';
+import { addBestFlags, periodView, rowDetail, type BoardBonuses, type PeriodView, type RowDetail } from './period-detail.js';
+import type { RefStore } from '../refdata/d1-store.js';
 
 export interface ScoreRow {
   player_id: number;
@@ -142,6 +143,12 @@ export function columnLabel(key: string): string {
     .join(' · ');
 }
 
+/** A table's breakdown columns with their headings: a period's id starts with a capital ("Jan"; owner, 2026-12-14). */
+export function breakdownColumns(contest: Pick<Contest, 'period'>, keys: readonly string[]): { key: string; label: string }[] {
+  const periods = new Set((contest.period.segments ?? []).map((s) => s.id));
+  return keys.map((key) => ({ key, label: periods.has(key) ? key.charAt(0).toUpperCase() + key.slice(1) : columnLabel(key) }));
+}
+
 export interface BoardView {
   board: {
     id: string;
@@ -219,7 +226,8 @@ export async function finalRecord(db: D1Database, contestId: string, board?: str
  * the page needs no rules lookup.
  */
 function tilesOf(contest: Contest, board: Contest['leaderboards'][number]): { tiles?: { values: Record<string, number>; digits: 'face' | 'table' } } {
-  if (!board.callsignTiles) return {};
+  // Owner, 2026-12-14: tiles take too much room beside breakdown columns, so those tables show plain callsigns.
+  if (!board.callsignTiles || board.breakdown?.length) return {};
   const seg = board.segment ? contest.period.segments?.find((s) => s.id === board.segment) : undefined;
   const v = (seg?.rules?.points ?? contest.points).value;
   return typeof v !== 'number' && v.fn === 'letterValues' ? { tiles: { values: v.values, digits: v.digits ?? 'face' } } : {};
@@ -259,7 +267,20 @@ export function detailParts(view: PeriodView | null) {
   };
 }
 
-export async function boardView(db: D1Database, contestId: string, boardId: string, now = Math.floor(Date.now() / 1000)): Promise<BoardView | null> {
+/** The board as the public sees it; with `refStore`, a period table's best contacts carry flags. */
+export async function boardView(
+  db: D1Database,
+  contestId: string,
+  boardId: string,
+  now = Math.floor(Date.now() / 1000),
+  refStore?: RefStore,
+): Promise<BoardView | null> {
+  const v = await boardRows(db, contestId, boardId, now);
+  if (v) await addBestFlags(refStore, v.rows);
+  return v;
+}
+
+async function boardRows(db: D1Database, contestId: string, boardId: string, now: number): Promise<BoardView | null> {
   const c = await db
     .prepare("SELECT id, title, status, rules_json FROM contests WHERE id = ?1 AND status <> 'draft'")
     .bind(contestId)
@@ -284,7 +305,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
         board: {
           id: board.id,
           title: board.title,
-          breakdown: keys.map((key) => ({ key, label: columnLabel(key) })),
+          breakdown: breakdownColumns(contest, keys),
           ...tilesOf(contest, board),
           ...parts.board,
         },
@@ -332,7 +353,7 @@ export async function boardView(db: D1Database, contestId: string, boardId: stri
     board: {
       id: board.id,
       title: board.title,
-      breakdown: keys.map((key) => ({ key, label: columnLabel(key) })),
+      breakdown: breakdownColumns(contest, keys),
       ...tilesOf(contest, board),
       ...parts.board,
     },

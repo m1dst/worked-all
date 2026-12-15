@@ -22,7 +22,7 @@ const NOW = RERUN_NOW + 3600;
 interface Detail {
   contacts: number;
   bonuses?: Record<string, number>;
-  best?: { call: string; points: number; times?: number; label?: string };
+  best?: { call: string; points: number; times?: number; label?: string; flag?: string };
 }
 type Row = { callsign: string; detail?: Detail };
 
@@ -75,6 +75,29 @@ describe('a period table', () => {
     const v = (await boardView(env.DB, CONTEST, 'year'))!;
     for (const r of v.rows) expect('detail' in r).toBe(false);
     expect('bonuses' in v.board).toBe(false);
+  });
+
+  it("with the country file, a best contact carries the worked station's flag (owner, 2026-12-14)", async () => {
+    const plain = (await boardView(env.DB, CONTEST, 'jan'))!.rows as Row[];
+    clearPublicMemo();
+    const flagged = (await boardView(env.DB, CONTEST, 'jan', NOW, refStore()))!.rows as Row[];
+    const bests = flagged.filter((r) => r.detail?.best);
+    expect(bests.length).toBeGreaterThan(0);
+    for (const r of bests) expect(r.detail!.best!.flag, r.detail!.best!.call).toMatch(/^[a-z]{2}(-[a-z]{2,3})?$/);
+    // Nothing else changes, and without the store nothing is added.
+    expect(flagged.map((r) => ({ ...r, detail: { ...r.detail!, best: { ...r.detail!.best!, flag: undefined } } }))).toEqual(
+      plain.map((r) => ({ ...r, detail: { ...r.detail!, best: { ...r.detail!.best!, flag: undefined } } })),
+    );
+    for (const r of plain) expect(r.detail?.best?.flag).toBeUndefined();
+  });
+
+  it('the final results table flags best contacts the same way', async () => {
+    await finalise(env.DB, { contestId: CONTEST, actor: 'tester', reason: 'r', now: NOW });
+    clearPublicMemo();
+    const v = (await resultsBoardView(env.DB, CONTEST, contest, 'jan', undefined, refStore()))!;
+    const bests = (v.rows as Row[]).filter((r) => r.detail?.best);
+    expect(bests.length).toBeGreaterThan(0);
+    for (const r of bests) expect(r.detail!.best!.flag).toBeTruthy();
   });
 
   it('costs no extra statement: a period table reads as many as the whole-contest one', async () => {

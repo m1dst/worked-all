@@ -23,7 +23,7 @@ const view = (rows: unknown[], board = 'overall') => ({
   snapshotWeek: '2027-W09',
   rows,
 });
-const row = (rank: number, callsign: string, total: number, movement?: unknown, group = 'SWINDON') => ({
+const row = (rank: number, callsign: string, total: number, movement?: unknown, group: string | null = 'SWINDON') => ({
   rank,
   callsign,
   group,
@@ -71,6 +71,14 @@ describe('Leaderboard', () => {
     expect(within(table).getByRole('columnheader', { name: /Voice/ })).toBeTruthy();
     expect(within(table).getByRole('columnheader', { name: /Club/ })).toBeTruthy();
     expect(within(rows[1]!).getByRole('link', { name: 'G4OED' }).getAttribute('href')).toBe('/contests/wae-2027/entrants/G4OED');
+  });
+
+  it('leaves the group column out when no one in the table has a group (owner, 2026-12-14)', async () => {
+    const rows = [row(1, 'G4OED', 30, undefined, null), row(2, 'M1DST', 20, undefined, null)];
+    fakeApi({ ...signedOut, 'GET /contests/wae-2027/boards/overall': () => ({ json: view(rows) }) });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: /Worked All Europe 2027: Overall/ });
+    expect(within(table).queryByRole('columnheader', { name: /Club/ })).toBeNull();
   });
 
   it('puts an avatar beside each callsign: the badge, or the approved photo (027)', async () => {

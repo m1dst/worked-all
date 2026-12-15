@@ -27,7 +27,7 @@ describe('a period table with secret bonuses', () => {
     expect(r.status).toBe(200);
     expect(r.json.board.bonuses).toEqual({ kind: 'secret', revealsAt: '2027-03-05T00:00:00Z' });
     // K1ABC: 13 × 3 = 39 is January's best contact; nothing says it earned a bonus.
-    expect(r.json.rows[0].detail).toEqual({ contacts: 3, best: { call: 'K1ABC', points: 39 } });
+    expect(r.json.rows[0].detail).toEqual({ contacts: 3, best: { call: 'K1ABC', points: 39, flag: 'us' } });
     expect(JSON.stringify(r.json)).not.toMatch(SECRET_WORDS);
   });
 
@@ -39,7 +39,11 @@ describe('a period table with secret bonuses', () => {
       [3, 'Friday at five'],
       [2, 'Nine o’clock'],
     ]);
-    expect(r.json.rows[0].detail).toEqual({ contacts: 3, bonuses: { '2': 1, '3': 1 }, best: { call: 'K1ABC', points: 39, times: 3, label: 'Friday at five' } });
+    expect(r.json.rows[0].detail).toEqual({
+      contacts: 3,
+      bonuses: { '2': 1, '3': 1 },
+      best: { call: 'K1ABC', points: 39, times: 3, label: 'Friday at five', flag: 'us' },
+    });
   });
 
   it('the whole-contest table is unchanged', async () => {

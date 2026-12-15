@@ -7,9 +7,10 @@ import { awardsInShowingOrder } from './award-order.js';
 import { FUN_KINDS, type Contest } from '@worked-all/rules-engine';
 import { effectText } from '../results/adjust.js';
 import { CERTS_IN } from '../results/finalise.js';
-import { AVATAR_JOIN, columnLabel, columnOrder, detailParts, tookPart } from './boards.js';
+import { AVATAR_JOIN, breakdownColumns, columnOrder, detailParts, tookPart } from './boards.js';
 import { publicSecrets } from '../contests/secrets.js';
-import { periodView, type BoardBonuses, type RowDetail } from './period-detail.js';
+import { addBestFlags, periodView, type BoardBonuses, type RowDetail } from './period-detail.js';
+import type { RefStore } from '../refdata/d1-store.js';
 import { HOME_JOIN, homeFlag } from './countries.js';
 
 export interface ResultsView {
@@ -209,7 +210,14 @@ export async function resultsBoardView(
   contest: Contest,
   boardId: string,
   revision?: number,
+  refStore?: RefStore,
 ): Promise<ResultsBoardView | null> {
+  const v = await resultsBoardRows(db, contestId, contest, boardId, revision);
+  if (v) await addBestFlags(refStore, v.rows);
+  return v;
+}
+
+async function resultsBoardRows(db: D1Database, contestId: string, contest: Contest, boardId: string, revision?: number): Promise<ResultsBoardView | null> {
   const board = contest.leaderboards.find((b) => b.id === boardId && !b.hidden);
   if (!board) return null;
   const n =
@@ -250,7 +258,7 @@ export async function resultsBoardView(
   // Results are final: every secret is shown; its revealed rules (if any) name secret bonuses.
   const parts = detailParts(periodView(contest, boardId, 'final', board.segment ? await publicSecrets(db, contest, Math.floor(Date.now() / 1000)) : null));
   return {
-    board: { id: board.id, title: board.title, breakdown: keys.map((key) => ({ key, label: columnLabel(key) })), ...parts.board },
+    board: { id: board.id, title: board.title, breakdown: breakdownColumns(contest, keys), ...parts.board },
     revision: n,
     rows: parsed.map((r) => ({
       rank: r.rank,
