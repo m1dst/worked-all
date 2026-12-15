@@ -3,7 +3,7 @@
 Added in the kit's next tag: 0.10.0 if still untagged, otherwise 0.11.0. The owner approves the tag.
 
 ```ts
-/** One field, `<NAME:LEN>value ` (LEN in UTF-8 bytes). '' for null/undefined/''. RangeError for an invalid name. */
+/** One field, `<NAME:LEN>value ` (LEN in UTF-8 bytes). '' for null/undefined/''. RangeError unless the name is [A-Za-z0-9_]+ (what parseAdif reads). */
 export function adifField(name: string, value: string | number | null | undefined): string;
 
 export interface AdifHeaderOptions {
@@ -27,7 +27,7 @@ export interface AdifQso {
   // extended, same keys as QsoInput's extended set:
   propMode?, satName?, potaRef?, sotaRef?, wwffRef?, iota?, sig?, sigInfo?, state?, cnty?, txPwr?,
   myGrid?, bandRx?, myPotaRef?, mySotaRef?, myWwffRef?: string | null;
-  /** Extra fields written as-is after the standard ones, e.g. { APP_WORKEDALL_X_Y: 'v' }. */
+  /** Extra fields written as given after the standard ones, e.g. { APP_WORKEDALL_X_Y: 'v' }. */
   extra?: Readonly<Record<string, string | number>>;
 }
 /** One record ending `<EOR>\n`, fields in a fixed order, empty values left out. */

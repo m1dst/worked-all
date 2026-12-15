@@ -18,16 +18,17 @@ body is empty.
   "first": "2019-03-02T18:04:11Z", "last": "2026-12-14T21:30:05Z", "callsign": "M1DST" }
 ```
 
-`first` and `last` are `null` when the entrant has no contacts. The client then shows "nothing to
-download yet" and fetches no page (spec US1 scenario 4). A start with no contacts does not count
-towards the limit: the check happens before `consumeLimit`.
+When the entrant has no contacts, `id`, `expiresAt`, `first` and `last` are `null` (still 201). The
+client then shows "nothing to download yet" and fetches no page (spec US1 scenario 4). Such a start
+writes nothing and does not count towards the limit: the check happens before `consumeLimit`.
 
 | Status | Code | When |
 |---|---|---|
 | 401 | `UNAUTHENTICATED` | not signed in |
+| 403 | `CSRF_REJECTED` | another origin |
 | 403 | `DOWNLOADS_OFF` | the switch is off |
-| 429 | `RATE_LIMITED` | 3 starts this hour; `retryAt` given |
-| 503 | `QUOTA_EXCEEDED` | daily download rows reached; `retryAt` = next 00:00 UTC |
+| 429 | `RATE_LIMITED` | 3 starts this hour; `details.retryAfterSeconds` and `Retry-After` |
+| 503 | `QUOTA_EXCEEDED` | daily download rows reached; `details.resumesAt` = next 00:00 UTC |
 
 ## `GET /api/v1/me/contacts/download/:id?after=<cursor>`
 
@@ -56,12 +57,14 @@ page.
 | 401 | `UNAUTHENTICATED` | not signed in |
 | 404 | `NOT_FOUND` | unknown id, another entrant's id, or expired |
 | 403 | `DOWNLOADS_OFF` | switched off since the start |
-| 503 | `QUOTA_EXCEEDED` | daily download rows reached |
+| 503 | `QUOTA_EXCEEDED` | daily download rows reached; `details.resumesAt` |
 | 400 | `VALIDATION_FAILED` | malformed cursor |
 
-Budget per page: 1 batch of the download row, the setting, `usage_daily` and the page query, then 1
-batch updating `contact_downloads` and `usage_daily.download_rows`. CPU target ≤ 8 ms cold at 1,000
-rows (T-bench).
+Suspended members may start and fetch (their data is theirs, as with 004's export).
+
+Budget per page: one batch reading the download row, the setting and `usage_daily`; the page query
+(`.raw()`); one batch updating `contact_downloads` and adding the rows returned to
+`usage_daily.download_rows`. Measured: 1 ms CPU median, 2 ms max (target ≤ 8 ms).
 
 ## `POST /api/v1/organiser/downloads/contacts`
 

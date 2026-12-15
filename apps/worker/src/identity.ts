@@ -41,6 +41,8 @@ export const LIMITS = {
   qrzRelay: { name: 'qrz-relay', max: 120, windowSeconds: 3600 },
   qrzLink: { name: 'qrz-link', max: 20, windowSeconds: 86400 },
   qrzPullNow: { name: 'qrz-pull-now', max: 6, windowSeconds: 3600 },
+  // 035 FR-016: started contact downloads, per entrant (research R6)
+  contactDownload: { name: 'contact-download', max: 3, windowSeconds: 3600 },
 } as const;
 
 const AUDIT_ACTION: Record<AuditFact['action'], string | null> = {

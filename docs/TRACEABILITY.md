@@ -986,3 +986,40 @@ stand-in for QRZ.
 | SC-004 within the Free plan's CPU | `bench/qrz-page.bench-test.ts`; `load.test.ts` | covered |
 | SC-005 a device key nowhere on the site | `no-key.test.ts`; `routes.test.ts` | covered |
 | SC-006 after an edit and a deletion, standings as an upload | `changes.test.ts` (kept key and device key) | covered |
+
+## 035 ADIF log download
+
+Worker tests are in `apps/worker/test/downloads/contacts.test.ts` (and `prune.test.ts`). The page
+tests are `apps/web/src/download/run.test.ts`, `apps/web/src/download/contact-download.test.tsx`
+and `apps/web/src/organiser/organiser.test.tsx`. The kit's writer is tested in radio-kit
+`src/adif/write.test.ts`. The end-to-end check is `tests/e2e/contact-download.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 the whole log, one file | `contacts.test.ts` (pages); `contact-download.spec.ts` | covered |
+| FR-002 every stored contact once, oldest first, only the member's | `contacts.test.ts` (2,500 in three pages; another member's id refused); `contact-download.spec.ts` | covered |
+| FR-003 every stored detail, empty ones left out | `contacts.test.ts` (every column); radio-kit `write.test.ts`; `run.test.ts` | covered |
+| FR-004 custom values named by contest | `run.test.ts` (`APP_WORKEDALL_<CONTEST>_<FIELD>`); `contact-download.spec.ts` | covered |
+| FR-005 valid ADIF 3.1, byte lengths | radio-kit `write.test.ts` (round trip over the fixtures, multibyte); `run.test.ts` | covered |
+| FR-006 a re-upload changes nothing | `contact-download.spec.ts` (no new contacts; the next download is identical) | covered |
+| FR-007 says what the file is and what it leaves out | `contact-download.test.tsx`; `contact-download.spec.ts` | covered |
+| FR-008 up to 100,000 contacts within the Free plan | `bench/contact-download.bench-test.ts` | covered |
+| FR-009 no repeats or gaps: ties, contacts added mid-way | `contacts.test.ts` (ties across a page boundary; frozen at the start) | covered |
+| FR-010 progress by date | `contact-download.test.tsx`; `run.test.ts` | covered |
+| FR-011 nothing saved unless finished | `run.test.ts` (each failure, stop); `contact-download.spec.ts` (switched off mid-way) | covered |
+| FR-012 the writer loaded only on click | `npm run build` (main bundle 149.6 KB; writer in its own chunk) | covered |
+| FR-013 organisers switch it off and on, audited | `contacts.test.ts`; `organiser.test.tsx`; `contact-download.spec.ts` | covered |
+| FR-014 while off: refused, said, running ones stop | `contacts.test.ts`; `contact-download.test.tsx`; `contact-download.spec.ts` | covered |
+| FR-015 on by default | `contacts.test.ts` (unset and unreadable) | covered |
+| FR-016 3 starts an hour per member | `contacts.test.ts` | covered |
+| FR-017 the daily share of reads | `contacts.test.ts` (start and page refused, resumes next day) | covered |
+| FR-018 own contacts only, signed in | `contacts.test.ts` | covered |
+| FR-019 starts audited | `contacts.test.ts` | covered |
+| FR-020 file named by callsign and date | `run.test.ts`; `contact-download.spec.ts` | covered |
+| SC-001 5,000 in 10 s, 100,000 in 2 min | `bench/contact-download.bench-test.ts` (100,000 in 1.1 s locally, server side); radio-kit `bench/adif-write.bench-test.ts` (writing 0.25 s) | covered locally; network time not measured |
+| SC-002 exactly the stored contacts | `contacts.test.ts`; `contact-download.spec.ts` | covered |
+| SC-003 a re-upload changes nothing | `contact-download.spec.ts` | covered |
+| SC-004 every request within the CPU limit | `bench/contact-download.bench-test.ts` (1 ms median, 2 ms max a page) | covered |
+| SC-005 nothing added to the first page's code | `npm run build` | covered (149.5 → 149.6 KB: the lazy section's loader) |
+| SC-006 switching off takes effect within a minute | `contacts.test.ts` (the next page is refused) | covered |
+| SC-007 downloads use at most ~1 M reads a day | `contacts.test.ts`; `bench/contact-download.bench-test.ts` (ledger counts rows returned; D1 reads 1,001 a page) | covered |

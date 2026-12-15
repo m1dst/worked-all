@@ -15,6 +15,7 @@ import { api, formatUtc } from '../lib/site.js';
 import { ConfirmDialog } from '../organiser/ConfirmDialog.js';
 import { AvatarReview } from '../organiser/AvatarReview.js';
 import { NewsletterSection } from '../organiser/NewsletterSection.js';
+import { ContactDownloadsSection, type ContactDownloadsView } from '../organiser/ContactDownloadsSection.js';
 
 export interface WaitingItem {
   code: string;
@@ -31,6 +32,8 @@ interface Overview {
   you: { callsign: string; email: string | null; emailStatus: 'ok' | 'unverified' | 'failed' | null };
   email: { available: boolean };
   contests: { id: string; title: string; status: string; next: { to: string; dueAt: string; overdue: boolean } | null }[];
+  /** 035: the contact-download switch and today's use (absent from an older Worker). */
+  contactDownloads?: ContactDownloadsView;
 }
 
 interface AliasRequest {
@@ -548,6 +551,7 @@ export default function Organiser() {
               </Link>
             </section>
             <NewsletterSection />
+            {o.contactDownloads && <ContactDownloadsSection view={o.contactDownloads} onChange={changed} />}
             <Organisers o={o} onChange={changed} />
             <Recovery />
             <YourEmail key={o.you.email ?? ''} o={o} onChange={changed} />

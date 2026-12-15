@@ -591,6 +591,24 @@ daily allowance.
 
 Measured 2026-12-13.
 
+## 035 ADIF log download
+
+The browser writes the file. radio-kit's `qsoToAdif` takes 250 ms in workerd for 100,000 contacts,
+far over the 10 ms a request may use, so the Worker only hands over pages (ADR-0037).
+
+| What | Cost | Notes |
+|---|---|---|
+| A page of 1,000 contacts | 1 ms CPU median (max 2), 4 queries | `bench/contact-download.bench-test.ts`, through the route, a 100,000-contact log. Keyset page over `contacts_player_time`, rows as arrays |
+| Rows read by a page | 1,001 for 1,000 sent | D1's own count for the page query (the extra row says there is another page). The ledger counts the rows returned |
+| A whole 100,000-contact log | 100 pages plus a start; about 100,100 rows read; 1.1 s locally | Typical logs of a few thousand contacts are a handful of requests |
+| A start | 2 index lookups (first and last contact), 2 writes (`contact_downloads`, audit), 1 rate-limit write | A member with no contacts spends nothing |
+| Writes per page | 2 (`contact_downloads`, `usage_daily`) | About 200 for the largest log |
+| Daily cap | 1,000,000 rows read (20% of 5 million) across all downloads | Counted in `usage_daily.download_rows`; starts and pages refused until 00:00 UTC. At most one page per running download goes over |
+| Per member | 3 starts an hour (fixed window) | Abandoned downloads count |
+| Writing the file in the browser | 100,000 contacts in about 0.25–0.35 s | radio-kit `bench/adif-write.bench-test.ts` (workerd 250 ms, Node 340 ms) |
+
+Measured 2026-12-15.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country

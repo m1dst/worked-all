@@ -185,3 +185,40 @@ describe('Photos waiting (027 US5)', () => {
     expect(await screen.findByText("M0CCC's photo was removed; they'll see your reason.")).toBeTruthy();
   });
 });
+
+describe('Contact downloads (035 US2)', () => {
+  const view = (state: 'on' | 'off') => ({
+    ...OVERVIEW,
+    contactDownloads: { state, changedAt: state === 'off' ? '2027-01-10T12:00:00Z' : null, today: { downloads: 4, rowsRead: 12345, stopAt: 1_000_000 } },
+  });
+
+  it("shows the state and today's use, and switches off with a reason", async () => {
+    let state: 'on' | 'off' = 'on';
+    const api = fakeApi(
+      routes({
+        'GET /organiser': () => ({ json: view(state) }),
+        'POST /organiser/downloads/contacts': () => {
+          state = 'off';
+          return { json: { contactDownloads: 'off' } };
+        },
+      }),
+    );
+    render(<App />);
+    const section = (await screen.findByRole('heading', { name: 'Contact downloads' })).closest('section')!;
+    expect(within(section).getByText('On')).toBeTruthy();
+    expect(within(section).getByText('Today: 4 downloads · 12,345 of 1,000,000 rows read')).toBeTruthy();
+    await userEvent.click(within(section).getByRole('button', { name: 'Switch off' }));
+    const dialog = screen.getByRole('dialog', { name: 'Switch contact downloads off?' });
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'one member is hammering it');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Switch off' }));
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({
+        method: 'POST',
+        path: '/organiser/downloads/contacts',
+        body: { enabled: false, reason: 'one member is hammering it' },
+      }),
+    );
+    expect(await screen.findByText('Off')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Switch on' })).toBeTruthy();
+  });
+});

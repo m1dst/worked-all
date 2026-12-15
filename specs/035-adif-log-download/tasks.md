@@ -32,15 +32,15 @@ before the code exists. Tests use synthetic callsigns (G4TST, M0TST, DL1TST) and
 
 ## Phase 1: Setup
 
-- [ ] T001 Create branch `035-adif-log-download` from `main` in Worked All. Commit
+- [X] T001 Create branch `035-adif-log-download` from `main` in Worked All. Commit
   `specs/035-adif-log-download/` (spec, checklist, plan, research, data-model, contracts, quickstart,
   tasks). Run `ls migrations docs/decisions` to confirm that the next free migration is `0023` and
   the next ADR is `0037`. If another spec took them, renumber every reference in this folder.
-- [ ] T002 (kit) In `../radio-kit`, check `git status` is clean on `main` and the CHANGELOG's top
+- [X] T002 (kit) In `../radio-kit`, check `git status` is clean on `main` and the CHANGELOG's top
   entry is the untagged `0.10.0` (`git tag` ends at `v0.9.0`). Create branch `feat/adif-writer`. If
   `v0.10.0` has been tagged meanwhile, plan for `0.11.0` and use that number wherever these tasks
   say "next version".
-- [ ] T003 [P] Write ADR `docs/decisions/0037-contact-downloads.md`. It covers:
+- [X] T003 [P] Write ADR `docs/decisions/0037-contact-downloads.md`. It covers:
   - the browser builds the file, with the measured costs (R3);
   - keyset pages frozen by `as_of` (R4);
   - progress by date rather than a total (R5);
@@ -50,13 +50,13 @@ before the code exists. Tests use synthetic callsigns (G4TST, M0TST, DL1TST) and
   - `APP_WORKEDALL_` custom fields and the round trip (R9);
   - the owner's 2026-12-15 decisions: whole log only, a switch to turn it off, the writer in
     radio-kit.
-- [ ] T004 Link the local kit for development: `npm install ../radio-kit --no-save` (or
+- [X] T004 Link the local kit for development: `npm install ../radio-kit --no-save` (or
   `npm link`), then check `node_modules/@sdarc/radio-kit` resolves to the sibling folder. Do **not**
   commit a `package.json` change here. The pin moves only in T040.
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T005 Write migration `migrations/0023_contact_downloads.sql` exactly as in data-model.md:
+- [X] T005 Write migration `migrations/0023_contact_downloads.sql` exactly as in data-model.md:
   - table `contact_downloads`:
     - `id TEXT PRIMARY KEY`
     - `player_id INTEGER NOT NULL REFERENCES players (id) ON DELETE CASCADE`
@@ -72,12 +72,12 @@ before the code exists. Tests use synthetic callsigns (G4TST, M0TST, DL1TST) and
 
   Then apply it locally with the project's migration command and confirm the Worker test setup picks
   it up.
-- [ ] T006 [P] Add these constants:
+- [X] T006 [P] Add these constants:
   - in `apps/worker/src/scoring/limits.ts`: `DOWNLOAD_PAGE_ROWS = 1000` and
     `DOWNLOAD_ROWS_PER_DAY = 1_000_000`, with doc comments citing 035 research R4 and R7;
   - in `apps/worker/src/identity.ts`, inside `LIMITS`:
     `contactDownload: { name: 'contact-download', max: 3, windowSeconds: 3600 }`.
-- [ ] T007 [P] Create `apps/worker/src/downloads/contacts.ts`, exporting only types and constants for
+- [X] T007 [P] Create `apps/worker/src/downloads/contacts.ts`, exporting only types and constants for
   now:
   - `CONTACT_DOWNLOADS_KEY = 'downloads.contacts'`;
   - `DOWNLOAD_LIFETIME = 1800`;
@@ -85,7 +85,7 @@ before the code exists. Tests use synthetic callsigns (G4TST, M0TST, DL1TST) and
   - `type DownloadRow`.
 
   The stories fill in the functions.
-- [ ] T008 [P] Create `apps/worker/src/http/routes/downloads.ts` with an empty
+- [X] T008 [P] Create `apps/worker/src/http/routes/downloads.ts` with an empty
   `registerDownloadRoutes(router)`, and register it in the router wherever the other `register*Routes`
   are called.
 
@@ -106,7 +106,7 @@ that:
 
 ### radio-kit writer (kit)
 
-- [ ] T009 [P] [US1] (kit) Write the failing tests in `src/adif/write.test.ts`:
+- [X] T009 [P] [US1] (kit) Write the failing tests in `src/adif/write.test.ts`:
   - `adifField`:
     - `''` for null, undefined and `''`;
     - `<CALL:5>DL1AA `;
@@ -129,7 +129,7 @@ that:
     `>`, and non-ASCII.
 
   Run `npm test` and see the new tests fail.
-- [ ] T010 [US1] (kit) Implement `src/adif/write.ts` to contracts/kit.md:
+- [X] T010 [US1] (kit) Implement `src/adif/write.ts` to contracts/kit.md:
   - `adifField`, with an ASCII fast path that skips `TextEncoder` when every char code is < 0x80;
   - `adifHeader`;
   - `qsoToAdif`, with the `AdifQso` interface and extended keys matching the `EXTENDED` table in
@@ -137,10 +137,10 @@ that:
 
   Export everything from `src/adif/index.ts`. Keep it pure: no DOM, no Node built-ins. Make T009
   pass. Then run `npm run typecheck` and `npm run lint`.
-- [ ] T011 [P] [US1] (kit) Add a bench case `bench/adif-write.bench.ts` for 100,000 `qsoToAdif`
+- [X] T011 [P] [US1] (kit) Add a bench case `bench/adif-write.bench.ts` for 100,000 `qsoToAdif`
   calls plus a join. Run `npm run bench` and note the result in the kit's bench notes. It should be
   well under 1 s.
-- [ ] T012 [US1] (kit) Add a CHANGELOG entry under the next version, in "Added": "`./adif`:
+- [X] T012 [US1] (kit) Add a CHANGELOG entry under the next version, in "Added": "`./adif`:
   `adifField`, `adifHeader` and `qsoToAdif` write ADIF 3.1.4, byte-counted lengths, round-trip tested
   against `parseAdif`. For Worked All's ADIF log download (spec 035)." If the version is still
   0.10.0, add the line to the existing 0.10.0 section and add "and Worked All's ADIF log download
@@ -149,7 +149,7 @@ that:
 
 ### Worker
 
-- [ ] T013 [P] [US1] Write the failing Worker tests in `apps/worker/test/downloads/contacts.test.ts`:
+- [X] T013 [P] [US1] Write the failing Worker tests in `apps/worker/test/downloads/contacts.test.ts`:
   - **start**, `POST /api/v1/me/contacts/download`:
     - 201 with `id`, `asOf`, `expiresAt`, `first`, `last` and `callsign`;
     - a `contact_downloads` row is written;
@@ -170,7 +170,7 @@ that:
     - an expired id (`now > expires_at`) → 404;
     - a malformed cursor → 400 `VALIDATION_FAILED`;
     - the last page sets `finished_at`, and `pages` and `rows_sent` add up.
-- [ ] T014 [US1] Implement, in `apps/worker/src/downloads/contacts.ts`:
+- [X] T014 [US1] Implement, in `apps/worker/src/downloads/contacts.ts`:
   - `startDownload(db, playerId, now)`: `first` and `last` via `MIN(qso_at)` / `MAX(qso_at)` on
     `contacts_player_time`; a 128-bit random base64url id; the row insert and the audit insert in one
     batch.
@@ -186,13 +186,13 @@ that:
   - set `Cache-Control: no-store`.
 
   Make T013 pass.
-- [ ] T015 [P] [US1] Add `contact_downloads` to the weekly prune in
+- [X] T015 [P] [US1] Add `contact_downloads` to the weekly prune in
   `apps/worker/src/refdata/prune.ts`: delete rows with `started_at < now - 30 days`, batched like the
   `rate_limits` prune. Extend the prune's existing test.
 
 ### Web
 
-- [ ] T016 [P] [US1] Write failing tests in `apps/web/src/download/run.test.ts` for `runDownload`
+- [X] T016 [P] [US1] Write failing tests in `apps/web/src/download/run.test.ts` for `runDownload`
   (mocked fetch):
   - pages are turned into ADIF with `qsoToAdif`, with the header from `adifHeader({ programId:
     'WorkedAll', programVersion, createdAt })`;
@@ -202,7 +202,7 @@ that:
   - a failed page, a 403 or a 503 mid-way → a rejected result, and no Blob is created;
   - `stop()` aborts, and no Blob is created;
   - on success, one Blob is saved as `<CALLSIGN>-worked-all-<YYYY-MM-DD>.adi`.
-- [ ] T017 [US1] Implement `apps/web/src/download/run.ts`:
+- [X] T017 [US1] Implement `apps/web/src/download/run.ts`:
   - `runDownload({ onProgress, signal })` starts, then fetches pages sequentially, maps each row to an
     `AdifQso` via the data-model.md mapping table, appends text parts, and at the end calls
     `URL.createObjectURL(new Blob(parts, { type: 'text/plain' }))` and clicks a temporary
@@ -210,26 +210,26 @@ that:
   - Map errors to the kinds `lost`, `off`, `limit` (with `retryAt`) and `quota` (with `retryAt`).
 
   Make T016 pass.
-- [ ] T018 [US1] Write `apps/web/src/download/ContactDownload.tsx`, a "Your contacts (ADIF)"
+- [X] T018 [US1] Write `apps/web/src/download/ContactDownload.tsx`, a "Your contacts (ADIF)"
   sub-section with the note, button, live region, `<progress>`, Stop button and messages, worded
   exactly as in contracts/ui.md. It imports `run.ts` only by `await import('./run.js')` on click.
   Mount it in `apps/web/src/pages/Account.tsx` inside the "Your data" section, after "Download my
   data". Add component tests beside it: button → progress → "Saved N contacts."; empty; each failure
   message.
-- [ ] T019 [US1] Run `npm run build`. Check that the main bundle is still under 150 KB and that
+- [X] T019 [US1] Run `npm run build`. Check that the main bundle is still under 150 KB and that
   `qsoToAdif` is only in a lazy chunk (search the built main chunk for `EOR`). Record the sizes for
   T037.
 
 ### End to end
 
-- [ ] T020 [US1] Write `tests/e2e/contact-download.spec.ts`, download part:
+- [X] T020 [US1] Write `tests/e2e/contact-download.spec.ts`, download part:
   - sign in as a fixture entrant with an uploaded log (use `apps/worker/test/fixtures/logs/m1dst-300.adi`
     or similar), plus one hand-entered contact and one with a custom value;
   - download and capture the file; parse it with `parseAdif`; assert one record per stored contact,
     oldest first, with the POTA reference, satellite name and `APP_WORKEDALL_` value present (SC-002);
   - upload the file back in merge mode, and assert the import reports 0 added and that contact
     details and custom values are unchanged (SC-003, FR-006).
-- [ ] T021 [US1] Write `apps/worker/bench/contact-download.bench-test.ts`:
+- [X] T021 [US1] Write `apps/worker/bench/contact-download.bench-test.ts`:
   - a cold and a warm 1,000-row page, CPU ≤ 8 ms (SC-004);
   - a full 100,000-contact download, page count and total rows read.
 
@@ -246,7 +246,7 @@ downloaded and the account page says so.
 off message, and that a running download stops at its next page with nothing saved. Switch back on,
 check downloads work, and check both audit rows.
 
-- [ ] T022 [P] [US2] Write failing Worker tests, adding to
+- [X] T022 [P] [US2] Write failing Worker tests, adding to
   `apps/worker/test/downloads/contacts.test.ts`:
   - `POST /api/v1/organiser/downloads/contacts` `{ enabled: false, reason }`:
     - writes the setting `downloads.contacts` = `false`;
@@ -260,7 +260,7 @@ check downloads work, and check both audit rows.
   - `GET /api/v1/me` returns `contactDownloads: 'on' | 'off'`;
   - `GET /api/v1/organiser` returns `contactDownloads: { state, changedAt, today: { downloads,
     rowsRead, stopAt: 1000000 } }`.
-- [ ] T023 [US2] Implement, in `apps/worker/src/downloads/contacts.ts`:
+- [X] T023 [US2] Implement, in `apps/worker/src/downloads/contacts.ts`:
   - `contactDownloadsStmt(db)`, read in the same batch as the start checks and the page query;
   - `contactDownloadsOf(valueJson)`, where missing or invalid means on;
   - `setContactDownloadsStmts(db, enabled, { actor, reason, now })`: `setRawSettingStmt` plus the
@@ -271,15 +271,15 @@ check downloads work, and check both audit rows.
   `apps/worker/src/entrants/account.ts` (one statement in its existing batch) and to the organiser
   overview in `apps/worker/src/http/routes/organiser.ts`. Make T022 pass, and check the existing
   `/me` and organiser tests still pass, updating their snapshots for the added field.
-- [ ] T024 [P] [US2] Write `apps/web/src/organiser/ContactDownloadsSection.tsx`:
+- [X] T024 [P] [US2] Write `apps/web/src/organiser/ContactDownloadsSection.tsx`:
   - shows the state, when it last changed, and today's "N downloads · X of 1,000,000 rows read";
   - a Switch off / Switch on button opens the existing `ConfirmDialog` with a required reason.
 
   Mount it in `apps/web/src/pages/Organiser.tsx`. Add tests to `apps/web/src/organiser/organiser.test.tsx`.
-- [ ] T025 [US2] In `ContactDownload.tsx`, when `me.contactDownloads === 'off'`, show "Contact
+- [X] T025 [US2] In `ContactDownload.tsx`, when `me.contactDownloads === 'off'`, show "Contact
   downloads are switched off for now." instead of the button. Show the mid-download `off` message
   from T017. Add component tests.
-- [ ] T026 [US2] Extend `tests/e2e/contact-download.spec.ts`:
+- [X] T026 [US2] Extend `tests/e2e/contact-download.spec.ts`:
   - an organiser switches off with a reason: the member's account page shows the off message;
   - a download started just before is stopped by the next page and saves nothing (intercept to pause
     between pages);
@@ -297,7 +297,7 @@ rows read.
 another entrant still downloads. With `usage_daily.download_rows` set to 1,000,000, check a start and
 a page → 503 with `retryAt` at the next 00:00 UTC.
 
-- [ ] T027 [P] [US3] Write failing Worker tests, adding to
+- [X] T027 [P] [US3] Write failing Worker tests, adding to
   `apps/worker/test/downloads/contacts.test.ts`:
   - the 4th start in the window → 429 `RATE_LIMITED` with `retryAt`, and no row or audit entry is
     written;
@@ -308,7 +308,7 @@ a page → 503 with `retryAt` at the next 00:00 UTC.
     - a start → 503 `QUOTA_EXCEEDED`, with `retryAt` the next 00:00 UTC;
     - a page → 503 `QUOTA_EXCEEDED`;
   - the guard resets on the next UTC day.
-- [ ] T028 [US3] Implement the guards in `apps/worker/src/downloads/contacts.ts` and
+- [X] T028 [US3] Implement the guards in `apps/worker/src/downloads/contacts.ts` and
   `apps/worker/src/http/routes/downloads.ts`:
   - a start checks, in order: session, same origin, switch, daily guard, no-contacts short-circuit,
     `consumeLimit(LIMITS.contactDownload)`, then insert;
@@ -318,7 +318,7 @@ a page → 503 with `retryAt` at the next 00:00 UTC.
     `apps/worker/src/scoring/usage.ts`, put in the same batch as `markPageStmts`.
 
   Make T027 pass.
-- [ ] T029 [US3] Add the web messages for `limit` ("You've downloaded your contacts 3 times this
+- [X] T029 [US3] Add the web messages for `limit` ("You've downloaded your contacts 3 times this
   hour. Try again after HH:MM.", in local time) and `quota` ("Downloads have used today's share of the
   club's free allowance. Try again after 00:00 UTC.") to `ContactDownload.tsx`, with component tests.
 
@@ -326,26 +326,26 @@ a page → 503 with `retryAt` at the next 00:00 UTC.
 
 ## Phase 6: Polish & Cross-Cutting
 
-- [ ] T030 [P] Add a "035 ADIF log download" section to `docs/FREE_TIER_BUDGET.md`:
+- [X] T030 [P] Add a "035 ADIF log download" section to `docs/FREE_TIER_BUDGET.md`:
   - the page CPU and the 100k download from T021;
   - the daily cap of 1 M rows (20%);
   - about 101 requests per 100k download;
   - one `usage_daily` write per page.
-- [ ] T031 [P] Add to `docs/OPERATIONS.md`: how to switch contact downloads off and on, what members
+- [X] T031 [P] Add to `docs/OPERATIONS.md`: how to switch contact downloads off and on, what members
   see, and how to read today's downloads and rows read.
-- [ ] T032 [P] Map FR-001–FR-020 and SC-001–SC-007 to tests in `docs/TRACEABILITY.md`.
-- [ ] T033 [P] Bring `specs/035-adif-log-download/contracts/http.md` into line with the shipped
+- [X] T032 [P] Map FR-001–FR-020 and SC-001–SC-007 to tests in `docs/TRACEABILITY.md`.
+- [X] T033 [P] Bring `specs/035-adif-log-download/contracts/http.md` into line with the shipped
   routes, status codes, error codes and field names. Each spec keeps its own API record (as in
   `specs/005-log-upload/contracts/http-api.md`), and there is no site-wide one.
-- [ ] T034 Add axe checks at 320 px and desktop to `tests/e2e/contact-download.spec.ts` for the
+- [X] T034 Add axe checks at 320 px and desktop to `tests/e2e/contact-download.spec.ts` for the
   account sub-section (idle, running, off) and the organiser section. Add them to
   `tests/e2e/a11y-checklist.ts` if new pages or states are listed there.
-- [ ] T035 Run the full local checks: `npm run typecheck`, `npm run lint`, `npm test`,
+- [X] T035 Run the full local checks: `npm run typecheck`, `npm run lint`, `npm test`,
   `npm run test:e2e`, `npm run bench` and `npm run build` (bundle under 150 KB). In the kit: `npm test`,
   `npm run typecheck`, `npm run lint`.
-- [ ] T036 Walk through `specs/035-adif-log-download/quickstart.md` locally, and open a downloaded
+- [ ] T036 (Steps 1–4 done by T035's runs; opening a downloaded file in a logging program is left for the owner.) Walk through `specs/035-adif-log-download/quickstart.md` locally, and open a downloaded
   file in a logging program to check it reads.
-- [ ] T037 Record the T019 bundle sizes and the T021 bench figures in plan.md's Performance Goals as
+- [X] T037 Record the T019 bundle sizes and the T021 bench figures in plan.md's Performance Goals as
   measured values.
 
 ## Phase 7: Release (owner approval at each step)

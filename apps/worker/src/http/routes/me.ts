@@ -15,6 +15,7 @@ import {
 import { consumeLimit } from '@sdarc/radio-kit/auth';
 import { requestAlias, withdrawAliasRequest } from '../../entrants/aliases.js';
 import { deleteAccount } from '../../entrants/deletion.js';
+import { contactDownloadsState } from '../../downloads/contacts.js';
 import { exportFor } from '../../entrants/export.js';
 import { accountView } from '../../entrants/account.js';
 import type { WorkerEnv } from '../../env.js';
@@ -27,7 +28,9 @@ import { MAX_BODY_BYTES } from '../limits.js';
 async function me(c: RequestContext<WorkerEnv>): Promise<Response> {
   const p = await auth.requireSession(c, { allowSuspended: true });
   const { sessionId, ...principal } = p;
-  return jsonResponse({ principal: publicPrincipal(principal), ...(await accountView(c.env.DB, p.playerId, sessionId, c.now)) });
+  const [view, downloads] = await Promise.all([accountView(c.env.DB, p.playerId, sessionId, c.now), contactDownloadsState(c.env.DB)]);
+  // 035: whether the account page offers the ADIF download.
+  return jsonResponse({ principal: publicPrincipal(principal), ...view, contactDownloads: downloads.on ? 'on' : 'off' });
 }
 
 async function exportData(c: RequestContext<WorkerEnv>): Promise<Response> {

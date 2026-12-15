@@ -104,6 +104,8 @@ describe('migration 0001_refdata', () => {
         // 032 (migration 0022)
         'qrz_links',
         'qrz_records',
+        // 035 (migration 0023)
+        'contact_downloads',
       ].sort(),
     );
     const indexes = rows.results.filter((r) => r.type === 'index').map((r) => r.name);

@@ -58,12 +58,16 @@ The migration is additive, with a rollback note (data-model.md).
 **Project Type**: a web application (Worker API and React SPA) in the existing monorepo, plus the
 sibling radio-kit repository.
 
-**Performance Goals**:
+**Performance Goals** (measured 2026-12-15, T037):
 
-- A page of 1,000 contacts takes ≤ 8 ms CPU cold.
-- A full 100k download is about 101 requests and about 100k rows read.
-- Writing the file takes under 0.3 s for 100k contacts in the browser.
+- A page of 1,000 contacts takes ≤ 8 ms CPU cold. Measured: 1 ms median, 2 ms max.
+- A full 100k download is about 101 requests and about 100k rows read. Measured: 100 pages plus the
+  start, 100,099 rows counted, 1.1 s locally.
+- Writing the file takes under 0.3 s for 100k contacts in the browser. Measured: 250 ms in workerd,
+  340 ms in Node.
 - SC-001: 5k contacts in under 10 s, 100k in under 2 min.
+- Main bundle: 149.5 KB before, 149.6 KB after. The account section is lazy, and the runner and writer
+  are their own chunks.
 
 **Constraints**:
 

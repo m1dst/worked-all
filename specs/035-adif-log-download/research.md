@@ -83,8 +83,8 @@ using a keyset on `(qso_at, fingerprint)`:
   re-sent contacts keep their `created_at`, so nothing repeats.
 - Rows come back as arrays with D1 `.raw()`, and the column list is sent once. This saves CPU and
   bytes against objects.
-- Page size 1,000 matches `contest preview --stored`. To be measured in T-bench and lowered to 500 if
-  the cold page goes over 8 ms CPU.
+- Page size 1,000 matches `contest preview --stored`. Measured (T021): 1 ms CPU median, 2 ms max,
+  and D1 reads 1,001 rows for a page, so it stays at 1,000.
 
 **Alternatives considered**:
 
@@ -166,9 +166,10 @@ one entrant at most 3 starts an hour.
 ## R9. Custom values in the file
 
 **Decision**: each contest's custom values are written as `APP_WORKEDALL_<CONTEST-ID>_<FIELD-ID>`,
-upper-cased, for example `APP_WORKEDALL_SCRABBLE-2026_BONUS`. Ids that would make an invalid ADIF
-name are left out and counted in the page's `skipped` (never expected: contest and field ids are
-validated slugs).
+upper-cased, with anything but letters, digits and `_` turned into `_`, for example
+`APP_WORKEDALL_SCRABBLE_2026_BONUS`. (Implementation found that `parseAdif`, like most loggers,
+reads only `[A-Z0-9_]` names, so `SCRABBLE-2026` would not read back; the kit writer now refuses
+other names.)
 
 **Round trip (FR-006)**: uploads ignore `APP_` fields, and a merge keeps stored custom values when an
 upload sends none (`custom_json = CASE WHEN excluded.custom_json = '{}' THEN contacts.custom_json …`).

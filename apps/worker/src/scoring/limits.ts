@@ -24,3 +24,10 @@ export const MAX_BATCH_BODY_BYTES = 128 * 1024;
 /** Daily rows-written guards (research R9): uploads stop first, scoring a little later. */
 export const UPLOAD_ROWS_PER_DAY = 70_000;
 export const SCORING_ROWS_PER_DAY = 90_000;
+/**
+ * 035 research R4: contacts per page of a member's ADIF download (keyset pages over
+ * `contacts_player_time`; the browser writes the file).
+ */
+export const DOWNLOAD_PAGE_ROWS = 1000;
+/** 035 research R7: rows read by contact downloads in a day (20% of the 5 million allowed). */
+export const DOWNLOAD_ROWS_PER_DAY = 1_000_000;

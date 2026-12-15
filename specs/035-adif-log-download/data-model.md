@@ -71,7 +71,7 @@ Refused and abandoned downloads still count towards the entrant's hourly limit (
 | `my_pota_ref`, `my_sota_ref`, `my_wwff_ref` | MY_POTA_REF, MY_SOTA_REF, MY_WWFF_REF | |
 | `iota`, `sig`, `sig_info` | IOTA, SIG, SIG_INFO | |
 | `state`, `cnty`, `tx_pwr` | STATE, CNTY, TX_PWR | |
-| `custom_json` `{contest: {field: value}}` | `APP_WORKEDALL_<CONTEST>_<FIELD>` | Upper-cased; scalars as text (research R9) |
+| `custom_json` `{contest: {field: value}}` | `APP_WORKEDALL_<CONTEST>_<FIELD>` | Upper-cased, other characters as `_`; scalars as text (research R9) |
 
 These columns are not sent: `fingerprint`, `station_source`, `hand_entered`, the import ids and the
 timestamps.
