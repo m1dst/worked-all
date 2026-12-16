@@ -343,7 +343,7 @@ a page → 503 with `retryAt` at the next 00:00 UTC.
 - [X] T035 Run the full local checks: `npm run typecheck`, `npm run lint`, `npm test`,
   `npm run test:e2e`, `npm run bench` and `npm run build` (bundle under 150 KB). In the kit: `npm test`,
   `npm run typecheck`, `npm run lint`.
-- [ ] T036 (Steps 1–4 done by T035's runs; opening a downloaded file in a logging program is left for the owner.) Walk through `specs/035-adif-log-download/quickstart.md` locally, and open a downloaded
+- [X] T036 (Steps 1–4 done by T035's runs. 2026-12-16: the owner downloaded their live log and it validates.) Walk through `specs/035-adif-log-download/quickstart.md` locally, and open a downloaded
   file in a logging program to check it reads.
 - [X] T037 Record the T019 bundle sizes and the T021 bench figures in plan.md's Performance Goals as
   measured values.
