@@ -54,7 +54,8 @@ The owner decided on 2026-12-15:
   never kept, so they aren't in it, and the account page says so.
 - `contact_downloads` rows are pruned after 30 days.
 - The writer ships in radio-kit v0.11.0 (v0.10.0 had already been tagged for War Machines' mode
-  groups), which Worked All pins.
+  groups). Worked All pins v0.11.1, which also stops `modeGroupMembers` doing work at import (it
+  had pushed the main bundle over budget).
 
 ## Alternatives considered
 
