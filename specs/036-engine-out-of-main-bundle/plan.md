@@ -9,7 +9,8 @@
 The main web chunk carries about 44 KB of the rules engine because one first-page component, the
 callsign tiles, imports a one-line letter-value helper from the engine's root entry. That pulls the
 whole barrel into the main chunk. Measured: pointing that import at the helper's own module takes
-the main chunk from 150.0 KB to 109.0 KB, with about 1.1 KB of engine left (research R1).
+the main chunk from 150.0 KB to 109.0 KB, with about 1.1 KB of engine left (research R1). As built and
+rebased on `main` after 035: 149.6 → 109.7 KB (research, "Measured outcome").
 
 The plan:
 - add a narrow engine entry, `@worked-all/rules-engine/letters`, and use it in the tiles;

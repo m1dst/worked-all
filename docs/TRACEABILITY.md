@@ -1045,7 +1045,7 @@ tests are `apps/web/tooling/main-chunk-guard.test.ts`, and the guard itself runs
 | FR-009 radio-kit unchanged | no kit change | covered |
 | FR-010 sizes recorded | `research.md` "Measured outcome"; ADR-0039 | covered |
 | SC-001 main chunk ≤ 110 KB | `first-page-weight.spec.ts`; `npm run build` ("Main chunk: …") | covered |
-| SC-002 ≥ 35 KB less on a leaderboard | 149.5 → 109.6 KB (ADR-0039) | covered |
+| SC-002 ≥ 35 KB less on a leaderboard | 149.6 → 109.7 KB on `main` after 035 (ADR-0039) | covered |
 | SC-003 all suites pass unchanged | T016, T025 | covered |
 | SC-004 a deliberate engine import is caught | the build guard; T020 | covered |
 | SC-005 engine pages at most one more round trip | the engine loads in one lazy chunk (`src-*`) beside the page's own | covered |

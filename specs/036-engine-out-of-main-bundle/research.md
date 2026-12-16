@@ -129,17 +129,19 @@ flags, a little `ham`). v0.11.1 already removed the one piece of work it did at 
 
 ## Measured outcome to record (FR-010)
 
-| | Before (T003) | After (T007–T015) |
+Re-measured on 2026-12-16 after rebasing on `main` at 4866878 (035 merged, radio-kit v0.11.1,
+ADR-0038's 200 KB limit). Plain `npm run build`, gzipped.
+
+| | Before (`main` 4866878) | After (036 rebased) |
 | --- | --- | --- |
-| Main chunk | 149.5 KB | 109.6 KB (109.1 before the LazyBoundary, which adds 0.5) |
+| Main chunk | 149.6 KB | **109.7 KB** (39.9 KB less) |
 | Engine in the main chunk | 35 files, about 44 KB | 2 files, about 1 KB |
-| Largest chunk | main, 149.5 KB | `score-*` (code editor, lazy), 130.1 KB, the same size as before |
+| Largest chunk | main, 149.6 KB | `score-*` (code editor, lazy), 130.1 KB, unchanged |
 | Engine chunk for Cards, Secrets and similar | in the main chunk | `src-*`, 40.4 KB, lazy |
-| A leaderboard with an empty cache | 149.5 KB of script | 109.6 KB of script (about 40 KB less) |
+
+The first measurement, on the branch before the rebase (T003 and T007–T015), gave 149.5 → 109.6 KB.
+The LazyBoundary adds about 0.5 KB of that.
 
 Correction to R2: the engine does not move into `score-*`. That chunk is the code editor and is
 unchanged. The engine goes into the new lazy `src-*` chunk. The 150.0 KB and 109.0 KB figures in R1
-came from a source-map build; the table above is the plain `npm run build`.
-
-These are re-measured after rebasing on `main` with 035 (radio-kit v0.11.1) and ADR-0038 (T021), and
-the result is written into ADR-0039.
+came from a source-map build.

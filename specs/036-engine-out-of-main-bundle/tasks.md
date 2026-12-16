@@ -158,7 +158,7 @@ files (FR-007, SC-004).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T021 Rebase `036-engine-out-of-main-bundle` on `main` once PRs #48 (ADR-0038) and #49 (035, radio-kit v0.11.1) are merged, and resolve `Account.tsx` (035 adds a lazy `Suspense` there: wrap it in `LazyRoute` too). Re-run `npm run build`. Write the "After" numbers (main chunk, largest chunk, the engine chunks) into `research.md` "Measured outcome" and into the plan's Summary.
+- [X] T021 Rebase `036-engine-out-of-main-bundle` on `main` once PRs #48 (ADR-0038) and #49 (035, radio-kit v0.11.1) are merged, and resolve `Account.tsx` (035 adds a lazy `Suspense` there: wrap it in `LazyRoute` too). Re-run `npm run build`. Write the "After" numbers (main chunk, largest chunk, the engine chunks) into `research.md` "Measured outcome" and into the plan's Summary.
 - [X] T022 [P] Write `docs/decisions/0039-engine-out-of-main-chunk.md`, following the ADR-0037 format. Cover:
   - context: R1's cause and the before/after sizes;
   - the decision: the `./letters` entry, the guard, the main-chunk report and the lazy-load handling;

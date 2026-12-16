@@ -391,9 +391,9 @@ export function Account() {
         <a className="btn" href="/api/v1/me/export" download>
           Download my data
         </a>
-        <Suspense fallback={null}>
+        <LazyRoute fallback={null}>
           <ContactDownload state={me.contactDownloads ?? 'on'} />
-        </Suspense>
+        </LazyRoute>
       </section>
 
       <section aria-labelledby="acc-delete">

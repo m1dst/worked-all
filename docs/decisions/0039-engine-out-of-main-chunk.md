@@ -5,7 +5,7 @@
 ## Context
 
 Every visitor downloads the main chunk (`index-*.js`) before the first page appears. On
-2026-12-16 it was 149.5 KB gzipped, at its 150 KB limit (since raised to 200 KB, ADR-0038). A
+2026-12-16 it was 149.6 KB gzipped, at its 150 KB limit (since raised to 200 KB, ADR-0038). A
 source-map build showed about 44 KB of it was the rules engine: rules text, checking, building,
 scoring and explanations, in 35 files. The home, contest, leaderboard, results and My Contacts
 pages use none of it. Their scores come from the server.
@@ -46,15 +46,14 @@ tab left open across a deploy asks for chunk files that are gone, and the page w
 
 ## Measured
 
+On `main` at 4866878 (035 merged, radio-kit v0.11.1), before and after this change:
+
 | | Before | After |
 | --- | --- | --- |
-| Main chunk | 149.5 KB | 109.6 KB |
+| Main chunk | 149.6 KB | 109.7 KB |
 | Engine files in the main chunk | 35 (about 44 KB) | 2 (about 1 KB) |
-| Largest chunk | the main chunk, 149.5 KB | `score-*` (code editor, lazy), 130.1 KB |
+| Largest chunk | the main chunk, 149.6 KB | `score-*` (code editor, lazy), 130.1 KB |
 | Engine chunk for Cards, Secrets and similar pages | in the main chunk | `src-*`, 40.4 KB, lazy |
-
-The measurement is from `036-engine-out-of-main-bundle` on `main` before 035. It is to be
-re-measured after rebasing on 035 and ADR-0038.
 
 ## Consequences
 
