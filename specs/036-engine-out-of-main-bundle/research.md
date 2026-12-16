@@ -27,7 +27,7 @@ type-checked path, which a relative path into another package's `src/` is not.
 
 **Alternatives considered**:
 - *`"sideEffects": false` on the engine package*: measured 150.0 → 147.8 KB only. The cause wasn't
-  established (Rollup still kept most of the barrel's modules). It isn't needed once the tiles stop
+  established (the bundler still kept most of the barrel's modules). It isn't needed once the tiles stop
   importing the barrel, so it isn't pursued.
 - *Copy `charValue` into the web app*: two sources for letter values could drift. That is the
   edge case the spec names.
@@ -36,7 +36,7 @@ type-checked path, which a relative path into another package's `src/` is not.
 
 ## R2. Where the engine goes instead, and the "largest chunk" check
 
-**Finding**: after the change, Rollup's default chunking puts the engine in two lazy chunks:
+**Finding**: after the change, Rolldown's default chunking puts the engine in two lazy chunks:
 
 | Chunk | Size | Loaded by |
 | --- | --- | --- |
@@ -59,11 +59,11 @@ a separate, lower limit for the main chunk is the owner's decision once the meas
 (spec FR-010, US3 scenario 2). The plan records the numbers for that decision and doesn't set one.
 
 **Alternatives considered**: `manualChunks` to keep the editor apart from the engine. Not needed:
-Rollup already gives Cards a chunk without the editor, and pages that load `score-*` use both.
+Rolldown already gives Cards a chunk without the editor, and pages that load `score-*` use both.
 
 ## R3. Guarding against regressions (FR-007, SC-004)
 
-**Decision**: a small Vite plugin, `mainChunkGuard`, in `apps/web/build/main-chunk-guard.ts`,
+**Decision**: a small Vite plugin, `mainChunkGuard`, in `apps/web/tooling/main-chunk-guard.ts`,
 registered in `apps/web/vite.config.ts`.
 - In `generateBundle`, for the entry chunk, it lists the modules that have rendered code
   (`renderedLength > 0`) under `packages/rules-engine/src/`.
@@ -74,7 +74,7 @@ registered in `apps/web/vite.config.ts`.
   test can cover it without a build.
 
 **Rationale**: every build runs it: `npm run build`, CI validate, and the e2e server's
-production build. It needs no source maps and works from Rollup's own module list, so it can't be
+production build. It needs no source maps and works from the bundler's own module list, so it can't be
 fooled by minified names. The failure says exactly which file got in (US3 scenario 1).
 
 **Alternatives considered**:
@@ -135,6 +135,10 @@ flags, a little `ham`). v0.11.1 already removed the one piece of work it did at 
 | Engine in the main chunk | 35 files, about 44 KB | 2 files, about 1.1 KB |
 | Largest chunk | main, 150.0 KB | `score-*`, 129.8 KB (lazy) |
 | A leaderboard with an empty cache | 150.0 KB of script | 109.0 KB of script (41 KB less) |
+
+T003 baseline (plain `npm run build`, no source maps, 2026-12-16): main chunk `index-*` **149.5 KB**;
+next largest `score-*` 129.8 KB, which is the same size before and after, so the engine does *not* move
+into it (R2's table is corrected after T007). The 150.0 KB figures above came from the source-map build.
 
 These are re-measured after implementation on the branch as merged (with 035 and radio-kit
 v0.11.1) and written into the ADR.

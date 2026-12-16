@@ -3,9 +3,10 @@
  * devices, replacing the key, downloading your data and deleting the account. Every hook runs before
  * any conditional return (research R13).
  */
-import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Fragment, lazy, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
 import { YourCertificates } from './Certificate.js';
+import { LazyRoute } from '../frame/LazyBoundary.js';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
 import { Tick } from '../frame/Tick.js';
 import { ColumnHeader } from '../frame/InfoTip.js';
@@ -287,9 +288,9 @@ export function Account() {
         </form>
       </section>
 
-      <Suspense fallback={null}>
+      <LazyRoute fallback={null}>
         <QrzLogbooks owner={me.principal.callsign} />
-      </Suspense>
+      </LazyRoute>
 
       <section aria-labelledby="acc-entries">
         <h2 id="acc-entries">Your entries</h2>

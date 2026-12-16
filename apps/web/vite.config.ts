@@ -3,6 +3,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync } from 'node:
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { mainChunkGuard } from './tooling/main-chunk-guard.js';
 
 /**
  * 028 (research R5): the flag pictures come from radio-kit (`@sdarc/radio-kit/flags/png`). They are
@@ -38,7 +39,8 @@ const allow = [fileURLToPath(new URL('../..', import.meta.url)), fileURLToPath(n
 
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
-  plugins: [react(), flags()],
+  // 036 (ADR-0039): the build fails if the rules engine reaches the main chunk.
+  plugins: [react(), flags(), mainChunkGuard()],
   // The linked local radio-kit has its own node_modules: use one React.
   resolve: { dedupe: ['react', 'react-dom'] },
   build: { outDir: 'dist', target: 'es2022', sourcemap: false, emptyOutDir: true },

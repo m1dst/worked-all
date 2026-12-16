@@ -1,6 +1,7 @@
 /** The Worked All site (004 contracts/pages.md): routes inside the frame. 006 adds the public pages. */
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { matchPath, RouterProvider, useRouter } from '@sdarc/radio-kit/web';
+import { LazyRoute } from './frame/LazyBoundary.js';
 import { Layout } from './frame/Layout.js';
 import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Account } from './pages/Account.js';
@@ -119,39 +120,39 @@ function Routes() {
 
   if (wrappedClub)
     return (
-      <Suspense fallback={<p role="status">Loading…</p>}>
+      <LazyRoute fallback={<p role="status">Loading…</p>}>
         <ClubStory key={wrappedClub.year} year={wrappedClub.year!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (wrapped)
     return (
-      <Suspense fallback={<p role="status">Loading…</p>}>
+      <LazyRoute fallback={<p role="status">Loading…</p>}>
         <MemberStory key={wrapped.callsign} year={wrapped.year!} callsign={wrapped.callsign!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (activityScheme)
     return (
-      <Suspense fallback={<p role="status">Loading…</p>}>
+      <LazyRoute fallback={<p role="status">Loading…</p>}>
         <ActivityScheme key={activityScheme.id} schemeId={activityScheme.id!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (orgContest)
     return (
-      <Suspense fallback={<p role="status">Loading…</p>}>
+      <LazyRoute fallback={<p role="status">Loading…</p>}>
         <OrganiserContest key={orgContest.id} contestId={orgContest.id === 'new' ? null : orgContest.id!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (secrets)
     return (
-      <Suspense fallback={<p role="status">Loading the secret-bonus checker…</p>}>
+      <LazyRoute fallback={<p role="status">Loading the secret-bonus checker…</p>}>
         <Secrets contestId={secrets.id!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (cards)
     return (
-      <Suspense fallback={<p role="status">Loading the card checker…</p>}>
+      <LazyRoute fallback={<p role="status">Loading the card checker…</p>}>
         <Cards contestId={cards.id!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (enter) return <Enter contestId={enter.id!} />;
   if (mine) return <MyContacts contestId={mine.id!} />;
@@ -160,16 +161,16 @@ function Routes() {
   if (archived) return <ArchivedScheme id={archived.id!} />;
   if (cert)
     return (
-      <Suspense fallback={<p role="status">Loading the certificate…</p>}>
+      <LazyRoute fallback={<p role="status">Loading the certificate…</p>}>
         <Certificate certRef={cert.ref!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (verify) return <Verify certRef={verify.ref!} />;
   if (funCerts)
     return (
-      <Suspense fallback={<p role="status">Loading the certificates…</p>}>
+      <LazyRoute fallback={<p role="status">Loading the certificates…</p>}>
         <FunCertificates contestId={funCerts.id!} />
-      </Suspense>
+      </LazyRoute>
     );
   if (revision) return <Contest contestId={revision.id!} tab="results" revision={Number(revision.n)} />;
   if (tabMatch?.m) return <Contest contestId={tabMatch.m.id!} tab={tabMatch.t as ContestTab} />;
@@ -186,9 +187,9 @@ function Routes() {
       return <Account />;
     case '/upload':
       return (
-        <Suspense fallback={<p role="status">Loading the upload page…</p>}>
+        <LazyRoute fallback={<p role="status">Loading the upload page…</p>}>
           <Upload />
-        </Suspense>
+        </LazyRoute>
       );
     case '/contacts/new':
       return <NewContact />;
@@ -198,41 +199,41 @@ function Routes() {
       return <Help />;
     case '/playground':
       return (
-        <Suspense fallback={<p role="status">Loading the rules playground…</p>}>
+        <LazyRoute fallback={<p role="status">Loading the rules playground…</p>}>
           <Playground />
-        </Suspense>
+        </LazyRoute>
       );
     case '/rules-reference':
       return (
-        <Suspense fallback={<p role="status">Loading the rules reference…</p>}>
+        <LazyRoute fallback={<p role="status">Loading the rules reference…</p>}>
           <RulesReference />
-        </Suspense>
+        </LazyRoute>
       );
     case '/verify':
       return <Verify />;
     case '/organiser':
       return (
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <LazyRoute fallback={<p role="status">Loading…</p>}>
           <Organiser />
-        </Suspense>
+        </LazyRoute>
       );
     case '/organiser/newsletter':
       return (
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <LazyRoute fallback={<p role="status">Loading…</p>}>
           <Newsletter />
-        </Suspense>
+        </LazyRoute>
       );
     case '/organiser/activity':
       return (
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <LazyRoute fallback={<p role="status">Loading…</p>}>
           <ActivityOverview />
-        </Suspense>
+        </LazyRoute>
       );
     case '/organiser/activity/members':
       return (
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <LazyRoute fallback={<p role="status">Loading…</p>}>
           <ActivityMembers />
-        </Suspense>
+        </LazyRoute>
       );
     default:
       return <NotFound />;

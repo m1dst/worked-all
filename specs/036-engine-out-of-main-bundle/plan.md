@@ -22,7 +22,7 @@ No engine behaviour, Worker code, data or radio-kit changes.
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5 (strict), React 19, Vite 7 (Rollup), Node 22 tooling
+**Language/Version**: TypeScript 5 (strict), React 19, Vite 8 (Rolldown), Node 22 tooling
 
 **Primary Dependencies**: none new
 
@@ -110,8 +110,8 @@ docs/TRACEABILITY.md                   # 036 rows
 ```
 
 **Structure Decision**: the existing monorepo layout. Build-time code for the web app goes in a new
-`apps/web/build/` folder, beside `vite.config.ts`, which already holds the inline `flags()` plugin.
-The web tsconfig and lint must include it.
+`apps/web/tooling/` folder (not `build/`, which `.gitignore` ignores), beside `vite.config.ts`, which
+already holds the inline `flags()` plugin. The web tsconfig includes it; lint already covers it.
 
 ## Phases (for /speckit-tasks)
 

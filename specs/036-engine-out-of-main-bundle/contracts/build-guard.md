@@ -1,6 +1,6 @@
 # Contract: main-chunk guard and bundle report
 
-## `apps/web/build/main-chunk-guard.ts`
+## `apps/web/tooling/main-chunk-guard.ts`
 
 ```ts
 /** Engine files whose code may be in the main chunk. */
