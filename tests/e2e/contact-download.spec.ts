@@ -45,8 +45,12 @@ function parseAdif(text: string) {
   return { header, records, errors };
 }
 
-/** After WAE 2027 ends, before its uploads close (as upload.spec.ts). */
-const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
+/**
+ * After WAE 2027 ends, before its uploads close. A day no other spec uses: the database is shared and
+ * this spec's 6,000 contacts would otherwise use up 2027-12-02's daily write allowance (70,000 rows)
+ * that upload.spec.ts and wrapped.spec.ts need.
+ */
+const NOW = Date.UTC(2027, 11, 3, 12) / 1000;
 const dir = mkdtempSync(join(tmpdir(), 'wa-e2e-'));
 const setSwitch = (on: boolean) =>
   sql(
@@ -115,7 +119,7 @@ test('download my contacts as ADIF; it parses, and uploading it again adds nothi
   await page.goto('/account');
   await expect(page.getByText(/as Worked All holds them, not your original log/)).toBeVisible();
   const first = await downloadContacts(page);
-  expect(first.name).toBe(`${call}-worked-all-2027-12-02.adi`);
+  expect(first.name).toBe(`${call}-worked-all-2027-12-03.adi`);
   const parsed = parseAdif(first.text);
   expect(parsed.errors).toEqual([]);
   expect(parsed.header).toMatchObject({ PROGRAMID: 'WorkedAll' });
