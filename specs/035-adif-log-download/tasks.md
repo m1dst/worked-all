@@ -356,7 +356,7 @@ a page → 503 with `retryAt` at the next 00:00 UTC.
 - [X] T040 (Pinned v0.11.1: v0.11.0's `modeGroupMembers` ran at import and put the main bundle at 150.1 KB.) Move the pin in `package.json` from `github:m1dst/radio-kit#v0.9.0` to the new tag. Remove
   the local link, run `npm install`, then `npm run check:kit-pin` and `npm run check:no-duplicates`.
   Re-run T035's Worked All checks against the pinned kit.
-- [ ] T041 Open the Worked All PR for `035-adif-log-download`, after `npm run build`. **Ask the owner**
+- [X] T041 (PR #49, merged 2026-12-16 as 4866878 on the owner's go-ahead, and deployed.) Open the Worked All PR for `035-adif-log-download`, after `npm run build`. **Ask the owner**
   before merging, since merging deploys and applies migration 0023 to the live database.
 
 ## Dependencies & Execution Order
