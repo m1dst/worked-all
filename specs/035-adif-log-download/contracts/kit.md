@@ -1,6 +1,7 @@
 # radio-kit contract: ADIF writer (`@sdarc/radio-kit/adif`)
 
-Added in the kit's next tag: 0.10.0 if still untagged, otherwise 0.11.0. The owner approves the tag.
+Released in radio-kit v0.11.0 (2026-12-16). v0.10.0 had already been tagged on 2026-12-14 for War
+Machines' mode groups.
 
 ```ts
 /** One field, `<NAME:LEN>value ` (LEN in UTF-8 bytes). '' for null/undefined/''. RangeError unless the name is [A-Za-z0-9_]+ (what parseAdif reads). */

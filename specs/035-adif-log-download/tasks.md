@@ -350,10 +350,10 @@ a page → 503 with `retryAt` at the next 00:00 UTC.
 
 ## Phase 7: Release (owner approval at each step)
 
-- [ ] T038 (kit) **Ask the owner** to review and merge the kit PR `feat/adif-writer`.
-- [ ] T039 (kit) **Ask the owner** before tagging. Run `npm run release:check`, then tag the next
+- [X] T038 (kit) (PR #11 merged 2026-12-16 as 997d702.) **Ask the owner** to review and merge the kit PR `feat/adif-writer`.
+- [X] T039 (kit) (v0.10.0 already existed, so the release is v0.11.0: PR #12, tag on 8c65889.) **Ask the owner** before tagging. Run `npm run release:check`, then tag the next
   version (`v0.10.0` or `v0.11.0`) and push the tag.
-- [ ] T040 Move the pin in `package.json` from `github:m1dst/radio-kit#v0.9.0` to the new tag. Remove
+- [X] T040 Move the pin in `package.json` from `github:m1dst/radio-kit#v0.9.0` to the new tag. Remove
   the local link, run `npm install`, then `npm run check:kit-pin` and `npm run check:no-duplicates`.
   Re-run T035's Worked All checks against the pinned kit.
 - [ ] T041 Open the Worked All PR for `035-adif-log-download`, after `npm run build`. **Ask the owner**

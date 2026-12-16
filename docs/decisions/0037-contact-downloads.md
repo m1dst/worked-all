@@ -53,7 +53,8 @@ The owner decided on 2026-12-15:
 - The file holds only what the site stores. Signal reports, frequency, name, QTH and comments were
   never kept, so they aren't in it, and the account page says so.
 - `contact_downloads` rows are pruned after 30 days.
-- Worked All needs a radio-kit release (0.10.0) carrying the writer.
+- The writer ships in radio-kit v0.11.0 (v0.10.0 had already been tagged for War Machines' mode
+  groups), which Worked All pins.
 
 ## Alternatives considered
 

@@ -10,7 +10,7 @@ A signed-in entrant downloads every stored contact as one ADIF file, built in th
 
 - **radio-kit** gains a pure ADIF writer (`adifField`, `adifHeader`, `qsoToAdif`), tested by reading
   its output back with `parseAdif`. This was the owner's decision on 2026-12-15. It ships in the kit's
-  next tag (0.10.0, still untagged on kit `main`), which the owner approves.
+  next tag, which the owner approves. It shipped as v0.11.0, because v0.10.0 was tagged first.
 - **The Worker** starts a download and serves its pages:
   - Starting (`POST /me/contacts/download`) checks the switch, the daily guard and a limit of 3 an hour
     per entrant, then records a `contact_downloads` row and an audit entry.
@@ -99,7 +99,7 @@ The design holds for the site's maximum log of 100,000 contacts.
 
 **Post-design re-check (after Phase 1)**: all pass. Steps that need the owner at the time:
 
-- merging the kit change and **tagging radio-kit 0.10.0** (or 0.11.0);
+- merging the kit change and **tagging radio-kit v0.11.0**;
 - moving Worked All's kit pin;
 - merging Worked All, which deploys and applies migration 0023.
 
