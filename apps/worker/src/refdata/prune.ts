@@ -68,8 +68,22 @@ export async function pruneJob(c: { store: RefStore; now: number }): Promise<Job
         `UPDATE credentials SET revoked_at = ?1 WHERE id IN (SELECT id FROM credentials WHERE kind = 'recovery_code' AND used_at IS NULL AND revoked_at IS NULL AND expires_at < ?1 LIMIT ${PRUNE_BATCH})`,
       )
       .bind(now),
+    // 035: started contact downloads, kept 30 days for the organiser figures and the audit trail.
+    store.db
+      .prepare(`DELETE FROM contact_downloads WHERE id IN (SELECT id FROM contact_downloads WHERE started_at < ?1 LIMIT ${PRUNE_BATCH})`)
+      .bind(now - 30 * DAY),
   ];
   const results = await store.db.batch([...writes, ...signIn]);
   const changed = (i: number) => results[writes.length + i]?.meta.changes ?? 0;
-  return { outcome: 'ok', counts: { versions: old.length, staging: stuck ? 1 : 0, sessions: changed(0), rateLimits: changed(1), recoveryCodes: changed(2) } };
+  return {
+    outcome: 'ok',
+    counts: {
+      versions: old.length,
+      staging: stuck ? 1 : 0,
+      sessions: changed(0),
+      rateLimits: changed(1),
+      recoveryCodes: changed(2),
+      contactDownloads: changed(3),
+    },
+  };
 }

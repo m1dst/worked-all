@@ -19,6 +19,8 @@ import { forgetQrzKeys } from '../upload/qrz/device-keys.js';
 
 // 032: its own chunk, so the main bundle stays under budget (the Account page is in it).
 const QrzLogbooks = lazy(() => import('../upload/qrz/QrzLogbooks.js').then((m) => ({ default: m.QrzLogbooks })));
+// 035: the same for the ADIF download (its runner and radio-kit's writer load only on click).
+const ContactDownload = lazy(() => import('../download/ContactDownload.js').then((m) => ({ default: m.ContactDownload })));
 
 interface Me {
   principal: PublicPrincipal;
@@ -38,6 +40,8 @@ interface Me {
   avatar?: AvatarStateView;
   /** 029: who sees their Year on the Air, and the years they have. */
   wrapped?: { choice: WrappedChoice; years: number[] };
+  /** 035: whether organisers have contact downloads switched on. */
+  contactDownloads?: 'on' | 'off';
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
@@ -386,6 +390,9 @@ export function Account() {
         <a className="btn" href="/api/v1/me/export" download>
           Download my data
         </a>
+        <Suspense fallback={null}>
+          <ContactDownload state={me.contactDownloads ?? 'on'} />
+        </Suspense>
       </section>
 
       <section aria-labelledby="acc-delete">

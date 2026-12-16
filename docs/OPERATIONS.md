@@ -619,6 +619,22 @@ npm run admin -- activity backfill --reason "Fill in Activity's past weeks" --en
 For past uploads, a scheme's contacts are those the upload stored first, so re-sent contacts
 aren't counted. It can be run again; it rebuilds the summaries from scratch.
 
+### Members' contact downloads (035)
+
+Members can download all their contacts as an ADIF file from their account page. The file holds
+what the site stores, not their original log. Each start is in the audit log as
+`entrant.contacts_download`. The Organiser page's **Contact downloads** section shows whether
+downloads are on and today's use: downloads started and rows read, out of the 1,000,000 a day
+downloads may use (ADR-0037).
+
+If someone abuses it, choose **Switch off** there and give a reason. Members then see "Contact
+downloads are switched off for now.", and any download in progress stops at its next page without
+saving a file. **Switch on** brings it back. Both changes are in the audit log as
+`settings.contact_downloads`.
+
+Each member may start 3 downloads an hour. When the day's 1,000,000 rows are used, downloads
+pause until 00:00 UTC, while uploads and scoring carry on.
+
 ### Music for Year on the Air (033)
 
 The stories can play background music. The track belongs to the installation, not the code: keep

@@ -32,4 +32,6 @@ export const codes = defineErrorCodes({
   QRZ_UNAVAILABLE: 502,
   QRZ_UNREADABLE: 502,
   QRZ_SITE_KEYS_OFF: 409,
+  // 035: an organiser switched contact downloads off (contracts/http.md)
+  DOWNLOADS_OFF: 403,
 });

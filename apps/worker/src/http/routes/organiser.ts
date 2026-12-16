@@ -19,6 +19,7 @@ import { createD1RefStore } from '../../refdata/d1-store.js';
 import { confirmSync, heldSyncs, rejectSync } from '../../refdata/sync-job.js';
 import { codes } from '../errors.js';
 import { registerOrganiserActivityRoutes } from './organiser-activity.js';
+import { contactDownloadsState, downloadsToday, isoOrNull } from '../../downloads/contacts.js';
 import { registerOrganiserContestRoutes } from './organiser-contests.js';
 import { registerOrganiserEmailRoutes } from './organiser-email.js';
 import { registerOrganiserNewsletterRoutes } from './organiser-newsletter.js';
@@ -55,7 +56,13 @@ async function roles(c: RequestContext<WorkerEnv>): Promise<Response> {
 async function overview(c: RequestContext<WorkerEnv>): Promise<Response> {
   const o = await requireOrganiser(c);
   const db = c.env.DB;
-  const [{ report, items }, list, ns] = await Promise.all([siteAttention(db, c.now), listOrganisers(db), notices(db, c.now)]);
+  const [{ report, items }, list, ns, downloads, today] = await Promise.all([
+    siteAttention(db, c.now),
+    listOrganisers(db),
+    notices(db, c.now),
+    contactDownloadsState(db),
+    downloadsToday(db, c.now),
+  ]);
   const me = list.find((r) => r.playerId === o.playerId);
   return jsonResponse(
     {
@@ -71,6 +78,8 @@ async function overview(c: RequestContext<WorkerEnv>): Promise<Response> {
       you: { callsign: o.callsign, email: me?.email ?? null, emailStatus: me?.emailStatus ?? null },
       email: { available: emailAvailable(c.env) },
       contests: report.contests,
+      // 035: the contact-download switch and today's use of it.
+      contactDownloads: { state: downloads.on ? 'on' : 'off', changedAt: isoOrNull(downloads.changedAt), today },
     },
     noStore,
   );

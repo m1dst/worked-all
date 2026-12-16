@@ -123,9 +123,13 @@ describe('prune: sign-in leftovers (004 T080, FR-034)', () => {
           "INSERT INTO credentials (player_id, kind, verifier, created_at, created_by, expires_at) VALUES (1, 'recovery_code', 'sha256:y', 0, 'organiser', ?1)",
         )
         .bind(NOW + DAY),
+      // 035: a contact download started 31 days ago goes, one started 29 days ago stays.
+      db.prepare('INSERT INTO contact_downloads (id, player_id, as_of, started_at, expires_at) VALUES (?1, 1, ?2, ?2, ?2)').bind('old', NOW - 31 * DAY),
+      db.prepare('INSERT INTO contact_downloads (id, player_id, as_of, started_at, expires_at) VALUES (?1, 1, ?2, ?2, ?2)').bind('new', NOW - 29 * DAY),
     ]);
     const r = await pruneJob({ store: s, now: NOW });
-    expect(r.counts).toMatchObject({ sessions: 2, rateLimits: 1, recoveryCodes: 1 });
+    expect(r.counts).toMatchObject({ sessions: 2, rateLimits: 1, recoveryCodes: 1, contactDownloads: 1 });
+    expect((await db.prepare('SELECT id FROM contact_downloads').all()).results).toEqual([{ id: 'new' }]);
     expect((await db.prepare('SELECT token_hash FROM sessions ORDER BY token_hash').all()).results).toEqual([{ token_hash: 'c' }, { token_hash: 'd' }]);
     expect((await db.prepare('SELECT bucket FROM rate_limits').all()).results).toEqual([{ bucket: 'login-fail-ip:abc' }]);
     expect((await db.prepare('SELECT verifier, revoked_at FROM credentials ORDER BY verifier').all()).results).toEqual([

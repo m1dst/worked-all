@@ -7,6 +7,7 @@ import { registerClubRoutes } from './routes/club.js';
 import { registerConfigRoutes } from './routes/config.js';
 import { registerContactRoutes } from './routes/contacts.js';
 import { registerContestRoutes } from './routes/contests.js';
+import { registerDownloadRoutes } from './routes/downloads.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerImportRoutes } from './routes/imports.js';
 import { registerPlaygroundRoutes } from './routes/playground.js';
@@ -46,6 +47,7 @@ export function buildRouter(): Router<WorkerEnv> {
     registerAvatarRoutes,
     registerWrappedRoutes,
     registerQrzRoutes,
+    registerDownloadRoutes,
   ])
     register(router);
   return router;
