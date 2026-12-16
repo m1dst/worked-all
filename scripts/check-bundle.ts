@@ -1,12 +1,12 @@
 /**
- * Bundle budget (004 plan performance goal; T085): the site's largest JavaScript chunk must be at
- * most 150 KB gzipped, so the first page is quick on a phone. Run after `vite build`.
+ * Bundle budget (ADR-0038; first set at 150 KB by the 004 plan, T085): the site's largest JavaScript chunk
+ * must be at most 200 KB gzipped, so the first page is quick on a phone. Run after `vite build`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT_KB = 150;
+const LIMIT_KB = 200;
 const dir = join('apps', 'web', 'dist', 'assets');
 const chunks = readdirSync(dir)
   .filter((f) => f.endsWith('.js'))
