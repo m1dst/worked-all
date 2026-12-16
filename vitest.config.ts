@@ -88,6 +88,10 @@ export default defineConfig({
         },
       },
       {
+        // 036: the web app's build-time code (Vite plugins), in Node.
+        test: { name: 'web-build', include: ['apps/web/tooling/**/*.test.ts'], environment: 'node', passWithNoTests: true },
+      },
+      {
         // Everything, in Node.
         server: { fs },
         test: { name: 'rules-engine', include: ['packages/rules-engine/test/**/*.test.ts'], environment: 'node' },

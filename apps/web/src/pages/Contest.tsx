@@ -2,8 +2,9 @@
  * A contest's public page (006 US2): tabs Overview, Rules, Leaderboards, Activity and Changelog,
  * each its own URL (`/contests/:id`, `/contests/:id/rules`, …). Results arrive with feature 007.
  */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, useEffect, useState } from 'react';
 import { Link, useRouter } from '@sdarc/radio-kit/web';
+import { LazyRoute } from '../frame/LazyBoundary.js';
 import { ErrorSummary } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { PageBanner } from '../frame/PageBanner.js';
@@ -237,9 +238,9 @@ export function Contest({ contestId, tab, revision }: { contestId: string; tab: 
       {tab === 'rules' && <Rules id={o.id} />}
       {tab === 'leaderboards' && <Boards o={o} top />}
       {tab === 'results' && (
-        <Suspense fallback={<p role="status">Loading…</p>}>
+        <LazyRoute fallback={<p role="status">Loading…</p>}>
           <Results contestId={o.id} {...(revision ? { revision } : {})} />
-        </Suspense>
+        </LazyRoute>
       )}
       {tab === 'activity' && <Lines id={o.id} kind="activity" />}
       {tab === 'changelog' && <Lines id={o.id} kind="changelog" />}

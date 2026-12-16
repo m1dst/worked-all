@@ -1023,3 +1023,29 @@ and `apps/web/src/organiser/organiser.test.tsx`. The kit's writer is tested in r
 | SC-005 nothing added to the first page's code | `npm run build` | covered (149.5 → 149.6 KB: the lazy section's loader) |
 | SC-006 switching off takes effect within a minute | `contacts.test.ts` (the next page is refused) | covered |
 | SC-007 downloads use at most ~1 M reads a day | `contacts.test.ts`; `bench/contact-download.bench-test.ts` (ledger counts rows returned; D1 reads 1,001 a page) | covered |
+
+## 036 rules engine out of the main bundle
+
+The engine entry test is `packages/rules-engine/test/unit/letters-entry.test.ts`. The build guard's
+tests are `apps/web/tooling/main-chunk-guard.test.ts`, and the guard itself runs in every
+`vite build`. The lazy-load tests are `apps/web/src/lib/reload-once.test.ts` and
+`apps/web/src/frame/lazy-boundary.test.tsx`. The end-to-end check is
+`tests/e2e/first-page-weight.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 no compile, validate, score or explain code in the main chunk | the build guard (`main-chunk-guard.ts`, every build); `main-chunk-guard.test.ts`; `first-page-weight.spec.ts` (size) | covered |
+| FR-002 no rules-text code in the main chunk | the build guard (`rules-text/*` isn't allowed); quickstart step 2 (named in the failure) | covered |
+| FR-003 first pages look and behave as before | `first-page-weight.spec.ts`; `callsign-tiles.spec.ts`; `public.spec.ts`; `results.spec.ts` | covered |
+| FR-004 engine pages give the same results | `npm test` (golden schemes, parity); `playground`, `upload`, `secret-bonuses`, `wrapped`, `organiser`, `amend`, `bingo` e2e specs, unchanged (T016) | covered |
+| FR-005 one source for letter values | `letters-entry.test.ts` (same functions through both entries); `callsign-tiles.spec.ts` | covered |
+| FR-006 loading and errors, with a retry | `reload-once.test.ts`; `lazy-boundary.test.tsx`; `first-page-weight.spec.ts` (a 404 chunk, axe at 320 and 1280) | covered |
+| FR-007 the build fails and names what got in | `main-chunk-guard.test.ts`; T020 (a deliberate root import fails the build) | covered |
+| FR-008 Worker, database and server scoring unchanged | no Worker or migration changes; the Worker suite in `npm test` | covered |
+| FR-009 radio-kit unchanged | no kit change | covered |
+| FR-010 sizes recorded | `research.md` "Measured outcome"; ADR-0039 | covered |
+| SC-001 main chunk ≤ 110 KB | `first-page-weight.spec.ts`; `npm run build` ("Main chunk: …") | covered |
+| SC-002 ≥ 35 KB less on a leaderboard | 149.6 → 109.7 KB on `main` after 035 (ADR-0039) | covered |
+| SC-003 all suites pass unchanged | T016, T025 | covered |
+| SC-004 a deliberate engine import is caught | the build guard; T020 | covered |
+| SC-005 engine pages at most one more round trip | the engine loads in one lazy chunk (`src-*`) beside the page's own | covered |

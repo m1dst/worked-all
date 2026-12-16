@@ -3,7 +3,8 @@
  * The tiles are hidden from assistive technology; put the plain callsign beside them (as the
  * leaderboard's link does) so a screen reader reads it once.
  */
-import { charValue, type LetterValues } from '@worked-all/rules-engine';
+// The narrow entry keeps the engine out of the main chunk (spec 036, ADR-0039).
+import { charValue, type LetterValues } from '@worked-all/rules-engine/letters';
 
 export interface TileValues {
   values: Record<string, number>;
