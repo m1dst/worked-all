@@ -171,9 +171,9 @@ files (FR-007, SC-004).
   - `first-page-weight.spec.ts`, `callsign-tiles.spec.ts`;
   - the build guard and the parity suites.
 - [X] T024 [P] In `apps/web/src/frame/CallsignTiles.tsx`, add a one-line comment above the import: it uses the narrow entry so the tiles don't pull the engine into the main chunk (ADR-0039).
-- [ ] T025 Run every check: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build` (memory: run build before push), and the whole e2e suite `npx playwright test`. Don't run another build or test at the same time, because the phone timing tests are sensitive to load. Mark the spec's checklist and this file.
-- [ ] T026 Walk through `specs/036-engine-out-of-main-bundle/quickstart.md` steps 1–6.
-- [ ] T027 **Ask the owner** before pushing and opening the PR. In the PR, report the measured sizes and ask whether to change the build's limit or add a main-chunk limit (FR-010, US3 scenario 2). Don't change the limit without that decision.
+- [X] T025 Run every check: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build` (memory: run build before push), and the whole e2e suite `npx playwright test`. Don't run another build or test at the same time, because the phone timing tests are sensitive to load. Mark the spec's checklist and this file.
+- [X] T026 Walk through `specs/036-engine-out-of-main-bundle/quickstart.md` steps 1–6.
+- [X] T027 **Ask the owner** before pushing and opening the PR. In the PR, report the measured sizes and ask whether to change the build's limit or add a main-chunk limit (FR-010, US3 scenario 2). Don't change the limit without that decision.
 
 ---
 
