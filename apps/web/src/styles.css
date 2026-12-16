@@ -1048,6 +1048,10 @@ input[type='radio'] {
 .qrz-panel {
   margin: 1.5rem 0;
 }
+/* 035: the ADIF download sits under "Download my data" in Your data; set its heading apart. */
+.contact-download {
+  margin-top: 1.5rem;
+}
 .qrz-links {
   margin: 0;
   padding: 0;
