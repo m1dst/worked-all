@@ -28,9 +28,9 @@ Expected: the build fails with "The main chunk carries rules engine code: …", 
 npx playwright test tests/e2e/first-page-weight.spec.ts
 ```
 
-Expected: it passes on desktop and phone. To check by hand, run `npm run dev`, open the
-browser's network panel with the cache disabled, and open a leaderboard: one script file
-(`index-*.js`) is loaded.
+Expected: it passes on desktop and phone. To check by hand, run the production build with
+`npx tsx scripts/e2e-server.ts` (the dev server doesn't bundle), open the browser's network panel
+with the cache disabled, and open a leaderboard: one script file (`index-*.js`) is loaded.
 
 ## 4. Nothing scores differently (US2, SC-003)
 
