@@ -159,13 +159,13 @@ files (FR-007, SC-004).
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [ ] T021 Rebase `036-engine-out-of-main-bundle` on `main` once PRs #48 (ADR-0038) and #49 (035, radio-kit v0.11.1) are merged, and resolve `Account.tsx` (035 adds a lazy `Suspense` there: wrap it in `LazyRoute` too). Re-run `npm run build`. Write the "After" numbers (main chunk, largest chunk, the engine chunks) into `research.md` "Measured outcome" and into the plan's Summary.
-- [ ] T022 [P] Write `docs/decisions/0039-engine-out-of-main-chunk.md`, following the ADR-0037 format. Cover:
+- [X] T022 [P] Write `docs/decisions/0039-engine-out-of-main-chunk.md`, following the ADR-0037 format. Cover:
   - context: R1's cause and the before/after sizes;
   - the decision: the `./letters` entry, the guard, the main-chunk report and the lazy-load handling;
   - consequences;
   - alternatives: `sideEffects: false`, copying `charValue`, lazy tiles, an ESLint rule.
   Leave the 200 KB limit to ADR-0038, and say the owner may set a main-chunk limit.
-- [ ] T023 [P] Add 036 rows to `docs/TRACEABILITY.md` mapping FR-001–FR-010 and SC-001–SC-005 to:
+- [X] T023 [P] Add 036 rows to `docs/TRACEABILITY.md` mapping FR-001–FR-010 and SC-001–SC-005 to:
   - `letters-entry.test.ts` and `main-chunk-guard.test.ts`;
   - `reload-once.test.ts` and `lazy-boundary.test.tsx`;
   - `first-page-weight.spec.ts`, `callsign-tiles.spec.ts`;
