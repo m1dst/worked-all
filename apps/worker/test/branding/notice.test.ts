@@ -52,7 +52,13 @@ describe('parseNotice', () => {
   });
 
   it('checks the address as the club website is checked', () => {
-    for (const url of ['ftp://example.org', 'https://user:pw@example.org', `https://example.org/${'a'.repeat(181)}`, 'https://localhost', 'javascript:alert(1)'])
+    for (const url of [
+      'ftp://example.org',
+      'https://user:pw@example.org',
+      `https://example.org/${'a'.repeat(181)}`,
+      'https://localhost',
+      'javascript:alert(1)',
+    ])
       expect(parseNotice({ ...BASE, url }), url).toBeNull();
     expect(parseNotice({ ...BASE, url: 'http://example.org/contest' })).not.toBeNull();
   });

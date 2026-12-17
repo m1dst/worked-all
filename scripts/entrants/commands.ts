@@ -679,7 +679,10 @@ async function noticeCommand(c: CommandContext, sub: string | undefined, a: Args
   }
   if (sub === 'set') {
     const input = { title: flag(a, 'title'), text: flag(a, 'text'), url: flag(a, 'url'), linkText: flag(a, 'link-text'), until: flag(a, 'until') };
-    if (input.title === undefined || input.text === undefined || input.url === undefined) throw new UsageError(`usage: ${NOTICE_USAGE}`);
+    if (input.title === undefined || input.text === undefined || input.url === undefined)
+      throw new UsageError(
+        'usage: settings notice set --title "<title>" --text "<text>" --url <url> [--link-text "<wording>"] [--until YYYY-MM-DD] --reason "<why>"',
+      );
     const reason = reasonOf(a);
     const problem = noticeProblem(input);
     if (problem) return refused(problem);
@@ -690,7 +693,9 @@ async function noticeCommand(c: CommandContext, sub: string | undefined, a: Args
     await c.db.batch([setRawSettingStmt(c.db, NOTICE_KEY, stored, c.now), audit(c, 'settings.notice', NOTICE_KEY, reason, stored)]);
     const showing = noticeShowing(n, c.now);
     return ok(
-      showing ? `The home page now shows a notice:\n${noticeBlock(n)}` : `The notice is stored:\n${noticeBlock(n)}\nThat day has passed, so the home page won't show it.`,
+      showing
+        ? `The home page now shows a notice:\n${noticeBlock(n)}`
+        : `The notice is stored:\n${noticeBlock(n)}\nThat day has passed, so the home page won't show it.`,
       { notice: n, showing },
     );
   }

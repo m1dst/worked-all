@@ -7,9 +7,20 @@ import { runCommand } from './commands.js';
 const run = (argv: string[]) => runCommand({ db: env.DB, now: T0, actor: 'org' }, argv);
 const audits = async () =>
   (await env.DB.prepare("SELECT action, actor, target, reason, detail_json FROM audit_log WHERE action LIKE 'settings.notice%' ORDER BY id").all()).results;
-const stored = async () => (await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'home.notice'").first<{ value_json: string }>())?.value_json ?? null;
+const stored = async () =>
+  (await env.DB.prepare("SELECT value_json FROM settings WHERE key = 'home.notice'").first<{ value_json: string }>())?.value_json ?? null;
 
-const SET = ['settings', 'notice', 'set', '--title', 'Example Contest 2027', '--text', 'The club’s next contest runs on its own site.', '--url', 'https://example.org'];
+const SET = [
+  'settings',
+  'notice',
+  'set',
+  '--title',
+  'Example Contest 2027',
+  '--text',
+  'The club’s next contest runs on its own site.',
+  '--url',
+  'https://example.org',
+];
 
 describe('settings notice set', () => {
   it('stores the notice, replies with what the home page shows, serves it and audits it', async () => {
@@ -117,7 +128,7 @@ describe('settings notice show and clear', () => {
   });
 
   it('says when a stored notice is unusable', async () => {
-    await env.DB.prepare("INSERT INTO settings (key, value_json, updated_at) VALUES ('home.notice', '{\"title\":\"\"}', 0)").run();
+    await env.DB.prepare('INSERT INTO settings (key, value_json, updated_at) VALUES (\'home.notice\', \'{"title":""}\', 0)').run();
     const r = await run(['settings', 'notice', 'show']);
     expect(r.text).toBe("A notice is stored but isn't usable; the home page doesn't show it.");
     expect(r.json).toEqual({ notice: null, showing: false });
