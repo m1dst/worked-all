@@ -18,8 +18,9 @@ a refusal (exit 1), and nothing is stored. Messages name the field, for example:
   wording as `club-url`)
 - `2027-02-30 isn't a date; give the last day to show the notice as YYYY-MM-DD.`
 
-An `--until` date already past is accepted, with a warning in the reply: "That day has passed, so
-the home page won't show it."
+An `--until` date already past is accepted. The reply then opens "The notice is stored:" instead
+of "The home page now shows a notice:" and ends with the warning "That day has passed, so the home
+page won't show it."
 
 ## Replies
 
