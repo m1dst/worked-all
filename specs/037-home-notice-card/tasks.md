@@ -31,7 +31,7 @@ or its address (constitution II: club values are installation data).
 
 ## Phase 2: Foundational (blocks both stories)
 
-- [ ] T002 [P] Write failing tests in `apps/worker/test/branding/notice.test.ts`, beside
+- [X] T002 [P] Write failing tests in `apps/worker/test/branding/notice.test.ts`, beside
   `branding.test.ts` and using its `put` helper pattern. Test `parseNotice`:
   - accepts `{ title, text, url }` and fills `linkText` with `"Go to " + title` and `until` with
     `null`;
@@ -49,7 +49,7 @@ or its address (constitution II: club values are installation data).
 
   Test `loadSettings`: `notice` is `null` with no row; is the parsed notice with a good
   `home.notice` row; is `null` with an unusable row and logs `{"event":"settings.notice_invalid"}`.
-- [ ] T003 Make T002 pass in `apps/worker/src/settings.ts`:
+- [X] T003 Make T002 pass in `apps/worker/src/settings.ts`:
   - export `HomeNotice` (`title`, `text`, `url`, `linkText`, `until: string | null`), the limits
     (`NOTICE_TITLE_MAX = 80`, `NOTICE_TEXT_MAX = 200`, `NOTICE_LINK_MAX = 40`) and
     `NOTICE_KEY = 'home.notice'`;
@@ -76,7 +76,7 @@ first, its link opens the address, and it has no Enter button, top five or count
 
 ### Tests for User Story 1 (write first, must fail)
 
-- [ ] T004 [P] [US1] In `apps/worker/test/branding/notice.test.ts`, add `/config` tests through
+- [X] T004 [P] [US1] In `apps/worker/test/branding/notice.test.ts`, add `/config` tests through
   `client().get('/config')`:
   - no row gives `notice: null`;
   - a good row gives `{ title, text, url, linkText }` with no `until` key;
@@ -84,7 +84,7 @@ first, its link opens the address, and it has no Enter button, top five or count
   - a row whose `until` day has passed (against the test clock `T0`) gives `notice: null`;
   - an unusable row gives `notice: null`;
   - the response keeps `Cache-Control: no-store`.
-- [ ] T005 [P] [US1] Write `apps/web/src/pages/home-notice.test.tsx`, following
+- [X] T005 [P] [US1] Write `apps/web/src/pages/home-notice.test.tsx`, following
   `home-contest.test.tsx`'s set-up for config and `/home`. Test:
   - with `config.notice` set and contests listed, the first `li.card` in the Contests list is the
     notice: an `h3` with the title (not a link), a `p.tag` "On another site", the text, and one
@@ -100,22 +100,22 @@ first, its link opens the address, and it has no Enter button, top five or count
 
 ### Implementation for User Story 1
 
-- [ ] T006 [P] [US1] Add `notice?: { title: string; text: string; url: string; linkText: string } | null`
+- [X] T006 [P] [US1] Add `notice?: { title: string; text: string; url: string; linkText: string } | null`
   to `SiteConfig` in `apps/web/src/lib/site.ts`, with a `/** 037 */` comment.
-- [ ] T007 [US1] In `apps/web/src/pages/Home.tsx`, add a `NoticeCard` component and render it as the
+- [X] T007 [US1] In `apps/web/src/pages/Home.tsx`, add a `NoticeCard` component and render it as the
   first item of `ul.cards` when `config?.notice` is set, as in contracts/ui.md: `li.card.card--notice`,
   `h3` title, `p.tag#home-notice-where` "On another site", `p` text, and an `a.btn` with
   `rel="noopener noreferrer"` and `aria-describedby="home-notice-where"`. Change the empty-list
   line to "There are no Worked All contests to enter at the moment." only while the notice shows.
   Update the file's header comment to mention 037. Make T005 pass.
-- [ ] T008 [US1] Check `apps/web/src/pages/home.test.tsx` and `home-contest.test.tsx` pass
+- [X] T008 (Both pass unchanged. The empty-list line moved from before `ul.cards` to after it, recorded in contracts/ui.md.) [US1] Check `apps/web/src/pages/home.test.tsx` and `home-contest.test.tsx` pass
   unchanged (SC-003). If one fails, fix the code, not the test.
-- [ ] T009 [US1] In `apps/worker/src/http/routes/config.ts`, send `notice`: `null` unless
+- [X] T009 [US1] In `apps/worker/src/http/routes/config.ts`, send `notice`: `null` unless
   `s.notice` is set and `noticeShowing(s.notice, now)`, where `now` comes from the request
   context's clock as other routes use it (so tests can fix it). Otherwise send
   `{ title, text, url, linkText }` without `until`. Update the header comment to mention 037. Make
   T004 pass.
-- [ ] T010 [US1] Add a Playwright test to `tests/e2e/public.spec.ts`:
+- [X] T010 (Passes on desktop and phone. React keeps the address as given, so the test expects `https://example.org`.) [US1] Add a Playwright test to `tests/e2e/public.spec.ts`:
   - set a notice with the `cli` helper (`settings notice set --title "Example Contest 2027"
     --text "The club's next contest runs on its own site." --url https://example.org
     --reason e2e`);
@@ -139,7 +139,7 @@ the audit log holds both changes with their reasons.
 
 ### Tests for User Story 2 (write first, must fail)
 
-- [ ] T011 [P] [US2] Write `scripts/entrants/settings-notice.test.ts`, following
+- [X] T011 [P] [US2] Write `scripts/entrants/settings-notice.test.ts`, following
   `settings-branding.test.ts` (`run`, `audits`, `client`, `T0`). Test:
   - `settings notice set --title … --text … --url https://example.org --link-text … --until
     2027-12-31 --reason r` gives exit 0, a reply showing the block in contracts/commands.md,
@@ -164,7 +164,7 @@ the audit log holds both changes with their reasons.
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] In `scripts/entrants/commands.ts`, add a `noticeCommand(c, sub, a)` reached from
+- [X] T012 (When the last day has already passed, the reply opens "The notice is stored:", recorded in contracts/commands.md.) [US2] In `scripts/entrants/commands.ts`, add a `noticeCommand(c, sub, a)` reached from
   `settings` with `cmd === 'notice'`, as `logo` is:
   - `set`: read `--title`, `--text`, `--url`, `--link-text` and `--until` with `flag()`; a missing
     title, text or url is a `UsageError`; `reasonOf(a)` for the reason; `noticeProblem` refusal;
@@ -178,30 +178,30 @@ the audit log holds both changes with their reasons.
     Widen `clearSettingStmt` in `apps/worker/src/settings.ts` to take `NOTICE_KEY`, as it takes
     `LOGO_KEY`;
   - add `notice set|show|clear` to `SETTINGS_USAGE`.
-- [ ] T013 [US2] Make T011 pass. Run `npm test -- scripts/entrants` and `npm run typecheck`.
+- [X] T013 [US2] Make T011 pass. Run `npm test -- scripts/entrants` and `npm run typecheck`.
 
 **Checkpoint**: both stories work on their own and together (quickstart steps 1–4).
 
 ## Phase 5: Polish & Cross-Cutting
 
-- [ ] T014 [P] Write `docs/decisions/0040-home-notice-not-a-contest.md` in the house ADR form:
+- [X] T014 [P] Write `docs/decisions/0040-home-notice-not-a-contest.md` in the house ADR form:
   context (War Machines 2027 runs elsewhere; the owner's question on 2026-12-17), decision (a
   setting shown on Home, served in `/config`, not a contest row; research R1–R3), consequences
   (one notice at a time; Home only; no migration), alternatives (placeholder contest, `notices`
   table, `/home` field).
-- [ ] T015 [P] In `docs/OPERATIONS.md`, add the three `settings notice` commands beside the other
+- [X] T015 (The example uses contest.example.org, not the War Machines address, to keep club values out of the shared docs: Principle II.) [P] In `docs/OPERATIONS.md`, add the three `settings notice` commands beside the other
   settings examples (near the `settings logo` and `settings club-url` lines), with the War Machines
   example from quickstart.md step 1 marked as an example and `--env remote`.
-- [ ] T016 [P] Add a `## 037 home notice card` section to `docs/TRACEABILITY.md`, after the 036
+- [X] T016 [P] Add a `## 037 home notice card` section to `docs/TRACEABILITY.md`, after the 036
   section, mapping FR-001 to FR-010 and SC-001 to SC-005 to the tests from T002, T004, T005, T010
   and T011, in the same table form as 035.
-- [ ] T017 Run the full local checks: `npm run typecheck`, `npm run lint`, `npm test`,
+- [X] T017 (2026-12-17: typecheck, lint and build pass; main chunk 109.8 KB. `npm test` 421 files, 3,164 tests pass. One first run had 9 timeouts in unrelated slow tests under load; two reruns were clean. `http-skeleton.test.ts` gained `notice: null`. `npm run test:e2e`: 129 passed, 3 skipped.) Run the full local checks: `npm run typecheck`, `npm run lint`, `npm test`,
   `npm run build` (bundle budget and engine guard) and `npm run test:e2e`. Fix anything that fails.
-- [ ] T018 Walk through `specs/037-home-notice-card/quickstart.md` steps 1–4 against `npm run dev`
+- [X] T018 (Steps 1, 3 and 4 run with the real `npm run entrants` against the local database, all as contracted; the missing-value usage message was shortened to name the `set` form. Step 2 is covered by T010 against the e2e server, light and dark at 320 px; nothing overflowed, so no CSS was added.) Walk through `specs/037-home-notice-card/quickstart.md` steps 1–4 against `npm run dev`
   and look at the card at 320 px in both themes. If long text overflows, add
   `overflow-wrap: anywhere` to `.card--notice` in `apps/web/src/styles.css` (no new colours) and
   re-run T017. Note the outcome here.
-- [ ] T019 Update `plan.md` and the contracts if anything was built differently, and record the
+- [X] T019 (Sizes recorded: 109.7 → 109.8 KB.) Update `plan.md` and the contracts if anything was built differently, and record the
   main chunk size before and after from T017's build in plan.md's Performance Goals.
 
 ## Phase 6: Release (owner approval at each step)
