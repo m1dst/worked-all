@@ -105,7 +105,7 @@ apps/worker/src/
 ├── settings.ts                     # HomeNotice, parseNotice, noticeProblem, noticeShowing; Settings.notice
 └── http/routes/config.ts           # sends notice (or null)
 apps/worker/test/
-└── settings-notice.test.ts         # parse, showing, /config
+└── branding/notice.test.ts         # parse, showing, /config (beside branding.test.ts)
 
 scripts/entrants/
 ├── commands.ts                     # settings notice set|show|clear; SETTINGS_USAGE
