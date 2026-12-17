@@ -9,13 +9,13 @@
 **Input**: User description: "We also have a war machines contest available this year. Can we add a
 fake contest (or whatever best fits) that reminds people the current contest is War Machines and
 point them to the website?" then, offered a fake contest, a home-page notice card or a notice on
-every page, the owner chose "Home notice card" (owner, 2026-12-17).
+every page, the owner chose "Home notice card" (owner, 2026-12-17). Correction from the owner the same day: "War Machines will be the 2027 competition."
 
 ## Background
 
-This year the club's main contest is War Machines, which runs on its own site
+The club's 2027 contest is War Machines, which runs on its own site
 (https://warmachines.sdarc.net). Visitors to Worked All see the Contests list on the home page, and
-once Scrabble 2026 finished there is nothing in it. Nothing tells them that the club's contest is
+once Scrabble 2026 finished there is nothing in it. Nothing tells them that the club's next contest is
 running somewhere else.
 
 ### Why not a fake contest (owner decision, 2026-12-17)
@@ -39,7 +39,7 @@ looks exactly as it does today.
 ### User Story 1 - A visitor finds the club's contest on another site (Priority: P1)
 
 A member opens the Worked All home page. At the top of the Contests list is a card titled
-"War Machines 2026", labelled "On another site", with the line "This year's club contest runs on
+"War Machines 2027", labelled "On another site", with the line "The club's 2027 contest runs on
 its own site." and a link "Go to War Machines". The member follows the link and arrives at
 warmachines.sdarc.net.
 
@@ -161,7 +161,7 @@ clear it, and see it gone; the audit log holds both changes with their reasons.
 
 ## Assumptions
 
-- The first notice is "War Machines 2026", text "This year's club contest runs on its own site.",
+- The first notice is "War Machines 2027", text "The club's 2027 contest runs on its own site.",
   address https://warmachines.sdarc.net and link wording "Go to War Machines"; the owner can
   change the wording when setting it.
 - Organisers set the notice with the existing organiser command line; there is no web form for it,
