@@ -25,6 +25,8 @@ When `config.notice` is set, the first item of `ul.cards` is the notice card:
 
 ## Empty-list line
 
+The line now sits after `ul.cards` (it used to come before it), so it follows the notice card.
+
 | Notice shown | Worked All contests | Line under the cards |
 |---|---|---|
 | no | none | There are no contests to enter at the moment. (unchanged) |

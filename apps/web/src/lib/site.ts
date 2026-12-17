@@ -22,6 +22,14 @@ export interface PublicPrincipal {
   sessionExpiresAt: string;
 }
 
+/** 037 (contracts/api.md): the home notice as `/config` sends it. */
+export interface SiteNotice {
+  title: string;
+  text: string;
+  url: string;
+  linkText: string;
+}
+
 export interface SiteConfig {
   clubName: string;
   registrationMode: 'open' | 'lists' | 'allowlist' | 'closed';
@@ -31,6 +39,8 @@ export interface SiteConfig {
   clubLogoUrl?: string | null;
   clubInvite?: { kind: 'email' | 'url'; value: string } | null;
   sourceUrl?: string | null;
+  /** 037: the home notice (a contest run on another site), or null when none shows. */
+  notice?: SiteNotice | null;
   /** 033: the Year on the Air soundtrack and its credit, or null when none is set. */
   music?: SiteMusic | null;
 }

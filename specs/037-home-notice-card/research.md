@@ -89,8 +89,8 @@ against the code as it stands on 2026-12-17.
 ## R7. Empty-list wording
 
 - **Decision**: while a notice shows and `contests` is empty, the line reads "There are no Worked
-  All contests to enter at the moment." With no notice, it is unchanged. The line stays below
-  `ul.cards`, as now, so it follows the card.
+  All contests to enter at the moment." With no notice, the wording is unchanged. The line moves
+  from before `ul.cards` to after it, so it follows the card.
 - **Rationale**: FR-008; keeps the existing home tests valid (SC-003).
 
 ## R8. Recording the decision
