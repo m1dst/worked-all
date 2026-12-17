@@ -745,6 +745,33 @@ npm run entrants -- settings source-url https://github.com/example/worked-all --
 
 Clear any of them with `--clear` instead of a value (for the logo, `logo clear`).
 
+## A notice on the home page
+
+Feature 037. When a club contest runs on another site, a notice puts a card at the top of the
+Contests list on the home page, labelled "On another site", with one link to it. There is one
+notice at a time; setting it again replaces it. The site shows a change on the next page load.
+
+```sh
+npm run entrants -- settings notice set --title "Example Contest 2027" \
+  --text "The club's 2027 contest runs on its own site." \
+  --url https://contest.example.org --link-text "Go to Example Contest" \
+  --until 2027-12-31 --reason "Point members to this year's contest" --env remote
+npm run entrants -- settings notice show --env remote
+npm run entrants -- settings notice clear --reason "Contest over" --env remote
+```
+
+| Value | Rule |
+|---|---|
+| `--title` | 1–80 characters |
+| `--text` | 1–200 characters, plain text |
+| `--url` | as `club-url`: http or https, at most 200 characters, no user name or password |
+| `--link-text` | optional, 1–40 characters; without it the link reads "Go to" and the title |
+| `--until` | optional, `YYYY-MM-DD`; the card disappears after that day ends (UTC) |
+
+`show` says whether the notice is showing, has lapsed, or is stored but unusable. Setting and
+clearing are recorded in the audit trail with the reason. A wrong value is refused with a message
+naming it, and nothing is stored.
+
 ## Test clock (tests only)
 
 The organiser tools take "now" from `WA_TEST_NOW` (an ISO time) when it's set, so tests and the

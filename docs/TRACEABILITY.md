@@ -1049,3 +1049,28 @@ tests are `apps/web/tooling/main-chunk-guard.test.ts`, and the guard itself runs
 | SC-003 all suites pass unchanged | T016, T025 | covered |
 | SC-004 a deliberate engine import is caught | the build guard; T020 | covered |
 | SC-005 engine pages at most one more round trip | the engine loads in one lazy chunk (`src-*`) beside the page's own | covered |
+
+## 037 home notice card
+
+The setting's checks and `/config` are tested in `apps/worker/test/branding/notice.test.ts`. The
+commands are tested in `scripts/entrants/settings-notice.test.ts` and the card in
+`apps/web/src/pages/home-notice.test.tsx`. The end-to-end check is the "037: the home notice
+card" test in `tests/e2e/public.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 one notice: title, text, address, optional wording and last day | `notice.test.ts` (parseNotice); `settings-notice.test.ts` (set replaces the whole notice) | covered |
+| FR-002 limits and checks | `notice.test.ts` (each limit, addresses, dates); `settings-notice.test.ts` (refusals name the field, nothing stored) | covered |
+| FR-003 set, show and clear by command, with a reason, audited | `settings-notice.test.ts` | covered |
+| FR-004 a change shows without a deploy | `notice.test.ts` (`/config` reads it on each request, `no-store`); `settings-notice.test.ts` (set then `/config`) | covered |
+| FR-005 first card while showing; none after the last day | `home-notice.test.tsx`; `notice.test.ts` (noticeShowing, `/config` lapsed); `public.spec.ts` 037 | covered |
+| FR-006 card content; no Enter, top five, leaderboard or count | `home-notice.test.tsx`; `public.spec.ts` 037 | covered |
+| FR-007 `rel="noopener noreferrer"`, described as on another site | `home-notice.test.tsx` | covered |
+| FR-008 empty-list wording | `home-notice.test.tsx`; `home.test.tsx` (unchanged wording without a notice) | covered |
+| FR-009 nowhere else | only `Home.tsx` reads `config.notice`; no contest, results or archive code changed | covered |
+| FR-010 accessible in both themes and at phone width | `public.spec.ts` 037 (axe, target size and overflow at 320 px, light and dark) | covered |
+| SC-001 one click to the other site | `home-notice.test.tsx`; `public.spec.ts` 037 (the link's address) | covered |
+| SC-002 one command to put up or take down | `settings-notice.test.ts` | covered |
+| SC-003 home unchanged without a notice | `home.test.tsx` and `home-contest.test.tsx`, unchanged | covered |
+| SC-004 no new axe violations | `public.spec.ts` 037 | covered |
+| SC-005 no extra request or query | the notice rides `/config`'s existing settings read (research R2) | covered |
