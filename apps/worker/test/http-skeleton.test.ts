@@ -6,7 +6,7 @@ describe('GET /config', () => {
   it('reports the club name and registration mode; no site key unless a Turnstile secret is set', async () => {
     const r = await client().get('/config');
     expect(r.status).toBe(200);
-    const noBranding = { clubUrl: null, clubLogoUrl: null, clubInvite: null, sourceUrl: null, music: null };
+    const noBranding = { clubUrl: null, clubLogoUrl: null, clubInvite: null, sourceUrl: null, music: null, notice: null };
     expect(r.json).toEqual({ clubName: 'Our club', registrationMode: 'lists', ...noBranding });
     await setSetting('club.name', 'Test Club');
     await setSetting('turnstile.siteKey', '0x4AAA-site');

@@ -662,7 +662,7 @@ async function noticeCommand(c: CommandContext, sub: string | undefined, a: Args
   if (sub === 'show') {
     const row = await c.db.prepare('SELECT value_json FROM settings WHERE key = ?1').bind(NOTICE_KEY).first<{ value_json: string }>();
     if (!row) return ok('No notice set.', { notice: null, showing: false });
-    let n: HomeNotice | null = null;
+    let n: HomeNotice | null;
     try {
       n = parseNotice(JSON.parse(row.value_json));
     } catch {
