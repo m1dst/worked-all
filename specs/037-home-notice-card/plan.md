@@ -42,15 +42,19 @@ first one is War Machines 2027.
 - Web (`apps/web/src/pages/home-notice.test.tsx`): the card first, with no Enter button, top five
   or count; the link's `href`, `rel` and description; both empty-list wordings; no card while
   config loads; no card when `notice` is null.
-- Playwright (`tests/e2e/public.spec.ts`): the card on the home page with a notice seeded, and axe
-  at 320 px in light and dark themes.
+- Playwright (`tests/e2e/public.spec.ts`): the notice set with the real command, the card on the
+  home page, and axe, target size and overflow at 320 px in light and dark themes.
+- `apps/worker/test/http-skeleton.test.ts` pins `/config`'s whole shape, so it gains
+  `notice: null`, as it gained `music: null` in 033.
 
 **Target Platform**: a Cloudflare Worker with D1 and static assets on the Free plan, plus the React SPA.
 
 **Project Type**: a web application (Worker API, React SPA and organiser CLI) in the existing monorepo.
 
 **Performance Goals**: no added request, query or cache (SC-005). `/config` grows by at most about
-500 bytes while a notice is set. The main chunk grows by well under 1 KB.
+500 bytes while a notice is set. The main chunk grows by well under 1 KB. Measured 2026-12-17
+(T019): the main chunk is 109.7 KB gzipped without the card and 109.8 KB with it; the largest chunk
+is unchanged at 130.1 KB (`score-*`, lazy).
 
 **Constraints**:
 
@@ -117,7 +121,6 @@ apps/web/src/
 └── pages/home-notice.test.tsx
 
 tests/e2e/public.spec.ts            # notice card + axe at 320 px
-scripts/e2e-server.ts               # seeds a notice only for the notice spec, if the spec needs it
 
 docs/decisions/0040-home-notice-not-a-contest.md
 docs/OPERATIONS.md                  # the commands, next to the other settings
