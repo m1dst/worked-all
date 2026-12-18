@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { wranglerBin } from '../../scripts/lib/tool-bins.js';
-import { cli, CONFIG } from './helpers.js';
+import { cli, CONFIG, sql } from './helpers.js';
 
 const PORT = Number(process.env.WA_E2E_PORT ?? 8788) + 10;
 
@@ -80,6 +80,8 @@ test('a restored database serves the same leaderboards', async ({ request, baseU
     }
   } finally {
     site?.kill();
+    // Off the upload page again, as the other specs leave theirs, so later uploads don't credit it.
+    sql(`UPDATE contests SET status = 'draft' WHERE id = 'restore-check'`);
   }
 });
 
