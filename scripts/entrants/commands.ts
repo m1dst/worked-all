@@ -21,10 +21,15 @@ import {
   clearSettingStmt,
   LOGO_KEY,
   loadSettings,
+  NOTICE_KEY,
+  noticeProblem,
+  noticeShowing,
   parseInvite,
+  parseNotice,
   REGISTRATION_MODES,
   setRawSettingStmt,
   setSettingStmt,
+  type HomeNotice,
   type RegistrationMode,
 } from '../../apps/worker/src/settings.js';
 import { loadQuietDays, parseQuietDays, QUIET_MAX, QUIET_MIN, setQuietDaysStmts } from '../../apps/worker/src/activity/settings.js';
@@ -574,7 +579,7 @@ async function allowlist(c: CommandContext, cmd: string | undefined, a: Args): P
 }
 
 const SETTINGS_USAGE =
-  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear, quiet-days [<7–365>]';
+  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear, quiet-days [<7–365>], notice set|show|clear';
 
 /** An address setting (021): set after its check, or cleared with --clear; both audited. */
 async function addressSetting(
@@ -644,6 +649,59 @@ async function logoCommand(c: CommandContext, sub: string | undefined, a: Args):
   throw new UsageError('settings logo commands: set <file>, clear, show');
 }
 
+const NOTICE_USAGE =
+  'settings notice commands: set --title "<title>" --text "<text>" --url <url> [--link-text "<wording>"] [--until YYYY-MM-DD] --reason "<why>", show, clear --reason "<why>"';
+
+/** 037 (contracts/commands.md): the notice as the home page shows it, one line each. */
+function noticeBlock(n: HomeNotice): string {
+  return [`  ${n.title} (On another site)`, `  ${n.text}`, `  ${n.linkText} → ${n.url}`, ...(n.until ? [`  until ${n.until} (UTC)`] : [])].join('\n');
+}
+
+/** 037: the home notice, pointing to a contest run on another site; set whole, shown, or cleared, each write audited. */
+async function noticeCommand(c: CommandContext, sub: string | undefined, a: Args): Promise<CommandResult> {
+  if (sub === 'show') {
+    const row = await c.db.prepare('SELECT value_json FROM settings WHERE key = ?1').bind(NOTICE_KEY).first<{ value_json: string }>();
+    if (!row) return ok('No notice set.', { notice: null, showing: false });
+    let n: HomeNotice | null;
+    try {
+      n = parseNotice(JSON.parse(row.value_json));
+    } catch {
+      n = null;
+    }
+    if (!n) return ok("A notice is stored but isn't usable; the home page doesn't show it.", { notice: null, showing: false });
+    if (!noticeShowing(n, c.now)) return ok(`Lapsed on ${n.until}; the home page doesn't show it.`, { notice: n, showing: false });
+    return ok(`Showing:\n${noticeBlock(n)}`, { notice: n, showing: true });
+  }
+  if (sub === 'clear') {
+    const reason = reasonOf(a);
+    await c.db.batch([clearSettingStmt(c.db, NOTICE_KEY), audit(c, 'settings.notice-clear', NOTICE_KEY, reason)]);
+    return ok('The notice is cleared; the home page no longer shows it.', { notice: null, showing: false });
+  }
+  if (sub === 'set') {
+    const input = { title: flag(a, 'title'), text: flag(a, 'text'), url: flag(a, 'url'), linkText: flag(a, 'link-text'), until: flag(a, 'until') };
+    if (input.title === undefined || input.text === undefined || input.url === undefined)
+      throw new UsageError(
+        'usage: settings notice set --title "<title>" --text "<text>" --url <url> [--link-text "<wording>"] [--until YYYY-MM-DD] --reason "<why>"',
+      );
+    const reason = reasonOf(a);
+    const problem = noticeProblem(input);
+    if (problem) return refused(problem);
+    // Only the fields given, trimmed: setting again replaces the whole notice.
+    const stored: Record<string, string> = {};
+    for (const [k, v] of Object.entries(input)) if (v !== undefined) stored[k] = v.trim();
+    const n = parseNotice(stored)!;
+    await c.db.batch([setRawSettingStmt(c.db, NOTICE_KEY, stored, c.now), audit(c, 'settings.notice', NOTICE_KEY, reason, stored)]);
+    const showing = noticeShowing(n, c.now);
+    return ok(
+      showing
+        ? `The home page now shows a notice:\n${noticeBlock(n)}`
+        : `The notice is stored:\n${noticeBlock(n)}\nThat day has passed, so the home page won't show it.`,
+      { notice: n, showing },
+    );
+  }
+  throw new UsageError(NOTICE_USAGE);
+}
+
 async function settings(c: CommandContext, cmd: string | undefined, a: Args): Promise<CommandResult> {
   if (cmd === 'club-name') {
     const name = (a.positional[0] ?? '').trim();
@@ -677,6 +735,10 @@ async function settings(c: CommandContext, cmd: string | undefined, a: Args): Pr
   if (cmd === 'logo') {
     const [sub, ...rest] = a.positional;
     return logoCommand(c, sub, { ...a, positional: rest });
+  }
+  if (cmd === 'notice') {
+    const [sub, ...rest] = a.positional;
+    return noticeCommand(c, sub, { ...a, positional: rest });
   }
   throw new UsageError(SETTINGS_USAGE);
 }

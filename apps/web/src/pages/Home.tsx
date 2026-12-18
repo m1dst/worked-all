@@ -1,13 +1,14 @@
 /**
  * Home (006 US2; contracts/pages.md): the contests running now with the time left to upload and
- * their top five, contests opening soon, the call to action, and recent activity.
+ * their top five, contests opening soon, the call to action, and recent activity. 037: a notice
+ * card first in the Contests list when the club's contest runs on another site.
  */
 import { Winners } from './HallOfFame.js';
 import { useEffect, useState } from 'react';
 import { Link } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
-import { api, formatUtc } from '../lib/site.js';
+import { api, formatUtc, type SiteNotice } from '../lib/site.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { QrzLink } from '../frame/QrzLink.js';
 import { WrappedBanner } from '../wrapped/Banner.js';
@@ -41,6 +42,25 @@ export function timeLeft(untilIso: string, nowMs = Date.now()): string {
 }
 
 const PLACES = ['1st', '2nd', '3rd'];
+
+/**
+ * 037 (contracts/ui.md): a contest run on another site. Its heading is not a link, so the card
+ * doesn't lift on hover; the one link leaves the site and says so.
+ */
+function NoticeCard({ notice }: { notice: SiteNotice }) {
+  return (
+    <li className="card card--notice">
+      <h3>{notice.title}</h3>
+      <p className="tag" id="home-notice-where">
+        On another site
+      </p>
+      <p>{notice.text}</p>
+      <a className="btn" href={notice.url} rel="noopener noreferrer" aria-describedby="home-notice-where">
+        {notice.linkText}
+      </a>
+    </li>
+  );
+}
 
 export function Home() {
   const { config, principal } = useApp();
@@ -78,8 +98,8 @@ export function Home() {
       <h2>Contests</h2>
       <ErrorSummary message={error} />
       {view === null && !error && <p>Loading contests…</p>}
-      {view?.contests.length === 0 && <p>There are no contests to enter at the moment.</p>}
       <ul className="cards">
+        {config?.notice && <NoticeCard notice={config.notice} />}
         {view?.contests.map((c) => (
           <li key={c.id} className="card">
             <h3>
@@ -118,6 +138,9 @@ export function Home() {
           </li>
         ))}
       </ul>
+      {view?.contests.length === 0 && (
+        <p>{config?.notice ? 'There are no Worked All contests to enter at the moment.' : 'There are no contests to enter at the moment.'}</p>
+      )}
       {view && (view.winners?.length ?? 0) > 0 && (
         <section aria-labelledby="home-winners">
           <h2 id="home-winners">Winners announced</h2>

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { makeTestRecords, toAdif } from '../../scripts/make-test-log.js';
+import { checkPage } from './a11y-helpers.js';
 import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock, mainNav } from './helpers.js';
 
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
@@ -106,4 +107,42 @@ test('a throttled phone shows the leaderboard within 2 s, two clicks from home a
   await expect(page.getByRole('table')).toBeVisible({ timeout: 5_000 });
   info.annotations.push({ type: 'leaderboard-cold-ms', description: String(Date.now() - cold) });
   expect(Date.now() - cold).toBeLessThan(2000);
+});
+
+// 037 T010 (US1, US2, SC-001, SC-004): a notice set with the organiser command shows first on
+// Home, links out without anything to enter, and passes axe at 320 px in both schemes.
+test('037: the home notice card', async ({ page }) => {
+  cli('entrants', [
+    'settings',
+    'notice',
+    'set',
+    '--title',
+    'Example Contest 2027',
+    '--text',
+    "The club's next contest runs on its own site.",
+    '--url',
+    'https://example.org',
+    '--reason',
+    'e2e',
+  ]);
+  try {
+    await page.setViewportSize({ width: 320, height: 700 });
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/');
+      const cards = page.locator('main ul.cards').first().locator(':scope > li.card');
+      const card = cards.first();
+      await expect(card).toHaveClass(/card--notice/);
+      await expect(card.getByRole('heading', { level: 3, name: 'Example Contest 2027' })).toBeVisible();
+      await expect(card.getByText('On another site')).toBeVisible();
+      const link = card.getByRole('link', { name: 'Go to Example Contest 2027' });
+      await expect(link).toHaveAttribute('href', 'https://example.org');
+      await expect(card.getByRole('link', { name: /^Enter / })).toHaveCount(0);
+      await checkPage(page, `${scheme} / with a notice`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `home with a notice overflows by ${overflow}px`).toBeLessThanOrEqual(0);
+    }
+  } finally {
+    cli('entrants', ['settings', 'notice', 'clear', '--reason', 'e2e']);
+  }
 });

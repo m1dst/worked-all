@@ -4,6 +4,8 @@
  * invitation contact) and the public source address. One small indexed read per request (no cache,
  * so an organiser's change applies at once); changed only by the organiser CLI, audited.
  *
+ * 037 adds the home notice: one card on Home pointing to a contest run on another site.
+ *
  * The logo is a data URI of up to 60,000 bytes, so the everyday read leaves its value out and keeps
  * only when it changed (`clubLogoVersion`); `/club/logo` reads it on its own (021 research R9).
  */
@@ -26,6 +28,8 @@ export interface Settings {
   clubLogoVersion: number | null;
   /** 033: the Year on the Air soundtrack's details, or null when none is set (or it fails its rules). */
   music: MusicDetails | null;
+  /** 037: the home notice, or null when none is set (or it fails its rules); its last day is checked by the caller. */
+  notice: HomeNotice | null;
 }
 
 /** 033 (data-model.md): what the `wrapped.music` setting holds; the bytes are in `soundtrack_chunks`. */
@@ -78,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sourceUrl: null,
   clubLogoVersion: null,
   music: null,
+  notice: null,
 };
 
 const KEYS = {
@@ -89,6 +94,80 @@ const KEYS = {
   sourceUrl: 'site.sourceUrl',
 } as const;
 export const LOGO_KEY = 'club.logo';
+
+/** 037 (data-model.md): one card on the home page pointing to a contest run on another site. */
+export interface HomeNotice {
+  title: string;
+  text: string;
+  url: string;
+  /** The stored wording, or "Go to " + the title. */
+  linkText: string;
+  /** The last day to show it (YYYY-MM-DD, UTC), or null for no end. */
+  until: string | null;
+}
+export const NOTICE_KEY = 'home.notice';
+export const NOTICE_TITLE_MAX = 80;
+export const NOTICE_TEXT_MAX = 200;
+export const NOTICE_LINK_MAX = 40;
+
+const URL_PROBLEM = (v: string) =>
+  `${v} isn't a usable address: it must start with http:// or https://, have a full host name, be at most 200 characters and hold no user name or password.`;
+
+/** A real calendar date written YYYY-MM-DD. */
+function isDay(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+const LIMITS = [
+  ['title', 'The title', NOTICE_TITLE_MAX],
+  ['text', 'The text', NOTICE_TEXT_MAX],
+  ['linkText', 'The link wording', NOTICE_LINK_MAX],
+] as const;
+
+/**
+ * What is wrong with a notice's fields, naming the first field at fault, or null when it passes
+ * (FR-002). Fields are trimmed first; `linkText` and `until` may be left out.
+ */
+export function noticeProblem(input: Record<string, unknown>): string | null {
+  for (const [k, what, max] of LIMITS) {
+    const raw = input[k];
+    if (raw === undefined && k === 'linkText') continue;
+    if (typeof raw !== 'string') return `${what} is missing.`;
+    const v = raw.trim();
+    if (!v) return `${what} can't be empty.`;
+    if (v.length > max) return `${what} can be at most ${max} characters (this one is ${v.length}).`;
+  }
+  const url = input.url;
+  if (typeof url !== 'string') return 'The address is missing.';
+  if (!isValidClubUrl(url.trim())) return URL_PROBLEM(url.trim());
+  const until = input.until;
+  if (until !== undefined && until !== null) {
+    if (typeof until !== 'string' || !isDay(until.trim())) return `${String(until)} isn't a date; give the last day to show the notice as YYYY-MM-DD.`;
+  }
+  return null;
+}
+
+/** The stored notice as shown, or null when any field fails its rule (FR-001, FR-002). */
+export function parseNotice(value: unknown): HomeNotice | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (noticeProblem(v) !== null) return null;
+  const title = (v.title as string).trim();
+  return {
+    title,
+    text: (v.text as string).trim(),
+    url: (v.url as string).trim(),
+    linkText: typeof v.linkText === 'string' ? v.linkText.trim() : `Go to ${title}`,
+    until: typeof v.until === 'string' ? v.until.trim() : null,
+  };
+}
+
+/** Whether the notice still shows at `now` (unix seconds): until the end of its last day in UTC. */
+export function noticeShowing(n: HomeNotice, now: number): boolean {
+  return n.until === null || now < Date.parse(`${n.until}T00:00:00Z`) / 1000 + 86_400;
+}
 
 /** The stored invitation contact as shown (an email address or an http(s) page), or null when invalid. */
 export function parseInvite(value: unknown): ClubInvite | null {
@@ -119,6 +198,10 @@ export async function loadSettings(db: D1Database): Promise<Settings> {
     if (r.key === KEYS.clubUrl && isValidClubUrl(parsed)) v.clubUrl = parsed;
     if (r.key === KEYS.sourceUrl && isValidClubUrl(parsed)) v.sourceUrl = parsed;
     if (r.key === KEYS.clubInvite) v.clubInvite = parseInvite(parsed);
+    if (r.key === NOTICE_KEY) {
+      v.notice = parseNotice(parsed);
+      if (!v.notice) console.log(JSON.stringify({ event: 'settings.notice_invalid' }));
+    }
     if (r.key === MUSIC_KEY) {
       v.music = parseMusic(parsed);
       if (!v.music) console.log(JSON.stringify({ event: 'wrapped.music_invalid' }));
@@ -141,7 +224,7 @@ export async function loadClubLogo(db: D1Database): Promise<{ check: LogoCheck &
   return check.ok ? { check, version: row.updated_at } : null;
 }
 
-type Storable = Omit<Settings, 'clubLogoVersion' | 'clubInvite' | 'music'> & { clubInvite: string };
+type Storable = Omit<Settings, 'clubLogoVersion' | 'clubInvite' | 'music' | 'notice'> & { clubInvite: string };
 
 export function setSettingStmt<K extends keyof Storable>(db: D1Database, key: K, value: Storable[K], now: number): D1PreparedStatement {
   return setRawSettingStmt(db, KEYS[key], value, now);
@@ -153,6 +236,6 @@ export function setRawSettingStmt(db: D1Database, key: string, value: unknown, n
     .bind(key, JSON.stringify(value), now);
 }
 
-export function clearSettingStmt(db: D1Database, key: keyof typeof KEYS | typeof LOGO_KEY): D1PreparedStatement {
-  return db.prepare('DELETE FROM settings WHERE key = ?1').bind(key === LOGO_KEY ? LOGO_KEY : KEYS[key]);
+export function clearSettingStmt(db: D1Database, key: keyof typeof KEYS | typeof LOGO_KEY | typeof NOTICE_KEY): D1PreparedStatement {
+  return db.prepare('DELETE FROM settings WHERE key = ?1').bind(key === LOGO_KEY || key === NOTICE_KEY ? key : KEYS[key]);
 }
