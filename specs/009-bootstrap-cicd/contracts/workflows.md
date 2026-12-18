@@ -23,7 +23,10 @@ No workflow uses `pull_request_target`. Default `permissions: contents: read`.
   8. `npm audit --audit-level=high`.
 - **Job `e2e`** (ubuntu, ≤ 30 min): checkout, node, kit, `npm ci`,
   `npx playwright install --with-deps chromium`, `npm run test:e2e`; uploads the Playwright report
-  on failure.
+  on failure. Since 2026-12-18 a matrix of four shards (`--shard=${{ matrix.shard }}/4`,
+  `fail-fast: false`), each ≤ 30 min, after one unsharded run reached the limit.
+- **Job `rehearse`** (ubuntu, ≤ 20 min, since 2026-12-18; until then the last step of `e2e`):
+  checkout, node, `npm ci`, `npx playwright install --with-deps chromium`, `npm run rehearse`.
 - **Secrets read:** `RADIO_KIT_TOKEN` only.
 
 ## `.github/workflows/deploy.yml`: Deploy

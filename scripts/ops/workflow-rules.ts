@@ -149,9 +149,19 @@ export function workflowProblems(w: Workflows): string[] {
     if (!validate.includes(cmd)) p.push(`ci.yml validate: doesn't run ${cmd}`);
   const rollback = stepsOf(validate).find((s) => s.includes('check:rollback-note'));
   if (rollback && !/if: github\.event_name == 'pull_request'/.test(rollback)) p.push('ci.yml validate: the rollback note runs on pull requests only');
-  if (!(ciJobs.get('e2e') ?? '').includes('npm run test:e2e')) p.push("ci.yml e2e: doesn't run npm run test:e2e");
-  // 013: the WAE season rehearsal (its own local installation) after the e2e suite.
-  if (!/npm run test:e2e[\s\S]*npm run rehearse/.test(ciJobs.get('e2e') ?? '')) p.push("ci.yml e2e: doesn't run npm run rehearse after npm run test:e2e");
+  const e2e = ciJobs.get('e2e') ?? '';
+  if (!e2e.includes('npm run test:e2e')) p.push("ci.yml e2e: doesn't run npm run test:e2e");
+  // The suite is sharded: every shard of the matrix must be run, and no shard may stop the others.
+  const shards = /^\s+shard:\s*\[([\d,\s]+)\]/m
+    .exec(e2e)?.[1]
+    ?.split(',')
+    .map((x) => Number(x.trim()));
+  const total = /npm run test:e2e -- --shard=\$\{\{ matrix\.shard \}\}\/(\d+)/.exec(e2e)?.[1];
+  if ((shards || total) && (!shards || !total || shards.join() !== Array.from({ length: Number(total) }, (_, i) => i + 1).join()))
+    p.push('ci.yml e2e: the shard matrix must list 1 to N for --shard=${{ matrix.shard }}/N');
+  if ((shards || total) && !/fail-fast:\s*false/.test(e2e)) p.push('ci.yml e2e: a sharded suite needs fail-fast: false');
+  // 013: the WAE season rehearsal, on its own local installation, in its own job.
+  if (!(ciJobs.get('rehearse') ?? '').includes('npm run rehearse')) p.push("ci.yml rehearse: doesn't run npm run rehearse");
   for (const m of w.ci.matchAll(/secrets\.(\w+)/g)) p.push(`ci.yml: reads secrets.${m[1]} (CI reads no secrets)`);
   if (/deploy\b.*--ci|wrangler deploy/.test(w.ci)) p.push('ci.yml: must never deploy');
 

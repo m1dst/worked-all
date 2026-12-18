@@ -22,7 +22,12 @@ Runs on every pull request and every push to `main`. Two jobs run side by side:
   | `npm run check:rollback-note -- --base <sha>` (pull requests) | the change touches migrations, scripts, workflows or the config template, and the description has no rollback note |
   | `npm audit --audit-level=high` | a dependency has a high or critical advisory |
 
-- **e2e**: the Playwright tests in Chromium. On failure, the report is uploaded for 7 days.
+- **e2e**: the Playwright tests in Chromium, split into four shards that run side by side
+  (`npm run test:e2e -- --shard=N/4`). Each shard is its own runner with its own fresh local site,
+  so a spec file must set up everything it needs itself and never rely on another file's data. On
+  failure, that shard's report is uploaded for 7 days as `playwright-report-N`.
+- **rehearse**: the WAE season rehearsal (`npm run rehearse`) on its own fresh local installation,
+  in its own job. On failure, its report is uploaded for 7 days.
 
 All of these run locally too, with the same commands.
 

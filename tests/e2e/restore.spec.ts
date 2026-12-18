@@ -1,10 +1,12 @@
 /**
  * 008 T029 (US5; SC-005): a backup of the e2e database, restored into a fresh state directory and
  * served by a second local site, gives the same leaderboards and results. Desktop project only
- * (one restore is enough). Backups go to a temporary folder outside the repository.
+ * (one restore is enough). Backups go to a temporary folder outside the repository. It registers
+ * its own open contest first, so it doesn't rely on what other spec files left in the database (the
+ * CI suite is sharded, and a shard may hold no other contest that is still open).
  */
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -30,6 +32,10 @@ test('a restored database serves the same leaderboards', async ({ request, baseU
   test.skip(info.project.name !== 'desktop-chromium', 'one restore is enough');
   test.setTimeout(240_000);
   const dir = mkdtempSync(join(tmpdir(), 'wa-restore-'));
+  const rules = JSON.parse(readFileSync('contests/presets/wae-2027.json', 'utf8')) as Record<string, unknown>;
+  const own = join(dir, 'restore-check.json');
+  writeFileSync(own, JSON.stringify({ ...rules, id: 'restore-check', title: 'Restore Check 2027' }));
+  cli('refdata', ['contest', 'register', own, '--status', 'open', '--reason', 'e2e']);
   cli('admin', ['backup', '--out', join(dir, 'backups')]);
   const file = readdirSync(join(dir, 'backups')).find((f) => f.endsWith('.sql'))!;
   const fresh = join(dir, 'state');
@@ -63,7 +69,7 @@ test('a restored database serves the same leaderboards', async ({ request, baseU
     await waitFor(`${restored}/api/v1/config`, 120_000);
     const status = JSON.parse(cli('admin', ['status', '--json'])) as { contests: { id: string; status: string }[] };
     const ids = status.contests.filter((c) => c.status !== 'draft').map((c) => c.id);
-    expect(ids.length).toBeGreaterThan(0);
+    expect(ids).toContain('restore-check');
     for (const id of ids) {
       for (const path of [`/api/v1/contests/${id}/boards/overall`, `/api/v1/contests/${id}/results`]) {
         const a = await request.get(`${baseURL}${path}`);
