@@ -206,7 +206,7 @@ the audit log holds both changes with their reasons.
 
 ## Phase 6: Release (owner approval at each step)
 
-- [ ] T020 **Ask the owner** before pushing `037-home-notice-card`. Open the PR (body ends with the
+- [X] T020 (PR #52, opened 2026-12-18 on the owner's go-ahead. Its first CI run failed only the rollback-note check, because the PR changes `scripts/`; a Rollback section was added to the description.) **Ask the owner** before pushing `037-home-notice-card`. Open the PR (body ends with the
   Claude Code line) and watch CI.
 - [ ] T021 **Ask the owner** to merge. Merging to `main` deploys; confirm the deploy passed and
   `/api/v1/config` on the live site returns `"notice": null`.
