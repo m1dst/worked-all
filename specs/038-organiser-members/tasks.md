@@ -330,7 +330,7 @@ the page.
 
 ### Tests for User Story 5
 
-- [ ] T027 [P] [US5] Add failing Workers tests to `apps/worker/test/organisers/accounts.test.ts`:
+- [X] T027 [P] [US5] Add failing Workers tests to `apps/worker/test/organisers/accounts.test.ts`:
   - deleting your own account gives 409 `self`, with nothing changed;
   - deleting another organiser's account gives 409 `target_organiser`, with nothing changed;
   - after `removeOrganiser`, the same delete succeeds;
@@ -344,13 +344,13 @@ the page.
     email for G4ABC;
   - with two organisers, no combination of delete requests on the Accounts endpoints leaves zero
     organisers (SC-005). Loop over each actor and target pair.
-- [ ] T028 [P] [US5] Add failing web tests to `apps/web/src/organiser/account.test.tsx`: on your
+- [X] T028 [P] [US5] Add failing web tests to `apps/web/src/organiser/account.test.tsx`: on your
   own account, and on another organiser's, no action buttons are rendered; the explanation text and
   its link (`/account`, `/organiser#organisers`) are shown, per contracts/ui.md "Actions section".
 
 ### Implementation for User Story 5
 
-- [ ] T029 [US5] In `apps/web/src/organiser/Account.tsx`, render the Actions section from
+- [X] T029 [US5] In `apps/web/src/organiser/Account.tsx`, render the Actions section from
   `actions`. Where an action isn't allowed because of `self` or `target_organiser`, show the
   contracts/ui.md text with its link instead of the button. T027 already passes from T023; T028
   passes now.

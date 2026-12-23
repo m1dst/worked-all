@@ -6,9 +6,10 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isoUtc } from '@sdarc/radio-kit/ham';
-import { deleteAccount } from '../../src/entrants/deletion.js';
+import { deleteAccount, deleteAccountStmts } from '../../src/entrants/deletion.js';
+import { findAccount, preconditionStmt } from '../../src/entrants/moderation.js';
 import type { OrganiserMailer } from '../../src/env.js';
-import { addOrganiser } from '../../src/organisers/role.js';
+import { addOrganiser, removeOrganiser } from '../../src/organisers/role.js';
 import wae2027 from '../../../../contests/presets/wae-2027.json';
 import { client, DAY, loadLists, registerAs, registerContest, setSetting, T0, type Client } from '../client.js';
 import { countingDb, resetDb } from '../helpers.js';
@@ -415,5 +416,67 @@ describe('POST /organiser/accounts/:callsign/delete (US4)', () => {
     expect(one.players).toEqual([{ status: 'deleted' }]);
     expect(one.rescores).toEqual([{ contest_id: 'wae-2027', cause: 'deletion' }]);
     expect(await snap('G4TWO')).toEqual(one);
+  });
+});
+
+describe("organisers' own accounts are protected (US5)", () => {
+  const del = (c: Client, call: string) => c.post(`/organiser/accounts/${call}/delete`, { confirm: call, reason: 'r' });
+  const organisers = async () => (await db().prepare('SELECT COUNT(*) AS n FROM organisers').first<{ n: number }>())!.n;
+
+  it("refuses your own account and another organiser's, until the role is removed", async () => {
+    const a = await organiser('M0AAA');
+    await organiser('M0BBB');
+    const own = await del(a, 'M0AAA');
+    expect(own.status).toBe(409);
+    expect(own.json.error).toMatchObject({ details: { reason: 'self' }, message: expect.stringContaining('your account page') });
+    const other = await del(a, 'M0BBB');
+    expect(other.json.error).toMatchObject({ details: { reason: 'target_organiser' }, message: expect.stringContaining('Remove the organiser role first') });
+    expect(await db().prepare("SELECT status FROM players WHERE callsign IN ('M0AAA', 'M0BBB')").all()).toMatchObject({
+      results: [{ status: 'active' }, { status: 'active' }],
+    });
+    expect(await auditRows('entrant.delete', 'M0BBB')).toEqual([]);
+    await removeOrganiser(db(), { callsign: 'M0BBB', actor: 'organiser:M0AAA', reason: 'stepped down', now: T0 });
+    expect((await del(a, 'M0BBB')).status).toBe(200);
+  });
+
+  it('refuses an account that became an organiser after it was read (the precondition)', async () => {
+    await seed('G4ABC');
+    const p = await findAccount(db(), 'G4ABC');
+    await addOrganiser(db(), { callsign: 'G4ABC', actor: 'organiser:cli', reason: 't', now: T0 });
+    // Straight to the batch, as a request that read the account a moment earlier would be.
+    const stmts = deleteAccountStmts(db(), { playerId: p.id, callsign: 'G4ABC', actor: 'organiser:M0AAA', reason: 'r', now: T0 });
+    await expect(db().batch([preconditionStmt(db(), p.id, { refuseOrganiser: true, statuses: ['active', 'suspended'] }), ...stmts])).rejects.toThrow();
+    expect((await db().prepare('SELECT status FROM players WHERE id = ?1').bind(p.id).first())!.status).toBe('active');
+    expect(await auditRows('entrant.delete', 'G4ABC')).toEqual([]);
+    expect(await organisers()).toBe(1);
+  });
+
+  it('two deletes at once: one succeeds, one is refused, one audit row, notice and email (FR-015)', async () => {
+    const mail = mailer();
+    const a = await organiser('M0AAA', { env: mail.env });
+    const b = await organiser('M0BBB', { env: mail.env });
+    await a.post('/organiser/me/email', { email: 'a@club.example' });
+    await seed('G4ABC');
+    const sentBefore = mail.sent.length;
+    const [x, y] = await Promise.all([del(a, 'G4ABC'), del(b, 'G4ABC')]);
+    expect([x.status, y.status].sort()).toEqual([200, 409]);
+    expect((x.status === 409 ? x : y).json.error.details.reason).toBe('already_deleted');
+    expect(await auditRows('entrant.delete', 'G4ABC')).toHaveLength(1);
+    expect(await noticeRows('entrant.delete')).toHaveLength(1);
+    expect(mail.sent.length - sentBefore).toBe(1);
+  });
+
+  it('no deletes on the Accounts page leave the site without an organiser (SC-005)', async () => {
+    const a = await organiser('M0AAA');
+    const b = await organiser('M0BBB');
+    for (const [c, target] of [
+      [a, 'M0AAA'],
+      [a, 'M0BBB'],
+      [b, 'M0AAA'],
+      [b, 'M0BBB'],
+    ] as const)
+      expect((await del(c, target)).status).toBe(409);
+    await Promise.all([del(a, 'M0BBB'), del(b, 'M0AAA')]);
+    expect(await organisers()).toBe(2);
   });
 });

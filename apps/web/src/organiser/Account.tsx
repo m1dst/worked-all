@@ -62,7 +62,20 @@ function Actions({ view, onDone }: { view: AccountDetail; onDone: (message: stri
       </>
     );
   }
+  // Refused for who the account belongs to: explained in words, with where to go instead.
+  if (a.you)
+    return (
+      <p>
+        This is your account. To delete it, use <Link to="/account">your account page</Link>.
+      </p>
+    );
   const { delete: del } = view.actions;
+  if (a.organiser && !del.allowed && del.why === 'target_organiser' && !view.actions.restore.allowed)
+    return (
+      <p>
+        {a.callsign} is an organiser. Remove the organiser role first, on <Link to="/organiser#organisers">the organiser page</Link>.
+      </p>
+    );
   return (
     <div className="row">
       {del.allowed && (

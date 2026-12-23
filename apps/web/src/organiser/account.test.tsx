@@ -207,3 +207,28 @@ describe('deleting an account (US4)', () => {
     expect(await within(dialog).findByText(/Remove the organiser role first/)).toBeTruthy();
   });
 });
+
+describe("organisers' own accounts (US5)", () => {
+  const refusedAll = (why: 'self' | 'target_organiser') =>
+    ({
+      suspend: { allowed: false, why },
+      restore: { allowed: false, why: why === 'self' ? 'self' : 'not_suspended' },
+      delete: { allowed: false, why },
+    }) as AccountDetail['actions'];
+
+  it('on your own account: no buttons, and a link to your account page', async () => {
+    openAccount(() => detail({ account: { you: true, organiser: true }, actions: refusedAll('self') }));
+    const actions = await screen.findByRole('region', { name: 'Actions' });
+    expect(actions.textContent).toContain('This is your account. To delete it, use your account page.');
+    expect(within(actions).getByRole('link', { name: 'your account page' }).getAttribute('href')).toBe('/account');
+    expect(within(actions).queryByRole('button')).toBeNull();
+  });
+
+  it("on another organiser's account: no buttons, and where to remove the role", async () => {
+    openAccount(() => detail({ account: { organiser: true }, actions: refusedAll('target_organiser') }));
+    const actions = await screen.findByRole('region', { name: 'Actions' });
+    expect(actions.textContent).toContain('G4ABC is an organiser. Remove the organiser role first, on the organiser page.');
+    expect(within(actions).getByRole('link', { name: 'the organiser page' }).getAttribute('href')).toBe('/organiser#organisers');
+    expect(within(actions).queryByRole('button')).toBeNull();
+  });
+});
