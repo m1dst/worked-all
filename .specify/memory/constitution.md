@@ -176,7 +176,8 @@ conflicts are treated as critical findings.
 
 Amendment log: 1.2.0 (MINOR): Principle I allows one SQLite-backed Durable Object class for
 background work, holding no data D1 does not, within recorded Free-plan limits and with the cron
-as fallback (ADR-0041, proposed 2026-12-23; merged only once its acceptance checks pass).
+as fallback (ADR-0041; in force from 2026-12-23, when the owner accepted ADR-0041 after its four
+checks passed).
 1.1.2 (PATCH): Principle III clarifies that unofficial awards, which change no
 score, place or official award, may be chosen per contest outside the rules document (spec 026,
 owner decision 2026-12-11).

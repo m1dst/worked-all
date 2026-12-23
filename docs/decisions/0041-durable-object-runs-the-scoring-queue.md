@@ -1,8 +1,9 @@
 # ADR-0041: A Durable Object runs the scoring queue
 
-**Status:** Proposed; all four checks passed 2026-12-23, awaiting the owner's acceptance ·
-**Date:** 2026-12-23 · **Amends:** ADR-0013 (scoring's cadence only) and constitution Principle I
-(1.2.0) · **Prototype:** branch `spike/adr-0041-scoring-runner`
+**Status:** Accepted (owner, 2026-12-23), after all four checks below passed · **Date:**
+2026-12-23 · **Amends:** ADR-0013 (scoring's cadence only) and constitution Principle I (1.2.0) ·
+**Prototype:** branch `spike/adr-0041-scoring-runner` · **Implementation:** a Spec Kit feature
+built from the prototype; until it ships, ADR-0013's cron scores alone
 
 ## Context
 
@@ -78,7 +79,8 @@ checked 2026-12-23):
 
 ## Before acceptance
 
-The ADR becomes Accepted, and the constitution amendment is merged, only after:
+The ADR was to become Accepted, and the constitution amendment take effect, only after these
+checks. All four passed on 2026-12-23:
 
 1. **CPU on Free, measured.** Done 2026-12-23 (`docs/FREE_TIER_BUDGET.md`, "Durable Object CPU on
    the Free plan"): alarms and RPC calls get the 30 s default. An alarm ran 11.4 s of CPU on its
