@@ -209,7 +209,10 @@ function paceOf(guard: ScoringGuard, runnerBound: boolean, readToday: number, no
 
 /**
  * Contacts still to re-check, roughly: what active jobs have left, plus every contact of the
- * entrants a request has not scanned yet (no job for them so far).
+ * entrants a request has not scanned yet and will re-score (no job for them so far). An entrant
+ * request re-scores only that entrant; a list or country request, every entrant of the contest. A
+ * request for a contest that can't change (draft or final), or for a withdrawal or deletion, makes
+ * no jobs, so it adds nothing. An entrant named by more than one request is counted once.
  */
 async function queuedContacts(db: D1Database): Promise<number> {
   const r = await db
@@ -218,11 +221,16 @@ async function queuedContacts(db: D1Database): Promise<number> {
          SELECT MAX(0, (SELECT COUNT(*) FROM contacts c WHERE c.player_id = j.player_id) - j.contacts_done) AS n
            FROM scoring_jobs j WHERE j.status IN ('pending', 'running')
          UNION ALL
-         SELECT (SELECT COUNT(*) FROM contacts c WHERE c.player_id = e.player_id) AS n
-           FROM (SELECT DISTINCT r.contest_id FROM rescore_requests r LEFT JOIN rescore_scans s ON s.request_id = r.id
-                  WHERE r.done_at IS NULL AND COALESCE(s.cursor, '') <> 'done') q
-           JOIN entries e ON e.contest_id = q.contest_id AND e.status <> 'withdrawn'
-          WHERE NOT EXISTS (SELECT 1 FROM scoring_jobs j WHERE j.contest_id = e.contest_id AND j.player_id = e.player_id AND j.status IN ('pending', 'running')))`,
+         SELECT (SELECT COUNT(*) FROM contacts c WHERE c.player_id = q.player_id) AS n
+           FROM (SELECT DISTINCT e.contest_id, e.player_id
+                   FROM rescore_requests r
+                   LEFT JOIN rescore_scans s ON s.request_id = r.id
+                   JOIN contests k ON k.id = r.contest_id AND k.status IN ('open', 'closed', 'judging')
+                   JOIN entries e ON e.contest_id = r.contest_id AND e.status <> 'withdrawn'
+                    AND (r.kind <> 'entrant' OR e.player_id = CAST(json_extract(r.detail_json, '$.player') AS INTEGER))
+                  WHERE r.done_at IS NULL AND COALESCE(s.cursor, '') <> 'done'
+                    AND NOT (r.kind = 'entrant' AND json_extract(r.detail_json, '$.cause') IN ('withdrawal', 'deletion'))) q
+          WHERE NOT EXISTS (SELECT 1 FROM scoring_jobs j WHERE j.contest_id = q.contest_id AND j.player_id = q.player_id AND j.status IN ('pending', 'running')))`,
     )
     .first<{ n: number }>();
   return r?.n ?? 0;
@@ -238,7 +246,7 @@ async function requests(c: CommandContext): Promise<CommandResult> {
       )
       .all<{ id: number; contest_id: string; kind: string; created_at: number; cursor: string | null; jobs: number; active: number }>()
   ).results;
-  if (!rows.length) return ok('No pending re-score requests.', []);
+  if (!rows.length) return ok('No pending re-score requests.', { requests: [], pace: null });
   const steps = rows.reduce((n, r) => n + (r.cursor === 'done' ? 0 : 1) + r.active, 0);
   const guard = await scoringMayRun(c.db, c.now);
   const read =

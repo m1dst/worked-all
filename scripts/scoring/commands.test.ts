@@ -122,8 +122,63 @@ describe('npm run scoring', () => {
       expect((writes.json as { pace: unknown }).pace).toMatchObject({ by: 'cron', paused: 'writes' });
     });
 
-    it('stays quiet with nothing queued', async () => {
-      expect((await runBound('requests')).text).toBe('No pending re-score requests.');
+    it('stays quiet with nothing queued, and its JSON keeps the same shape', async () => {
+      const r = await runBound('requests');
+      expect(r.text).toBe('No pending re-score requests.');
+      expect(r.json).toEqual({ requests: [], pace: null });
+    });
+
+    // Follow-up to 039: the estimate counts only the entrants a request will re-score.
+    describe('what is queued', () => {
+      const queued = async () => ((await runBound('requests')).json as { pace: { queued: number } }).pace.queued;
+      const contactsOf = async (where: string) =>
+        (
+          await env.DB.prepare(
+            `SELECT COUNT(*) AS n FROM contacts c JOIN entries e ON e.player_id = c.player_id WHERE e.contest_id = 'wae-2027' AND e.status <> 'withdrawn' ${where}`,
+          ).first<{ n: number }>()
+        )!.n;
+      const entrant = async () =>
+        (await env.DB.prepare("SELECT player_id FROM entries WHERE contest_id = 'wae-2027' AND status <> 'withdrawn' ORDER BY player_id LIMIT 1").first<{
+          player_id: number;
+        }>())!.player_id;
+      const queueEntrant = (player: number, cause: string) =>
+        env.DB.prepare(
+          "INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at) VALUES ('wae-2027', 'entrant', json_object('player', ?1, 'cause', ?2), 1)",
+        )
+          .bind(player, cause)
+          .run();
+      const setStatus = (status: string) => env.DB.prepare("UPDATE contests SET status = ?1 WHERE id = 'wae-2027'").bind(status).run();
+
+      beforeEach(async () => {
+        await setStatus('judging');
+        await usage(0);
+      });
+
+      it('an entrant request counts only that entrant', async () => {
+        const player = await entrant();
+        await queueEntrant(player, 'organiser');
+        const own = await contactsOf(`AND e.player_id = ${player}`);
+        expect(own).toBeGreaterThan(0);
+        expect(own).toBeLessThan(await contactsOf(''));
+        expect(await queued()).toBe(own);
+      });
+
+      it('a list request counts every entrant, and an entrant it also names is counted once', async () => {
+        await queueRequest();
+        await queueEntrant(await entrant(), 'organiser');
+        expect(await queued()).toBe(await contactsOf(''));
+      });
+
+      it('a request that makes no jobs counts nothing: a final or draft contest, a withdrawal, a deletion', async () => {
+        await queueEntrant(await entrant(), 'withdrawal');
+        await queueEntrant(await entrant(), 'deletion');
+        expect(await queued()).toBe(0);
+        await queueRequest();
+        await setStatus('final');
+        expect(await queued()).toBe(0);
+        await setStatus('draft');
+        expect(await queued()).toBe(0);
+      });
     });
   });
 
