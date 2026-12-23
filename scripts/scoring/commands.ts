@@ -179,7 +179,8 @@ async function step(c: CommandContext, a: Args): Promise<CommandResult> {
   for (let i = 0; i < max; i++) {
     const r = await scoringStep(c.db, c.now, { maxContacts: 5000, by: 'cron' });
     outcomes.push(r.outcome);
-    if (!r.again) break;
+    // 039: nothing to take, or only jobs another stepper holds (the runner, a page): stop here.
+    if (!r.again || r.outcome === 'idle' || r.outcome === 'held') break;
   }
   const idle = outcomes.at(-1) !== undefined && !(await import('../../apps/worker/src/scoring/scheduled.js').then((m) => m.scoringDue(c.db)));
   return ok(`Ran ${outcomes.length} step(s); ${idle ? 'nothing left to do.' : 'more remain.'}`, { steps: outcomes.length, idle, outcomes });

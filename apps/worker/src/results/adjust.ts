@@ -255,11 +255,28 @@ export async function listAdjustments(db: D1Database, contestId: string): Promis
   return (await db.prepare(`${SELECT} WHERE a.contest_id = ?1 ORDER BY a.id`).bind(contestId).all<Row>()).results.map(fromRow);
 }
 
-/** Runs the entrant's queued re-scoring job to completion here (research R4: promptly, not on the 5-minute tick). */
-export async function runEntrantJobs(db: D1Database, refStore: RefStore, contestId: string, playerId: number, now: number): Promise<number> {
+/**
+ * Runs the entrant's queued re-scoring job to completion here (research R4: promptly, not on the
+ * 5-minute tick). 039: while the runner or a page holds the job's lease, this waits a second and
+ * looks again, for at most a lease and a half, rather than stepping beside it.
+ */
+export async function runEntrantJobs(
+  db: D1Database,
+  refStore: RefStore,
+  contestId: string,
+  playerId: number,
+  now: number,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+): Promise<number> {
   let steps = 0;
+  let waits = 0;
   for (let job = await activeJob(db, contestId, playerId); job && steps < 1000; job = await activeJob(db, contestId, playerId)) {
     const r = await stepJob(db, refStore, job, now);
+    if (r.skipped) {
+      if (++waits > 90) throw fail('RESCORE_FAILED', `Re-scoring ${contestId} for player ${playerId} is held by another stepper; try again shortly.`);
+      await wait(1000);
+      continue;
+    }
     steps++;
     if (r.status === 'failed') throw fail('RESCORE_FAILED', `Re-scoring ${contestId} for player ${playerId} failed; see npm run scoring -- jobs.`);
   }

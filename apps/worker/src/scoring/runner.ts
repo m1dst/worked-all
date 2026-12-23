@@ -17,8 +17,8 @@ import { scoringDue, scoringStep } from './scheduled.js';
 import { recordWritesStmt, scoringMayRun } from './usage.js';
 
 export { countingD1 };
+export { RUNNER_NAME, scoringRunner } from './runner-stub.js';
 
-export const RUNNER_NAME = 'scoring';
 /** D1 queries one alarm may make: the documented Free limit is 50 per invocation (FREE_TIER_BUDGET.md). */
 export const RUNNER_QUERY_BUDGET = 40;
 /**
@@ -210,10 +210,4 @@ export class ScoringRunner extends DurableObject<WorkerEnv> {
   async status(): Promise<RunnerState & { alarm: number | null }> {
     return { ...(await this.load()), alarm: await this.ctx.storage.getAlarm() };
   }
-}
-
-/** The runner's stub, when the installation has one (ADR-0041); null otherwise (an older config). */
-export function scoringRunner(env: WorkerEnv): DurableObjectStub<ScoringRunner> | null {
-  const ns = env.SCORING_RUNNER;
-  return ns ? ns.get(ns.idFromName(RUNNER_NAME)) : null;
 }
