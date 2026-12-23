@@ -50,10 +50,11 @@ site, with guards against an organiser removing themselves or another organiser.
   notice. No lock or Durable Object is needed (Principle I).
 - The command line keeps no organiser guard (FR-017), so an operator can still act on an
   organiser's account there.
-- **Open question (R11):** the existing self-delete removes the organiser role with the account,
-  so the only organiser could delete their own account and leave the site with none. 038 doesn't
-  change that. `organisers add` on the command line can always make a new organiser. Whether to
-  guard it is for the owner to decide, as a separate change.
+- **The last organiser (R11), settled 2026-12-23 as a follow-up change:** the self-delete
+  (`POST /me/delete`) is refused while the account is the only organiser, so the site is never left
+  with none. The guard heads the deletion's batch, as the precondition above does, so two
+  organisers deleting themselves at once can't both go. The command line's `entrants delete` stays
+  unguarded.
 
 ## Alternatives considered
 

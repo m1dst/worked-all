@@ -14,7 +14,7 @@ import {
 } from '@sdarc/radio-kit/http';
 import { consumeLimit } from '@sdarc/radio-kit/auth';
 import { requestAlias, withdrawAliasRequest } from '../../entrants/aliases.js';
-import { deleteAccount } from '../../entrants/deletion.js';
+import { deleteOwnAccount } from '../../entrants/deletion.js';
 import { contactDownloadsState } from '../../downloads/contacts.js';
 import { exportFor } from '../../entrants/export.js';
 import { accountView } from '../../entrants/account.js';
@@ -70,7 +70,13 @@ async function del(c: RequestContext<WorkerEnv>): Promise<Response> {
   const body = requireObject(await readJson(c.request, MAX_BODY_BYTES));
   const typed = requireString(body, 'confirmCallsign', 20).trim().toUpperCase();
   if (typed !== p.callsign) throw codes.fail('VALIDATION_FAILED', `Type ${p.callsign} to confirm.`, { field: 'confirmCallsign' });
-  await deleteAccount(c.env.DB, { playerId: p.playerId, callsign: p.callsign, actor: `entrant:${p.playerId}`, reason: 'Deleted by the entrant', now: c.now });
+  await deleteOwnAccount(c.env.DB, {
+    playerId: p.playerId,
+    callsign: p.callsign,
+    actor: `entrant:${p.playerId}`,
+    reason: 'Deleted by the entrant',
+    now: c.now,
+  });
   c.responseHeaders.append('Set-Cookie', `${auth.identity.sessionCookie}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`);
   return jsonResponse({ deleted: true });
 }

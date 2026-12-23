@@ -89,6 +89,8 @@
 **POST `/me/delete`**
 - Request: `{ confirmCallsign }`, which must equal the principal's callsign (`VALIDATION_FAILED` otherwise).
 - Response: `{ deleted: true }`; the cookie is cleared (FR-030).
+- Refused `409 ORGANISER_REFUSED` with `details.reason: "last_organiser"` while the account is the
+  only organiser (added after 038, research R11); nothing is deleted.
 
 ## Contests and entries
 

@@ -251,3 +251,10 @@ only organiser could delete their own account and leave the site with none. That
 it, and this feature doesn't touch it: FR-011 sends organisers to that self-delete. The command
 line can always make a new organiser (`organisers add`). It's recorded here so the owner can decide
 whether to guard it as a separate change.
+
+**Settled 2026-12-23 (owner: "fix the last organiser self-delete"), as a change after 038:** the
+self-delete is refused with `ORGANISER_REFUSED`, reason `last_organiser`, while the account is the
+only organiser; the message says to make another organiser first. The check runs before the batch
+and again at its head (`deleteOwnAccount` in `apps/worker/src/entrants/deletion.ts`), so two
+organisers deleting themselves at the same moment leave one. `entrants delete` on the command line
+is unchanged.

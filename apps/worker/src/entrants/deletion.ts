@@ -4,6 +4,7 @@
  * asked to remove the entrant's contacts and rebuild. Final standings stay (constitution V). The
  * callsign stays reserved (status `deleted`); only the organiser's `recovery issue` restores it.
  */
+import { refuse } from '../organisers/role.js';
 import { bumpPlayerContestsStmt } from '../public/versions.js';
 
 export interface DeletionInput {
@@ -16,6 +17,33 @@ export interface DeletionInput {
 
 export async function deleteAccount(db: D1Database, input: DeletionInput): Promise<void> {
   await db.batch(deleteAccountStmts(db, input));
+}
+
+/** D1's error when the guard below picks `json('refused')` (as moderation.ts measures it). */
+const GUARD_FAILED = /malformed JSON/i;
+
+const lastOrganiserRefusal = () =>
+  refuse(
+    'last_organiser',
+    `You're the only organiser, so your account can't be deleted. Make another organiser first, on the organiser page, then delete your account.`,
+  );
+
+/**
+ * The entrant's own delete (`POST /me/delete`): as `deleteAccount`, but refused while they are the
+ * only organiser, so the site is never left with none (038 research R11). The guard heads the batch,
+ * so two organisers deleting themselves at the same moment can't both succeed. The command line's
+ * `entrants delete` keeps using `deleteAccount` and is not guarded.
+ */
+export async function deleteOwnAccount(db: D1Database, input: DeletionInput): Promise<void> {
+  const lastOrganiser = `SELECT EXISTS (SELECT 1 FROM organisers WHERE player_id = ?1) AND (SELECT COUNT(*) FROM organisers) <= 1 AS last`;
+  const before = await db.prepare(lastOrganiser).bind(input.playerId).first<{ last: number }>();
+  if (before?.last) throw lastOrganiserRefusal();
+  try {
+    await db.batch([db.prepare(`SELECT CASE WHEN (${lastOrganiser}) THEN json('refused') END`).bind(input.playerId), ...deleteAccountStmts(db, input)]);
+  } catch (e) {
+    if (e instanceof Error && GUARD_FAILED.test(e.message)) throw lastOrganiserRefusal();
+    throw e;
+  }
 }
 
 /**
