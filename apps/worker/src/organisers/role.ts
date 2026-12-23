@@ -7,7 +7,19 @@
  */
 import { codes } from '../http/errors.js';
 
-export type OrganiserRefusal = 'not_registered' | 'already_organiser' | 'not_organiser' | 'last_organiser' | 'not_waiting' | 'invalid';
+export type OrganiserRefusal =
+  | 'not_registered'
+  | 'already_organiser'
+  | 'not_organiser'
+  | 'last_organiser'
+  | 'not_waiting'
+  | 'invalid'
+  // 038: account actions on the organiser's Accounts page.
+  | 'self'
+  | 'target_organiser'
+  | 'not_active'
+  | 'not_suspended'
+  | 'already_deleted';
 
 /** A refusal with the command line's wording (`details.reason` names the case). */
 export function refuse(reason: OrganiserRefusal, message: string): Error {
@@ -20,6 +32,15 @@ export function organiserActor(callsign: string): { name: string; prefixed: stri
 }
 
 const prefixed = (actor: string) => (actor.startsWith('organiser:') ? actor : `organiser:${actor}`);
+
+/**
+ * How a notice names who acted: "by M0XYZ", or "from the command line" for the command line's
+ * default actor (the bare word "organiser", scripts/admin).
+ */
+export function actorPhrase(actor: string): string {
+  const by = prefixed(actor).slice('organiser:'.length);
+  return by === 'organiser' ? 'from the command line' : `by ${by}`;
+}
 
 export async function isOrganiser(db: D1Database, playerId: number): Promise<boolean> {
   return !!(await db.prepare('SELECT 1 AS x FROM organisers WHERE player_id = ?1').bind(playerId).first());
@@ -51,9 +72,20 @@ export async function listOrganisers(db: D1Database): Promise<OrganiserRow[]> {
   }));
 }
 
+export type NoticeKind =
+  | 'organiser.grant'
+  | 'organiser.remove'
+  | 'email.failed'
+  | 'digest.failed'
+  | 'newsletter.failed'
+  // 038 (migration 0024).
+  | 'entrant.suspend'
+  | 'entrant.restore'
+  | 'entrant.delete';
+
 export function addNoticeStmt(
   db: D1Database,
-  n: { at: number; kind: 'organiser.grant' | 'organiser.remove' | 'email.failed' | 'digest.failed' | 'newsletter.failed'; text: string },
+  n: { at: number; kind: NoticeKind; text: string },
 ): D1PreparedStatement {
   return db.prepare('INSERT INTO organiser_notices (at, kind, text) VALUES (?1, ?2, ?3)').bind(n.at, n.kind, n.text.slice(0, 300));
 }
@@ -90,9 +122,7 @@ export async function addOrganiser(
     throw refuse('not_registered', `${input.callsign.trim().toUpperCase()} isn't a registered, active entrant. They register on the site first.`);
   if (await isOrganiser(db, p.id)) throw refuse('already_organiser', `${p.callsign} is already an organiser.`);
   const actor = prefixed(input.actor);
-  const by = actor.slice('organiser:'.length);
-  // The command line's default actor is the bare word "organiser" (scripts/admin): say where it came from.
-  const text = `${p.callsign} was made an organiser ${by === 'organiser' ? 'from the command line' : `by ${by}`}.`;
+  const text = `${p.callsign} was made an organiser ${actorPhrase(actor)}.`;
   await db.batch([
     db.prepare('INSERT INTO organisers (player_id, granted_at, granted_by) VALUES (?1, ?2, ?3)').bind(p.id, input.now, actor),
     audit(db, input.now, actor, 'organiser.grant', p.callsign, input.reason, {}),

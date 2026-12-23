@@ -38,7 +38,7 @@ not `l:`.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T002 Check research R3 on D1 before relying on it. Write a Workers-pool test in
+- [X] T002 Check research R3 on D1 before relying on it. Write a Workers-pool test in
   `apps/worker/test/organisers/guard-batch.test.ts`:
   - register G4ABC and make it an organiser;
   - run `db.batch([pre, UPDATE players SET status = 'suspended' WHERE id = ?1, INSERT INTO audit_log …])`,
@@ -54,7 +54,7 @@ not `l:`.
   Record the exact error message D1 gives, which the service matches in T007, in a comment at the
   top of the test. If the batch does not roll back, stop and use R3's fallback: a guard table with
   a failing `CHECK`, added to T003's migration. Update research.md R3 and data-model.md to match.
-- [ ] T003 [P] Write a failing test in `apps/worker/test/migration-0024.test.ts`, modelled on
+- [X] T003 [P] Write a failing test in `apps/worker/test/migration-0024.test.ts`, modelled on
   `migration-0021.test.ts`. It asserts that:
   - `organiser_notices` accepts the kinds `entrant.suspend`, `entrant.restore` and `entrant.delete`
     and still accepts the five existing kinds (`organiser.grant`, `organiser.remove`,
@@ -64,7 +64,7 @@ not `l:`.
   - the index `audit_log_target` exists on `audit_log (target, at)`, checked with
     `PRAGMA index_list` and `PRAGMA index_info`;
   - the index `organiser_notices_at` still exists.
-- [ ] T004 Make T003 pass with `migrations/0024_account_actions.sql`:
+- [X] T004 Make T003 pass with `migrations/0024_account_actions.sql`:
   - a header and forward-only rollback note in 0021's style (an older Worker never writes the new
     kinds and ignores the index; or restore the backup taken before the deploy);
   - rebuild `organiser_notices` as 0021 did: `organiser_notices_new` with the eight kinds, copying
@@ -74,7 +74,7 @@ not `l:`.
 
   Check that `apps/worker/test/migration.test.ts` and `apps/worker/test/helpers.ts` `resetDb` need
   no change; update them if they list tables or migrations.
-- [ ] T005 [P] In `apps/worker/src/organisers/role.ts`:
+- [X] T005 [P] In `apps/worker/src/organisers/role.ts`:
   - widen `addNoticeStmt`'s `kind` type to include `'entrant.suspend' | 'entrant.restore' | 'entrant.delete'`;
   - add the refusal reasons `'self' | 'target_organiser' | 'not_active' | 'not_suspended' | 'already_deleted'`
     to `OrganiserRefusal`;
@@ -82,14 +82,14 @@ not `l:`.
     `organiser:organiser` and `by <CALL>` otherwise. Refactor `addOrganiser` and `removeOrganiser`
     to use it, keeping their notice text byte-for-byte; the existing
     `apps/worker/test/organisers/organisers.test.ts` must pass unchanged.
-- [ ] T006 [P] In `apps/worker/src/entrants/deletion.ts`, extract
+- [X] T006 [P] In `apps/worker/src/entrants/deletion.ts`, extract
   `deleteAccountStmts(db, input): D1PreparedStatement[]`, which returns exactly the statements
   `deleteAccount` batches today, in the same order. `deleteAccount` becomes
   `db.batch(deleteAccountStmts(db, input))`. Add a comment that the deletion dialog's list in
   `apps/web/src/organiser/Account.tsx` must be kept in step (research R7). The existing deletion
   tests (`apps/worker/test/organisers/organisers.test.ts`, `apps/worker/test/register.test.ts`) must
   pass unchanged.
-- [ ] T007 Create `apps/worker/src/entrants/moderation.ts` (no exported actions yet; US3 and US4
+- [X] T007 Create `apps/worker/src/entrants/moderation.ts` (no exported actions yet; US3 and US4
   add them):
   - `preconditionStmt(db, playerId, { refuseOrganiser: boolean, statuses: PlayerStatus[] })`: the
     T002 statement;

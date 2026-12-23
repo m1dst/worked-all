@@ -6,9 +6,26 @@
  */
 import { bumpPlayerContestsStmt } from '../public/versions.js';
 
-export async function deleteAccount(db: D1Database, input: { playerId: number; callsign: string; actor: string; reason: string; now: number }): Promise<void> {
+export interface DeletionInput {
+  playerId: number;
+  callsign: string;
+  actor: string;
+  reason: string;
+  now: number;
+}
+
+export async function deleteAccount(db: D1Database, input: DeletionInput): Promise<void> {
+  await db.batch(deleteAccountStmts(db, input));
+}
+
+/**
+ * The statements of one deletion, in order (038: the organiser's delete adds a precondition and a
+ * notice around them, in the same batch). What goes here is listed for the organiser in the delete
+ * dialog (apps/web/src/organiser/Account.tsx, `DELETION_REMOVES`): keep the two in step.
+ */
+export function deleteAccountStmts(db: D1Database, input: DeletionInput): D1PreparedStatement[] {
   const { playerId, now } = input;
-  await db.batch([
+  return [
     bumpPlayerContestsStmt(db, playerId, now),
     db
       .prepare(
@@ -48,5 +65,5 @@ export async function deleteAccount(db: D1Database, input: { playerId: number; c
     db
       .prepare('INSERT INTO audit_log (at, actor, action, target, reason) VALUES (?1, ?2, ?3, ?4, ?5)')
       .bind(now, input.actor, 'entrant.delete', input.callsign, input.reason),
-  ]);
+  ];
 }

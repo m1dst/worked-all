@@ -87,6 +87,10 @@ record the error text the service matches. If D1 behaves differently, fall back 
 instead. That would be an `INSERT` into a one-column table with a `CHECK` that fails when the
 precondition doesn't hold, written in migration 0024. The failure mode is the same.
 
+**Measured 2026-12-23 (T002, `apps/worker/test/organisers/guard-batch.test.ts`)**: on the Workers
+pool's D1, the batch rejects with "malformed JSON" and none of its statements is applied, both for
+the organiser condition and for the status condition. The fallback isn't needed.
+
 **Alternatives considered**: check-then-write only (leaves the gap); a trigger on `players`, which
 would also block the command line and the self-delete, against FR-017.
 
