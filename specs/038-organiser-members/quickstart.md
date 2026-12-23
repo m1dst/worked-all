@@ -23,7 +23,8 @@ Expected:
 - searching "G4A" shows G4ABC only, and searching G4ABC's alias shows it "(alias …)";
 - the status links show the counts, and the address keeps `?q=&status=`.
 
-Sign in as G4XYZ and open `/organiser/accounts`. Expected: "not available".
+Sign in as G4XYZ and open `/organiser/accounts`. Expected: "This page is for the club's organisers", the
+organiser area's usual "not available" message.
 
 ## 2. One account (US2)
 
@@ -58,7 +59,7 @@ On G4ABC choose Delete account.
 
 Expected:
 - the dialog names the open contest as rescored, and says the callsign stays reserved;
-- typing anything but G4ABC keeps the button refused;
+- typing anything but G4ABC and confirming says "Type G4ABC to confirm." and deletes nothing;
 - after confirming, the page shows G4ABC as deleted with "Issue a recovery code to restore it";
 - registering G4ABC again is refused;
 - the open contest's standings no longer include G4ABC once the scoring queue has run.

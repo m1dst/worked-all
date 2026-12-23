@@ -445,7 +445,7 @@ the page.
   The page must show its first page in under 2 seconds and each request must stay within 10 ms of
   CPU. If either fails, fix it before T042: an index on `players (created_at)`, or a
   `player_aliases (callsign)` lookup in place of the `LIKE` scan, in migration 0024.
-- [ ] T042 Run `npm run test:e2e`. Then walk quickstart §1–§6 against `npm run dev` and fix any
+- [X] T042 Run `npm run test:e2e`. Then walk quickstart §1–§6 against `npm run dev` and fix any
   difference between it and the contracts. Update the spec or contracts wherever the built
   behaviour deliberately differs (constitution: artifacts reflect the implementation).
 - [ ] T043 Ask the owner before each step: push the branch, open the PR (body ending with the
