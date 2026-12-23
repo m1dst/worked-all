@@ -348,6 +348,12 @@ reports it, and a rollback from B to A keeps scoring.
   Ask the owner before creating the throwaway resources if the account is near its cron-trigger
   limit (5 on Workers Free).
 
+**T036 deferred (owner, 2026-12-23)**: the account's 5 Free-plan cron triggers are in use, so no
+throwaway installation could be made. Meanwhile ADR-0041 check 4 set up and upgraded throwaway
+installations with the class, release A deployed to production with `doctor` showing the runner idle,
+and the local e2e server runs the runner (`tests/e2e/scoring-runner.spec.ts`). Production CPU per
+round (research R10) is to be read from the live `scoring_runner` log lines after release B.
+
 **Checkpoint**: SC-007 and FR-013 to FR-015 hold.
 
 ---
