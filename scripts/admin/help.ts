@@ -253,7 +253,7 @@ export const GROUPS: readonly Group[] = [
   },
   {
     name: 'scoring',
-    line: 'Rebuilds, re-scoring jobs and explanations',
+    line: 'Rebuilds, re-scoring jobs, explanations and the scoring runner switch',
     runner: 'scoring',
     commands: [
       { name: 'rebuild', args: `<contest>|--all [--apply ${R}]`, line: 'Rebuild from contacts and compare' },
@@ -262,6 +262,7 @@ export const GROUPS: readonly Group[] = [
       { name: 'step', args: '[--max <n>]', line: 'Run jobs now', writes: true },
       { name: 'explain', args: '<contest> <CALL> <fingerprint>', line: 'Why a contact counts or not' },
       { name: 'snapshot', args: '[--contest <id>]', line: 'Take rank snapshots', writes: true },
+      { name: 'runner', args: `on|off ${R}`, line: 'Switch the scoring runner on or off', writes: true },
     ],
   },
   {

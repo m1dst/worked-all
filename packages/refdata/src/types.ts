@@ -119,4 +119,10 @@ export interface JobSummary {
   outcome: string;
   ms: number;
   counts: Record<string, number>;
+  /**
+   * ADR-0041, 039: what the cron did about the scoring runner when scoring was due. `kicked`: the
+   * runner has it, so the next due job ran instead; otherwise the cron scored itself (`stuck`,
+   * `daily-limit`, `failed`, or `absent`: no binding, or the switch is off).
+   */
+  runner?: 'kicked' | 'stuck' | 'daily-limit' | 'failed' | 'absent';
 }

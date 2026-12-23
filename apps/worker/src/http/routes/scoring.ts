@@ -18,7 +18,8 @@ import { versionsInForce } from '../../refdata/contest-policy.js';
 import { createD1RefStore } from '../../refdata/d1-store.js';
 import { openContestsFor } from '../../scoring/contest-cache.js';
 import { MAX_BATCHES, RECORDS_PER_BATCH } from '../../scoring/limits.js';
-import { recordWrites, uploadsOpen } from '../../scoring/usage.js';
+import { countingD1 } from '../../scoring/counting-d1.js';
+import { recordWritesStmt, uploadsOpen } from '../../scoring/usage.js';
 import { creditFromRow } from '../../scoring/winners.js';
 
 async function bootstrap(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -99,9 +100,14 @@ async function stepOwnJob(c: RequestContext<WorkerEnv>): Promise<Response> {
   if (!job || job.player_id !== p.playerId) throw codes.fail('NOT_FOUND', 'No such scoring job.');
   await consumeLimit(c.env.DB, LIMITS.importBatch, String(p.playerId), c.now);
   const contest = await getContest(c.env.DB, job.contest_id);
-  const store = createD1RefStore(c.env.DB);
-  const r = job.status === 'done' || job.status === 'failed' ? null : await stepJob(c.env.DB, store, job, c.now);
-  if (r) await recordWrites(c.env.DB, [{ meta: { rows_written: r.rowsWritten } }], c.now);
+  // 039: the step reads through a counting D1, so its rows read go into today's ledger (FR-006).
+  const counted = countingD1(c.env.DB);
+  const store = createD1RefStore(counted.db);
+  // 039 (FR-008): the page takes the job's lease; while the runner or the cron holds it, the page
+  // gets the progress as it stands and keeps polling.
+  const stepped = job.status === 'done' || job.status === 'failed' ? null : await stepJob(counted.db, store, job, c.now, { by: 'page' });
+  const r = stepped?.skipped ? null : stepped;
+  if (r) await recordWritesStmt(c.env.DB, r.rowsWritten, c.now, 0, { rowsRead: counted.rowsRead() }).run();
   const after = (await getJob(c.env.DB, id))!;
   const period = contest ? { start: contest.row.starts_at, end: contest.row.ends_at } : { start: 0, end: 0 };
   const total = await contactsInContest(c.env.DB, p.playerId, job.contest_id, period);

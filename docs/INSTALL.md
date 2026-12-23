@@ -11,7 +11,9 @@ undoing a bad update, and fixing common problems.
 - A **GitHub account**, if you want your own copy of the code and automatic deploys.
 - Windows, macOS or Linux. On Windows, work from an upper-case drive path (`L:\…`, not `l:\…`).
 
-The installation uses one Worker and one D1 database in your account and enables nothing paid.
+The installation uses one Worker and one D1 database in your account and enables nothing paid. The
+Worker also carries one Durable Object, the scoring runner (ADR-0041), which re-scores results within a
+minute of a change. It is on the Free plan, and setup and deploy create it with no step of yours.
 A Free account allows 10 databases and 100 Workers; setup checks the database count before
 creating anything.
 

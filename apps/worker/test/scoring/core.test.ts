@@ -75,9 +75,9 @@ describe('usage guard', () => {
     await recordWritesStmt(db(), 0, T).run();
     expect(await uploadsOpen(db(), T)).toEqual({ open: false, resumesAt: nextMidnight(T) });
     expect(nextMidnight(T)).toBe(Date.UTC(2027, 0, 11) / 1000);
-    expect(await scoringMayRun(db(), T)).toBe(true);
+    expect((await scoringMayRun(db(), T)).ok).toBe(true);
     await recordWritesStmt(db(), 20_000, T).run();
-    expect(await scoringMayRun(db(), T)).toBe(false);
+    expect((await scoringMayRun(db(), T)).ok).toBe(false);
     expect(await uploadsOpen(db(), T + 86_400)).toEqual({ open: true });
     expect(await db().prepare('SELECT uploads FROM usage_daily').first()).toEqual({ uploads: 1 });
   });

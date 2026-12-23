@@ -26,6 +26,15 @@ let nextIp = 1;
 export function client(opts: { ip?: string; now?: number; env?: Partial<WorkerEnv> } = {}) {
   let cookie = '';
   const ip = opts.ip ?? `198.18.${Math.floor(nextIp / 250)}.${(nextIp++ % 250) + 1}`;
+  /**
+   * 039: the scoring runner's binding is left out unless a test passes it in `env`, so a write here
+   * doesn't set the real runner scoring in the background (scoring-wake.test.ts passes it).
+   */
+  const workerEnv = (): WorkerEnv => {
+    const e: WorkerEnv = { ...(env as unknown as WorkerEnv), ...c.envOverrides };
+    if (!('SCORING_RUNNER' in c.envOverrides)) delete e.SCORING_RUNNER;
+    return e;
+  };
   const c = {
     now: opts.now ?? T0,
     ip,
@@ -42,7 +51,7 @@ export function client(opts: { ip?: string; now?: number; env?: Partial<WorkerEn
       if (cookie) headers.Cookie = cookie;
       const ctx = createExecutionContext();
       const request = new Request(`https://wa.test/api/v1${path}`, { method, headers }) as Request<unknown, IncomingRequestCfProperties>;
-      const res = await worker.fetch(request, { ...(env as unknown as WorkerEnv), ...c.envOverrides }, ctx);
+      const res = await worker.fetch(request, workerEnv(), ctx);
       await waitOnExecutionContext(ctx);
       return { status: res.status, headers: res.headers, bytes: new Uint8Array(await res.arrayBuffer()) };
     },
@@ -56,7 +65,7 @@ export function client(opts: { ip?: string; now?: number; env?: Partial<WorkerEn
       }
       const ctx = createExecutionContext();
       const request = new Request(`https://wa.test/api/v1${path}`, init) as Request<unknown, IncomingRequestCfProperties>;
-      const res = await worker.fetch(request, { ...(env as unknown as WorkerEnv), ...c.envOverrides }, ctx);
+      const res = await worker.fetch(request, workerEnv(), ctx);
       await waitOnExecutionContext(ctx);
       for (const set of res.headers.getSetCookie?.() ?? []) {
         const [pair] = set.split(';');

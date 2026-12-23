@@ -2,6 +2,7 @@
 import { createApiHandler, Router } from '@sdarc/radio-kit/http';
 import type { WorkerEnv } from '../env.js';
 import { TEST_CLOCK_HEADER } from '../identity.js';
+import { wakeScoring, wakesAfter } from '../scoring/wake.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerClubRoutes } from './routes/club.js';
 import { registerConfigRoutes } from './routes/config.js';
@@ -54,7 +55,21 @@ export function buildRouter(): Router<WorkerEnv> {
 }
 
 let handler: ((request: Request, env: WorkerEnv, ctx: ExecutionContext) => Promise<Response>) | null = null;
-export function handleApi(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
+export async function handleApi(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
   handler ??= createApiHandler<WorkerEnv>({ prefix: API_PREFIX, router: buildRouter(), testClockHeader: TEST_CLOCK_HEADER });
-  return handler(request, env, ctx);
+  const response = await handler(request, env, ctx);
+  // 039 (FR-001, research R2): a write that may have queued re-scoring wakes the runner, after the
+  // response and with the request's clock (the router has no middleware, so it is done here).
+  const path = new URL(request.url).pathname.slice(API_PREFIX.length) || '/';
+  if (wakesAfter(request.method, path, response.status)) wakeScoring(env, ctx, requestNow(request, env));
+  return response;
+}
+
+/** The request's clock, as the kit's handler reads it: the test clock only in the test environment. */
+function requestNow(request: Request, env: WorkerEnv): number {
+  if (env.ENVIRONMENT === 'test') {
+    const t = Number(request.headers.get(TEST_CLOCK_HEADER));
+    if (Number.isInteger(t) && t > 0) return t;
+  }
+  return Math.floor(Date.now() / 1000);
 }

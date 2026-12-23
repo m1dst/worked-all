@@ -347,7 +347,10 @@ check the history entries and the explanation of a counted, a duplicate and a no
   organiser's local `npm run scoring -- step` or rebuild applies them at once. (Revised twice: in
   planning, research R8, from 200,000 contacts × 20 contests; and after the 005 T050 bench, from
   300,000, which needs about 1,040 re-checks per 5-minute step while a step fits 500 cold or 1,000
-  warm within 10 ms.)
+  warm within 10 ms.) **Superseded by spec 039** (ADR-0041, the scoring runner): a change re-checking
+  20,000 contacts is applied within 1 minute and 200,000 within 15 minutes (039 SC-002), and at least
+  1,000,000 re-checks within 24 hours, within 2,500,000 rows read a day (039 SC-003). The figures above
+  remain what an installation without the runner gets, since the cron then scores alone.
 - **SC-006**: Every upload part and scheduled step stays within 10 ms CPU and 45 database queries,
   measured in the Workers runtime, including a cold start, with measurements recorded in
   `docs/FREE_TIER_BUDGET.md`.

@@ -103,6 +103,32 @@ describe('replace', () => {
     await expectRebuildEqual('wae-2027', pid, c.now);
   });
 
+  it('039 T014: the page steps under its own lease, and leaves a job the runner holds alone', async () => {
+    const { importId } = await upload(c, shorter, { mode: 'replace', replaceContests: ['wae-2027'] });
+    const f = await c.post(`/imports/${importId}/finish`, { contest: 'wae-2027' });
+    const job = f.json.contest.job.id as number;
+    const row = () =>
+      env.DB.prepare('SELECT status, contacts_done, cursor, leased_by, leased_until FROM scoring_jobs WHERE id = ?1')
+        .bind(job)
+        .first<Record<string, unknown>>();
+    await env.DB.prepare("UPDATE scoring_jobs SET leased_by = 'runner', leased_until = ?2 WHERE id = ?1")
+      .bind(job, c.now + 30)
+      .run();
+    const before = await row();
+    const held = await c.post(`/scoring-jobs/${job}/step`, {});
+    expect(held.status).toBe(200);
+    expect(Object.keys(held.json).sort()).toEqual(['contactsDone', 'contactsTotal', 'status']);
+    expect(held.json).toMatchObject({ status: before!.status, contactsDone: before!.contacts_done });
+    expect(await row()).toEqual(before);
+
+    await env.DB.prepare('UPDATE scoring_jobs SET leased_by = NULL, leased_until = NULL WHERE id = ?1').bind(job).run();
+    const stepped = await c.post(`/scoring-jobs/${job}/step`, {});
+    expect(stepped.status).toBe(200);
+    const after = (await row())!;
+    if (stepped.json.status === 'done') expect(after).toMatchObject({ leased_by: null, leased_until: null });
+    else expect(after).toMatchObject({ leased_by: 'page', leased_until: c.now + 60 });
+  });
+
   it("refuses another entrant's job and a contest not taking uploads", async () => {
     const { importId } = await upload(c, shorter, { mode: 'replace', replaceContests: ['wae-2027'] });
     const f = await c.post(`/imports/${importId}/finish`, { contest: 'wae-2027' });

@@ -725,12 +725,83 @@ Deploy asks nothing. In order, it:
 
 If anything fails after step 2, it prints the two commands that undo it: `wrangler rollback`
 for the site's code, and a time-travel restore to the bookmark for the database (see
-[Restoring](#restoring) below). `npm run deploy -- --dry-run` checks an update builds without
-publishing anything or signing in.
+[Restoring](#restoring) below). `wrangler rollback` can't go back past the release that added
+the scoring runner; see [Scoring runner](#scoring-runner) for what to do instead.
+`npm run deploy -- --dry-run` checks an update builds without publishing anything or signing in.
 
 If the club has set up automatic deploys, every change merged to `main` is deployed this way by
 GitHub ([CI.md](CI.md)). To check the live site at any time, run `npm run doctor`. The installation
 guide covers setup, custom domains and troubleshooting: [INSTALL.md](INSTALL.md).
+
+## Scoring runner
+
+The **scoring runner** re-scores results after a change: an organiser's adjustment, an amendment, a
+country file, a members list, an upload that replaces a log. It is a Cloudflare Durable Object
+inside the site's Worker (ADR-0041). A change wakes it, and it works in rounds about a second
+apart until nothing is left, so a change shows within a minute and a large re-score within minutes.
+Results, the queue and the daily counts stay in the database; the runner keeps only when it last
+ran. Setup and deploy create it: there is nothing to install.
+
+If the runner can't do the work, the 5-minute scheduled run scores as it did before the runner
+came, a step at a time. Nothing queued is lost; it is only slower.
+
+### What `doctor` says
+
+`npm run doctor` has a **Scoring runner** line:
+
+| State | Meaning | What to do |
+|---|---|---|
+| idle | Nothing is queued. | Nothing. |
+| working | Work is queued and rounds are running. The line shows the last round, what is queued, and today's rounds and rows read. | Nothing. |
+| paused | Today's limit is used: 2.5 million rows read by scoring, or 90,000 rows written. | Nothing: it resumes at 00:00 UTC. |
+| out of rounds | The runner has used its 20,000 rounds for today. | Nothing: the scheduled run scores until 00:00 UTC. |
+| switched off | Someone turned the runner off (the line says who, when and why). | `npm run scoring -- runner on --reason "…"` when it should run again. |
+| stuck | Work has been queued for a while with no round since. | `npm run deploy`. If it stays stuck, turn the runner off and report it; the scheduled run scores meanwhile. |
+| not deployed | The live site has no runner (an older deploy). | `npm run deploy`. |
+
+If the Cloudflare token can't read the Worker's settings, the line works from the database alone and
+says so.
+
+### The switch
+
+```text
+npm run scoring -- runner off --reason "investigating slow rounds"
+npm run scoring -- runner on --reason "fixed"
+```
+
+Off, nothing wakes the runner and the scheduled run scores alone, every 5 minutes. A round already
+set to run checks the switch and stops. Each change is in the audit log with its reason. Add
+`--env remote` for the live site, as for the other admin commands.
+
+### Rolling back
+
+Cloudflare doesn't let `wrangler rollback` go back past the deploy that added the runner (release A
+of spec 039). Going back to a release after that one works as usual. If the runner itself is the
+problem:
+
+1. turn it off with the switch above, so the scheduled run scores alone; then
+2. deploy a fix forward (`npm run deploy`).
+
+A rollback to a release before the runner's wake-ups (release B) leaves the class in place and the
+scheduled run scoring alone, so scoring continues.
+
+### What to look for in the logs
+
+The Worker's logs (`npx wrangler tail`, or the dashboard) carry one `scoring_runner` line a round,
+with counts only, never a callsign:
+
+```json
+{"event":"scoring_runner","outcome":"job-step","steps":1,"mapped":15000,"queries":31,"rowsRead":30500,"cpuMs":95,"again":true,"invocations":12}
+```
+
+- `outcome` is the round's last step (`job-step`, `job-done`, `scanned`, `idle`), or `paused`, `off`,
+  `daily-limit` or `error`. Repeated `error` lines mean the round is failing: the runner retries a
+  minute later, and after 15 minutes the scheduled run takes over.
+- `scoring_runner_wake_failed` and `scoring_runner_kick_failed` mean a request or the scheduled run
+  couldn't reach the runner. Now and then is harmless. Many in a row, with work queued, is what
+  `doctor` reports as stuck.
+- The scheduled run's own `refdata_jobs` line has `runner`: `kicked` when the runner has the work,
+  or `stuck`, `daily-limit`, `failed` or `absent` when the scheduled run scored itself.
 
 ## The club's look: logo, website and footer
 

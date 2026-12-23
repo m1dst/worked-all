@@ -76,6 +76,8 @@ export const AUDIT_ACTIONS = [
   'qrz.check',
   'qrz.pause',
   'qrz.rotate',
+  // 039 (data-model.md): the scoring runner switch; detail has the old and new value
+  'scoring.runner.set',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

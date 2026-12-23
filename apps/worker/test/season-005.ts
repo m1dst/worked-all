@@ -34,7 +34,7 @@ export async function applyCountry(text: string, now: number): Promise<void> {
 /** Runs the scheduled scoring step until there is nothing left; returns the number of steps. */
 export async function runScoringUntilIdle(now: number): Promise<number> {
   for (let i = 1; i <= 500; i++) {
-    const r = await scoringStep(env.DB, store(), now);
+    const r = await scoringStep(env.DB, now);
     if (!r.again) return i;
   }
   throw new Error('scoring did not finish in 500 steps');
@@ -42,7 +42,13 @@ export async function runScoringUntilIdle(now: number): Promise<number> {
 
 export const SEASON_END = NOW + 3600;
 
-export async function scriptedSeason(): Promise<void> {
+/** The season, scored by the cron's step until idle. (No parameters: tests pass it to `beforeEach`.) */
+export function scriptedSeason(): Promise<void> {
+  return scriptedSeasonWith(runScoringUntilIdle);
+}
+
+/** The season, with `drain` scoring what it queued: 039 T026 passes the scoring runner. */
+export async function scriptedSeasonWith(drain: (now: number) => Promise<unknown>): Promise<void> {
   await setupWae(['G4OED', 'M1DST', 'G4DEL'], { invited: [{ value: 'M1DST', group: 'SWINDON' }] });
   const { c: g } = await registerAs('G4OED', { now: NOW });
   const { c: m } = await registerAs('M1DST', { now: NOW });
@@ -82,5 +88,5 @@ export async function scriptedSeason(): Promise<void> {
   });
   await deleteAccount(env.DB, { playerId: await playerId('G4DEL'), callsign: 'G4DEL', actor: 'organiser:test', reason: 'asked', now: NOW + 70 });
 
-  await runScoringUntilIdle(SEASON_END);
+  await drain(SEASON_END);
 }
