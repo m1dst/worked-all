@@ -77,6 +77,28 @@ All's product data, not shared auth (constitution VI).
 (SC-007). The list makes 2 queries, the account page about 9 run in parallel, and each write 1–2
 queries plus one batch. The main chunk grows by at most 1 KB; the new pages are lazy chunks.
 
+Measured 2026-12-23 (T041):
+
+- **Bundle.** The main chunk is 112,133 bytes gzipped on main (de9cdd8) and 112,269 with 038, so
+  it grows by 136 bytes. The new lazy chunks are `Account` 2.6 KB, `Accounts` 1.7 KB and
+  `accounts-api` 0.5 KB gzipped. The largest chunk is still `score` at 130.1 KB, under 200 KB.
+- **SC-007**, with `npm run dev` and 5,001 accounts (5,000 seeded with sessions, 200 aliases, 50
+  suspended, 50 deleted). `GET /organiser/accounts`, five runs each, page 1:
+
+  | Request | Median end to end | Worker time per request |
+  |---|---|---|
+  | no filter | 16 ms | 6–8 ms |
+  | `q=G4` (1,000 matches) | 16 ms | 7–10 ms |
+  | `q=HCA/P` (an alias match) | 18 ms | 7–9 ms |
+  | `status=deleted` | 18 ms | 7–8 ms |
+
+  The Worker's time comes from the dev log's `ms`, which is wall time, local D1 included. Local
+  dev doesn't report CPU separately, so this is an upper bound for CPU, and it stays within
+  10 ms. One account's page (`GET /organiser/accounts/:callsign`, about nine queries in parallel)
+  took 10–12 ms of wall time. Its CPU is lower, but it wasn't measured separately.
+- The Accounts page shows its first rows 248 ms after navigation (median of five, each in a new
+  browser context), against the 2-second target. No index was needed.
+
 **Constraints**:
 
 - 10 ms CPU and 50 queries per request.

@@ -411,7 +411,7 @@ the page.
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T038 [P] Create `tests/e2e/accounts.spec.ts` with the helpers in `tests/e2e/helpers.ts` (the
+- [X] T038 [P] Create `tests/e2e/accounts.spec.ts` with the helpers in `tests/e2e/helpers.ts` (the
   organiser CLI runner and sign-in helpers), covering quickstart §1–§5 end to end:
   - list and search, then open G4ABC;
   - suspend, and check G4ABC's other browser context is signed out; restore;
@@ -419,17 +419,17 @@ the page.
   - delete, and check registration is refused;
   - axe, target size and no horizontal overflow at 320 px on both pages, in light and dark themes,
     as `tests/e2e/activity.spec.ts` does.
-- [ ] T039 [P] Write `docs/decisions/0042-organisers-moderate-accounts.md` in the existing ADRs'
+- [X] T039 [P] Write `docs/decisions/0042-organisers-moderate-accounts.md` in the existing ADRs'
   format:
   - context: 024's scope, and the owner's request of 2026-12-23;
   - decision: Accounts in the site, one service for the site and the CLI, the guard inside the
     batch (with T002's measured result);
   - consequences, including research R11's open question about the last organiser deleting their
     own account.
-- [ ] T040 [P] Update `docs/OPERATIONS.md`: beside the `entrants suspend|restore|delete` commands,
+- [X] T040 [P] Update `docs/OPERATIONS.md`: beside the `entrants suspend|restore|delete` commands,
   name the organiser site's Accounts page as the alternative and note the new notices. Update
   `docs/TRACEABILITY.md` with 038's FR-001–FR-017 and SC-001–SC-007 mapped to the tests above.
-- [ ] T041 Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` in the
+- [X] T041 Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` in the
   worktree. Record in plan.md's Performance Goals the main chunk's size before and after, and the
   new chunks' sizes, as 037 did. The main chunk must grow by at most 1 KB.
 
