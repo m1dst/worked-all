@@ -70,9 +70,10 @@ checked 2026-12-23):
 
 The ADR becomes Accepted, and the constitution amendment is merged, only after:
 
-1. **CPU on Free, measured.** A throwaway Worker on a Free account, with an alarm that does 50 ms of
-   CPU work, shows whether alarms get 10 ms or 30 s. The result and date are recorded in
-   `docs/FREE_TIER_BUDGET.md`.
+1. **CPU on Free, measured.** Done 2026-12-23 (`docs/FREE_TIER_BUDGET.md`, "Durable Object CPU on
+   the Free plan"): alarms and RPC calls get the 30 s default. An alarm ran 11.4 s of CPU on its
+   first attempt, and an RPC call was stopped at 32 s, while the Worker itself failed at about 2 s.
+   Decision 5's first case applies.
 2. **D1 from the object.** The same spike reads and writes D1 through the object's `env.DB`.
 3. **Capacity, measured.** A bench like `rescore-capacity.bench-test.ts`, driven through the object
    in workerd, gives maps a day and invocations a day. SC-005 is restated from it.
@@ -81,8 +82,8 @@ The ADR becomes Accepted, and the constitution amendment is merged, only after:
    version in use needs it) on a fresh fork and on an existing installation, with no data touched.
    If any of this is generic, it goes into radio-kit first (Principle VI).
 
-If check 1 shows 10 ms, the decision still stands, but it should be weighed against the
-alternative of a cron every minute (below), which gets part of the gain with no new product.
+Check 1 showed 30 s, not 10 ms, so the object can run far larger steps than the cron, and the cron
+every minute (below) is no longer a close alternative.
 
 ## Consequences
 

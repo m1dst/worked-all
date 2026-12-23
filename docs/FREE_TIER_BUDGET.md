@@ -609,6 +609,34 @@ far over the 10 ms a request may use, so the Worker only hands over pages (ADR-0
 
 Measured 2026-12-15.
 
+## Durable Object CPU on the Free plan, measured (ADR-0041 check 1)
+
+Cloudflare's Durable Objects limits page (modified 2026-12-22) gives 30 s of CPU per request with
+no plan qualifier, but its FAQ says Durable Objects share the Workers per-invocation limits (10 ms
+on Free). A throwaway Worker on this installation's Free account (`worked-all-do-cpu-spike`,
+deployed and deleted 2026-12-23) settled it. Each request ran a fixed number of xorshift rounds;
+the CPU times are Cloudflare's own, from `wrangler tail`.
+
+| Invocation | CPU (ms) | Outcome |
+|---|---|---|
+| Worker `fetch` | 9–16 | ok |
+| Worker `fetch` | 213–235 | ok (over the documented 10 ms: occasional leeway, not designed to) |
+| Worker `fetch` | 1,804–2,020 | `exceededCpu` (error 1102), 3 of 3 |
+| Durable Object RPC | 226–3,349 | ok |
+| Durable Object RPC | 26,269 | ok |
+| Durable Object RPC | 32,000 | `exceededCpu` (error 1101 to the caller) |
+| **Durable Object alarm** | 8, 2,139, **11,433** | **ok, first attempt, no retries** |
+
+- **A Durable Object gets the 30 s default on the Free plan, alarms included.** The 10 ms limit
+  applies to the Worker's own invocations only.
+- **The Free plan accepted a SQLite-backed class** declared with the `migrations` form
+  (`new_sqlite_classes`) under Wrangler 4.170.0.
+- **A busy object delays calls to it.** While an alarm ran 2.1 s of CPU, an RPC call on another
+  instance took 2.2 s instead of milliseconds, so it seems to have waited for the same isolate.
+  ADR-0041's 1 s of CPU per alarm bounds how long a `kick()` can wait.
+
+Not yet measured: D1 from the object (check 2) and re-score capacity through it (check 3).
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -628,6 +656,9 @@ Measured 2026-12-15.
 
 ## History
 
+- 2026-12-23: ADR-0041 check 1 (section above): on the Free plan a Durable Object's RPC and alarm
+  invocations get the 30 s default CPU limit (alarm ok at 11.4 s; RPC stopped at 32 s), not the
+  Worker's 10 ms.
 - 2026-12-13: 032 QRZ logbook sync (section above): at most 2 QRZ requests a run; 100 kept keys a
   day are pulled at most 34 minutes late; one `qrz_records` row per pulled contact.
 - 2026-12-13: 031 weekly newsletter (section above): about 9,300 rows read per gather for 300
