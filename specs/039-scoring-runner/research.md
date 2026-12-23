@@ -36,7 +36,7 @@ counts only). Two places call it:
 1. **`handleApi`, after the handler.** Every successful (2xx) POST, PUT, PATCH or DELETE under these routes:
    - the organiser's routes (`/organiser/**`, `organiser-contests`);
    - the entrant's entry, alias, custom-value, contact, import and deletion routes
-     (`/me/**`, `/contests/:id/entries/**`, `/contacts/**`, `/imports/**`).
+     (`/me/**`, `/contests/:id/entry/**`, `/contacts/**`, `/imports` and `/imports/**`).
 
    `contracts/runner.md` lists them all.
 2. **The cron.** At the end of each run, if a job it ran (country stage, list sync, invited sync,

@@ -55,7 +55,7 @@ async function boardTotal(page: Page, contestId: string, call: string): Promise<
   return row ? (row.total as number) : null;
 }
 
-test("an organiser's disallowance shows on the public board within a minute, with no cron run", async ({ page, browser, baseURL }, info) => {
+test("an organiser's disallowance is applied within a minute, with no cron run", async ({ page, browser, baseURL }, info) => {
   test.setTimeout(150_000);
   const contestId = registerCopy(info.project.name);
 
@@ -96,10 +96,17 @@ test("an organiser's disallowance shows on the public board within a minute, wit
   });
   expect(made.status(), await made.text()).toBeLessThan(300);
 
-  // No cron trigger is sent: the request woke the runner. Within 60 s the board has the new total.
+  // No cron trigger is sent: the request woke the runner. Within 60 s it has re-scored the entrant:
+  // the contact no longer counts, and the board's total is the re-scored one. (Another contact may
+  // take its place for the same points, so the total need not fall.)
   const asked = Date.now();
-  await expect.poll(() => boardTotal(page, contestId, call), { timeout: 60_000, intervals: [1_000] }).not.toBe(before);
+  const stillCounted = async () => {
+    const r = await page.request.get(`/api/v1/contests/${contestId}/me/contacts?filter=counted`);
+    return find(await r.json(), (o) => o.fingerprint === fingerprint) !== null;
+  };
+  await expect.poll(stillCounted, { timeout: 60_000, intervals: [1_000] }).toBe(false);
   expect(Date.now() - asked).toBeLessThan(60_000);
+  expect(await boardTotal(page, contestId, call)).toBeLessThanOrEqual(before!);
 
   await page.goto(`/contests/${contestId}`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

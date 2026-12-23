@@ -112,7 +112,7 @@ all three, so they are correct even before the runner steps.
 
 ### Job lease (FR-008; research R3)
 
-- [ ] T011 [P] Write failing tests in `apps/worker/test/scoring-lease.test.ts`.
+- [X] T011 [P] Write failing tests in `apps/worker/test/scoring-lease.test.ts`.
   - `claimJob` takes a free job and refuses a job with a live lease held by another
     (`leased_until > now`). It takes an expired one, and renews the caller's own lease.
   - `stepJob` with a refused claim returns `{ skipped: true }` and changes nothing.
@@ -122,7 +122,7 @@ all three, so they are correct even before the runner steps.
     job `failed`.
   - `nextActiveJob(db, now)` skips a job with a live lease and returns the next one.
   - `createJobsStmts` restarting an active job clears its lease.
-- [ ] T012 Implement the lease in `apps/worker/src/scoring/jobs.ts` to contracts/runner.md:
+- [X] T012 Implement the lease in `apps/worker/src/scoring/jobs.ts` to contracts/runner.md:
   - `LeaseHolder`;
   - `JOB_LEASE_SECONDS = 60` in `apps/worker/src/scoring/limits.ts`;
   - `claimJob` as `UPDATE … RETURNING`;
@@ -132,10 +132,10 @@ all three, so they are correct even before the runner steps.
   - the lease reset in `createJobsStmts`.
 
   Port the spike's `StepOptions { maxContacts, cpuMs }` here as well.
-- [ ] T013 Pass `by` through `apps/worker/src/scoring/scheduled.ts` (`scoringStep(db, store, now,
+- [X] T013 Pass `by` through `apps/worker/src/scoring/scheduled.ts` (`scoringStep(db, store, now,
   opts & { by })`). The cron and `npm run scoring -- step` (`scripts/scoring/commands.ts`) pass
   `'cron'`. Update `apps/worker/test/scoring-jobs.test.ts` and `jobs.test.ts` call sites.
-- [ ] T014 Write a failing test, then implement the page's lease in `stepOwnJob`
+- [X] T014 Write a failing test, then implement the page's lease in `stepOwnJob`
   (`apps/worker/src/http/routes/scoring.ts`).
   - The route steps with `by: 'page'`.
   - When the job is held by the runner or the cron, it returns the progress body without a step.
@@ -144,7 +144,7 @@ all three, so they are correct even before the runner steps.
 
 ### Read guard and ledger mirror (FR-006, FR-015; research R4, R5)
 
-- [ ] T015 [P] Write failing tests in `apps/worker/test/scoring/usage.test.ts`. If the folder holds
+- [X] T015 [P] Write failing tests in `apps/worker/test/scoring/usage.test.ts`. If the folder holds
   no such file, create it.
   - `recordWritesStmt` adds `rowsRead` to `scoring_rows_read`. With `round: true` it adds 1 to
     `runner_rounds` and sets `runner_last_at = MAX(runner_last_at, now)`. It is still one
@@ -153,13 +153,13 @@ all three, so they are correct even before the runner steps.
     `scoring_rows_read >= 2,500,000`, and `{ ok: false, reason: 'writes' }` at
     `rows_written >= 90,000`. It also returns the `scoring.runner` setting (`'on'` when missing).
   - `pruneUsageStmt` is unchanged.
-- [ ] T016 Implement this in `apps/worker/src/scoring/usage.ts`, with
+- [X] T016 Implement this in `apps/worker/src/scoring/usage.ts`, with
   `SCORING_READS_PER_DAY = 2_500_000` in `apps/worker/src/scoring/limits.ts`. Update the callers of
   `scoringMayRun` for its new return shape.
-- [ ] T017 Extend `countingD1` in `apps/worker/src/scoring/runner.ts` to sum `meta.rows_read` from
+- [X] T017 Extend `countingD1` in `apps/worker/src/scoring/runner.ts` to sum `meta.rows_read` from
   `all`, `run`, `first` and `batch` results, alongside the query count. Add a unit test in
   `scoring-runner.test.ts` comparing the sum with D1's own meta on a known query.
-- [ ] T018 Make every scoring step record its rows read.
+- [X] T018 Make every scoring step record its rows read.
   - `scoringStep` wraps its D1 in `countingD1` and passes the step's `rowsRead` into the
     `recordWrites` call it already makes.
   - `stepOwnJob` does the same.
@@ -179,10 +179,10 @@ all three, so they are correct even before the runner steps.
 **Independent test**: on a local installation, disallow one contact. The public board changes
 within 60 s with no cron tick.
 
-- [ ] T019 [P] [US1] Write failing tests in `apps/worker/test/scoring-wake.test.ts`.
+- [X] T019 [P] [US1] Write failing tests in `apps/worker/test/scoring-wake.test.ts`.
   - `wakesAfter(method, path, status)` is true for POST, PUT, PATCH and DELETE with a 2xx status
-    under each prefix in contracts/runner.md (`/organiser/`, `/me/`, `/contests/:id/entries`,
-    `/contacts/`, `/imports/`, `/scoring-jobs/`). It is false for GET, for 4xx and 5xx, and for
+    under each prefix in contracts/runner.md (`/organiser/`, `/me/`, `/contests/:id/entry`,
+    `/contacts/`, `/imports`, `/scoring-jobs/`). It is false for GET, for 4xx and 5xx, and for
     `/auth/` and `/public/`.
   - The route coverage test lists `buildRouter()`'s registered routes that queue re-scoring and
     checks each one is covered by `wakesAfter`. The routes that queue are those whose handler
@@ -192,13 +192,13 @@ within 60 s with no cron tick.
     only from a route module under a covered prefix, from `refdata/jobs.ts` (the cron), from
     `scoring/` itself, or from `rerun/`, which is reached through `/organiser/`. Any other caller
     fails, with its path.
-- [ ] T020 [US1] Implement `apps/worker/src/scoring/wake.ts`.
+- [X] T020 [US1] Implement `apps/worker/src/scoring/wake.ts`.
   - `WAKE_PREFIXES` and `wakesAfter`.
   - `wakeScoring(env, ctx, now)`, which does nothing without a binding and otherwise calls
     `ctx.waitUntil(scoringRunner(env)!.kick(now).catch(...))`.
   - A failed kick logs `{"event":"scoring_runner_wake_failed"}` only, with no message, callsign or
     path (constitution VII).
-- [ ] T021 [US1] Call the wake in `handleApi` (`apps/worker/src/http/app.ts`). After the handler
+- [X] T021 [US1] Call the wake in `handleApi` (`apps/worker/src/http/app.ts`). After the handler
   resolves, call `wakeScoring` when `wakesAfter(request.method, path, response.status)`, where the
   path is the URL path after `/api/v1`. Use the request's clock the way the handler does (the test
   clock header when allowed).
@@ -207,7 +207,7 @@ within 60 s with no cron tick.
   - Test that a 4xx response does not arm it.
   - Test that a kick that throws, from a stub forced to fail, still gives the route's own 2xx
     response.
-- [ ] T022 [US1] Write `tests/e2e/scoring-runner.spec.ts`. As an organiser on the e2e server,
+- [X] T022 [US1] Write `tests/e2e/scoring-runner.spec.ts`. As an organiser on the e2e server,
   disallow one contact of a fixture entrant. With no cron trigger, the public board shows the
   entrant's new total within 60 s (SC-001). Also run axe on the board, as the other e2e specs do.
 
@@ -224,7 +224,7 @@ with results identical to a rebuild.
 **Independent test**: queue a re-score touching 20,000 contacts. It completes within 60 s, and its
 results equal a full rebuild.
 
-- [ ] T023 [P] [US2] Write failing tests in `apps/worker/test/scoring-runner.test.ts` for the round
+- [X] T023 [P] [US2] Write failing tests in `apps/worker/test/scoring-runner.test.ts` for the round
   in contracts/runner.md.
   - Under `scoring.runner = off` a round steps nothing and arms no alarm.
   - At either guard, a round's outcome is `paused`, it arms no alarm, and it clears `kickedAt`.
@@ -234,31 +234,31 @@ results equal a full rebuild.
   - The log line has exactly the fields in contracts/runner.md and no callsign. Capture
     `console.log`.
   - A round with an empty queue makes at most 3 queries.
-- [ ] T024 [US2] Implement the round in `apps/worker/src/scoring/runner.ts` to contracts/runner.md:
+- [X] T024 [US2] Implement the round in `apps/worker/src/scoring/runner.ts` to contracts/runner.md:
   - steps 1 to 6;
   - the switch and the guard from `scoringMayRun`'s one query;
   - steps taken with `by: 'runner'`;
   - the mirror folded into the last step's ledger statement, or one upsert when nothing stepped;
   - `rowsRead` and `cpuMs` in the log line. `cpuMs` is the wall time of the round's work: in
     workerd that is the CPU spent between I/O, the closest available measure.
-- [ ] T025 [US2] Port the cron kick from the spike into `apps/worker/src/refdata/jobs.ts`.
+- [X] T025 [US2] Port the cron kick from the spike into `apps/worker/src/refdata/jobs.ts`.
   - While scoring is due, kick, and on `running` set `scoring = false` so the next due job runs.
   - Add the `JobSummary.runner` values `kicked | stuck | daily-limit | failed | absent` in
     `packages/refdata/src/types.ts`.
   - Kick once more at the end of a run whose job left a pending `rescore_requests` row or an active
     `scoring_jobs` row. Check with one `SELECT EXISTS` query, only after country-stage, list-sync,
     invited-sync, QRZ and restore jobs.
-- [ ] T026 [US2] Write `apps/worker/test/scoring-runner-equivalence.test.ts` (SC-005). Run
+- [X] T026 [US2] Write `apps/worker/test/scoring-runner-equivalence.test.ts` (SC-005). Run
   `scriptedSeason()` from `season-005.ts` with the cron replaced by `kick` plus `settle()`. Then
   `compareResults(storedContest(...), rebuildContest(...))` must be equal for every contest the
   season creates. Repeat it with a country file applied mid-queue.
-- [ ] T027 [P] [US2] Extend `apps/worker/bench/runner-capacity.bench-test.ts`.
+- [X] T027 [P] [US2] Extend `apps/worker/bench/runner-capacity.bench-test.ts`.
   - Cases for 20,000 and 200,000 contacts. Assert completion within 60 s and 15 min of simulated
     rounds, where each round costs its measured time plus 1 s.
   - Assert at most 40 queries a round.
   - Assert that rows read are counted and match the summed `meta.rows_read`.
   - Print the figures for `docs/FREE_TIER_BUDGET.md`.
-- [ ] T028 [US2] Add the pace to `npm run scoring -- requests` in `scripts/scoring/commands.ts`, to
+- [X] T028 [US2] Add the pace to `npm run scoring -- requests` in `scripts/scoring/commands.ts`, to
   contracts/ops.md and research R9:
   - the runner's pace, from today's `scoring_rows_read` and `SCORING_READS_PER_DAY`, when the
     installation has the binding and the switch is on;
@@ -278,7 +278,7 @@ results equal a full rebuild.
 **Independent test**: make the runner unreachable, stuck, out of rounds and switched off in turn.
 Queued work still completes through the cron each time.
 
-- [ ] T029 [P] [US3] Write failing fallback tests in `apps/worker/test/cron-005.test.ts`, extending
+- [X] T029 [P] [US3] Write failing fallback tests in `apps/worker/test/cron-005.test.ts`, extending
   the spike's `cronOnly()` cases.
   - **Kick throws** (a stub forced to fail): `runner: 'failed'`, and the cron steps.
   - **Woken over 900 s ago with no step**: `stuck`, and the cron steps.
@@ -289,9 +289,9 @@ Queued work still completes through the cron each time.
   - **A runner paused by the read guard**: not stuck the next morning, and the cron does not step
     while the guard holds.
   - In each case every queued request completes, with the same results as a rebuild.
-- [ ] T030 [US3] Make T029 pass in `apps/worker/src/refdata/jobs.ts`. Read the switch with the job
+- [X] T030 [US3] Make T029 pass in `apps/worker/src/refdata/jobs.ts`. Read the switch with the job
   chooser's existing settings read, or folded into `scoringMayRun`, with no new query.
-- [ ] T031 [P] [US3] Write failing tests in `scripts/scoring/commands.test.ts` for
+- [X] T031 [P] [US3] Write failing tests in `scripts/scoring/commands.test.ts` for
   `npm run scoring -- runner on|off --reason "…"`.
   - It requires a reason.
   - It writes `scoring.runner` and one `audit` row (`scoring.runner.set`, with the old value, the
@@ -299,7 +299,7 @@ Queued work still completes through the cron each time.
   - It prints the state line from contracts/ops.md.
   - Setting the current value again changes nothing and writes no audit row.
   - It accepts `--as` and `--env remote` as the other admin commands do.
-- [ ] T032 [US3] Implement `runner on|off` in `scripts/scoring/commands.ts`, using `auditStmt` from
+- [X] T032 [US3] Implement `runner on|off` in `scripts/scoring/commands.ts`, using `auditStmt` from
   `apps/worker/src/refdata/audit.ts` and the settings writer in `apps/worker/src/settings.ts`. Add it
   to the usage string and to `scripts/admin/help.ts`.
 
@@ -316,18 +316,18 @@ documented rollback works.
 **Independent test**: a fresh fork and an upgraded installation both have a working runner, `doctor`
 reports it, and a rollback from B to A keeps scoring.
 
-- [ ] T033 [P] [US5] Write failing tests in `scripts/ops/doctor.node.test.ts` for the
+- [X] T033 [P] [US5] Write failing tests in `scripts/ops/doctor.node.test.ts` for the
   **Scoring runner** line. Cover each state in contracts/ops.md (idle, working, paused, out of
   rounds, switched off, stuck, not deployed), against `scripts/ops/fake-account.ts`.
   - Check the status and fix for each state.
   - Check the `--json` fields.
   - When the bindings API is refused, the line falls back to the D1 mirror alone and says so.
-- [ ] T034 [US5] Implement the line in `scripts/ops/doctor-checks.ts`.
+- [X] T034 [US5] Implement the line in `scripts/ops/doctor-checks.ts`.
   - Read the `usage_daily` row for today, the counts and oldest `updated_at` of pending requests
     and active jobs, the `scoring` row of `job_state` and `scoring.runner`, in one read-only
     query batch.
   - Read the bindings from the Worker settings API (contracts/ops.md).
-- [ ] T035 [US5] Add a **Scoring runner** section to `docs/OPERATIONS.md`, to contracts/ops.md:
+- [X] T035 [US5] Add a **Scoring runner** section to `docs/OPERATIONS.md`, to contracts/ops.md:
   - what the runner is, `doctor`'s states, and the switch;
   - that `wrangler rollback` cannot go back past release A, and to use the switch or deploy a fix
     forward instead;
@@ -359,7 +359,7 @@ reports it, and a rollback from B to A keeps scoring.
 **Independent test**: with a re-score running and a QRZ pull due, the pull runs in the next cron
 run.
 
-- [ ] T037 [US4] Write a test in `apps/worker/test/cron-005.test.ts`, using the QRZ stand-in from
+- [X] T037 [US4] Write a test in `apps/worker/test/cron-005.test.ts`, using the QRZ stand-in from
   `apps/worker/test/qrz/`. Queue a long re-score and make a QRZ pull due. With the runner kicked,
   one cron run must report the QRZ job as run (SC-006). In the same run, with `cronOnly()`, it
   reports scoring, as today. This should pass with T025's `scoring = false`. If it does not, fix the
@@ -369,18 +369,18 @@ run.
 
 ## Phase 9: Polish and cross-cutting
 
-- [ ] T038 [P] Update `docs/FREE_TIER_BUDGET.md`.
+- [X] T038 [P] Update `docs/FREE_TIER_BUDGET.md`.
   - A "Scoring runner (039)" section with rounds a day, rows read against 2.5 M, rows written and
     CPU per round, from T027 and T036.
   - A note that the read limit is counted per installation, so two installations in one account
     can use the whole account's reads (spec Assumptions).
   - A History line.
-- [ ] T039 [P] Update `docs/INSTALL.md`. Where it says "one Worker and one D1 database", add the
+- [X] T039 [P] Update `docs/INSTALL.md`. Where it says "one Worker and one D1 database", add the
   runner and say it needs no step.
-- [ ] T040 [P] In `specs/005-…/spec.md`, restate SC-005 as spec 039's SC-002 and SC-003, with a note
+- [X] T040 [P] In `specs/005-…/spec.md`, restate SC-005 as spec 039's SC-002 and SC-003, with a note
   that 039 supersedes it. In `docs/decisions/0041-durable-object-runs-the-scoring-queue.md`, set
   the Implementation line to spec 039 and both release PRs.
-- [ ] T041 [P] Add FR-001 to FR-018 and SC-001 to SC-008 to `docs/TRACEABILITY.md`, each with the
+- [X] T041 [P] Add FR-001 to FR-018 and SC-001 to SC-008 to `docs/TRACEABILITY.md`, each with the
   tests above.
 - [ ] T042 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bench` and
   the e2e shards locally (`npm run test:e2e -- --shard=N/4`, on a free `WA_E2E_PORT`). Each must

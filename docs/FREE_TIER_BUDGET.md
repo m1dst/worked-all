@@ -710,6 +710,31 @@ Run on 2026-12-23 with throwaway installations in this account (both deleted aft
   triggers, and other Workers held the rest. Unrelated to the runner, but every extra installation
   in one account needs a free trigger.
 
+## Scoring runner (039)
+
+The runner (ADR-0041, spec 039) re-scores in rounds 1 s apart while work remains. Its limits, and
+what the bench (`apps/worker/bench/runner-capacity.bench-test.ts`, 2026-12-23) measured against them:
+
+| Limit | Value | Measured |
+|---|---|---|
+| Rounds a UTC day | 20,000 (20% of 100,000 Durable Object requests) | 21 rounds for 205,390 contacts |
+| Queries a round | 40 (the documented Free limit is 50; 31 are kept for one step) | at most 31 |
+| Rows read by scoring a day | 2,500,000 (half the account's 5 million; owner, 2026-12-23) | about 2,017 per 1,000 contacts re-checked, so about 1,240,000 re-checks a day |
+| Rows written | the existing 90,000-row scoring guard | 20 for 20,539 contacts and 155 for 205,390, for a change that moved no credit |
+| CPU a round | the Free plan's 10 ms is per request; a round's work is bounded by 15,000 contacts a step | at most 116 ms of wall time on this machine, including local D1 |
+
+- **20,539 contacts** re-scored in 3 rounds, about 2.6 s with the 1 s between rounds (SC-002: within
+  1 minute). **205,390 contacts** in 21 rounds, about 25.7 s (SC-002: within 15 minutes).
+- **A day:** the read guard is the limit, at about 1.24 million re-checks (SC-003: at least 1 million).
+  Rows written and rounds allow far more.
+- **Every stepper counts its reads:** the runner, the cron, the uploader's page and `npm run scoring
+  -- step` all add their rows read to `usage_daily.scoring_rows_read`, and all pause at the guard
+  until 00:00 UTC.
+- **Per installation:** the read guard is counted per installation. Two installations in one account
+  share the account's 5 million rows read a day, so together they can use all of it.
+- **CPU in production** is checked on Cloudflare by the quickstart's check (spec 039 T036). If the
+  heaviest round's CPU there is over 5 s, `RUNNER_CONTACTS_PER_STEP` is lowered.
+
 ## What this means for the website (features 005, 009)
 
 1. **Cold start is the tight case.** A first request on a new isolate pays for loading the country
@@ -729,6 +754,9 @@ Run on 2026-12-23 with throwaway installations in this account (both deleted aft
 
 ## History
 
+- 2026-12-23: spec 039, the scoring runner (section above): 20,539 contacts re-scored in about 2.6 s
+  and 205,390 in about 25.7 s; at most 31 queries a round; about 1.24 million re-checks a day by the
+  new 2,500,000-row read guard, which every scoring step now counts.
 - 2026-12-23: ADR-0041 checks 3 and 4 (sections above): through a prototype runner, 21,620 contacts
   re-scored in 2 alarms (about 1.7 s); up to 29 queries a step; rows read (about 2 per map) bound it
   to about 1.2 million maps a day. Setup, deploy and doctor handle the class, fresh and upgraded.

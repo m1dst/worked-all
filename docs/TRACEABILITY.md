@@ -1110,3 +1110,43 @@ are tested in `apps/web/src/organiser/accounts.test.tsx`, `account.test.tsx` and
 | SC-005 no organiser suspended or deleted from the page | `accounts.test.ts` US5 | covered |
 | SC-006 audit row and notice for every action | `accounts.test.ts`; `entrants.test.ts` 038; `recovery.test.ts` | covered |
 | SC-007 first page under 2 s with 5,000 accounts | measured in T041, recorded in `specs/038-organiser-members/plan.md` | covered |
+
+## 039 the scoring runner
+
+ADR-0041 records the design. The runner is tested in `apps/worker/test/scoring-runner.test.ts` (its
+round) and `apps/worker/test/scoring-runner-equivalence.test.ts`. The cron's side is tested in
+`apps/worker/test/cron-005.test.ts`, the wake-ups in `apps/worker/test/scoring-wake.test.ts` and
+`scripts/ops/scoring-wake.node.test.ts`, the lease in `apps/worker/test/scoring-lease.test.ts`, and
+the ledger in `apps/worker/test/scoring/usage.test.ts`. The command line is tested in
+`scripts/scoring/commands.test.ts` and `doctor` in `scripts/ops/doctor.node.test.ts`. Capacity is
+measured by `apps/worker/bench/runner-capacity.bench-test.ts`, and the journey end to end by
+`tests/e2e/scoring-runner.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 every action that queues re-scoring wakes the runner | `scoring-wake.test.ts` (a disallowance through the organiser's route wakes it); `scoring-wake.node.test.ts` (every write route that reaches a queuer is covered; nothing else reaches one) | covered |
+| FR-002 waking does not delay or fail the response | `scoring-wake.test.ts` (a kick that throws still gives the route its own response) | covered |
+| FR-003 rounds about 1 s apart until the queue is empty | `scoring-runner.test.ts` (drains at its alarm; comes back for the rest); `runner-capacity.bench-test.ts` | covered |
+| FR-004 at most 40 queries a round | `scoring-runner.test.ts` (never more than 40; at most 3 with an empty queue); `runner-capacity.bench-test.ts` | covered |
+| FR-005 at most 20,000 rounds a UTC day | `scoring-runner.test.ts` (no work once the day's rounds are used); `cron-005.test.ts` (`daily-limit`, then the next day) | covered |
+| FR-006 at most 2,500,000 rows read a day, then a pause until 00:00 UTC | `scoring/usage.test.ts` (the guard); `scoring-runner.test.ts` (pauses at the read guard; T017 rows read match D1's meta); `cron-005.test.ts` (T018; a paused runner is left alone) | covered |
+| FR-007 the same results as the cron and a rebuild | `scoring-runner-equivalence.test.ts` (the scripted season; a country file mid-queue) | covered |
+| FR-008 one stepper per job | `scoring-lease.test.ts`; `replace.test.ts` (T014: the page leaves a held job alone) | covered |
+| FR-009 the runner holds only its scheduling state | `scoring-runner.test.ts` (state is `lastStepAt`, `kickedAt`, `offset`, `day`, `invocations`); data-model.md | covered |
+| FR-010 the cron wakes the runner and leaves scoring to it | `cron-005.test.ts` (kicks while scoring is due, runs nothing itself) | covered |
+| FR-011 without the runner the cron scores alone | `cron-005.test.ts` (no binding; switched off; the existing tests run with no binding) | covered |
+| FR-012 the cron runs its next due job instead | `qrz/job.test.ts` (T037) | covered |
+| FR-013 setup and deploy add the runner with no new step | `scripts/ops/product.node.test.ts` (every environment declares the runner, release A) | covered; Cloudflare check pending (T036) |
+| FR-014 a rollback leaves the site scoring | `cron-005.test.ts` (no binding); `docs/OPERATIONS.md` Scoring runner | covered in tests; Cloudflare check pending (T036) |
+| FR-015 `doctor` reports the runner | `doctor.node.test.ts` (Scoring runner line, every state) | covered |
+| FR-016 the estimate uses the runner's pace | `commands.test.ts` (`requests` pace) | covered |
+| FR-017 log lines carry counts only | `scoring-runner.test.ts` (exactly the contract fields, no callsign); `cron-005.test.ts`, `scoring-wake.test.ts` (failure lines carry the event only) | covered |
+| FR-018 the guides and 005's SC-005 are updated | `docs/FREE_TIER_BUDGET.md`, `docs/INSTALL.md`, `docs/OPERATIONS.md`, `specs/005-log-upload/spec.md` | covered |
+| SC-001 an organiser's change shows within a minute | `scoring-runner.spec.ts`; `scoring-wake.test.ts` | covered |
+| SC-002 20,000 re-checks in 1 minute, 200,000 in 15 | `runner-capacity.bench-test.ts` (≈ 2.6 s and ≈ 25.7 s simulated) | covered |
+| SC-003 at least 1,000,000 re-checks in 24 hours | `runner-capacity.bench-test.ts` (≈ 1,239,000 a day by the read guard) | covered |
+| SC-004 never worse than today | `cron-005.test.ts` (kick throws, stuck, out of rounds, switched off, no binding) | covered |
+| SC-005 identical results | `scoring-runner-equivalence.test.ts`; `reproducible-005.test.ts` | covered |
+| SC-006 other jobs are not held up | `qrz/job.test.ts` (T037) | covered |
+| SC-007 no new step for a fresh fork or an update | `product.node.test.ts` | covered; Cloudflare check pending (T036) |
+| SC-008 at most 20% of the day's requests | `RUNNER_DAILY_INVOCATIONS` (20,000 of 100,000); `scoring-runner.test.ts` (the cap) | covered |

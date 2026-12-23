@@ -11,6 +11,7 @@ import { accountEnv, nodeVersionOk, UsageError, type OpsContext } from './common
 import { readManifest, type Manifest } from './installation.js';
 import { databaseNameFor, FIRST_MIGRATION, LOCAL_DB_ID, PRODUCTION_CONFIG, renderConfig } from './product.js';
 import { PORTABILITY } from './rules.js';
+import { SCORING_READS_PER_DAY, SCORING_ROWS_PER_DAY } from '../../apps/worker/src/scoring/limits.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { flaglessEntities } from '../../apps/worker/src/refdata/flag-coverage.js';
 
@@ -21,6 +22,8 @@ export interface Check {
   status: Status;
   detail: string;
   fix?: string;
+  /** 039: the Scoring runner line's facts, for `--json` (contracts/ops.md). */
+  runner?: RunnerFacts;
 }
 
 export const DOCTOR_BOOLEANS = ['local', 'json'] as const;
@@ -155,6 +158,8 @@ export interface AccountCheckOptions {
   freePlan?: boolean;
   /** 013: more checks that need the installation (its manifest and a temporary config), run before the config is removed. */
   extra?: (config: string, manifest: Manifest) => Promise<void>;
+  /** 039: the Scoring runner line. Default: with the Free-plan lines (doctor's, not the launch check's). */
+  scoringRunner?: boolean;
   /** The site address to check (default: the custom domain if any, else the workers.dev address). */
   siteBase?: (manifest: Manifest) => string | undefined;
 }
@@ -298,6 +303,8 @@ export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts
       );
     }
 
+    if (opts.scoringRunner ?? opts.freePlan !== false) add(await scoringRunnerCheck(c, config, m, who.accounts));
+
     // Site.
     const base = opts.siteBase ? opts.siteBase(m) : m.customDomain ? `https://${m.customDomain}` : m.workerUrl;
     if (!base) add({ section: 'Site', name: 'Health', status: 'fail', detail: 'no address recorded', fix: 'npm run deploy' });
@@ -393,4 +400,185 @@ export async function accountChecks(c: OpsContext, add: (x: Check) => void, opts
   } finally {
     rmSync(config, { force: true });
   }
+}
+
+/**
+ * 039: the runner's limits, as in apps/worker/src/scoring/runner.ts (which loads `cloudflare:workers`,
+ * so Node can't import it; doctor.node.test.ts checks they match).
+ */
+export const RUNNER_DAILY_INVOCATIONS = 20_000;
+export const RUNNER_STUCK_SECONDS = 15 * 60;
+const RUNNER_BINDING = 'SCORING_RUNNER';
+const CF_API = 'https://api.cloudflare.com/client/v4';
+
+export type RunnerState = 'idle' | 'working' | 'paused' | 'out of rounds' | 'switched off' | 'stuck' | 'not deployed' | 'unknown';
+export interface RunnerFacts {
+  state: RunnerState;
+  /** The runner's last round (ISO), from the database's mirror; null if none is recorded. */
+  lastRoundAt: string | null;
+  queuedRequests: number;
+  queuedJobs: number;
+  /** Rounds today. */
+  rounds: number;
+  /** Rows read by scoring today. */
+  rowsRead: number;
+  limits: { roundsPerDay: number; rowsReadPerDay: number; rowsWrittenPerDay: number };
+  /** False when the live Worker's bindings couldn't be read, so the line is from the database alone. */
+  bindingsRead: boolean;
+  /** The scheduled run's last scoring run (ISO, `job_state`), or null. */
+  scheduledRunAt: string | null;
+}
+
+const n = (x: number) => x.toLocaleString('en-GB');
+const millions = (x: number) => `${(x / 1_000_000).toFixed(1)} M`;
+const plural = (x: number, one: string) => `${n(x)} ${one}${x === 1 ? '' : 's'}`;
+/** A duration in hours and minutes, `h:mm`. */
+const ago = (seconds: number) => {
+  const m = Math.max(0, Math.floor(seconds / 60));
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+};
+const iso = (unix: number | null | undefined) => (unix === null || unix === undefined ? null : new Date(unix * 1000).toISOString());
+
+/**
+ * Whether the live Worker has the runner's binding, from the Cloudflare API's Worker settings. The
+ * token is CLOUDFLARE_API_TOKEN, or Wrangler's own sign-in (`wrangler auth token`); it is never
+ * printed. `why` says what stopped the read, for the line's fallback note.
+ */
+async function runnerBinding(
+  c: OpsContext,
+  m: Manifest,
+  accounts: readonly { id: string }[],
+): Promise<{ read: true; bound: boolean } | { read: false; why: string }> {
+  const accountId = m.accountId ?? c.env.CLOUDFLARE_ACCOUNT_ID ?? (accounts.length === 1 ? accounts[0]!.id : undefined);
+  if (!accountId) return { read: false, why: 'no account id' };
+  let token = c.env.CLOUDFLARE_API_TOKEN;
+  if (!token) {
+    const r = await c.run(['auth', 'token', '--json'], { env: accountEnv(accountId) }).catch(() => null);
+    try {
+      const t = r?.code === 0 ? (JSON.parse(r.stdout) as { type?: string; token?: string }) : null;
+      if (t && (t.type === 'oauth' || t.type === 'api_token') && t.token) token = t.token;
+    } catch {
+      token = undefined;
+    }
+  }
+  if (!token) return { read: false, why: 'no API token' };
+  try {
+    const r = await c.fetch(`${CF_API}/accounts/${accountId}/workers/scripts/${encodeURIComponent(m.workerName)}/settings`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (r.status === 404) return { read: true, bound: false };
+    if (!r.ok) return { read: false, why: `HTTP ${r.status}` };
+    const body = (await r.json()) as { result?: { bindings?: { type?: string; name?: string }[] } };
+    const bindings = body.result?.bindings;
+    if (!Array.isArray(bindings)) return { read: false, why: 'no bindings in the answer' };
+    return { read: true, bound: bindings.some((b) => b.type === 'durable_object_namespace' && b.name === RUNNER_BINDING) };
+  } catch {
+    return { read: false, why: 'the Cloudflare API is unreachable' };
+  }
+}
+
+interface RunnerRows {
+  usage: { written: number | null; read: number | null; rounds: number | null; last_at: number | null } | undefined;
+  requests: { n: number; oldest: number | null } | undefined;
+  jobs: { n: number; oldest: number | null } | undefined;
+  job: { last_run_at: number | null } | undefined;
+  runner: { value_json: string } | undefined;
+  switched: { at: number; actor: string; reason: string | null } | undefined;
+}
+
+/**
+ * 039 (FR-015; contracts/ops.md, research R5): the Scoring runner line. One read-only batch reads
+ * today's ledger row (and the last round on record), the pending requests and active jobs (counts and
+ * the oldest), the scoring job's row and the switch with its last change; the live Worker's bindings
+ * decide "not deployed".
+ */
+async function scoringRunnerCheck(c: OpsContext, config: string, m: Manifest, accounts: readonly { id: string }[]): Promise<Check> {
+  const base = { section: 'Cloudflare', name: 'Scoring runner' } as const;
+  const now = Math.floor(c.now().getTime() / 1000);
+  const day = c.now().toISOString().slice(0, 10);
+  let rows: RunnerRows;
+  const { db, dispose } = await c.openDb(config);
+  try {
+    const [usage, requests, jobs, job, runner, switched] = await db.batch([
+      db
+        .prepare(
+          `SELECT (SELECT rows_written FROM usage_daily WHERE day = ?1) AS written, (SELECT scoring_rows_read FROM usage_daily WHERE day = ?1) AS read,
+                  (SELECT runner_rounds FROM usage_daily WHERE day = ?1) AS rounds, (SELECT MAX(runner_last_at) FROM usage_daily) AS last_at`,
+        )
+        .bind(day),
+      db.prepare('SELECT count(*) AS n, MIN(created_at) AS oldest FROM rescore_requests WHERE done_at IS NULL'),
+      db.prepare("SELECT count(*) AS n, MIN(updated_at) AS oldest FROM scoring_jobs WHERE status IN ('pending', 'running')"),
+      db.prepare("SELECT last_run_at FROM job_state WHERE job = 'scoring'"),
+      db.prepare("SELECT value_json FROM settings WHERE key = 'scoring.runner'"),
+      db.prepare("SELECT at, actor, reason FROM audit_log WHERE action = 'scoring.runner.set' ORDER BY id DESC LIMIT 1"),
+    ]);
+    rows = {
+      usage: usage!.results[0] as RunnerRows['usage'],
+      requests: requests!.results[0] as RunnerRows['requests'],
+      jobs: jobs!.results[0] as RunnerRows['jobs'],
+      job: job!.results[0] as RunnerRows['job'],
+      runner: runner!.results[0] as RunnerRows['runner'],
+      switched: switched!.results[0] as RunnerRows['switched'],
+    };
+  } catch {
+    return { ...base, status: 'advice', detail: "couldn't read the database's scoring tables", fix: 'npm run deploy (applies the migrations)' };
+  } finally {
+    await dispose();
+  }
+  const binding = await runnerBinding(c, m, accounts);
+  const written = rows.usage?.written ?? 0;
+  const read = rows.usage?.read ?? 0;
+  const rounds = rows.usage?.rounds ?? 0;
+  const lastAt = rows.usage?.last_at ?? null;
+  const queuedRequests = rows.requests?.n ?? 0;
+  const queuedJobs = rows.jobs?.n ?? 0;
+  const oldest = [rows.requests?.oldest, rows.jobs?.oldest].filter((x): x is number => typeof x === 'number');
+  const queuedSince = queuedRequests + queuedJobs > 0 && oldest.length ? Math.min(...oldest) : null;
+  const facts = (state: RunnerState): RunnerFacts => ({
+    state,
+    lastRoundAt: iso(lastAt),
+    queuedRequests,
+    queuedJobs,
+    rounds,
+    rowsRead: read,
+    limits: { roundsPerDay: RUNNER_DAILY_INVOCATIONS, rowsReadPerDay: SCORING_READS_PER_DAY, rowsWrittenPerDay: SCORING_ROWS_PER_DAY },
+    bindingsRead: binding.read,
+    scheduledRunAt: iso(rows.job?.last_run_at),
+  });
+  const note = binding.read ? '' : `; the Worker's bindings couldn't be read (${binding.why}), so this is from the database alone`;
+  const line = (state: RunnerState, status: Status, detail: string, fix?: string): Check => ({
+    ...base,
+    status,
+    detail: `${detail}${note}`,
+    ...(fix ? { fix } : {}),
+    runner: facts(state),
+  });
+
+  if (binding.read && !binding.bound) return line('not deployed', 'fail', 'the live site has no scoring runner', 'npm run deploy');
+  if (rows.runner?.value_json === '"off"') {
+    const s = rows.switched;
+    const why = s
+      ? `${s.reason ? `"${s.reason}"` : 'no reason given'}, by ${s.actor.replace(/^organiser:/, '')}, ${new Date(s.at * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+      : 'no change recorded';
+    return line('switched off', 'advice', `switched off (${why}); the scheduled run is scoring`, 'npm run scoring -- runner on --reason "…"');
+  }
+  if (written >= SCORING_ROWS_PER_DAY)
+    return line('paused', 'advice', `paused until 00:00 UTC: today's ${n(SCORING_ROWS_PER_DAY)} rows written are used; it resumes by itself`);
+  if (read >= SCORING_READS_PER_DAY)
+    return line('paused', 'advice', `paused until 00:00 UTC: today's ${millions(SCORING_READS_PER_DAY)} scoring reads are used; it resumes by itself`);
+  if (rounds >= RUNNER_DAILY_INVOCATIONS)
+    return line('out of rounds', 'advice', `${n(RUNNER_DAILY_INVOCATIONS)} rounds used today; the scheduled run is scoring until 00:00 UTC`);
+  if (queuedSince === null) return line('idle', 'ok', `idle: nothing queued; ${plural(rounds, 'round')} today`);
+  if (now - queuedSince > RUNNER_STUCK_SECONDS && (lastAt === null || now - lastAt > RUNNER_STUCK_SECONDS))
+    return line(
+      'stuck',
+      'fail',
+      `work queued ${ago(now - queuedSince)} ago with no round ${lastAt === null ? 'recorded' : `since ${ago(now - lastAt)} ago`}`,
+      'npm run deploy; if that doesn\'t fix it, see docs/OPERATIONS.md "Scoring runner"',
+    );
+  return line(
+    'working',
+    'ok',
+    `working: ${lastAt === null ? 'no round recorded' : `last round ${ago(now - lastAt)} ago`}; ${plural(queuedRequests, 'request')}, ${plural(queuedJobs, 'job')} queued; ${n(rounds)} of ${n(RUNNER_DAILY_INVOCATIONS)} rounds; ${millions(read)} of ${millions(SCORING_READS_PER_DAY)} rows read`,
+  );
 }

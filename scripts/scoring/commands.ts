@@ -11,6 +11,18 @@ import { compiledFor } from '../../apps/worker/src/scoring/contest-cache.js';
 import { applyRebuild, compareResults, rebuildContest, staleScores, storedContest } from '../../apps/worker/src/scoring/rebuild.js';
 import { scoringStep } from '../../apps/worker/src/scoring/scheduled.js';
 import { snapshotStep } from '../../apps/worker/src/public/snapshot.js';
+import { CONTACTS_PER_STEP, SCORING_READS_PER_DAY, SCORING_ROWS_PER_DAY } from '../../apps/worker/src/scoring/limits.js';
+import {
+  dayOf,
+  nextMidnight,
+  RUNNER_SWITCH_KEY,
+  runnerSwitchOf,
+  scoringMayRun,
+  type RunnerSwitch,
+  type ScoringGuard,
+} from '../../apps/worker/src/scoring/usage.js';
+import { auditStmt } from '../../apps/worker/src/refdata/audit.js';
+import { setRawSettingStmt } from '../../apps/worker/src/settings.js';
 import { table, UsageError } from '../entrants/commands.js';
 
 export { UsageError };
@@ -19,6 +31,12 @@ export interface CommandContext {
   db: D1Database;
   now: number;
   actor: string;
+  /**
+   * 039: whether the installation has the scoring runner (its wrangler config declares the
+   * `SCORING_RUNNER` binding; see `runnerBoundIn`). The CLI runs over D1, not in the Worker, so the
+   * config is the nearest it can see. Missing means no runner: the pace is the scheduled run's.
+   */
+  runnerBound?: boolean;
 }
 
 export interface CommandResult {
@@ -54,7 +72,21 @@ export function parseArgs(argv: readonly string[]): Args {
 }
 const flag = (a: Args, name: string) => a.flags.get(name)?.at(-1);
 
-const USAGE = `usage: scoring <rebuild <contest>|--all [--apply --reason "…"] | requests | jobs [--contest <id>] [--status <s>] | step [--max <n>] | explain <contest> <CALL> <fingerprint> | snapshot [--contest <id>]>`;
+const USAGE = `usage: scoring <rebuild <contest>|--all [--apply --reason "…"] | requests | jobs [--contest <id>] [--status <s>] | step [--max <n>] | explain <contest> <CALL> <fingerprint> | snapshot [--contest <id>] | runner on|off --reason "…">`;
+
+/** True when the command writes to the database (the `--env remote` confirmation). */
+export function writesData(a: Args): boolean {
+  return a.positional[0] === 'step' || a.positional[0] === 'snapshot' || a.positional[0] === 'runner' || a.flags.has('apply');
+}
+
+/**
+ * 039: whether a wrangler config (JSONC text) declares the scoring runner's binding. Whole-line
+ * `//` comments and block comments are ignored.
+ */
+export function runnerBoundIn(configText: string): boolean {
+  const code = configText.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  return /"name"\s*:\s*"SCORING_RUNNER"/.test(code);
+}
 
 async function rebuild(c: CommandContext, a: Args): Promise<CommandResult> {
   const apply = a.flags.has('apply');
@@ -119,6 +151,83 @@ const short = (v: unknown) => {
   return total ? `total ${total[1]}` : s.length > 40 ? `${s.slice(0, 37)}…` : s;
 };
 
+const DAY = 86_400;
+/** 039 research R9: the runner re-checks about 15,000 contacts a second, two rows read each. */
+const RUNNER_CONTACTS_PER_SECOND = 15_000;
+const READS_PER_CONTACT = 2;
+/** The scheduled run: every 5 minutes, one step each. */
+const CRON_RUNS_PER_DAY = DAY / 300;
+const CRON_PER_DAY = CRON_RUNS_PER_DAY * CONTACTS_PER_STEP;
+
+const count = (n: number) => Math.round(n).toLocaleString('en-GB');
+/** Three significant figures, for "about". */
+const roughly = (n: number) => (n < 100 ? Math.round(n) : Number(n.toPrecision(3)));
+const millions = (n: number) => `${(n / 1_000_000).toFixed(1)} M`;
+const clock = (t: number) => `${new Date(t * 1000).toISOString().slice(11, 16)} UTC`;
+
+function duration(secs: number): string {
+  if (secs < 60) return 'Under a minute';
+  const unit = (n: number, what: string) => `About ${n} ${what}${n === 1 ? '' : 's'}`;
+  if (secs < 3600) return unit(Math.round(secs / 60), 'minute');
+  if (secs < 2 * DAY) return unit(Math.round(secs / 3600), 'hour');
+  return unit(Math.round(secs / DAY), 'day');
+}
+
+/**
+ * 039 (FR-016, research R9): how fast what is queued gets scored. The runner's pace when the
+ * installation has it and the switch is on, limited by today's scoring reads left; otherwise the
+ * scheduled run's. A guard that holds delays the start until it lifts at 00:00 UTC.
+ */
+function paceOf(guard: ScoringGuard, runnerBound: boolean, readToday: number, now: number, queued: number) {
+  const by = runnerBound && guard.runner === 'on' ? 'runner' : 'cron';
+  const start = guard.ok ? now : guard.resumesAt;
+  const readsLeft = guard.ok ? Math.max(0, SCORING_READS_PER_DAY - readToday) : SCORING_READS_PER_DAY;
+  const fullDay = Math.min(SCORING_READS_PER_DAY / READS_PER_CONTACT, RUNNER_CONTACTS_PER_SECOND * DAY);
+  const perDay = by === 'runner' ? Math.min(Math.floor(readsLeft / READS_PER_CONTACT), RUNNER_CONTACTS_PER_SECOND * DAY) : CRON_PER_DAY;
+  let secs: number;
+  if (by === 'cron') secs = (queued / CRON_PER_DAY) * DAY;
+  else if (queued <= perDay) secs = queued / RUNNER_CONTACTS_PER_SECOND;
+  else {
+    // Today's reads run out: the rest waits for 00:00 UTC, then a full day's reads at a time.
+    const rest = queued - perDay;
+    secs = nextMidnight(start) - start + Math.floor(rest / fullDay) * DAY + (rest % fullDay) / RUNNER_CONTACTS_PER_SECOND;
+  }
+  secs += start - now;
+  const what = by === 'runner' ? 'scoring runner' : 'scheduled run only';
+  const line = guard.ok
+    ? by === 'runner'
+      ? `Pace: ${what}, about ${count(roughly(perDay))} re-checks a day (${millions(readsLeft)} of today's ${millions(SCORING_READS_PER_DAY)} reads left).`
+      : `Pace: ${what}, about ${count(perDay)} re-checks a day.`
+    : `Pace: paused until ${clock(guard.resumesAt)}: today's ${
+        guard.reason === 'reads' ? `${millions(SCORING_READS_PER_DAY)} scoring reads` : `${count(SCORING_ROWS_PER_DAY)} rows written`
+      } are used. Then ${what}, about ${count(roughly(perDay))} re-checks a day.`;
+  return {
+    text: `${line}\n      ${duration(secs)} for what is queued.`,
+    json: { by, perDay, queued, seconds: Math.round(secs), readsLeft, paused: guard.ok ? null : guard.reason, resumesAt: guard.ok ? null : guard.resumesAt },
+  };
+}
+
+/**
+ * Contacts still to re-check, roughly: what active jobs have left, plus every contact of the
+ * entrants a request has not scanned yet (no job for them so far).
+ */
+async function queuedContacts(db: D1Database): Promise<number> {
+  const r = await db
+    .prepare(
+      `SELECT COALESCE(SUM(n), 0) AS n FROM (
+         SELECT MAX(0, (SELECT COUNT(*) FROM contacts c WHERE c.player_id = j.player_id) - j.contacts_done) AS n
+           FROM scoring_jobs j WHERE j.status IN ('pending', 'running')
+         UNION ALL
+         SELECT (SELECT COUNT(*) FROM contacts c WHERE c.player_id = e.player_id) AS n
+           FROM (SELECT DISTINCT r.contest_id FROM rescore_requests r LEFT JOIN rescore_scans s ON s.request_id = r.id
+                  WHERE r.done_at IS NULL AND COALESCE(s.cursor, '') <> 'done') q
+           JOIN entries e ON e.contest_id = q.contest_id AND e.status <> 'withdrawn'
+          WHERE NOT EXISTS (SELECT 1 FROM scoring_jobs j WHERE j.contest_id = e.contest_id AND j.player_id = e.player_id AND j.status IN ('pending', 'running')))`,
+    )
+    .first<{ n: number }>();
+  return r?.n ?? 0;
+}
+
 async function requests(c: CommandContext): Promise<CommandResult> {
   const rows = (
     await c.db
@@ -131,13 +240,19 @@ async function requests(c: CommandContext): Promise<CommandResult> {
   ).results;
   if (!rows.length) return ok('No pending re-score requests.', []);
   const steps = rows.reduce((n, r) => n + (r.cursor === 'done' ? 0 : 1) + r.active, 0);
-  return ok(
-    `${table(
+  const guard = await scoringMayRun(c.db, c.now);
+  const read =
+    (await c.db.prepare('SELECT scoring_rows_read FROM usage_daily WHERE day = ?1').bind(dayOf(c.now)).first<{ scoring_rows_read: number }>())
+      ?.scoring_rows_read ?? 0;
+  const pace = paceOf(guard, c.runnerBound ?? false, read, c.now, await queuedContacts(c.db));
+  return {
+    code: 0,
+    text: `${table(
       ['Id', 'Contest', 'Kind', 'Created', 'Scan', 'Jobs', 'Active'],
       rows.map((r) => [r.id, r.contest_id, r.kind, fmt(r.created_at), r.cursor === 'done' ? 'done' : (r.cursor ?? 'not started'), r.jobs, r.active]),
-    )}\nAbout ${steps} step(s) left (more for large entrants).`,
-    rows,
-  );
+    )}\nAbout ${steps} step(s) left (more for large entrants).\n${pace.text}`,
+    json: { requests: rows, pace: pace.json },
+  };
 }
 
 async function jobs(c: CommandContext, a: Args): Promise<CommandResult> {
@@ -218,6 +333,28 @@ async function snapshot(c: CommandContext, a: Args): Promise<CommandResult> {
   });
 }
 
+/** 039 (FR-012; contracts/ops.md): the `scoring.runner` switch, with an audit row for each change. */
+async function runnerSwitch(c: CommandContext, a: Args): Promise<CommandResult> {
+  const to = a.positional[1];
+  if (to !== 'on' && to !== 'off') throw new UsageError('usage: scoring runner on|off --reason "<why>"');
+  const reason = (flag(a, 'reason') ?? '').trim();
+  if (!reason) throw new UsageError('runner needs --reason "<why>" (it is recorded in the audit trail).');
+  const stored = await c.db.prepare('SELECT value_json FROM settings WHERE key = ?1').bind(RUNNER_SWITCH_KEY).first<{ value_json: string }>();
+  const from: RunnerSwitch = runnerSwitchOf(stored?.value_json);
+  if (from === to) return ok(`Scoring runner already ${to}. Nothing changed.`, { runner: to, changed: false });
+  const store = createD1RefStore(c.db);
+  await c.db.batch([
+    setRawSettingStmt(c.db, RUNNER_SWITCH_KEY, to, c.now),
+    auditStmt(store, { at: c.now, actor: `organiser:${c.actor}`, action: 'scoring.runner.set', target: RUNNER_SWITCH_KEY, reason, detail: { from, to } }),
+  ]);
+  return ok(
+    to === 'off'
+      ? 'Scoring runner off. The scheduled run scores alone, every 5 minutes.'
+      : 'Scoring runner on. New work wakes it, and the scheduled run steps in only when it cannot score.',
+    { runner: to, changed: true },
+  );
+}
+
 export async function runCommand(c: CommandContext, argv: readonly string[]): Promise<CommandResult> {
   try {
     const a = parseArgs(argv);
@@ -234,6 +371,8 @@ export async function runCommand(c: CommandContext, argv: readonly string[]): Pr
         return await explain(c, a);
       case 'snapshot':
         return await snapshot(c, a);
+      case 'runner':
+        return await runnerSwitch(c, a);
       default:
         throw new UsageError(USAGE);
     }

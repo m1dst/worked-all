@@ -1,8 +1,10 @@
 /** 009 T024: `npm run doctor` over the fake account (US4; research R7). */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
-import { doctor, type Check } from './doctor-checks.js';
-import { fakeAccount, fakeContext, SYNTHETIC_CTY, type FakeAccount, type TestContext } from './fake-account.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { doctor, RUNNER_DAILY_INVOCATIONS, RUNNER_STUCK_SECONDS, type Check } from './doctor-checks.js';
+import { FAKE_ACCOUNT_ID, fakeAccount, fakeContext, SYNTHETIC_CTY, type FakeAccount, type TestContext } from './fake-account.js';
+import { REPO_ROOT } from './product.js';
 import { setup } from './setup-steps.js';
 
 const fakes: FakeAccount[] = [];
@@ -217,4 +219,226 @@ describe('doctor and another product', () => {
     expect(await doctor(c, [])).not.toBe(0);
     expect(failing(c).join('\n')).toMatch(/Installation.*belongs to war-machines, not worked-all/);
   }, 300_000);
+});
+
+// 039 (FR-015; contracts/ops.md): the Scoring runner line, from the live database's mirror and the
+// live Worker's bindings.
+describe('doctor: the Scoring runner line', () => {
+  const NOW = Math.floor(Date.UTC(2026, 11, 3, 9, 0, 0) / 1000);
+  const DAY = '2026-12-03';
+  const TOKEN = 'cf-token-never-shown';
+  let f: FakeAccount;
+  let c: TestContext;
+  let api: string[];
+  let settings: 'runner' | 'none' | 'refused';
+  beforeAll(async () => {
+    ({ f, c } = await installed());
+  }, 300_000);
+
+  /** The context with an API token, and the Cloudflare API's Worker settings answered as `settings` says. */
+  const withApi = (): TestContext => ({
+    ...c,
+    env: { ...c.env, CLOUDFLARE_API_TOKEN: TOKEN },
+    fetch: (async (u: string | URL | Request, init?: RequestInit) => {
+      const url = String(u);
+      if (!url.startsWith('https://api.cloudflare.com/')) return c.fetch(u, init);
+      const auth = new Headers(init?.headers).get('Authorization');
+      api.push(`${init?.method ?? 'GET'} ${url.replace('https://api.cloudflare.com/client/v4', '')} ${auth === `Bearer ${TOKEN}` ? 'token' : 'no token'}`);
+      if (settings === 'refused') return Response.json({ success: false, errors: [{ code: 10000, message: 'Authentication error' }] }, { status: 403 });
+      const bindings = [
+        { type: 'd1', name: 'DB', id: 'x' },
+        ...(settings === 'runner' ? [{ type: 'durable_object_namespace', name: 'SCORING_RUNNER', class_name: 'ScoringRunner' }] : []),
+      ];
+      return Response.json({ success: true, result: { bindings, compatibility_date: '2026-11-20' } });
+    }) as typeof fetch,
+  });
+
+  /** Today's ledger row and the queue, as `scene` says; the switch on (missing) unless `off`. */
+  async function scene(s: {
+    written?: number;
+    read?: number;
+    rounds?: number;
+    lastAgo?: number;
+    requests?: number[];
+    off?: { reason: string; actor: string; ago: number };
+  }): Promise<void> {
+    const { db, dispose } = await f.openDb(join(c.root, 'wrangler.jsonc'));
+    try {
+      await db.prepare('DELETE FROM usage_daily').run();
+      await db.prepare('DELETE FROM rescore_requests').run();
+      await db.prepare("DELETE FROM settings WHERE key = 'scoring.runner'").run();
+      await db
+        .prepare('INSERT INTO usage_daily (day, rows_written, uploads, scoring_rows_read, runner_rounds, runner_last_at) VALUES (?1, ?2, 0, ?3, ?4, ?5)')
+        .bind(DAY, s.written ?? 0, s.read ?? 0, s.rounds ?? 0, s.lastAgo === undefined ? null : NOW - s.lastAgo)
+        .run();
+      for (const ago of s.requests ?? [])
+        await db
+          .prepare("INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at) VALUES ('c1', 'list', '{}', ?1)")
+          .bind(NOW - ago)
+          .run();
+      if (s.off) {
+        await db
+          .prepare("INSERT INTO settings (key, value_json, updated_at) VALUES ('scoring.runner', '\"off\"', ?1)")
+          .bind(NOW - s.off.ago)
+          .run();
+        await db
+          .prepare("INSERT INTO audit_log (at, actor, action, target, reason, detail_json) VALUES (?1, ?2, 'scoring.runner.set', 'scoring.runner', ?3, ?4)")
+          .bind(NOW - s.off.ago, s.off.actor, s.off.reason, JSON.stringify({ from: 'on', to: 'off' }))
+          .run();
+      }
+    } finally {
+      await dispose();
+    }
+  }
+
+  const lineOf = (x: TestContext) => {
+    const i = x.lines.findIndex((l) => l.includes(' Scoring runner: '));
+    return { line: x.lines[i]?.trim() ?? '', next: x.lines[i + 1]?.trim() ?? '' };
+  };
+
+  beforeEach(() => {
+    c.lines.length = 0;
+    api = [];
+    settings = 'runner';
+  });
+
+  it.each([
+    ['idle', {}, 0, '✓ Scoring runner: idle: nothing queued; 0 rounds today', null],
+    ['idle, with rounds today', { rounds: 12, lastAgo: 600 }, 0, '✓ Scoring runner: idle: nothing queued; 12 rounds today', null],
+    [
+      'working',
+      { rounds: 840, lastAgo: 240, read: 600_000, requests: [60, 30, 10] },
+      0,
+      '✓ Scoring runner: working: last round 0:04 ago; 3 requests, 0 jobs queued; 840 of 20,000 rounds; 0.6 M of 2.5 M rows read',
+      null,
+    ],
+    [
+      'working, with no round recorded',
+      { requests: [30] },
+      0,
+      '✓ Scoring runner: working: no round recorded; 1 request, 0 jobs queued; 0 of 20,000 rounds; 0.0 M of 2.5 M rows read',
+      null,
+    ],
+    [
+      'paused for reads',
+      { rounds: 900, lastAgo: 60, read: 2_500_000, requests: [3000] },
+      0,
+      "! Scoring runner: paused until 00:00 UTC: today's 2.5 M scoring reads are used; it resumes by itself",
+      null,
+    ],
+    [
+      'paused for writes',
+      { rounds: 900, lastAgo: 60, written: 90_000, requests: [3000] },
+      0,
+      "! Scoring runner: paused until 00:00 UTC: today's 90,000 rows written are used; it resumes by itself",
+      null,
+    ],
+    [
+      'out of rounds',
+      { rounds: 20_000, lastAgo: 3000, requests: [3000] },
+      0,
+      '! Scoring runner: 20,000 rounds used today; the scheduled run is scoring until 00:00 UTC',
+      null,
+    ],
+    [
+      'switched off',
+      { requests: [3000], off: { reason: 'testing the cron alone', actor: 'organiser:Ann', ago: 3600 } },
+      0,
+      '! Scoring runner: switched off ("testing the cron alone", by Ann, 2026-12-03 08:00 UTC); the scheduled run is scoring',
+      'fix: npm run scoring -- runner on --reason "…"',
+    ],
+    [
+      'stuck',
+      { rounds: 30, lastAgo: 41 * 60, requests: [23 * 60, 60] },
+      1,
+      '✗ Scoring runner: work queued 0:23 ago with no round since 0:41 ago',
+      'fix: npm run deploy; if that doesn\'t fix it, see docs/OPERATIONS.md "Scoring runner"',
+    ],
+    [
+      'stuck, with no round recorded',
+      { requests: [20 * 60] },
+      1,
+      '✗ Scoring runner: work queued 0:20 ago with no round recorded',
+      'fix: npm run deploy; if that doesn\'t fix it, see docs/OPERATIONS.md "Scoring runner"',
+    ],
+  ] as const)('%s', async (_name, s, code, line, fix) => {
+    await scene(s);
+    const x = withApi();
+    expect(await doctor(x, [])).toBe(code);
+    const got = lineOf(x);
+    expect(got.line).toBe(line);
+    if (fix) expect(got.next).toBe(fix);
+    else expect(got.next).not.toMatch(/^fix:/);
+    expect(api).toEqual([`GET /accounts/${FAKE_ACCOUNT_ID}/workers/scripts/test-club/settings token`]);
+    expect(x.lines.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('not deployed: the live Worker has no SCORING_RUNNER binding, whatever the database says', async () => {
+    await scene({ rounds: 12, lastAgo: 60, off: { reason: 'r', actor: 'organiser:Ann', ago: 60 } });
+    settings = 'none';
+    const x = withApi();
+    expect(await doctor(x, [])).toBe(1);
+    expect(lineOf(x)).toEqual({ line: '✗ Scoring runner: the live site has no scoring runner', next: 'fix: npm run deploy' });
+  });
+
+  it('the bindings API refused: the line falls back to the database alone and says so', async () => {
+    await scene({ rounds: 12, lastAgo: 600 });
+    settings = 'refused';
+    const x = withApi();
+    expect(await doctor(x, [])).toBe(0);
+    expect(lineOf(x).line).toBe(
+      "✓ Scoring runner: idle: nothing queued; 12 rounds today; the Worker's bindings couldn't be read (HTTP 403), so this is from the database alone",
+    );
+    c.lines.length = 0;
+    // Stuck is still seen from the mirror.
+    await scene({ rounds: 30, lastAgo: 41 * 60, requests: [23 * 60] });
+    expect(await doctor(x, [])).toBe(1);
+    expect(lineOf(x).line).toBe(
+      "✗ Scoring runner: work queued 0:23 ago with no round since 0:41 ago; the Worker's bindings couldn't be read (HTTP 403), so this is from the database alone",
+    );
+    expect(x.lines.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('with no API token and no Wrangler token, the line falls back to the database alone and says so', async () => {
+    await scene({ rounds: 12, lastAgo: 600 });
+    expect(await doctor(c, [])).toBe(0);
+    expect(lineOf(c).line).toBe(
+      "✓ Scoring runner: idle: nothing queued; 12 rounds today; the Worker's bindings couldn't be read (no API token), so this is from the database alone",
+    );
+    expect(f.calls.some((x) => x.args.join(' ') === 'auth token --json')).toBe(true);
+  });
+
+  it('--json carries state, lastRoundAt, queuedRequests, queuedJobs, rounds, rowsRead and limits', async () => {
+    await scene({ rounds: 840, lastAgo: 240, read: 600_000, requests: [60, 30, 10] });
+    const x = withApi();
+    expect(await doctor(x, ['--json'])).toBe(0);
+    const { checks } = JSON.parse(x.lines.join('\n')) as { checks: Check[] };
+    expect(checks.find((k) => k.name === 'Scoring runner')).toEqual({
+      section: 'Cloudflare',
+      name: 'Scoring runner',
+      status: 'ok',
+      detail: 'working: last round 0:04 ago; 3 requests, 0 jobs queued; 840 of 20,000 rounds; 0.6 M of 2.5 M rows read',
+      runner: {
+        state: 'working',
+        lastRoundAt: new Date((NOW - 240) * 1000).toISOString(),
+        queuedRequests: 3,
+        queuedJobs: 0,
+        rounds: 840,
+        rowsRead: 600_000,
+        limits: { roundsPerDay: 20_000, rowsReadPerDay: 2_500_000, rowsWrittenPerDay: 90_000 },
+        bindingsRead: true,
+        scheduledRunAt: null,
+      },
+    });
+  });
+
+  it('the runner limits match apps/worker/src/scoring/runner.ts', () => {
+    const src = readFileSync(join(REPO_ROOT, 'apps', 'worker', 'src', 'scoring', 'runner.ts'), 'utf8');
+    const value = (name: string) => {
+      const m = new RegExp(`export const ${name} = ([\\d_ *]+);`).exec(src);
+      return m ? m[1]!.split('*').reduce((a, b) => a * Number(b.trim().replace(/_/g, '')), 1) : null;
+    };
+    expect(value('RUNNER_DAILY_INVOCATIONS')).toBe(RUNNER_DAILY_INVOCATIONS);
+    expect(value('RUNNER_STUCK_SECONDS')).toBe(RUNNER_STUCK_SECONDS);
+  });
 });

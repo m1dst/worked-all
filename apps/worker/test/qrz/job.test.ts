@@ -1,13 +1,14 @@
 /** 032 T031, T036: the `qrz` scheduled job (contracts/job.md; research R1, R6, R7; FR-012–FR-014, SC-002). */
-import { env } from 'cloudflare:test';
+import { env, runInDurableObject } from 'cloudflare:test';
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkerEnv } from '../../src/env.js';
 import { backOff, PULL_JITTER, qrzDue, qrzJob, type QrzJobDeps } from '../../src/qrz/job.js';
 import { keyHash, sealKey } from '../../src/qrz/keys.js';
 import { QRZ_PAGE } from '../../src/qrz/pull.js';
 import { createD1RefStore } from '../../src/refdata/d1-store.js';
 import { runRefdataJobs, type JobHandlers } from '../../src/refdata/jobs.js';
+import type { ScoringRunner } from '../../src/scoring/runner.js';
 import g4oed1200 from '../fixtures/logs/g4oed-1200.adi?raw';
 import { registerAs, type Client } from '../client.js';
 import { resetDb } from '../helpers.js';
@@ -138,6 +139,40 @@ describe('the dispatcher', () => {
     await siteLink();
     await runRefdataJobs(E, NOW, { jobs });
     expect(ran).toEqual(['qrz']);
+  });
+
+  it('039 T037 (SC-006): with the runner re-scoring, a due pull runs in the next cron run; without one, scoring does', async () => {
+    const runner = env.SCORING_RUNNER!.get(env.SCORING_RUNNER!.idFromName('scoring'));
+    await runInDurableObject(runner, async (_o: ScoringRunner, state) => {
+      await state.storage.deleteAlarm();
+      await state.storage.deleteAll();
+    });
+    await db().prepare('UPDATE job_state SET next_run_at = 4102444800').run();
+    await siteLink();
+    // A long re-score queued: a country change touching every contact.
+    const queue = () =>
+      db()
+        .prepare(
+          'INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at) VALUES (\'wae-2027\', \'country\', \'{"from":"a","to":"b","prefixes":["G","M","D"],"exact":[]}\', ?1)',
+        )
+        .bind(NOW)
+        .run();
+    await queue();
+    const ran: string[] = [];
+    const jobs = new Proxy({} as JobHandlers, { get: (_t, name: string) => async () => (ran.push(name), { outcome: 'ok', counts: {} }) });
+
+    const kicked = await runRefdataJobs(E, NOW, { jobs });
+    expect(kicked).toMatchObject({ job: 'qrz', runner: 'kicked' });
+    expect(ran).toEqual(['qrz']);
+    // Let the runner finish what it was woken for.
+    await vi.waitFor(async () => expect((await runInDurableObject(runner, (o: ScoringRunner) => o.status())).alarm).toBeNull(), { timeout: 30_000 });
+
+    ran.length = 0;
+    await queue();
+    const { SCORING_RUNNER: _r, ...cronOnly } = E;
+    void _r;
+    expect(await runRefdataJobs(cronOnly as WorkerEnv, NOW, { jobs })).toMatchObject({ job: 'scoring', runner: 'absent' });
+    expect(ran).toEqual(['scoring']);
   });
 });
 

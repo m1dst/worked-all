@@ -1,17 +1,17 @@
 /**
  * The organiser's scoring CLI (specs/005-log-upload/contracts/cli.md):
  *
- *   npm run scoring -- <rebuild | requests | jobs | step | explain> [options]
+ *   npm run scoring -- <rebuild | requests | jobs | step | explain | snapshot | runner> [options]
  *
  * Common options as `npm run entrants`: --env local|remote (default local), --json, --yes,
  * --as <organiser>, --config <wrangler config>, --persist-to <dir>. Rebuilds run in Node over D1
  * with the Worker's own scoring code.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { openD1 } from '@sdarc/radio-kit/ops';
-import { parseArgs, runCommand, UsageError } from './scoring/commands.js';
+import { parseArgs, runCommand, runnerBoundIn, UsageError, writesData } from './scoring/commands.js';
 import { runIfMain } from './lib/is-main.js';
 import { cliNow } from './lib/clock.js';
 
@@ -48,7 +48,7 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
   const json = argv.includes('--json');
   const yes = argv.includes('--yes');
   const args = parseArgs(argv); // usage errors before opening anything
-  const writes = args.positional[0] === 'step' || args.positional[0] === 'snapshot' || args.flags.has('apply');
+  const writes = writesData(args);
 
   const remote = envName === 'remote';
   if (remote && writes && !yes && !(await confirm(`This writes to the club's live database (${configPath}). Continue?`))) {
@@ -64,7 +64,8 @@ export async function main(input: readonly string[] = process.argv.slice(2)): Pr
       return 1;
     }
     const result = await runCommand(
-      { db, now: cliNow(process.env, envName === 'remote'), actor },
+      // 039: the installation has the scoring runner when its config declares the binding.
+      { db, now: cliNow(process.env, envName === 'remote'), actor, runnerBound: existsSync(configPath) && runnerBoundIn(readFileSync(configPath, 'utf8')) },
       argv.filter((a) => a !== '--json' && a !== '--yes'),
     );
     console.log(json ? JSON.stringify(result.json, null, 2) : result.text);

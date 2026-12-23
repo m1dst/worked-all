@@ -64,15 +64,17 @@ handler reads it, otherwise the platform's.
 
 The router has no middleware, so `handleApi` (`apps/worker/src/http/app.ts`) does it after the
 handler returns: it calls `wakeScoring` when the method is POST, PUT, PATCH or DELETE, the status is
-2xx, and the path (after `/api/v1`) starts with one of these prefixes:
+2xx, and the path (after `/api/v1`) starts with one of these prefixes, matched by whole segments
+(implementation note: the coverage test found the entry routes singular and the batch upload queuing
+work, so the table below is as built):
 
 | Prefix | Covers |
 |---|---|
 | `/organiser/` | amendments, adjustments, disallowances, withdrawals, lists, aliases, restores, re-runs |
 | `/me/` | aliases, custom values, account deletion |
-| `/contests/:id/entries` | entering, leaving, declarations |
+| `/contests/:id/entry` | entering, leaving, declarations (the routes are singular: `/entry`, `/entry/withdraw`, `/entry/declarations`) |
 | `/contacts/` | custom-value edits that rebuild |
-| `/imports/` | uploads (replace jobs) |
+| `/imports` | uploads: each batch (custom-value rebuilds queue jobs, `scoring/store.ts`) and the finish (replace jobs) |
 | `/scoring-jobs/` | the page's step: a page that stops is finished sooner |
 
 A test lists every route registered under these prefixes and checks that each one is covered. Every

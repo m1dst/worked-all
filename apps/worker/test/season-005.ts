@@ -42,7 +42,11 @@ export async function runScoringUntilIdle(now: number): Promise<number> {
 
 export const SEASON_END = NOW + 3600;
 
-export async function scriptedSeason(): Promise<void> {
+/**
+ * `drain` scores what the season queued; by default the cron's step until idle. 039 T026 passes the
+ * scoring runner instead.
+ */
+export async function scriptedSeason(drain: (now: number) => Promise<unknown> = runScoringUntilIdle): Promise<void> {
   await setupWae(['G4OED', 'M1DST', 'G4DEL'], { invited: [{ value: 'M1DST', group: 'SWINDON' }] });
   const { c: g } = await registerAs('G4OED', { now: NOW });
   const { c: m } = await registerAs('M1DST', { now: NOW });
@@ -82,5 +86,5 @@ export async function scriptedSeason(): Promise<void> {
   });
   await deleteAccount(env.DB, { playerId: await playerId('G4DEL'), callsign: 'G4DEL', actor: 'organiser:test', reason: 'asked', now: NOW + 70 });
 
-  await runScoringUntilIdle(SEASON_END);
+  await drain(SEASON_END);
 }
