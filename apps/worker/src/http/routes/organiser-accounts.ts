@@ -6,7 +6,7 @@
  */
 import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
 import { accountDetail, listAccounts, Q_MAX, STATUSES } from '../../entrants/accounts.js';
-import { deleteAccountAsOrganiser, type PlayerStatus } from '../../entrants/moderation.js';
+import { deleteAccountAsOrganiser, restoreAccount, suspendAccount, type PlayerStatus } from '../../entrants/moderation.js';
 import type { WorkerEnv } from '../../env.js';
 import { notifyOrganisers } from '../../organisers/email.js';
 import { confirmOf, organiserWrite, reasonOf, requireOrganiser } from '../../organisers/guard.js';
@@ -52,8 +52,19 @@ async function del(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse({ callsign: r.callsign, status: 'deleted', rescored: r.rescored });
 }
 
+/** Suspend or restore: a reason, no typed confirmation (each can be undone). */
+const change = (action: typeof suspendAccount, status: PlayerStatus) => async (c: RequestContext<WorkerEnv>) => {
+  const { o, body } = await organiserWrite(c);
+  const reason = reasonOf(body);
+  const r = await action(c.env.DB, { callsign: callsignParam(c), actor: o.actor.prefixed, reason, now: c.now, guard: { on: true, viewerId: o.playerId } });
+  await notifyOrganisers(c.env, c.env.DB, c.now, SUBJECT, r.text);
+  return jsonResponse({ callsign: r.callsign, status });
+};
+
 export function registerOrganiserAccountRoutes(router: Router<WorkerEnv>): void {
   router.get('/organiser/accounts', list);
   router.get('/organiser/accounts/:callsign', one);
+  router.post('/organiser/accounts/:callsign/suspend', change(suspendAccount, 'suspended'));
+  router.post('/organiser/accounts/:callsign/restore', change(restoreAccount, 'active'));
   router.post('/organiser/accounts/:callsign/delete', del);
 }

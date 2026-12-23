@@ -4,6 +4,7 @@
  * restored first; a suspended one must be restored by an organiser beforehand. Any earlier unused
  * code is cancelled and every session ends (the kit's statements).
  */
+import { accountNoticeStmt } from './moderation.js';
 import { auth } from '../identity.js';
 import { refuse } from '../organisers/role.js';
 
@@ -31,7 +32,14 @@ export async function issueRecovery(db: D1Database, input: { callsign: string; a
   const issued = await auth.recoveryCodeStatements(db, p.id, input.now);
   const restored = p.status === 'deleted';
   await db.batch([
-    ...(restored ? [db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, input.now), audit('entrant.restore')] : []),
+    ...(restored
+      ? [
+          db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, input.now),
+          audit('entrant.restore'),
+          // 038: organisers see a deleted account coming back, as they see it go.
+          accountNoticeStmt(db, { at: input.now, kind: 'entrant.restore', callsign: call, actor, reason: input.reason }),
+        ]
+      : []),
     ...issued.statements,
     audit('recovery.issue', { expiresAt: issued.expiresAt }),
   ]);

@@ -9,9 +9,11 @@
  * organiser guard (FR-017), as it can still remove the last organiser.
  */
 import { codes } from '../http/errors.js';
+import { auth } from '../identity.js';
 import { actorPhrase, addNoticeStmt, isOrganiser, refuse, type NoticeKind } from '../organisers/role.js';
 import { deletionPreview } from './accounts.js';
 import { deleteAccountStmts } from './deletion.js';
+import { bumpPlayerContestsStmt } from '../public/versions.js';
 
 export type PlayerStatus = 'active' | 'suspended' | 'deleted';
 
@@ -144,4 +146,53 @@ export async function deleteAccountAsOrganiser(db: D1Database, input: ActionInpu
     { refuseOrganiser: input.guard.on, statuses: ['active', 'suspended'] },
   );
   return { callsign: player.callsign, rescored: rescored.map((c) => c.id), text };
+}
+
+const auditStmt = (db: D1Database, at: number, actor: string, action: string, target: string, reason: string) =>
+  db.prepare('INSERT INTO audit_log (at, actor, action, target, reason) VALUES (?1, ?2, ?3, ?4, ?5)').bind(at, actor, action, target, reason);
+
+/**
+ * Suspends an active account (as `entrants suspend` always has): every session ends at once, and
+ * sign-in, recovery and uploads are refused until it is restored; standings are unchanged. The
+ * public contest pages are refreshed so the member's photo stops showing (027).
+ */
+export async function suspendAccount(db: D1Database, input: ActionInput): Promise<{ callsign: string; text: string }> {
+  const player = await findAccount(db, input.callsign);
+  refuseSelf(player, input.guard, "You can't suspend it here.");
+  const text = accountNoticeText('entrant.suspend', player.callsign, input.actor, input.reason);
+  await runGuarded(
+    db,
+    player,
+    [
+      db.prepare("UPDATE players SET status = 'suspended', updated_at = ?2 WHERE id = ?1").bind(player.id, input.now),
+      auth.revokeAllSessionsStatement(db, player.id, input.now),
+      bumpPlayerContestsStmt(db, player.id, input.now),
+      auditStmt(db, input.now, input.actor, 'entrant.suspend', player.callsign, input.reason),
+      addNoticeStmt(db, { at: input.now, kind: 'entrant.suspend', text }),
+    ],
+    { refuseOrganiser: input.guard.on, statuses: ['active'] },
+  );
+  return { callsign: player.callsign, text };
+}
+
+/**
+ * Restores a suspended account; the member signs in again with their existing key. A suspended
+ * organiser may be restored in the site too: that can only give an organiser back (data-model.md).
+ */
+export async function restoreAccount(db: D1Database, input: ActionInput): Promise<{ callsign: string; text: string }> {
+  const player = await findAccount(db, input.callsign);
+  refuseSelf(player, input.guard, "You can't restore it here.");
+  const text = accountNoticeText('entrant.restore', player.callsign, input.actor, input.reason);
+  await runGuarded(
+    db,
+    player,
+    [
+      db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(player.id, input.now),
+      bumpPlayerContestsStmt(db, player.id, input.now),
+      auditStmt(db, input.now, input.actor, 'entrant.restore', player.callsign, input.reason),
+      addNoticeStmt(db, { at: input.now, kind: 'entrant.restore', text }),
+    ],
+    { refuseOrganiser: false, statuses: ['suspended'] },
+  );
+  return { callsign: player.callsign, text };
 }

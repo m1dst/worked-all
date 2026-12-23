@@ -232,3 +232,56 @@ describe("organisers' own accounts (US5)", () => {
     expect(within(actions).queryByRole('button')).toBeNull();
   });
 });
+
+describe('suspend and restore (US3)', () => {
+  it('suspends with a reason, explaining what it does, then offers Restore', async () => {
+    let suspended = false;
+    const api = openAccount(
+      () =>
+        suspended
+          ? detail({
+              account: { status: 'suspended' },
+              actions: { suspend: { allowed: false, why: 'not_active' }, restore: { allowed: true }, delete: { allowed: true } },
+            })
+          : detail(),
+      {
+        'POST /organiser/accounts/G4ABC/suspend': () => {
+          suspended = true;
+          return { json: { callsign: 'G4ABC', status: 'suspended' } };
+        },
+        'POST /organiser/accounts/G4ABC/restore': () => ({ json: { callsign: 'G4ABC', status: 'active' } }),
+      },
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
+    const dialog = screen.getByRole('dialog', { name: 'Suspend G4ABC?' });
+    expect(dialog.textContent).toContain(
+      "They'll be signed out everywhere and can't sign in, recover their account or upload until it's restored. Their standings don't change.",
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
+    expect(within(dialog).getByText('Give a reason; it goes in the audit trail.')).toBeTruthy();
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'logs under review');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
+    await waitFor(() => expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/accounts/G4ABC/suspend', body: { reason: 'logs under review' } }));
+    expect(await screen.findByText("G4ABC's account is suspended.")).toBeTruthy();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
+    const restore = screen.getByRole('dialog', { name: 'Restore G4ABC?' });
+    expect(restore.textContent).toContain('They can sign in again with their existing key.');
+    await userEvent.type(within(restore).getByLabelText('Reason (for the audit trail)'), 'sorted out');
+    await userEvent.click(within(restore).getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/accounts/G4ABC/restore', body: { reason: 'sorted out' } }));
+  });
+
+  it('a suspended organiser can be restored here, but not deleted', async () => {
+    openAccount(() =>
+      detail({
+        account: { status: 'suspended', organiser: true },
+        actions: { suspend: { allowed: false, why: 'not_active' }, restore: { allowed: true }, delete: { allowed: false, why: 'target_organiser' } },
+      }),
+    );
+    const actions = await screen.findByRole('region', { name: 'Actions' });
+    expect(within(actions).getByRole('button', { name: 'Restore' })).toBeTruthy();
+    expect(within(actions).queryByRole('button', { name: 'Delete account' })).toBeNull();
+    expect(actions.textContent).toContain('Remove the organiser role first');
+  });
+});

@@ -480,3 +480,102 @@ describe("organisers' own accounts are protected (US5)", () => {
     expect(await organisers()).toBe(2);
   });
 });
+
+describe('suspend and restore (US3)', () => {
+  const act = (c: Client, call: string, what: 'suspend' | 'restore', body: object = { reason: 'logs under review' }) =>
+    c.post(`/organiser/accounts/${call}/${what}`, body);
+  const statusOf = async (call: string) =>
+    (await db().prepare('SELECT status FROM players WHERE callsign = ?1').bind(call).first<{ status: string }>())!.status;
+
+  it('suspends: signed out everywhere, audited, noticed, emailed; restores: the old key works again', async () => {
+    const mail = mailer();
+    const a = await organiser('M0AAA', { env: mail.env });
+    await a.post('/organiser/me/email', { email: 'a@club.example' });
+    await setSetting('registration.mode', 'open');
+    const { c: g, key } = await registerAs('G4ABC');
+    expect((await g.get('/me')).status).toBe(200);
+
+    expect((await act(a, 'G4ABC', 'suspend', {})).json.error).toMatchObject({ details: { field: 'reason' } });
+    const s = await act(a, 'G4ABC', 'suspend');
+    expect(s.status).toBe(200);
+    expect(s.json).toEqual({ callsign: 'G4ABC', status: 'suspended' });
+    expect(await statusOf('G4ABC')).toBe('suspended');
+    expect((await g.get('/auth/me')).json.authenticated).toBe(false);
+    expect(await auditRows('entrant.suspend', 'G4ABC')).toEqual([{ actor: 'organiser:M0AAA', target: 'G4ABC', reason: 'logs under review' }]);
+    expect(await noticeRows('entrant.suspend')).toEqual([{ text: "G4ABC's account was suspended by M0AAA: logs under review" }]);
+    expect(mail.sent.at(-1)).toMatchObject({
+      subject: 'Worked All: an account changed',
+      text: expect.stringContaining("G4ABC's account was suspended by M0AAA"),
+    });
+
+    const r = await act(a, 'G4ABC', 'restore', { reason: 'sorted out' });
+    expect(r.json).toEqual({ callsign: 'G4ABC', status: 'active' });
+    expect(await noticeRows('entrant.restore')).toEqual([{ text: "G4ABC's account was restored by M0AAA: sorted out" }]);
+    const back = client();
+    expect((await back.post('/auth/login', { callsign: 'G4ABC', accessKey: key })).status).toBe(200);
+  });
+
+  it('refuses what no longer applies, and changes nothing', async () => {
+    const a = await organiser('M0AAA');
+    await organiser('M0BBB');
+    await seed('G4SUS', { status: 'suspended' });
+    await seed('G4DEL', { status: 'deleted' });
+    await seed('G4ACT');
+    const why = async (call: string, what: 'suspend' | 'restore') => (await act(a, call, what)).json.error?.details?.reason;
+    expect(await why('G4SUS', 'suspend')).toBe('not_active');
+    expect(await why('G4DEL', 'suspend')).toBe('already_deleted');
+    expect(await why('G4ACT', 'restore')).toBe('not_suspended');
+    const deleted = await act(a, 'G4DEL', 'restore');
+    expect(deleted.json.error).toMatchObject({ details: { reason: 'already_deleted' }, message: expect.stringContaining('recovery code') });
+    expect(await why('M0AAA', 'suspend')).toBe('self');
+    expect(await why('M0BBB', 'suspend')).toBe('target_organiser');
+    expect(await statusOf('M0BBB')).toBe('active');
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action IN ('entrant.suspend', 'entrant.restore')").first<{ n: number }>())!.n).toBe(
+      0,
+    );
+    const cross = await a.req('POST', '/organiser/accounts/G4ACT/suspend', { reason: 'x' }, { Origin: 'https://evil.example' });
+    expect(cross.status).toBe(403);
+  });
+
+  it('two suspends at once: one change, one audit row, one notice', async () => {
+    const a = await organiser('M0AAA');
+    const b = await organiser('M0BBB');
+    await seed('G4ABC');
+    const [x, y] = await Promise.all([act(a, 'G4ABC', 'suspend'), act(b, 'G4ABC', 'suspend')]);
+    expect([x.status, y.status].sort()).toEqual([200, 409]);
+    expect((x.status === 409 ? x : y).json.error.details.reason).toBe('not_active');
+    expect(await auditRows('entrant.suspend', 'G4ABC')).toHaveLength(1);
+    expect(await noticeRows('entrant.suspend')).toHaveLength(1);
+  });
+
+  it('restores a suspended organiser (suspended on the command line)', async () => {
+    const a = await organiser('M0AAA');
+    await organiser('M0BBB');
+    await db().prepare("UPDATE players SET status = 'suspended' WHERE callsign = 'M0BBB'").run();
+    expect((await act(a, 'M0BBB', 'restore', { reason: 'back' })).status).toBe(200);
+    expect(await statusOf('M0BBB')).toBe('active');
+  });
+
+  it('a suspended account can not redeem a recovery code', async () => {
+    const a = await organiser('M0AAA');
+    await registerAs('G4ABC');
+    const code = (await a.post('/organiser/recovery', { callsign: 'G4ABC', reason: 'lost key' })).json.code as string;
+    expect((await act(a, 'G4ABC', 'suspend')).status).toBe(200);
+    const r = await client().post('/auth/recover', { callsign: 'G4ABC', recoveryCode: code });
+    expect(r.status).toBeGreaterThanOrEqual(400);
+  });
+
+  for (const what of ['suspend', 'delete'] as const)
+    it(`an upload in progress stops after a ${what} (R9)`, async () => {
+      const a = await organiser('M0AAA');
+      const { g } = await member();
+      const t = `test-${what}-1`;
+      const part = await g.c.post('/imports', { importToken: t, batchIndex: 0, batchCount: 2, records: [] });
+      expect(part.status).toBeLessThan(300);
+      const r = what === 'suspend' ? await act(a, 'G4ABC', 'suspend') : await a.post('/organiser/accounts/G4ABC/delete', { confirm: 'G4ABC', reason: 'r' });
+      expect(r.status).toBe(200);
+      const next = await g.c.post('/imports', { importToken: t, batchIndex: 1, batchCount: 2, records: [] });
+      expect(next.status).toBe(401);
+      expect((await db().prepare('SELECT status FROM imports WHERE id = ?1').bind(part.json.import.id).first())!.status).toBe('receiving');
+    });
+});

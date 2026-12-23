@@ -9,13 +9,11 @@ import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src
 import { applyHomeCountriesStmts, planHomeCountries, type HomeCountryPlan } from '../../apps/worker/src/entrants/home-countries.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { RefdataError } from '@worked-all/refdata';
-import { deleteAccountAsOrganiser } from '../../apps/worker/src/entrants/moderation.js';
-import { bumpPlayerContestsStmt } from '../../apps/worker/src/public/versions.js';
+import { deleteAccountAsOrganiser, restoreAccount, suspendAccount } from '../../apps/worker/src/entrants/moderation.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
 import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registration.js';
 import { enter, setDeclarations, setGroup, withdraw, type EntryActor } from '../../apps/worker/src/entries/service.js';
 import { HttpError } from '../../apps/worker/src/entrants/registration.js';
-import { auth } from '../../apps/worker/src/identity.js';
 import { checkLogoBytes, isValidClubUrl, logoDataUri, parseLogoDataUri } from '@sdarc/radio-kit/branding';
 import {
   clearSettingStmt,
@@ -316,13 +314,8 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
       const p = await mustPlayer(c, call);
       if (cmd === 'suspend') {
         if (p.status !== 'active') return refused(`${call} is ${p.status}.`);
-        await c.db.batch([
-          c.db.prepare("UPDATE players SET status = 'suspended', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now),
-          auth.revokeAllSessionsStatement(c.db, p.id, c.now),
-          // 027: public pages stop showing a suspended entrant's photo at once.
-          bumpPlayerContestsStmt(c.db, p.id, c.now),
-          audit(c, 'entrant.suspend', call, reason),
-        ]);
+        // 038: the shared service (the site's Accounts page uses it too); no organiser guard here.
+        await suspendAccount(c.db, { callsign: call, actor: `organiser:${c.actor}`, reason, now: c.now, guard: { on: false } });
         return ok(`${call} is suspended: signed out everywhere, and can't sign in, recover or upload until restored. Standings are unchanged.`, {
           callsign: call,
           status: 'suspended',
@@ -330,11 +323,7 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
       }
       if (p.status === 'deleted') return refused(`${call} was deleted; restore it with: recovery issue ${call} --reason "<why>"`);
       if (p.status !== 'suspended') return refused(`${call} isn't suspended.`);
-      await c.db.batch([
-        c.db.prepare("UPDATE players SET status = 'active', updated_at = ?2 WHERE id = ?1").bind(p.id, c.now),
-        bumpPlayerContestsStmt(c.db, p.id, c.now),
-        audit(c, 'entrant.restore', call, reason),
-      ]);
+      await restoreAccount(c.db, { callsign: call, actor: `organiser:${c.actor}`, reason, now: c.now, guard: { on: false } });
       return ok(`${call} is active again.`, { callsign: call, status: 'active' });
     }
     case 'delete': {

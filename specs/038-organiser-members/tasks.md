@@ -363,7 +363,7 @@ the page.
 
 ### Tests for User Story 3
 
-- [ ] T030 [P] [US3] Add failing Workers tests to `apps/worker/test/organisers/accounts.test.ts`
+- [X] T030 [P] [US3] Add failing Workers tests to `apps/worker/test/organisers/accounts.test.ts`
   for `POST …/suspend` and `POST …/restore`:
   - suspend sets `suspended`, revokes every session (the member's next `/me` is refused), writes
     the audit row `entrant.suspend` and the notice, and sends the email;
@@ -378,18 +378,18 @@ the page.
   - restoring a suspended organiser's account (suspended on the command line) succeeds in the site;
   - **an upload in progress** (R9): start an import of two batches, suspend, then send batch 2. It
     is refused and the import stays `receiving`. Do the same with a delete in place of the suspend.
-- [ ] T031 [P] [US3] Add failing tests to `scripts/entrants/entrants.test.ts`: `entrants suspend`
+- [X] T031 [P] [US3] Add failing tests to `scripts/entrants/entrants.test.ts`: `entrants suspend`
   and `entrants restore` keep their output, JSON and exit codes, and each writes its notice "… from
   the command line: <reason>". Suspending an organiser still works (no guard).
-- [ ] T032 [P] [US3] Add a failing test to `scripts/entrants/recovery.test.ts`: `recovery issue`
+- [X] T032 [P] [US3] Add a failing test to `scripts/entrants/recovery.test.ts`: `recovery issue`
   on a deleted account writes an `entrant.restore` notice. On an active account it writes none.
-- [ ] T033 [P] [US3] Add failing web tests to `apps/web/src/organiser/account.test.tsx`: the
+- [X] T033 [P] [US3] Add failing web tests to `apps/web/src/organiser/account.test.tsx`: the
   Suspend and Restore dialogs' wording (contracts/ui.md), a reason required, and refetch after
   success.
 
 ### Implementation for User Story 3
 
-- [ ] T034 [US3] Add `suspendAccount` and `restoreAccount` to `apps/worker/src/entrants/moderation.ts`,
+- [X] T034 [US3] Add `suspendAccount` and `restoreAccount` to `apps/worker/src/entrants/moderation.ts`,
   moving the SQL from `scripts/entrants/commands.ts`'s `suspend` and `restore` cases:
   - suspend: `runGuarded(db, player, [UPDATE players SET status = 'suspended' …, auth.revokeAllSessionsStatement(db, id, now), bumpPlayerContestsStmt(…), audit 'entrant.suspend', accountNoticeStmt(…)], { refuseOrganiser: guard.on, statuses: ['active'] })`;
   - restore: the same statements for `active` and `entrant.restore`, with
@@ -399,14 +399,14 @@ the page.
   - the statements carry no conditions of their own. The T007 precondition aborts the whole batch
     when the status has changed, and `runGuarded` gives `not_active`, `not_suspended` or
     `already_deleted`.
-- [ ] T035 [US3] Add the `suspend` and `restore` routes to
+- [X] T035 [US3] Add the `suspend` and `restore` routes to
   `apps/worker/src/http/routes/organiser-accounts.ts`, as T024 does but without `confirmOf`.
   T030 passes.
-- [ ] T036 [US3] In `scripts/entrants/commands.ts`, the `suspend` and `restore` cases call the
+- [X] T036 [US3] In `scripts/entrants/commands.ts`, the `suspend` and `restore` cases call the
   services with `guard: { on: false }`, keeping their messages and JSON. In
   `apps/worker/src/entrants/recovery.ts`, add `accountNoticeStmt(…, 'entrant.restore')` to the batch
   when `restored`. T031 and T032 pass.
-- [ ] T037 [US3] In `apps/web/src/organiser/Account.tsx` and `accounts-api.ts`, add the Suspend and
+- [X] T037 [US3] In `apps/web/src/organiser/Account.tsx` and `accounts-api.ts`, add the Suspend and
   Restore dialogs and `suspendAccount` and `restoreAccount` calls. T033 passes.
 
 ## Phase 8: Polish and cross-cutting

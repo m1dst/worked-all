@@ -10,7 +10,7 @@ import { ErrorSummary, Notice } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
-import { dayLabel, deleteAccount, fetchAccount, STATUS_WORDS, type AccountDetail } from './accounts-api.js';
+import { dayLabel, deleteAccount, fetchAccount, restoreAccount, STATUS_WORDS, suspendAccount, type AccountDetail } from './accounts-api.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 
 const ACTION_WORDS: Record<string, string> = {
@@ -69,30 +69,56 @@ function Actions({ view, onDone }: { view: AccountDetail; onDone: (message: stri
         This is your account. To delete it, use <Link to="/account">your account page</Link>.
       </p>
     );
-  const { delete: del } = view.actions;
-  if (a.organiser && !del.allowed && del.why === 'target_organiser' && !view.actions.restore.allowed)
-    return (
-      <p>
-        {a.callsign} is an organiser. Remove the organiser role first, on <Link to="/organiser#organisers">the organiser page</Link>.
-      </p>
-    );
+  const { suspend, restore, delete: del } = view.actions;
+  const organiserNote = !del.allowed && del.why === 'target_organiser' && (
+    <p>
+      {a.callsign} is an organiser. Remove the organiser role first, on <Link to="/organiser#organisers">the organiser page</Link>.
+    </p>
+  );
   return (
-    <div className="row">
-      {del.allowed && (
-        <ConfirmDialog
-          label="Delete account"
-          title={`Delete ${a.callsign}'s account?`}
-          typed={a.callsign}
-          danger
-          onConfirm={async ({ reason, confirm }) => {
-            await deleteAccount(a.callsign, { confirm, reason });
-            onDone(`${a.callsign}'s account is deleted.`);
-          }}
-        >
-          <DeleteText deletion={view.deletion} />
-        </ConfirmDialog>
-      )}
-    </div>
+    <>
+      {organiserNote}
+      <div className="row">
+        {suspend.allowed && (
+          <ConfirmDialog
+            label="Suspend"
+            title={`Suspend ${a.callsign}?`}
+            onConfirm={async ({ reason }) => {
+              await suspendAccount(a.callsign, reason);
+              onDone(`${a.callsign}'s account is suspended.`);
+            }}
+          >
+            <p>They'll be signed out everywhere and can't sign in, recover their account or upload until it's restored. Their standings don't change.</p>
+          </ConfirmDialog>
+        )}
+        {restore.allowed && (
+          <ConfirmDialog
+            label="Restore"
+            title={`Restore ${a.callsign}?`}
+            onConfirm={async ({ reason }) => {
+              await restoreAccount(a.callsign, reason);
+              onDone(`${a.callsign}'s account is active again.`);
+            }}
+          >
+            <p>They can sign in again with their existing key.</p>
+          </ConfirmDialog>
+        )}
+        {del.allowed && (
+          <ConfirmDialog
+            label="Delete account"
+            title={`Delete ${a.callsign}'s account?`}
+            typed={a.callsign}
+            danger
+            onConfirm={async ({ reason, confirm }) => {
+              await deleteAccount(a.callsign, { confirm, reason });
+              onDone(`${a.callsign}'s account is deleted.`);
+            }}
+          >
+            <DeleteText deletion={view.deletion} />
+          </ConfirmDialog>
+        )}
+      </div>
+    </>
   );
 }
 

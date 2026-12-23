@@ -70,3 +70,17 @@ describe('recovery issue', () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM credentials WHERE kind = 'recovery_code'").first<{ n: number }>())!.n).toBe(0);
   });
 });
+
+describe('038: restoring a deleted account is noticed', () => {
+  const notices = async () =>
+    (await env.DB.prepare("SELECT text FROM organiser_notices WHERE kind = 'entrant.restore' ORDER BY id").all<{ text: string }>()).results.map((r) => r.text);
+
+  it('writes an entrant.restore notice for a deleted account, and none for an active one', async () => {
+    await registerAs('G4OED');
+    expect((await run(['recovery', 'issue', 'G4OED', '--reason', 'lost key'])).code).toBe(0);
+    expect(await notices()).toEqual([]);
+    expect((await run(['entrants', 'delete', 'G4OED', '--confirm', 'G4OED', '--reason', 'asked'])).code).toBe(0);
+    expect((await run(['recovery', 'issue', 'G4OED', '--reason', 'came back'])).code).toBe(0);
+    expect(await notices()).toEqual(["G4OED's account was restored by organiser@club: came back"]);
+  });
+});
