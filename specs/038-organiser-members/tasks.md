@@ -448,10 +448,13 @@ the page.
 - [X] T042 Run `npm run test:e2e`. Then walk quickstart §1–§6 against `npm run dev` and fix any
   difference between it and the contracts. Update the spec or contracts wherever the built
   behaviour deliberately differs (constitution: artifacts reflect the implementation).
-- [ ] T043 Ask the owner before each step: push the branch, open the PR (body ending with the
+- [X] T043 Ask the owner before each step: push the branch, open the PR (body ending with the
   Claude Code line), and merge. Merging deploys and applies migration 0024, so take
   `npm run admin -- backup` first. After the deploy, open Accounts on the live site without
   changing any account.
+  - Done 2026-12-23: PR #53 merged as 9cee180 and deployed (build 9cee180-202612231746); 0024
+    applied. The owner chose an unencrypted backup, taken before the merge. Checked live while
+    signed out: the page loads and the API answers 404. The owner opens Accounts signed in.
 
 ## Dependencies
 
