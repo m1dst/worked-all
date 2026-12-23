@@ -1,0 +1,116 @@
+# ADR-0041: A Durable Object runs the scoring queue
+
+**Status:** Proposed · **Date:** 2026-12-23 · **Amends:** ADR-0013 (scoring's cadence only) and
+constitution Principle I (1.2.0) · **Gate:** the checks under "Before acceptance" must pass
+
+## Context
+
+Re-scoring (005, ADR-0014) moves only when the cron fires: one `scoring` step every 5 minutes, when
+no 003 job is due (ADR-0013). Each step fits a Worker's 10 ms of CPU, so it maps 500 contacts cold
+or 1,000 warm. `docs/FREE_TIER_BUDGET.md` gives the result: about 144,000 to 288,000
+contact-contest maps a day, with SC-005 restated to 140,000.
+
+So, for an organiser:
+
+- After a rules amendment, a list or alias edit, a disallowance or a country-file update, nothing
+  changes on the boards for up to 5 minutes, even for one entrant.
+- A large re-score takes hours, or days, unless the organiser runs `npm run scoring -- step` on
+  their own machine.
+
+A Durable Object can set an alarm for "now", so it can run step after step with no cron in
+between. Cloudflare's Durable Objects limits page (checked 2026-12-23, modified 2026-12-22) gives
+"CPU per request: 30 seconds (default)" with no plan qualifier. The same page's FAQ says Durable
+Objects "have the same per invocation CPU limits as any Workers do", and Workers Free allows
+10 ms. **Which limit applies to an alarm on the Free plan is not settled by the documentation**,
+so this ADR plans for both.
+
+The Free plan figures for Durable Objects that do not depend on that question (pricing page,
+checked 2026-12-23):
+
+| Resource | Free plan |
+| --- | --- |
+| Requests (alarm invocations count) | 100,000 a day, reset at 00:00 UTC |
+| Duration | 13,000 GB-s a day, billed at 128 MB: about 28 hours awake a day |
+| Storage backend | SQLite-backed classes only |
+| Over a limit | operations fail with an error; nothing is billed |
+
+## Decision
+
+1. **One class, one instance.** A SQLite-backed Durable Object class, `ScoringRunner`, declared in
+   the committed `wrangler.jsonc.example` (no ids, so Principle II holds). The Worker reaches the
+   single instance by name (`scoring`).
+2. **D1 stays the only store.** The object runs the existing `scoringStep()` against the `DB`
+   binding, unchanged. Its own storage holds nothing but its alarm and a daily invocation count.
+   `scoring_jobs`, `rescore_requests` and every result stay in D1, so losing the object loses no
+   work.
+3. **Woken when work is queued.** Any path that creates scoring jobs or a re-score request calls
+   the object's `kick()` over RPC in `ctx.waitUntil`. `kick()` sets an alarm for now if none is
+   set. A kick that fails is logged and ignored; the cron (6) picks the work up.
+4. **The alarm drains the queue.** `alarm()` runs scoring steps until its CPU budget is used. If
+   `scoringStep()` returns `again`, it sets the next alarm 1 s later; otherwise it sets none, and
+   the object sleeps (an idle object accrues no duration).
+5. **Step size follows the measured limit.**
+   - If an alarm gets 30 s of CPU on Free, one alarm runs up to 1 s of CPU worth of steps (a fixed
+     share, well inside the limit, so one bad job cannot stall the queue).
+   - If it gets 10 ms, one alarm runs one step at today's sizes (`CONTACTS_PER_STEP`,
+     `COLD_CONTACTS_PER_STEP`). The gain is then latency and frequency, not step size.
+6. **The cron stays the fallback, and never races the object.** When `scoring` is due, the cron
+   kicks the object instead of running a step itself. It runs a step itself only if the kick
+   fails, or if the object has not completed a step for 15 minutes (a heartbeat row in D1, written
+   at most once a minute). At most one runner works on the queue at a time.
+7. **Every existing guard still applies.** `scoringMayRun()` pauses scoring at 90,000 rows
+   written a day (`SCORING_ROWS_PER_DAY`), whichever runner calls it.
+8. **Its own daily ceiling.** The object stops setting alarms after 20,000 invocations in a UTC day
+   (20 % of the 100,000), leaving the rest of the queue to the cron. The count lives in the
+   object's storage.
+9. **Only scoring moves.** Country-file, sync, prune, snapshot, newsletter, digest and QRZ jobs
+   stay on the cron as ADR-0007 and ADR-0013 describe.
+
+## Before acceptance
+
+The ADR becomes Accepted, and the constitution amendment is merged, only after:
+
+1. **CPU on Free, measured.** A throwaway Worker on a Free account, with an alarm that does 50 ms of
+   CPU work, shows whether alarms get 10 ms or 30 s. The result and date are recorded in
+   `docs/FREE_TIER_BUDGET.md`.
+2. **D1 from the object.** The same spike reads and writes D1 through the object's `env.DB`.
+3. **Capacity, measured.** A bench like `rescore-capacity.bench-test.ts`, driven through the object
+   in workerd, gives maps a day and invocations a day. SC-005 is restated from it.
+4. **Setup and deploy.** `npm run setup`, `npm run deploy` and `npm run doctor` handle the class
+   (the `exports` declaration, or the `migrations` form with `new_sqlite_classes` if the Wrangler
+   version in use needs it) on a fresh fork and on an existing installation, with no data touched.
+   If any of this is generic, it goes into radio-kit first (Principle VI).
+
+If check 1 shows 10 ms, the decision still stands, but it should be weighed against the
+alternative of a cron every minute (below), which gets part of the gain with no new product.
+
+## Consequences
+
+- **Faster.** Queued work starts within seconds instead of up to 5 minutes. A re-score that fits
+  the day's write budget finishes in one run, without the organiser's local `scoring -- step`.
+- **Capacity is then bounded by D1 writes, not cron runs.** The 90,000 rows-written guard becomes
+  the real daily ceiling on re-scoring. Re-scores larger than that still span days, or the local
+  rebuild.
+- **Resources.** Within the 20,000 invocation ceiling, and at most a few hours of duration on a
+  busy day, against 28 hours allowed. D1 rows read and written per contact are unchanged. The cron
+  does less work, because it no longer runs scoring steps.
+- **One more moving part.** A second entry point in the Worker, a class declaration in the
+  template, a new failure mode (a stuck or failing object), and Durable Object support in local
+  dev and in the Workers test pool. The cron fallback (6) means a broken object only slows scoring
+  to today's pace.
+- **Every installation gets it.** Durable Objects are on every Free account, so a club's setup
+  needs no extra step; `npm run doctor` reports the object's last step alongside the scheduler
+  heartbeat.
+
+## Alternatives
+
+- **Keep ADR-0013 as it is.** No new product. Organisers keep the 5-minute wait and the local
+  rebuild for large re-scores.
+- **Cron every minute (`* * * * *`).** Five times today's steps (1,440 a day), about 1 minute's
+  wait, no new product and no amendment. It keeps 10 ms steps and the same CPU-bound ceiling.
+  This is the preferred fallback if check 1 shows 10 ms and the added parts above are not worth the
+  latency.
+- **Cloudflare Queues.** Also needs a Principle I amendment. Not checked against the Free plan for
+  this ADR; a consumer would still run under the Workers CPU limit.
+- **Run steps in the request that queued them.** Spends the 10 ms of an organiser's request, and
+  still needs something to carry on afterwards.

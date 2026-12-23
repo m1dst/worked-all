@@ -11,8 +11,12 @@ plan, task, and line of code in this repository.
 ### I. Free-Tier First (NON-NEGOTIABLE)
 
 - The production runtime MUST consist of exactly one Cloudflare Worker (serving static assets and
-  the JSON API) plus one Cloudflare D1 database. No other paid or optional Cloudflare product
-  (KV, R2, Durable Objects, Queues, Pages Functions) may become a requirement.
+  the JSON API) plus one Cloudflare D1 database, and MAY add one SQLite-backed Durable Object
+  class that runs background work sooner (ADR-0041). That object MUST hold no data D1 does not
+  (only its own scheduling state), MUST stay within the Free-plan Durable Object limits recorded
+  in `docs/FREE_TIER_BUDGET.md`, and MUST have the cron as its fallback, so that if it fails, work
+  is slower but never lost. No other paid or optional Cloudflare product (KV, R2, further Durable
+  Object classes, Queues, Pages Functions) may become a requirement.
 - Every request handler MUST be designed to stay within the verified Free-plan limits recorded in
   `docs/FREE_TIER_BUDGET.md` (currently 10 ms CPU per invocation, 50 D1 queries per invocation,
   100 bound parameters per statement, 100,000 Worker requests/day, 5 M D1 rows read/day,
@@ -168,9 +172,12 @@ MINOR: new principle or material expansion; PATCH: clarification), and updates a
 artifacts and ADRs. Every review and every `/speckit-analyze` run checks compliance; constitution
 conflicts are treated as critical findings.
 
-**Version**: 1.1.2 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-11
+**Version**: 1.2.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-23
 
-Amendment log: 1.1.2 (PATCH): Principle III clarifies that unofficial awards, which change no
+Amendment log: 1.2.0 (MINOR): Principle I allows one SQLite-backed Durable Object class for
+background work, holding no data D1 does not, within recorded Free-plan limits and with the cron
+as fallback (ADR-0041, proposed 2026-12-23; merged only once its acceptance checks pass).
+1.1.2 (PATCH): Principle III clarifies that unofficial awards, which change no
 score, place or official award, may be chosen per contest outside the rules document (spec 026,
 owner decision 2026-12-11).
 1.1.1 (PATCH): Principle V clarifies "completed contests are immutable": a
