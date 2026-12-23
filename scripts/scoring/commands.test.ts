@@ -132,11 +132,9 @@ describe('npm run scoring', () => {
     describe('what is queued', () => {
       const queued = async () => ((await runBound('requests')).json as { pace: { queued: number } }).pace.queued;
       const contactsOf = async (where: string) =>
-        (
-          await env.DB.prepare(
-            `SELECT COUNT(*) AS n FROM contacts c JOIN entries e ON e.player_id = c.player_id WHERE e.contest_id = 'wae-2027' AND e.status <> 'withdrawn' ${where}`,
-          ).first<{ n: number }>()
-        )!.n;
+        (await env.DB.prepare(
+          `SELECT COUNT(*) AS n FROM contacts c JOIN entries e ON e.player_id = c.player_id WHERE e.contest_id = 'wae-2027' AND e.status <> 'withdrawn' ${where}`,
+        ).first<{ n: number }>())!.n;
       const entrant = async () =>
         (await env.DB.prepare("SELECT player_id FROM entries WHERE contest_id = 'wae-2027' AND status <> 'withdrawn' ORDER BY player_id LIMIT 1").first<{
           player_id: number;
