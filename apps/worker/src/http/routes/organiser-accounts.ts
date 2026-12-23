@@ -5,7 +5,7 @@
  * in entrants/accounts.ts (reads) and entrants/moderation.ts (writes, shared with the command line).
  */
 import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
-import { listAccounts, Q_MAX, STATUSES } from '../../entrants/accounts.js';
+import { accountDetail, listAccounts, Q_MAX, STATUSES } from '../../entrants/accounts.js';
 import type { PlayerStatus } from '../../entrants/moderation.js';
 import type { WorkerEnv } from '../../env.js';
 import { requireOrganiser } from '../../organisers/guard.js';
@@ -29,6 +29,17 @@ async function list(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse(await listAccounts(c.env.DB, { q, status: (s || null) as PlayerStatus | null, page }), noStore);
 }
 
+/** The callsign in the path (the router has decoded it), upper-cased. */
+const callsignParam = (c: RequestContext<WorkerEnv>) => (c.params.callsign ?? '').trim().toUpperCase();
+
+async function one(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const o = await requireOrganiser(c);
+  const view = await accountDetail(c.env.DB, callsignParam(c), { playerId: o.playerId }, c.now);
+  if (!view) throw codes.fail('NOT_FOUND', `No account has the callsign ${callsignParam(c)}.`);
+  return jsonResponse(view, noStore);
+}
+
 export function registerOrganiserAccountRoutes(router: Router<WorkerEnv>): void {
   router.get('/organiser/accounts', list);
+  router.get('/organiser/accounts/:callsign', one);
 }

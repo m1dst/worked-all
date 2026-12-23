@@ -200,7 +200,7 @@ without secrets.
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] Add failing tests to `apps/worker/test/organisers/accounts.test.ts` for
+- [X] T015 [P] [US2] Add failing tests to `apps/worker/test/organisers/accounts.test.ts` for
   `GET /api/v1/organiser/accounts/:callsign`:
   - an unknown callsign gives 404; `g4abc` finds G4ABC;
   - `account` fields, with `liveSessions` counting only sessions that aren't revoked or expired;
@@ -217,7 +217,7 @@ without secrets.
     `sealed_key`, and a contact, then assert the raw response text contains none of their
     verifier, token hash, key or contact values;
   - with `countingDb`, at most 12 queries.
-- [ ] T016 [P] [US2] Write failing web tests in `apps/web/src/organiser/account.test.tsx` for
+- [X] T016 [P] [US2] Write failing web tests in `apps/web/src/organiser/account.test.tsx` for
   `Account.tsx`, the sections only (contracts/ui.md "One account"):
   - the title with status and Organiser in words;
   - each section's content and its empty line ("No uploads.");
@@ -228,7 +228,7 @@ without secrets.
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] Add `accountDetail(db, callsign, viewer: { playerId }, now)` to
+- [X] T017 [US2] Add `accountDetail(db, callsign, viewer: { playerId }, now)` to
   `apps/worker/src/entrants/accounts.ts` (research R6, R7):
   - parallel queries selecting named columns only, with `entrySummaries` from
     `../entries/store.js`;
@@ -237,11 +237,11 @@ without secrets.
   - `actions` computed from status, `you` and `organiser`.
 
   It returns `null` for an unknown callsign.
-- [ ] T018 [US2] Add `router.get('/organiser/accounts/:callsign', one)` to
+- [X] T018 [US2] Add `router.get('/organiser/accounts/:callsign', one)` to
   `apps/worker/src/http/routes/organiser-accounts.ts`: `requireOrganiser`, then
   `decodeURIComponent` and upper-case the callsign, then `accountDetail`, with 404 when it returns
   `null` and `noStore` otherwise. T015 passes.
-- [ ] T019 [US2] Add `fetchAccount(callsign)` to `apps/web/src/organiser/accounts-api.ts`. Create
+- [X] T019 [US2] Add `fetchAccount(callsign)` to `apps/web/src/organiser/accounts-api.ts`. Create
   `apps/web/src/organiser/Account.tsx` with the sections from contracts/ui.md. The Actions section
   is a placeholder that US4, US5 and US3 fill. Add a lazy route for `/organiser/accounts/:callsign`
   in `apps/web/src/App.tsx`, using `matchPath` as `orgContest` does, titled "<CALL>, Accounts".

@@ -1,0 +1,189 @@
+/**
+ * 038 `/organiser/accounts/:callsign` (contracts/ui.md "One account"; US2–US5): one account's
+ * sign-in, aliases, entries, uploads and organiser-action history, and what this organiser may do
+ * to it. The server says which actions are allowed and checks again on every write; refused
+ * actions are explained in words, not shown as disabled buttons.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { ApiClientError, Link, useRouter } from '@sdarc/radio-kit/web';
+import { ErrorSummary, Notice } from '../frame/forms.js';
+import { PageBanner } from '../frame/PageBanner.js';
+import { useRequireSignIn } from '../lib/require-sign-in.js';
+import { api } from '../lib/site.js';
+import { dayLabel, fetchAccount, STATUS_WORDS, type AccountDetail } from './accounts-api.js';
+
+const ACTION_WORDS: Record<string, string> = {
+  'entrant.suspend': 'Suspended',
+  'entrant.restore': 'Restored',
+  'entrant.delete': 'Deleted',
+  'recovery.issue': 'Recovery code issued',
+  'organiser.grant': 'Made an organiser',
+  'organiser.remove': 'Organiser role removed',
+};
+
+const byPhrase = (by: string) => (by === 'member' ? 'by the member' : by === 'command line' ? 'from the command line' : `by ${by}`);
+
+const declarationsText = (d: Record<string, unknown>) =>
+  Object.entries(d)
+    .map(([k, v]) => `${k}: ${String(v)}`)
+    .join(', ');
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="card organiser-section" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function Account({ callsign }: { callsign: string }) {
+  const redirecting = useRequireSignIn();
+  const { search } = useRouter();
+  const [view, setView] = useState<AccountDetail | null>(null);
+  const [state, setState] = useState<'loading' | 'ok' | 'none' | 'missing' | 'error'>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const back = `/organiser/accounts${search.toString() ? `?${search.toString()}` : ''}`;
+
+  const load = useCallback(() => {
+    fetchAccount(callsign).then(
+      (r) => {
+        setView(r);
+        setState('ok');
+      },
+      (e) => {
+        setError(api.errorText(e));
+        // A 404 is either "not an organiser" (no organiser data at all) or "no such account".
+        if (e instanceof ApiClientError && e.status === 404) setState(/No account has/.test(api.errorText(e)) ? 'missing' : 'none');
+        else setState('error');
+      },
+    );
+  }, [callsign]);
+  useEffect(() => {
+    if (!redirecting) load();
+  }, [load, redirecting]);
+  if (redirecting) return null;
+
+  const a = view?.account;
+  return (
+    <>
+      <PageBanner title={a?.callsign ?? callsign} subtitle={a ? `${STATUS_WORDS[a.status]}${a.organiser ? ' · Organiser' : ''}` : undefined} art="book" />
+      <div className="organiser-page accounts-page">
+        <p>
+          <Link to={back}>Back to accounts</Link>
+        </p>
+        {state === 'loading' && <p role="status">Loading the account…</p>}
+        {state === 'none' && <Notice tone="warn">This page is for the club's organisers. If you should be one, ask an organiser to add you.</Notice>}
+        {(state === 'missing' || state === 'error') && <ErrorSummary message={error} />}
+        {view && a && state === 'ok' && (
+          <>
+            <Section id="account-signin" title="Sign-in">
+              <ul className="organiser-list">
+                <li>Registered {dayLabel(a.registeredAt)}</li>
+                <li>
+                  Signed in now on {a.liveSessions} device{a.liveSessions === 1 ? '' : 's'}
+                </li>
+                <li>Last seen {dayLabel(a.lastSeenAt, 'not known')}</li>
+              </ul>
+            </Section>
+
+            <Section id="account-aliases" title="Aliases">
+              {view.aliases.length === 0 && view.aliasRequests.length === 0 ? (
+                <p>No aliases.</p>
+              ) : (
+                <ul className="organiser-list">
+                  {view.aliases.map((x) => (
+                    <li key={x.callsign}>
+                      {x.callsign} ({x.status})
+                    </li>
+                  ))}
+                  {view.aliasRequests.map((r) => (
+                    <li key={`${r.callsign}-${r.requestedAt}`}>
+                      {r.callsign}: request {r.status}, {dayLabel(r.requestedAt)}
+                      {r.decidedAt && `, decided ${dayLabel(r.decidedAt)}`}
+                      {r.reason && ` (${r.reason})`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            <Section id="account-entries" title="Entries">
+              {view.entries.length === 0 ? (
+                <p>No entries.</p>
+              ) : (
+                <ul className="organiser-list">
+                  {view.entries.map((e) => (
+                    <li key={e.contestId}>
+                      <Link to={`/contests/${encodeURIComponent(e.contestId)}`}>{e.title}</Link>: {e.status}
+                      {e.group && `, ${e.group}`}
+                      {Object.keys(e.declarations).length > 0 && <span className="muted"> ({declarationsText(e.declarations)})</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            <Section id="account-uploads" title="Uploads">
+              {view.uploads.length === 0 ? (
+                <p>No uploads.</p>
+              ) : (
+                <div className="table-wrap" role="region" aria-label="Uploads, as a table" tabIndex={0}>
+                  <table className="table">
+                    <caption className="visually-hidden">The account's uploads, newest first</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">When</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Received</th>
+                        <th scope="col">Accepted</th>
+                        <th scope="col">Duplicates</th>
+                        <th scope="col">Rejected</th>
+                        <th scope="col">Removed</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {view.uploads.map((u, i) => (
+                        <tr key={`${u.at}-${i}`}>
+                          <th scope="row">
+                            {dayLabel(u.at)}
+                            {u.status !== 'completed' && <span className="muted"> (not finished)</span>}
+                          </th>
+                          <td>{u.source ?? ''}</td>
+                          <td>{u.received}</td>
+                          <td>{u.accepted}</td>
+                          <td>{u.duplicate}</td>
+                          <td>{u.rejected}</td>
+                          <td>{u.removed}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Section>
+
+            <Section id="account-history" title="History">
+              {view.history.length === 0 ? (
+                <p>No organiser actions yet.</p>
+              ) : (
+                <ul className="organiser-list">
+                  {view.history.map((h, i) => (
+                    <li key={`${h.at}-${i}`}>
+                      {ACTION_WORDS[h.action] ?? h.action} {byPhrase(h.by)}, {dayLabel(h.at)}
+                      {h.reason && `: ${h.reason}`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            <Section id="account-actions" title="Actions">
+              <p className="muted">Suspending, restoring and deleting come in the next steps.</p>
+            </Section>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

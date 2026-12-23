@@ -38,6 +38,7 @@ const ActivityMembers = lazy(() => import('./activity/Members.js'));
 const Newsletter = lazy(() => import('./organiser/Newsletter.js'));
 // 038: the organiser Accounts pages.
 const Accounts = lazy(() => import('./organiser/Accounts.js'));
+const OrganiserAccount = lazy(() => import('./organiser/Account.js'));
 // The certificates (artwork, world map, QR encoder) load as their own chunk.
 const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
 // The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
@@ -81,6 +82,7 @@ function Routes() {
   const cards = matchPath('/contests/:id/cards', path);
   const orgContest = matchPath('/organiser/contests/:id', path);
   const activityScheme = matchPath('/organiser/activity/schemes/:id', path);
+  const orgAccount = matchPath('/organiser/accounts/:callsign', path);
   const secrets = matchPath('/contests/:id/secrets', path);
   const wrapped = matchPath('/wrapped/:year/:callsign', path);
   const wrappedClub = matchPath('/wrapped/:year', path);
@@ -90,33 +92,35 @@ function Routes() {
   const page =
     wrapped || wrappedClub
       ? 'Year on the Air'
-      : orgContest
-        ? 'Organisers'
-        : activityScheme
-          ? 'Organiser activity'
-          : secrets
-            ? 'Check the secret bonuses'
-            : cards
-              ? 'Check the Bingo cards'
-              : enter
-                ? 'Enter a contest'
-                : mine
-                  ? 'Your contacts'
-                  : board
-                    ? 'Leaderboard'
-                    : person
-                      ? 'Entrant'
-                      : archived
-                        ? 'Hall of Fame'
-                        : cert
-                          ? 'Certificate'
-                          : funCerts
-                            ? 'Fun certificates'
-                            : verify || path === '/verify'
-                              ? 'Verify a certificate'
-                              : revision || tabMatch
-                                ? 'Contest'
-                                : (TITLES[path] ?? 'Not found');
+      : orgAccount
+        ? `${orgAccount.callsign!.toUpperCase()}, Accounts`
+        : orgContest
+          ? 'Organisers'
+          : activityScheme
+            ? 'Organiser activity'
+            : secrets
+              ? 'Check the secret bonuses'
+              : cards
+                ? 'Check the Bingo cards'
+                : enter
+                  ? 'Enter a contest'
+                  : mine
+                    ? 'Your contacts'
+                    : board
+                      ? 'Leaderboard'
+                      : person
+                        ? 'Entrant'
+                        : archived
+                          ? 'Hall of Fame'
+                          : cert
+                            ? 'Certificate'
+                            : funCerts
+                              ? 'Fun certificates'
+                              : verify || path === '/verify'
+                                ? 'Verify a certificate'
+                                : revision || tabMatch
+                                  ? 'Contest'
+                                  : (TITLES[path] ?? 'Not found');
   useEffect(() => {
     document.title = `${page} · ${config?.clubName ?? 'Club'} Worked All`;
   }, [page, config?.clubName]);
@@ -131,6 +135,12 @@ function Routes() {
     return (
       <LazyRoute fallback={<p role="status">Loading…</p>}>
         <MemberStory key={wrapped.callsign} year={wrapped.year!} callsign={wrapped.callsign!} />
+      </LazyRoute>
+    );
+  if (orgAccount)
+    return (
+      <LazyRoute fallback={<p role="status">Loading…</p>}>
+        <OrganiserAccount key={orgAccount.callsign} callsign={orgAccount.callsign!.toUpperCase()} />
       </LazyRoute>
     );
   if (activityScheme)
