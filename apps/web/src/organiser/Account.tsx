@@ -10,7 +10,8 @@ import { ErrorSummary, Notice } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
-import { dayLabel, fetchAccount, STATUS_WORDS, type AccountDetail } from './accounts-api.js';
+import { dayLabel, deleteAccount, fetchAccount, STATUS_WORDS, type AccountDetail } from './accounts-api.js';
+import { ConfirmDialog } from './ConfirmDialog.js';
 
 const ACTION_WORDS: Record<string, string> = {
   'entrant.suspend': 'Suspended',
@@ -28,6 +29,60 @@ const declarationsText = (d: Record<string, unknown>) =>
     .map(([k, v]) => `${k}: ${String(v)}`)
     .join(', ');
 
+/** What a delete removes. Keep in step with apps/worker/src/entrants/deletion.ts (research R7). */
+export const DELETION_REMOVES =
+  'This removes their sign-in, photos, Bingo cards, QRZ links and records, activity summary, aliases and alias requests, and any organiser role.';
+
+const titles = (list: { title: string }[]) => list.map((c) => c.title).join(', ');
+
+function DeleteText({ deletion }: { deletion: AccountDetail['deletion'] }) {
+  return (
+    <>
+      <p>{DELETION_REMOVES}</p>
+      {deletion.rescored.length > 0 && (
+        <p>Their entries in these contests are withdrawn and the contests rescored without them: {titles(deletion.rescored)}.</p>
+      )}
+      {deletion.withdrawn.length > 0 && <p>Their entries in these contests that have not opened are withdrawn: {titles(deletion.withdrawn)}.</p>}
+      {deletion.kept.length > 0 && <p>Final results stay as published: {titles(deletion.kept)}.</p>}
+      <p>The callsign stays reserved. Only a recovery code can restore it.</p>
+    </>
+  );
+}
+
+function Actions({ view, onDone }: { view: AccountDetail; onDone: (message: string) => void }) {
+  const a = view.account;
+  if (a.status === 'deleted') {
+    const d = view.history.find((h) => h.action === 'entrant.delete');
+    return (
+      <>
+        <p>{d ? `Deleted on ${dayLabel(d.at)} ${byPhrase(d.by)}${d.reason ? `: ${d.reason}` : ''}.` : 'Deleted.'} The callsign stays reserved.</p>
+        <p>
+          <Link to="/organiser#recovery">Issue a recovery code to restore it</Link>
+        </p>
+      </>
+    );
+  }
+  const { delete: del } = view.actions;
+  return (
+    <div className="row">
+      {del.allowed && (
+        <ConfirmDialog
+          label="Delete account"
+          title={`Delete ${a.callsign}'s account?`}
+          typed={a.callsign}
+          danger
+          onConfirm={async ({ reason, confirm }) => {
+            await deleteAccount(a.callsign, { confirm, reason });
+            onDone(`${a.callsign}'s account is deleted.`);
+          }}
+        >
+          <DeleteText deletion={view.deletion} />
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section className="card organiser-section" aria-labelledby={id}>
@@ -43,6 +98,7 @@ export default function Account({ callsign }: { callsign: string }) {
   const [view, setView] = useState<AccountDetail | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'none' | 'missing' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState('');
   const back = `/organiser/accounts${search.toString() ? `?${search.toString()}` : ''}`;
 
   const load = useCallback(() => {
@@ -71,6 +127,9 @@ export default function Account({ callsign }: { callsign: string }) {
       <div className="organiser-page accounts-page">
         <p>
           <Link to={back}>Back to accounts</Link>
+        </p>
+        <p role="status" aria-live="polite" className={announce ? undefined : 'visually-hidden'}>
+          {announce}
         </p>
         {state === 'loading' && <p role="status">Loading the account…</p>}
         {state === 'none' && <Notice tone="warn">This page is for the club's organisers. If you should be one, ask an organiser to add you.</Notice>}
@@ -179,7 +238,13 @@ export default function Account({ callsign }: { callsign: string }) {
             </Section>
 
             <Section id="account-actions" title="Actions">
-              <p className="muted">Suspending, restoring and deleting come in the next steps.</p>
+              <Actions
+                view={view}
+                onDone={(message) => {
+                  setAnnounce(message);
+                  load();
+                }}
+              />
             </Section>
           </>
         )}

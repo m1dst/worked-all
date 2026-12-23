@@ -3,6 +3,7 @@ import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { client, loadLists, registerAs, setSetting, T0 } from '../../apps/worker/test/client.js';
 import { wae2027Entry } from '../../apps/worker/test/fixtures.js';
+import { addOrganiser } from '../../apps/worker/src/organisers/role.js';
 import { runCommand } from './commands.js';
 
 const run = (argv: string[]) => runCommand({ db: env.DB, now: T0, actor: 'org' }, argv);
@@ -85,5 +86,30 @@ describe('027: suspension and photos', () => {
     expect(await version()).toBe(v0 + 1);
     expect((await run(['entrants', 'restore', 'M1DST', '--reason', 'r'])).code).toBe(0);
     expect(await version()).toBe(v0 + 2);
+  });
+});
+
+describe('038: account actions on the command line notice every organiser', () => {
+  // The command line's default actor (scripts/admin) is the bare word "organiser".
+  const cli = (argv: string[]) => runCommand({ db: env.DB, now: T0, actor: 'organiser' }, argv);
+  const notices = async (kind: string) =>
+    (await env.DB.prepare('SELECT text FROM organiser_notices WHERE kind = ?1 ORDER BY id').bind(kind).all<{ text: string }>()).results.map((r) => r.text);
+
+  it('delete keeps its output and exit codes and writes one notice; it still deletes an organiser', async () => {
+    await registerAs('M1DST');
+    const r = await cli(['entrants', 'delete', 'M1DST', '--confirm', 'M1DST', '--reason', 'asked to leave']);
+    expect(r.code).toBe(0);
+    expect(r.text).toBe('M1DST is deleted. The callsign stays reserved; restore it with recovery issue.');
+    expect(r.json).toEqual({ callsign: 'M1DST', status: 'deleted' });
+    expect(await notices('entrant.delete')).toEqual(["M1DST's account was deleted from the command line: asked to leave"]);
+    const again = await cli(['entrants', 'delete', 'M1DST', '--confirm', 'M1DST', '--reason', 'again']);
+    expect(again.code).toBe(1);
+    expect(again.text).toBe('M1DST is already deleted.');
+    expect(await notices('entrant.delete')).toHaveLength(1);
+
+    await registerAs('M0ANA');
+    await addOrganiser(env.DB, { callsign: 'M0ANA', actor: 'organiser', reason: 't', now: T0 });
+    expect((await run(['entrants', 'delete', 'M0ANA', '--confirm', 'M0ANA', '--reason', 'r'])).code).toBe(0);
+    expect(await notices('entrant.delete')).toContain("M0ANA's account was deleted by org: r");
   });
 });

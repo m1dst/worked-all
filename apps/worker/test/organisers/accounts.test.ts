@@ -6,6 +6,8 @@
 import { env } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isoUtc } from '@sdarc/radio-kit/ham';
+import { deleteAccount } from '../../src/entrants/deletion.js';
+import type { OrganiserMailer } from '../../src/env.js';
 import { addOrganiser } from '../../src/organisers/role.js';
 import wae2027 from '../../../../contests/presets/wae-2027.json';
 import { client, DAY, loadLists, registerAs, registerContest, setSetting, T0, type Client } from '../client.js';
@@ -301,5 +303,117 @@ describe('GET /organiser/accounts/:callsign (US2)', () => {
     counted.reset();
     expect((await a.get('/organiser/accounts/G4ABC')).status).toBe(200);
     expect(counted.queries()).toBeLessThanOrEqual(12);
+  });
+});
+
+/** A fake mail binding (as organisers.test.ts): records every send. */
+function mailer() {
+  const sent: { to: string; subject: string; text: string }[] = [];
+  const m: OrganiserMailer = {
+    async send(msg) {
+      sent.push(msg);
+      return {};
+    },
+  };
+  return { sent, env: { EMAIL: m, ORGANISER_EMAIL_FROM: 'organisers@club.example' } };
+}
+
+const auditRows = async (action: string, target: string) =>
+  (await db().prepare('SELECT actor, target, reason FROM audit_log WHERE action = ?1 AND target = ?2 ORDER BY id').bind(action, target).all()).results;
+const noticeRows = async (kind: string) =>
+  (await db().prepare('SELECT text FROM organiser_notices WHERE kind = ?1 ORDER BY id').bind(kind).all<{ text: string }>()).results;
+
+describe('POST /organiser/accounts/:callsign/delete (US4)', () => {
+  it('deletes with the typed callsign and a reason: audited, noticed, emailed, callsign kept', async () => {
+    const mail = mailer();
+    const a = await organiser('M0AAA', { env: mail.env });
+    await a.post('/organiser/me/email', { email: 'a@club.example' });
+    const { id } = await member();
+
+    expect((await a.post('/organiser/accounts/G4ABC/delete', { reason: 'asked by email' })).json.error).toMatchObject({ details: { field: 'confirm' } });
+    expect((await a.post('/organiser/accounts/G4ABC/delete', { confirm: 'G4ABD', reason: 'x' })).json.error).toMatchObject({ details: { field: 'confirm' } });
+    expect((await a.post('/organiser/accounts/G4ABC/delete', { confirm: 'g4abc' })).json.error).toMatchObject({ details: { field: 'reason' } });
+
+    const r = await a.post('/organiser/accounts/G4ABC/delete', { confirm: 'g4abc', reason: 'asked by email' });
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({ callsign: 'G4ABC', status: 'deleted', rescored: ['wae-2027'] });
+    expect((await db().prepare('SELECT status FROM players WHERE id = ?1').bind(id).first())!.status).toBe('deleted');
+    expect(await auditRows('entrant.delete', 'G4ABC')).toEqual([{ actor: 'organiser:M0AAA', target: 'G4ABC', reason: 'asked by email' }]);
+    expect(await noticeRows('entrant.delete')).toEqual([{ text: "G4ABC's account was deleted by M0AAA: asked by email" }]);
+    expect(mail.sent.at(-1)).toMatchObject({
+      to: 'a@club.example',
+      subject: 'Worked All: an account changed',
+      text: expect.stringContaining("G4ABC's account was deleted by M0AAA: asked by email"),
+    });
+    expect((await client().post('/auth/register', { callsign: 'G4ABC' })).json.error.code).toBe('CALLSIGN_TAKEN');
+
+    const again = await a.post('/organiser/accounts/G4ABC/delete', { confirm: 'G4ABC', reason: 'again' });
+    expect(again.status).toBe(409);
+    expect(again.json.error).toMatchObject({ code: 'ORGANISER_REFUSED', details: { reason: 'already_deleted' } });
+    expect(await auditRows('entrant.delete', 'G4ABC')).toHaveLength(1);
+  });
+
+  it('refuses a request from another site, and 404s an unknown callsign', async () => {
+    const a = await organiser('M0AAA');
+    await seed('G4ABC');
+    const cross = await a.req('POST', '/organiser/accounts/G4ABC/delete', { confirm: 'G4ABC', reason: 'x' }, { Origin: 'https://evil.example' });
+    expect(cross.status).toBe(403);
+    expect((await db().prepare("SELECT status FROM players WHERE callsign = 'G4ABC'").first())!.status).toBe('active');
+    expect((await a.post('/organiser/accounts/G4NONE/delete', { confirm: 'G4NONE', reason: 'x' })).status).toBe(404);
+  });
+
+  it('leaves the same data as deleteAccount does (SC-003)', async () => {
+    const a = await organiser('M0AAA');
+    await loadLists({ members: ['G4ONE', 'G4TWO'] });
+    await registerContest({ ...wae2027 }, 'open');
+    await registerContest({ ...wae2027, id: 'wae-2026', title: 'Worked All Europe 2026' }, 'open');
+    const ids: Record<string, number> = {};
+    for (const [call, alias] of [
+      ['G4ONE', 'M7ONE'],
+      ['G4TWO', 'M7TWO'],
+    ] as const) {
+      const { c } = await registerAs(call);
+      for (const id of ['wae-2027', 'wae-2026']) await c.post(`/contests/${id}/entry`, {});
+      await c.post('/me/aliases', { callsign: alias });
+      ids[call] = (await findId(call))!;
+      await db()
+        .prepare("INSERT INTO player_aliases (player_id, callsign, status, created_at) VALUES (?1, ?2, 'approved', 0)")
+        .bind(ids[call], `${alias}X`)
+        .run();
+      await db().prepare('INSERT INTO member_activity (player_id, last_upload_at, uploads) VALUES (?1, 5, 1)').bind(ids[call]).run();
+      await db()
+        .prepare("INSERT INTO qrz_links (player_id, callsign, storage, key_hash, first_from, created_at) VALUES (?1, ?2, 'device', ?3, '2027-01-01', 0)")
+        .bind(ids[call], call, call[3]!.repeat(64))
+        .run();
+    }
+    await db().prepare("UPDATE contests SET status = 'final' WHERE id = 'wae-2026'").run();
+
+    expect((await a.post('/organiser/accounts/G4ONE/delete', { confirm: 'G4ONE', reason: 'r' })).status).toBe(200);
+    await deleteAccount(db(), { playerId: ids.G4TWO!, callsign: 'G4TWO', actor: 'organiser:M0AAA', reason: 'r', now: T0 });
+
+    const snap = async (call: string) => {
+      const pid = ids[call]!;
+      const rows = async (sql: string) => (await db().prepare(sql).bind(pid).all()).results;
+      const out = {
+        players: await rows('SELECT status FROM players WHERE id = ?1'),
+        entries: await rows('SELECT contest_id, status, withdrawn_by FROM entries WHERE player_id = ?1 ORDER BY contest_id'),
+        aliases: await rows('SELECT status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign'),
+        aliasRequests: await rows('SELECT status, decided_by FROM alias_requests WHERE player_id = ?1 ORDER BY id'),
+        rescores: await rows(
+          "SELECT contest_id, json_extract(detail_json, '$.cause') AS cause FROM rescore_requests WHERE json_extract(detail_json, '$.player') = ?1",
+        ),
+        counts: await rows(
+          `SELECT (SELECT COUNT(*) FROM sessions WHERE player_id = ?1) AS sessions, (SELECT COUNT(*) FROM credentials WHERE player_id = ?1) AS credentials,
+                  (SELECT COUNT(*) FROM member_activity WHERE player_id = ?1) AS activity, (SELECT COUNT(*) FROM qrz_links WHERE player_id = ?1) AS qrz,
+                  (SELECT COUNT(*) FROM bingo_cards WHERE player_id = ?1) AS bingo, (SELECT COUNT(*) FROM avatars WHERE player_id = ?1) AS avatars,
+                  (SELECT COUNT(*) FROM organisers WHERE player_id = ?1) AS organisers`,
+        ),
+      };
+      return out;
+    };
+    const one = await snap('G4ONE');
+    expect(one.players).toEqual([{ status: 'deleted' }]);
+    expect(one.rescores).toEqual([{ contest_id: 'wae-2027', cause: 'deletion' }]);
+    expect(await snap('G4TWO')).toEqual(one);
   });
 });

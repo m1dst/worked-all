@@ -260,7 +260,7 @@ reserved (quickstart §5).
 
 ### Tests for User Story 4
 
-- [ ] T020 [P] [US4] Add failing Workers tests to `apps/worker/test/organisers/accounts.test.ts`
+- [X] T020 [P] [US4] Add failing Workers tests to `apps/worker/test/organisers/accounts.test.ts`
   for `POST /api/v1/organiser/accounts/:callsign/delete`:
   - success returns `{ callsign, status: 'deleted', rescored: [...] }`, with an `entrant.delete`
     audit row (actor `organiser:M0AAA`, reason) and an `entrant.delete` notice reading
@@ -278,11 +278,11 @@ reserved (quickstart §5).
     called as `entrants delete` does. For every table touched by `deleteAccountStmts`, compare the
     rows, mapping one player id to the other. They must be identical apart from the audit `actor`
     and the notice row.
-- [ ] T021 [P] [US4] Add failing tests to `scripts/entrants/entrants.test.ts` for
+- [X] T021 [P] [US4] Add failing tests to `scripts/entrants/entrants.test.ts` for
   `entrants delete`: output and exit codes unchanged, plus one `entrant.delete` notice reading
   "… deleted from the command line: <reason>". Deleting an organiser's account still works (no
   guard).
-- [ ] T022 [P] [US4] Add failing web tests to `apps/web/src/organiser/account.test.tsx` for the
+- [X] T022 [P] [US4] Add failing web tests to `apps/web/src/organiser/account.test.tsx` for the
   delete dialog:
   - the wording from contracts/ui.md "Delete dialog", with `rescored`, `withdrawn` and `kept`
     lines shown only when non-empty;
@@ -293,7 +293,7 @@ reserved (quickstart §5).
 
 ### Implementation for User Story 4
 
-- [ ] T023 [US4] Add `deleteAccountAsOrganiser(db, { callsign, actor, reason, now, guard })` to
+- [X] T023 [US4] Add `deleteAccountAsOrganiser(db, { callsign, actor, reason, now, guard })` to
   `apps/worker/src/entrants/moderation.ts`:
   - look up the player (`not_found`, 404, if absent; `already_deleted` if deleted);
   - when `guard.on`, check first: `guard.viewerId === player.id` gives `self` ("This is your
@@ -305,15 +305,15 @@ reserved (quickstart §5).
     with `already_deleted`, and write no second audit row, notice or email (FR-015). That applies
     on the command line too;
   - return `{ callsign, rescored }`.
-- [ ] T024 [US4] Add `router.post('/organiser/accounts/:callsign/delete', del)` to
+- [X] T024 [US4] Add `router.post('/organiser/accounts/:callsign/delete', del)` to
   `apps/worker/src/http/routes/organiser-accounts.ts`. It runs `organiserWrite`, then
   `confirmOf(body, callsign)`, `reasonOf(body)` and `deleteAccountAsOrganiser(…, guard: { on: true, viewerId: o.playerId })`,
   then `notifyOrganisers(c.env, c.env.DB, c.now, 'Worked All: an account changed', text)`. T020
   passes.
-- [ ] T025 [US4] In `scripts/entrants/commands.ts`, `case 'delete'` calls
+- [X] T025 [US4] In `scripts/entrants/commands.ts`, `case 'delete'` calls
   `deleteAccountAsOrganiser(c.db, { …, actor: \`organiser:${c.actor}\`, guard: { on: false } })`
   in place of `deleteAccount`, with the same output and JSON. T021 passes.
-- [ ] T026 [US4] In `apps/web/src/organiser/Account.tsx`, add the Delete account `ConfirmDialog`
+- [X] T026 [US4] In `apps/web/src/organiser/Account.tsx`, add the Delete account `ConfirmDialog`
   (`danger`, `typed={callsign}`) and its text built from `deletion`, plus `deleteAccount(callsign, { confirm, reason })`
   in `accounts-api.ts`. Show the deleted state with its recovery link. T022 passes.
 

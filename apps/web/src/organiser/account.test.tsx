@@ -1,5 +1,6 @@
 /** 038 (contracts/ui.md "One account"): the account page's sections (US2), actions (US3–US5) and dialogs. */
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App.js';
 import { apiError, CONFIG, fakeApi, PRINCIPAL } from '../test-api.js';
@@ -130,5 +131,79 @@ describe('the account page (US2)', () => {
   it('says when there is no such account', async () => {
     openAccount(undefined, { 'GET /organiser/accounts/G4ABC': () => apiError(404, 'NOT_FOUND', 'No account has the callsign G4ABC.') });
     expect(await screen.findByText('No account has the callsign G4ABC.')).toBeTruthy();
+  });
+});
+
+describe('deleting an account (US4)', () => {
+  it('explains what goes, names the contests, and needs the callsign typed', async () => {
+    let deleted = false;
+    const api = openAccount(
+      () =>
+        deleted
+          ? detail({
+              account: { status: 'deleted' },
+              history: [{ at: '2027-12-21T10:00:00Z', action: 'entrant.delete', by: 'G4OED', reason: 'asked by email' }],
+              actions: {
+                suspend: { allowed: false, why: 'already_deleted' },
+                restore: { allowed: false, why: 'already_deleted' },
+                delete: { allowed: false, why: 'already_deleted' },
+              },
+            })
+          : detail({
+              deletion: {
+                rescored: [{ id: 'wac-2027', title: 'Worked All Counties 2027', status: 'open' }],
+                withdrawn: [{ id: 'wac-2028', title: 'Draft 2028' }],
+                kept: [{ id: 'wac-2026', title: 'Worked All Counties 2026' }],
+              },
+            }),
+      {
+        'POST /organiser/accounts/G4ABC/delete': () => {
+          deleted = true;
+          return { json: { callsign: 'G4ABC', status: 'deleted', rescored: ['wac-2027'] } };
+        },
+      },
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    const dialog = screen.getByRole('dialog', { name: "Delete G4ABC's account?" });
+    expect(dialog.textContent).toContain(
+      'This removes their sign-in, photos, Bingo cards, QRZ links and records, activity summary, aliases and alias requests, and any organiser role.',
+    );
+    expect(dialog.textContent).toContain('Their entries in these contests are withdrawn and the contests rescored without them: Worked All Counties 2027.');
+    expect(dialog.textContent).toContain('Their entries in these contests that have not opened are withdrawn: Draft 2028.');
+    expect(dialog.textContent).toContain('Final results stay as published: Worked All Counties 2026.');
+    expect(dialog.textContent).toContain('The callsign stays reserved. Only a recovery code can restore it.');
+
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'asked by email');
+    await userEvent.type(within(dialog).getByLabelText('Type G4ABC to confirm'), 'G4ABD');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+    expect(within(dialog).getByText('Type G4ABC to confirm.')).toBeTruthy();
+    expect(api.calls.some((c) => c.method === 'POST')).toBe(false);
+
+    await userEvent.clear(within(dialog).getByLabelText('Type G4ABC to confirm'));
+    await userEvent.type(within(dialog).getByLabelText('Type G4ABC to confirm'), 'g4abc');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/accounts/G4ABC/delete', body: { confirm: 'g4abc', reason: 'asked by email' } }),
+    );
+    expect(await screen.findByText("G4ABC's account is deleted.")).toBeTruthy();
+    const actions = screen.getByRole('region', { name: 'Actions' });
+    expect(actions.textContent).toContain('Deleted on 21 Dec 2027 by G4OED: asked by email. The callsign stays reserved.');
+    expect(within(actions).getByRole('link', { name: 'Issue a recovery code to restore it' }).getAttribute('href')).toBe('/organiser#recovery');
+    expect(within(actions).queryByRole('button')).toBeNull();
+  });
+
+  it('leaves out the contest lines when there are none, and shows a refusal inside the dialog', async () => {
+    openAccount(() => detail({ deletion: { rescored: [], withdrawn: [], kept: [] } }), {
+      'POST /organiser/accounts/G4ABC/delete': () =>
+        apiError(409, 'ORGANISER_REFUSED', 'G4ABC is an organiser. Remove the organiser role first, on the organiser page.', { reason: 'target_organiser' }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    const dialog = screen.getByRole('dialog', { name: "Delete G4ABC's account?" });
+    expect(dialog.textContent).not.toContain('rescored');
+    expect(dialog.textContent).not.toContain('Final results');
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'r');
+    await userEvent.type(within(dialog).getByLabelText('Type G4ABC to confirm'), 'G4ABC');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+    expect(await within(dialog).findByText(/Remove the organiser role first/)).toBeTruthy();
   });
 });

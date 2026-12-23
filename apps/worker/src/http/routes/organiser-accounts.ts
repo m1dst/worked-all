@@ -6,9 +6,10 @@
  */
 import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
 import { accountDetail, listAccounts, Q_MAX, STATUSES } from '../../entrants/accounts.js';
-import type { PlayerStatus } from '../../entrants/moderation.js';
+import { deleteAccountAsOrganiser, type PlayerStatus } from '../../entrants/moderation.js';
 import type { WorkerEnv } from '../../env.js';
-import { requireOrganiser } from '../../organisers/guard.js';
+import { notifyOrganisers } from '../../organisers/email.js';
+import { confirmOf, organiserWrite, reasonOf, requireOrganiser } from '../../organisers/guard.js';
 import { codes } from '../errors.js';
 
 const noStore = { headers: { 'Cache-Control': 'no-store' } };
@@ -39,7 +40,20 @@ async function one(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse(view, noStore);
 }
 
+const SUBJECT = 'Worked All: an account changed';
+
+async function del(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const { o, body } = await organiserWrite(c);
+  const callsign = callsignParam(c);
+  confirmOf(body, callsign);
+  const reason = reasonOf(body);
+  const r = await deleteAccountAsOrganiser(c.env.DB, { callsign, actor: o.actor.prefixed, reason, now: c.now, guard: { on: true, viewerId: o.playerId } });
+  await notifyOrganisers(c.env, c.env.DB, c.now, SUBJECT, r.text);
+  return jsonResponse({ callsign: r.callsign, status: 'deleted', rescored: r.rescored });
+}
+
 export function registerOrganiserAccountRoutes(router: Router<WorkerEnv>): void {
   router.get('/organiser/accounts', list);
   router.get('/organiser/accounts/:callsign', one);
+  router.post('/organiser/accounts/:callsign/delete', del);
 }

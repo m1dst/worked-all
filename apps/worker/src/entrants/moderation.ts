@@ -10,6 +10,8 @@
  */
 import { codes } from '../http/errors.js';
 import { actorPhrase, addNoticeStmt, isOrganiser, refuse, type NoticeKind } from '../organisers/role.js';
+import { deletionPreview } from './accounts.js';
+import { deleteAccountStmts } from './deletion.js';
 
 export type PlayerStatus = 'active' | 'suspended' | 'deleted';
 
@@ -100,4 +102,46 @@ export function accountNoticeStmt(
   n: { at: number; kind: Extract<NoticeKind, keyof typeof VERB>; callsign: string; actor: string; reason: string },
 ): D1PreparedStatement {
   return addNoticeStmt(db, { at: n.at, kind: n.kind, text: accountNoticeText(n.kind, n.callsign, n.actor, n.reason) });
+}
+
+/** Who is acting, and whether the site's guard applies (the command line passes `{ on: false }`). */
+export interface Guard {
+  on: boolean;
+  /** The organiser acting in the site: their own account is refused. */
+  viewerId?: number;
+}
+
+function refuseSelf(player: AccountRow, guard: Guard, what: string): void {
+  if (guard.on && guard.viewerId === player.id) throw refuse('self', `This is your account. ${what}`);
+}
+
+export interface ActionInput {
+  callsign: string;
+  /** `organiser:<CALL>` from the site, `organiser:<name>` from the command line. */
+  actor: string;
+  reason: string;
+  now: number;
+  guard: Guard;
+}
+
+/**
+ * Deletes an account as `deleteAccount` does (FR-007), behind the precondition, with an
+ * `entrant.delete` notice in the same batch. A second delete arriving at the same moment is
+ * refused `already_deleted` and writes nothing (FR-015).
+ */
+export async function deleteAccountAsOrganiser(db: D1Database, input: ActionInput): Promise<{ callsign: string; rescored: string[]; text: string }> {
+  const player = await findAccount(db, input.callsign);
+  refuseSelf(player, input.guard, 'Delete it from your account page.');
+  const { rescored } = await deletionPreview(db, player.id);
+  const text = accountNoticeText('entrant.delete', player.callsign, input.actor, input.reason);
+  await runGuarded(
+    db,
+    player,
+    [
+      ...deleteAccountStmts(db, { playerId: player.id, callsign: player.callsign, actor: input.actor, reason: input.reason, now: input.now }),
+      addNoticeStmt(db, { at: input.now, kind: 'entrant.delete', text }),
+    ],
+    { refuseOrganiser: input.guard.on, statuses: ['active', 'suspended'] },
+  );
+  return { callsign: player.callsign, rescored: rescored.map((c) => c.id), text };
 }

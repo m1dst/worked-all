@@ -9,7 +9,7 @@ import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src
 import { applyHomeCountriesStmts, planHomeCountries, type HomeCountryPlan } from '../../apps/worker/src/entrants/home-countries.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { RefdataError } from '@worked-all/refdata';
-import { deleteAccount } from '../../apps/worker/src/entrants/deletion.js';
+import { deleteAccountAsOrganiser } from '../../apps/worker/src/entrants/moderation.js';
 import { bumpPlayerContestsStmt } from '../../apps/worker/src/public/versions.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
 import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registration.js';
@@ -343,7 +343,8 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
       if ((flag(a, 'confirm') ?? '').toUpperCase() !== call) throw new UsageError(`Deleting ${call} needs --confirm ${call}.`);
       const p = await mustPlayer(c, call);
       if (p.status === 'deleted') return refused(`${call} is already deleted.`);
-      await deleteAccount(c.db, { playerId: p.id, callsign: call, actor: `organiser:${c.actor}`, reason, now: c.now });
+      // 038: the shared service (the site's Accounts page uses it too); no organiser guard here.
+      await deleteAccountAsOrganiser(c.db, { callsign: call, actor: `organiser:${c.actor}`, reason, now: c.now, guard: { on: false } });
       return ok(`${call} is deleted. The callsign stays reserved; restore it with recovery issue.`, { callsign: call, status: 'deleted' });
     }
     default:
