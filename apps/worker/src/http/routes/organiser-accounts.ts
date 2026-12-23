@@ -1,0 +1,34 @@
+/**
+ * `/organiser/accounts/*` (038 contracts/http.md): every registered account, one account's page,
+ * and suspending, restoring or deleting an account. Organisers only (404 for anyone else, 024's
+ * guard); writes pass `organiserWrite`, a reason and, for delete, the typed callsign. The work is
+ * in entrants/accounts.ts (reads) and entrants/moderation.ts (writes, shared with the command line).
+ */
+import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import { listAccounts, Q_MAX, STATUSES } from '../../entrants/accounts.js';
+import type { PlayerStatus } from '../../entrants/moderation.js';
+import type { WorkerEnv } from '../../env.js';
+import { requireOrganiser } from '../../organisers/guard.js';
+import { codes } from '../errors.js';
+
+const noStore = { headers: { 'Cache-Control': 'no-store' } };
+
+const Q_CHARS = /^[A-Z0-9/]*$/;
+
+async function list(c: RequestContext<WorkerEnv>): Promise<Response> {
+  await requireOrganiser(c);
+  const params = c.url.searchParams;
+  const q = (params.get('q') ?? '').trim().toUpperCase();
+  if (q.length > Q_MAX || !Q_CHARS.test(q)) throw codes.fail('VALIDATION_FAILED', `Search with up to ${Q_MAX} letters, digits or "/".`, { field: 'q' });
+  const s = params.get('status');
+  if (s !== null && s !== '' && !STATUSES.includes(s as PlayerStatus))
+    throw codes.fail('VALIDATION_FAILED', `Status must be one of ${STATUSES.join(', ')}.`, { field: 'status' });
+  const p = params.get('page');
+  const page = p === null || p === '' ? 1 : Number(p);
+  if (!Number.isInteger(page) || page < 1) throw codes.fail('VALIDATION_FAILED', 'Page must be a whole number from 1.', { field: 'page' });
+  return jsonResponse(await listAccounts(c.env.DB, { q, status: (s || null) as PlayerStatus | null, page }), noStore);
+}
+
+export function registerOrganiserAccountRoutes(router: Router<WorkerEnv>): void {
+  router.get('/organiser/accounts', list);
+}

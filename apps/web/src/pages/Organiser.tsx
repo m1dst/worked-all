@@ -550,6 +550,13 @@ export default function Organiser() {
                 See the activity
               </Link>
             </section>
+            <section className="card organiser-section organiser-section--half" aria-labelledby="org-accounts">
+              <h2 id="org-accounts">Accounts</h2>
+              <p>Everyone who has registered, and suspending or deleting an account.</p>
+              <Link to="/organiser/accounts" className="btn">
+                Open accounts
+              </Link>
+            </section>
             <NewsletterSection />
             {o.contactDownloads && <ContactDownloadsSection view={o.contactDownloads} onChange={changed} />}
             <Organisers o={o} onChange={changed} />

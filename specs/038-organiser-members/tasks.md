@@ -123,7 +123,7 @@ non-organiser gets "not available" (quickstart §1).
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Write failing Workers tests in `apps/worker/test/organisers/accounts.test.ts`,
+- [X] T008 [P] [US1] Write failing Workers tests in `apps/worker/test/organisers/accounts.test.ts`,
   using `registerAs`, `client` and `T0` from `../client.js` and the `organiser()` helper pattern
   from `organisers.test.ts`, for `GET /api/v1/organiser/accounts` (contracts/http.md):
   - 60 accounts across the three statuses come back 50 then 10 (`page=2`), newest `created_at`
@@ -141,7 +141,7 @@ non-organiser gets "not available" (quickstart §1).
   - a signed-out request and a signed-in non-organiser each get 404 `NOT_FOUND`;
   - the response has `Cache-Control: no-store`;
   - with `countingDb`, the request makes at most 3 queries.
-- [ ] T009 [P] [US1] Write failing web tests in `apps/web/src/organiser/accounts.test.tsx`, following
+- [X] T009 [P] [US1] Write failing web tests in `apps/web/src/organiser/accounts.test.tsx`, following
   `apps/web/src/activity/members.test.tsx`'s API mocking, for `Accounts.tsx` (contracts/ui.md
   "Accounts list"):
   - the table caption, columns and status in words, and "not known" for a null last seen;
@@ -155,7 +155,7 @@ non-organiser gets "not available" (quickstart §1).
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Create `apps/worker/src/entrants/accounts.ts` with
+- [X] T010 [US1] Create `apps/worker/src/entrants/accounts.ts` with
   `listAccounts(db, { q, status, page }, now)` (research R5):
   - one paged query: `players` with `EXISTS organisers`, `MAX(sessions.last_seen_at)`, and the
     matched alias. `q` matches `callsign LIKE '%' || ?q || '%'` or `EXISTS` an approved
@@ -163,7 +163,7 @@ non-organiser gets "not available" (quickstart §1).
   - `ORDER BY created_at DESC, callsign`, `LIMIT 50 OFFSET (page-1)*50`;
   - one counts query grouped by status, with `q` applied;
   - times as ISO via the existing `iso` helper used by `entrants/account.ts`.
-- [ ] T011 [US1] Create `apps/worker/src/http/routes/organiser-accounts.ts`:
+- [X] T011 [US1] Create `apps/worker/src/http/routes/organiser-accounts.ts`:
   - `registerOrganiserAccountRoutes(router)` with
     `router.get('/organiser/accounts', list)`;
   - `list` calls `requireOrganiser`, then validates the query: `q` "trimmed and upper-cased; at
@@ -173,13 +173,13 @@ non-organiser gets "not available" (quickstart §1).
 
   Register the routes from `registerOrganiserRoutes` in `apps/worker/src/http/routes/organiser.ts`.
   T008 passes.
-- [ ] T012 [P] [US1] Create `apps/web/src/organiser/accounts-api.ts`: the response types from
+- [X] T012 [P] [US1] Create `apps/web/src/organiser/accounts-api.ts`: the response types from
   contracts/http.md (`AccountsList`, `AccountRow`, `AccountDetail`, `AccountAction`) and
   `fetchAccounts({ q, status, page })` using `api` from `../lib/site.js`.
-- [ ] T013 [US1] Create `apps/web/src/organiser/Accounts.tsx` per contracts/ui.md "Accounts list",
+- [X] T013 [US1] Create `apps/web/src/organiser/Accounts.tsx` per contracts/ui.md "Accounts list",
   reading and writing the query string as Activity's pages do. Use existing classes and tokens only;
   no inline style. T009 passes.
-- [ ] T014 [US1] Wire the page in:
+- [X] T014 [US1] Wire the page in:
   - in `apps/web/src/App.tsx`, `const Accounts = lazy(() => import('./organiser/Accounts.js'))`, a
     `case '/organiser/accounts'` with `LazyRoute`, and the title "Accounts" in the titles map;
   - in `apps/web/src/pages/Organiser.tsx`, a half-width "Accounts" card beside the Activity card,

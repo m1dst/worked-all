@@ -83,25 +83,25 @@ describe('038 T007: runGuarded and the account notice', () => {
     await registerAs('G4ABC');
   });
 
-  const write = (_id?: number) => [db().prepare("INSERT INTO audit_log (at, actor, action, target, reason) VALUES (?1, 'test', 'guard.check', 'x', 'r')").bind(T0)];
+  const write = () => [db().prepare("INSERT INTO audit_log (at, actor, action, target, reason) VALUES (?1, 'test', 'guard.check', 'x', 'r')").bind(T0)];
   const reason = (e: unknown) => (e as { details?: { reason?: string } }).details?.reason;
 
   it('refuses an organiser in the site, and lets the command line through', async () => {
     await addOrganiser(db(), { callsign: 'G4ABC', actor: 'organiser:cli', reason: 't', now: T0 });
     const p = await findAccount(db(), 'g4abc');
-    await expect(runGuarded(db(), p, write(p.id), { refuseOrganiser: true, statuses: ['active'] })).rejects.toSatisfy((e) => reason(e) === 'target_organiser');
+    await expect(runGuarded(db(), p, write(), { refuseOrganiser: true, statuses: ['active'] })).rejects.toSatisfy((e) => reason(e) === 'target_organiser');
     expect(await audits()).toBe(0);
-    await runGuarded(db(), p, write(p.id), { refuseOrganiser: false, statuses: ['active'] });
+    await runGuarded(db(), p, write(), { refuseOrganiser: false, statuses: ['active'] });
     expect(await audits()).toBe(1);
   });
 
   it('refuses by the status now: already_deleted, not_active, not_suspended', async () => {
     const p = await findAccount(db(), 'G4ABC');
-    await expect(runGuarded(db(), p, write(p.id), { refuseOrganiser: true, statuses: ['suspended'] })).rejects.toSatisfy((e) => reason(e) === 'not_suspended');
+    await expect(runGuarded(db(), p, write(), { refuseOrganiser: true, statuses: ['suspended'] })).rejects.toSatisfy((e) => reason(e) === 'not_suspended');
     await db().prepare("UPDATE players SET status = 'suspended' WHERE id = ?1").bind(p.id).run();
-    await expect(runGuarded(db(), p, write(p.id), { refuseOrganiser: true, statuses: ['active'] })).rejects.toSatisfy((e) => reason(e) === 'not_active');
+    await expect(runGuarded(db(), p, write(), { refuseOrganiser: true, statuses: ['active'] })).rejects.toSatisfy((e) => reason(e) === 'not_active');
     await db().prepare("UPDATE players SET status = 'deleted' WHERE id = ?1").bind(p.id).run();
-    await expect(runGuarded(db(), p, write(p.id), { refuseOrganiser: true, statuses: ['active', 'suspended'] })).rejects.toSatisfy(
+    await expect(runGuarded(db(), p, write(), { refuseOrganiser: true, statuses: ['active', 'suspended'] })).rejects.toSatisfy(
       (e) => reason(e) === 'already_deleted',
     );
     expect(await audits()).toBe(0);
@@ -113,7 +113,7 @@ describe('038 T007: runGuarded and the account notice', () => {
     const p = await findAccount(db(), 'G4ABC');
     const pre = { refuseOrganiser: true, statuses: ['active' as const] };
     expect(await preconditionRefusal(db(), p, pre)).toBeNull();
-    const stmts = [preconditionStmt(db(), p.id, pre), ...write(p.id)];
+    const stmts = [preconditionStmt(db(), p.id, pre), ...write()];
     await addOrganiser(db(), { callsign: 'G4ABC', actor: 'organiser:cli', reason: 't', now: T0 });
     await expect(db().batch(stmts)).rejects.toThrow(/malformed JSON/);
     expect(await audits()).toBe(0);
@@ -121,7 +121,9 @@ describe('038 T007: runGuarded and the account notice', () => {
   });
 
   it('words the notice and keeps it within 300 characters', () => {
-    expect(accountNoticeText('entrant.suspend', 'G4ABC', 'organiser:M0XYZ', 'logs under review')).toBe("G4ABC's account was suspended by M0XYZ: logs under review");
+    expect(accountNoticeText('entrant.suspend', 'G4ABC', 'organiser:M0XYZ', 'logs under review')).toBe(
+      "G4ABC's account was suspended by M0XYZ: logs under review",
+    );
     expect(accountNoticeText('entrant.restore', 'G4ABC', 'organiser:organiser', 'ok')).toBe("G4ABC's account was restored from the command line: ok");
     const long = accountNoticeText('entrant.delete', 'G4ABC', 'organiser:M0XYZ', 'x'.repeat(300));
     expect(long).toHaveLength(300);

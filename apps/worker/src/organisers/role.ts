@@ -83,10 +83,7 @@ export type NoticeKind =
   | 'entrant.restore'
   | 'entrant.delete';
 
-export function addNoticeStmt(
-  db: D1Database,
-  n: { at: number; kind: NoticeKind; text: string },
-): D1PreparedStatement {
+export function addNoticeStmt(db: D1Database, n: { at: number; kind: NoticeKind; text: string }): D1PreparedStatement {
   return db.prepare('INSERT INTO organiser_notices (at, kind, text) VALUES (?1, ?2, ?3)').bind(n.at, n.kind, n.text.slice(0, 300));
 }
 
