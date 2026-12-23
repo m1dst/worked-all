@@ -246,7 +246,7 @@ it is under. Record the result in `docs/FREE_TIER_BUDGET.md`.
 
 ## R12. Numbering
 
-Migration `0024_scoring_runner.sql` and the spec's changes to `docs/FREE_TIER_BUDGET.md` and
+Migration `0025_scoring_runner.sql` and the spec's changes to `docs/FREE_TIER_BUDGET.md` and
 `docs/OPERATIONS.md`. No new ADR is needed, since ADR-0041 covers the feature, but the ADR's
-Implementation line is updated when the feature ships. Branch `038-organiser-members` may take 0024
-first. If it does, renumber, as `check:migrations` enforces.
+Implementation line is updated when the feature ships. Branch `038-organiser-members` took 0024
+first (#53), so this is 0025, as `check:migrations` enforces.

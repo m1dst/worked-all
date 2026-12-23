@@ -65,7 +65,7 @@ Durable Object class.
 **Purpose**: create the Durable Object class on Cloudflare with nothing calling it, so that the
 feature's later deploys can be rolled back (research R8).
 
-- [X] T004 Write a failing test, `apps/worker/test/migration-0024.test.ts`, in the style of
+- [X] T004 Write a failing test, `apps/worker/test/migration-0025.test.ts`, in the style of
   `migration-0023`.
   - The test applies the migration to a database holding 0023 data.
   - It asserts that `scoring_jobs` gains `leased_by TEXT CHECK (leased_by IN ('runner', 'cron',
@@ -73,7 +73,7 @@ feature's later deploys can be rolled back (research R8).
   - It asserts that `usage_daily` gains `scoring_rows_read INTEGER NOT NULL DEFAULT 0`,
     `runner_rounds INTEGER NOT NULL DEFAULT 0` and `runner_last_at INTEGER`.
   - It asserts that existing rows are unchanged and that `leased_by = 'other'` is rejected.
-- [X] T005 Write `migrations/0024_scoring_runner.sql` exactly as in data-model.md, including the
+- [X] T005 Write `migrations/0025_scoring_runner.sql` exactly as in data-model.md, including the
   rollback note. Run `npm run check:migrations` and `npm run check:rollback-note`.
 - [X] T006 [P] Port the binding from the spike.
   - Add the `durable_objects` and `migrations` blocks from contracts/runner.md to
@@ -96,8 +96,8 @@ feature's later deploys can be rolled back (research R8).
   no behaviour and that it is what lets release B roll back. Ask the owner before merging, because
   merging deploys.
 
-**Done 2026-12-23**: PR #54 (`039-scoring-runner-a`). `038-organiser-members` also has an unmerged
-`0024_account_actions.sql`; whichever merges second renumbers. T009's test went in
+**Done 2026-12-23**: PR #54 (`039-scoring-runner-a`). `038-organiser-members` had its own
+`0024_account_actions.sql`; it merged first (#53), so release A was rebased and its migration is 0025 (merged as c3a20d9). T009's test went in
 `scripts/ops/product.node.test.ts`, where setup and deploy render the config (`renderConfig`).
 
 **Checkpoint**: release A is merged and deployed with the owner's approval, and production scores

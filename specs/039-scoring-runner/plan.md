@@ -33,7 +33,7 @@ skipped.
 - `cloudflare:workers` (`DurableObject`), the existing Worker router and scoring modules.
 - No new packages and no radio-kit change.
 
-**Storage**: D1 migration `0024_scoring_runner.sql`. It adds:
+**Storage**: D1 migration `0025_scoring_runner.sql`. It adds:
 
 - `scoring_jobs.leased_by` and `leased_until`;
 - `usage_daily.scoring_rows_read`, `runner_rounds` and `runner_last_at`.
@@ -93,7 +93,7 @@ design holds to the site's largest re-score and the daily limits above.
 
 **Post-design re-check (after Phase 1)**: all pass. These steps need the owner at the time:
 
-- merging release A, which deploys the inert class and migration 0024;
+- merging release A, which deploys the inert class and migration 0025;
 - merging release B, the feature;
 - updating ADR-0041's Implementation line, 005's SC-005 and `INSTALL.md` (FR-018) in release B.
 
@@ -105,7 +105,7 @@ design holds to the site's largest re-score and the daily limits above.
 specs/039-scoring-runner/
 ├── plan.md              # This file
 ├── research.md          # Phase 0: decisions R1–R12
-├── data-model.md        # Phase 1: migration 0024, lease, ledger, setting, runner state
+├── data-model.md        # Phase 1: migration 0025, lease, ledger, setting, runner state
 ├── quickstart.md        # Phase 1: how to check it
 ├── contracts/
 │   ├── runner.md        # binding, RPC, one round, wakeScoring, cron, lease, the step route
@@ -118,7 +118,7 @@ specs/039-scoring-runner/
 ### Source Code
 
 ```text
-migrations/0024_scoring_runner.sql
+migrations/0025_scoring_runner.sql
 
 apps/worker/src/scoring/runner.ts          # ScoringRunner, countingD1 (+ rows read), scoringRunner(env)  [from the spike]
 apps/worker/src/scoring/wake.ts            # wakeScoring(env, ctx, now), WAKE_PREFIXES, wakesAfter(method, path, status)
@@ -154,7 +154,7 @@ step it drives. The ops changes go into the existing `doctor` and `scoring` comm
 **Order of work**:
 
 1. **Release A** (one PR, then a deploy the owner approves):
-   - migration 0024;
+   - migration 0025;
    - the class with its binding and config;
    - the doctor line;
    - nothing kicks the runner yet.
@@ -173,7 +173,7 @@ step it drives. The ops changes go into the existing `doctor` and `scoring` comm
 The spike branch is the source for the class, config and cron changes. Its unrelated diffs (CI,
 docs, e2e) are already on `main` and are not taken.
 
-**Numbering**: migration 0024 is the next free number unless `038-organiser-members` merges first.
+**Numbering**: migration 0025. `038-organiser-members` merged first (#53) and took 0024.
 If it does, renumber (`check:migrations`). No new ADR.
 
 ## Complexity Tracking

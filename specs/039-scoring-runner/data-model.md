@@ -3,7 +3,7 @@
 D1 stays the only store (constitution I, FR-009). The feature adds one migration and one setting.
 The runner's own storage holds nothing but its scheduling state.
 
-## Migration `0024_scoring_runner.sql`
+## Migration `0025_scoring_runner.sql`
 
 ```sql
 -- 039: the scoring runner (ADR-0041). Additive.

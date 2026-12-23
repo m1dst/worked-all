@@ -53,7 +53,7 @@ When a guard is the limit, the line says so and when scoring resumes (research R
 
 - **No new question, step or flag.** The config both commands generate gains the binding and the
   `migrations` entry, with no account-specific value (constitution II).
-- **Deploy** applies migration 0024 and deploys the class. Both are additive, and every record is
+- **Deploy** applies migration 0025 and deploys the class. Both are additive, and every record is
   kept.
 - **Release order** (research R8): the class ships inert in one release, and the feature in a
   later one. `deploy` needs nothing different for either.
