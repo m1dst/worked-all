@@ -635,7 +635,33 @@ the CPU times are Cloudflare's own, from `wrangler tail`.
   instance took 2.2 s instead of milliseconds, so it seems to have waited for the same isolate.
   ADR-0041's 1 s of CPU per alarm bounds how long a `kick()` can wait.
 
-Not yet measured: D1 from the object (check 2) and re-score capacity through it (check 3).
+### D1 from a Durable Object (ADR-0041 check 2)
+
+A second throwaway Worker (`worked-all-do-d1-spike`, with its own D1 database `worked-all-do-d1-spike`;
+both deployed and deleted 2026-12-23) bound D1 as `DB` and used it from the object's `this.env.DB`.
+
+| Test | From an RPC call | From an alarm | From the Worker (control) |
+|---|---|---|---|
+| Insert, then read the row back | ok | ok, first attempt | sees the rows both wrote |
+| Sequential single queries | 1,000 ok; the 1,001st refused | 1,000 ok; the 1,001st refused | 1,000 ok; the 1,001st refused |
+| `db.batch()` of 60 statements | ok | ok | not run |
+| Wall time per sequential query | 8–22 ms | 11.5 ms | 7–9 ms |
+
+- **A Durable Object uses the Worker's D1 binding with no extra setup**: declare it in
+  `d1_databases` as now; the object reads it from `this.env`.
+- **Design to 50 queries per invocation, in the object too.** The refusal is the documented one
+  ("Too many API requests by single Worker invocation"), but it came at 1,000, the Paid value. The
+  [D1 limits][dl] page (modified 2026-11-30) still gives "1000 (Workers Paid) / 50 (Free)", and
+  `limits.subrequests` can't be raised above 50 on Free. As with the CPU leeway above, this
+  account enforces more loosely than documented; nothing may rely on it. A batch counts as one
+  query, so a bigger scoring step needs batches, not more queries.
+- **D1 time is wall time, not CPU.** At about 10 ms a round trip, a step is bounded by its number
+  of queries, not by the 30 s of CPU: keep a step to a few batched reads and one batched write.
+- **The first calls after deploying a new class can fail.** Two writes in the first seconds got
+  `internal error` (1101) and one call 1042, then everything passed. Setup and deploy (check 4)
+  should expect this, and the cron fallback (ADR-0041 decision 6) covers it in use.
+
+Not yet measured: re-score capacity through the object (check 3).
 
 ## What this means for the website (features 005, 009)
 
@@ -656,6 +682,9 @@ Not yet measured: D1 from the object (check 2) and re-score capacity through it 
 
 ## History
 
+- 2026-12-23: ADR-0041 check 2 (section above): a Durable Object reads and writes D1 through
+  `this.env.DB` from RPC calls and alarms. Queries were refused after 1,000 per invocation (Worker and
+  object alike), not the documented Free 50; we keep designing to 50.
 - 2026-12-23: ADR-0041 check 1 (section above): on the Free plan a Durable Object's RPC and alarm
   invocations get the 30 s default CPU limit (alarm ok at 11.4 s; RPC stopped at 32 s), not the
   Worker's 10 ms.

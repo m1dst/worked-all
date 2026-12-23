@@ -74,7 +74,11 @@ The ADR becomes Accepted, and the constitution amendment is merged, only after:
    the Free plan"): alarms and RPC calls get the 30 s default. An alarm ran 11.4 s of CPU on its
    first attempt, and an RPC call was stopped at 32 s, while the Worker itself failed at about 2 s.
    Decision 5's first case applies.
-2. **D1 from the object.** The same spike reads and writes D1 through the object's `env.DB`.
+2. **D1 from the object.** Done 2026-12-23 (`docs/FREE_TIER_BUDGET.md`, "D1 from a Durable
+   Object"): RPC calls and alarms read and write D1 through `this.env.DB`, and the Worker sees their
+   rows. The documented Free limit of 50 queries per invocation is assumed to apply to the object
+   too, so a step keeps to batched reads and writes; at about 10 ms per round trip, query count, not
+   CPU, bounds a step's wall time.
 3. **Capacity, measured.** A bench like `rescore-capacity.bench-test.ts`, driven through the object
    in workerd, gives maps a day and invocations a day. SC-005 is restated from it.
 4. **Setup and deploy.** `npm run setup`, `npm run deploy` and `npm run doctor` handle the class
