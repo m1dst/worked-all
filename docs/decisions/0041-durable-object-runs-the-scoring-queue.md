@@ -2,7 +2,7 @@
 
 **Status:** Accepted (owner, 2026-12-23), after all four checks below passed · **Date:**
 2026-12-23 · **Amends:** ADR-0013 (scoring's cadence only) and constitution Principle I (1.2.0) ·
-**Prototype:** branch `spike/adr-0041-scoring-runner` · **Implementation:** spec 039
+**Prototype:** branch `spike/adr-0041-scoring-runner` · **Implementation:** spec 039 (release A #54, release B #56)
 (`specs/039-scoring-runner/`), in two releases: #54 (release A, the class with nothing calling it)
 and the release B pull request (the wake-ups, the cron kick, the lease, the read guard and `doctor`)
 
