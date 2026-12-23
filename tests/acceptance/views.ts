@@ -61,6 +61,9 @@ export const VIEWS: readonly View[] = [
     needs: 'signed-in',
     path: (s) => `/organiser/activity/schemes/${s.contest}`,
   },
+  // 038: the organiser Accounts pages (the sweep's organiser opens their own account).
+  { route: '/organiser/accounts', name: 'Accounts', needs: 'signed-in', path: () => '/organiser/accounts' },
+  { route: '/organiser/accounts/:callsign', name: 'An account (organiser)', needs: 'signed-in', path: (s) => `/organiser/accounts/${s.callsign}` },
   { route: '/contests/:id', name: 'Contest overview', needs: 'contest', path: (s) => `/contests/${s.contest}` },
   { route: '/contests/:id/rules', name: 'Contest rules', needs: 'contest', path: (s) => `/contests/${s.contest}/rules` },
   { route: '/contests/:id/leaderboards', name: 'Contest leaderboards', needs: 'contest', path: (s) => `/contests/${s.contest}/leaderboards` },

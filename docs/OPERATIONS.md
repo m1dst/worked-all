@@ -466,6 +466,10 @@ npm run admin -- recovery issue G4OED --reason "Lost key; confirmed by email" --
 
 ### A member asks for their account to be deleted
 
+In the site: Organisers, then Accounts. Open the callsign and choose Delete account. The dialog
+lists what is removed and which contests are rescored; type the callsign and give a reason. Or on
+the command line:
+
 ```text
 npm run admin -- entrants delete G4OED --confirm G4OED --reason "Asked by email on 3 March" --env remote
 ```
@@ -474,6 +478,12 @@ This withdraws them from contests that aren't final and removes their keys and s
 results already published keep their place, and the callsign stays reserved
 ([entrants.md](entrants.md)). If they also want to leave published results, see the next
 section. Tell them when it's done.
+
+The same page suspends and restores an account (`entrants suspend|restore` on the command line).
+Neither the page nor the commands change who is an organiser: the page refuses your own account and
+any organiser's, so remove the role first on the organiser page. Every suspend, restore and delete
+leaves a notice on the organiser page; one made in the site also emails the organisers, and one
+made on the command line reads "… from the command line" and sends no email (ADR-0042).
 
 ### A member asks to be removed from past results
 

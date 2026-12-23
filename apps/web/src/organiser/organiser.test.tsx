@@ -65,6 +65,14 @@ describe('Organiser', () => {
     expect(link.getAttribute('href')).toBe('/organiser');
   });
 
+  it('has an Accounts card linking to the accounts list (038)', async () => {
+    fakeApi(routes());
+    render(<App />);
+    const card = await screen.findByRole('region', { name: 'Accounts' });
+    expect(within(card).getByText('Everyone who has registered, and suspending or deleting an account.')).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'Open accounts' }).getAttribute('href')).toBe('/organiser/accounts');
+  });
+
   it('lists waiting items, linking those the site handles and showing the command for the rest', async () => {
     fakeApi(routes());
     render(<App />);

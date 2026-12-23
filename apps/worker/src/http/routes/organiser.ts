@@ -18,6 +18,7 @@ import { addOrganiser, isOrganiser, listOrganisers, maskEmail, notices, refuse, 
 import { createD1RefStore } from '../../refdata/d1-store.js';
 import { confirmSync, heldSyncs, rejectSync } from '../../refdata/sync-job.js';
 import { codes } from '../errors.js';
+import { registerOrganiserAccountRoutes } from './organiser-accounts.js';
 import { registerOrganiserActivityRoutes } from './organiser-activity.js';
 import { contactDownloadsState, downloadsToday, isoOrNull } from '../../downloads/contacts.js';
 import { registerOrganiserContestRoutes } from './organiser-contests.js';
@@ -168,4 +169,5 @@ export function registerOrganiserRoutes(router: Router<WorkerEnv>): void {
   registerOrganiserEmailRoutes(router);
   registerOrganiserNewsletterRoutes(router);
   registerOrganiserActivityRoutes(router);
+  registerOrganiserAccountRoutes(router);
 }

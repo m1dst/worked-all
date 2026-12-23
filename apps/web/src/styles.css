@@ -3495,3 +3495,34 @@ input[type='file']:hover::file-selector-button {
   color: var(--wa-muted);
   font-size: 0.9rem;
 }
+
+/* 038: the organiser Accounts pages. */
+.accounts-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+.accounts-search .field {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+.accounts-status,
+.accounts-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.accounts-status a,
+.accounts-pager a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.accounts-status a[aria-current='true'] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}

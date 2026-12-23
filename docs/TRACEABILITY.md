@@ -1074,3 +1074,39 @@ card" test in `tests/e2e/public.spec.ts`.
 | SC-003 home unchanged without a notice | `home.test.tsx` and `home-contest.test.tsx`, unchanged | covered |
 | SC-004 no new axe violations | `public.spec.ts` 037 | covered |
 | SC-005 no extra request or query | the notice rides `/config`'s existing settings read (research R2) | covered |
+
+## 038 organisers manage accounts
+
+The routes and services are tested in `apps/worker/test/organisers/accounts.test.ts`, the
+in-batch guard in `apps/worker/test/organisers/guard-batch.test.ts` and the migration in
+`apps/worker/test/migration-0024.test.ts`. The command line is tested in
+`scripts/entrants/entrants.test.ts` (038 block) and `scripts/entrants/recovery.test.ts`. The pages
+are tested in `apps/web/src/organiser/accounts.test.tsx`, `account.test.tsx` and
+`organiser.test.tsx`, and end to end in `tests/e2e/accounts.spec.ts`. ADR-0042 records the design.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 Accounts page for organisers only: every status, dates, organiser | `accounts.test.ts` US1 (pages every account; not there for anyone but an organiser); `accounts.test.tsx`; `accounts.spec.ts` | covered |
+| FR-002 search by callsign or alias, filter, counts by status | `accounts.test.ts` US1 (searches, counts within the search); `accounts.test.tsx` (search, filter); `accounts.spec.ts` | covered |
+| FR-003 a page at a time across every account | `accounts.test.ts` US1 (pages); `accounts.test.tsx` (Previous and Next) | covered |
+| FR-004 member page: sign-in, aliases, entries with declarations, uploads, history | `accounts.test.ts` US2; `account.test.tsx` US2; `accounts.spec.ts` | covered |
+| FR-005 no keys, tokens, verifiers, QRZ keys or logs | `accounts.test.ts` US2 (carries no key, verifier, token hash or QRZ key) | covered |
+| FR-006 suspend and restore, same effect as the CLI | `accounts.test.ts` US3 (signed out everywhere; old key works again; no recovery; upload stops, R9); `account.test.tsx` US3; `accounts.spec.ts` | covered |
+| FR-007 delete with the same effect as `entrants delete` | `accounts.test.ts` US4 (SC-003 parity) | covered |
+| FR-008 what goes, contests rescored, final results and callsign kept | `accounts.test.ts` US2 (what deleting would do; withdrawn entries); `account.test.tsx` US4 | covered |
+| FR-009 typed callsign and reasons | `accounts.test.ts` US4; `account.test.tsx` US4; `accounts.spec.ts` (wrong callsign refused) | covered |
+| FR-010 audited and noticed, site and CLI | `accounts.test.ts` US3, US4 (audit, notice, email); `entrants.test.ts` 038 (CLI notices "from the command line"); `recovery.test.ts` (restore notice) | covered |
+| FR-011 not your own account; points to self-delete | `accounts.test.ts` US5; `account.test.tsx` US5; `accounts.spec.ts` | covered |
+| FR-012 not another organiser's account | `accounts.test.ts` US5 (refused until the role is removed; became an organiser after it was read); `accounts.spec.ts` (API 409 `target_organiser`) | covered |
+| FR-013 never without an organiser | `accounts.test.ts` US5 (SC-005) | covered |
+| FR-014 deleted account offers the recovery code only | `account.test.tsx` (deleted text and link); `accounts.spec.ts` | covered |
+| FR-015 checks state on arrival; refuses what changed | `guard-batch.test.ts`; `accounts.test.ts` (two deletes at once; two suspends at once; refuses what no longer applies) | covered |
+| FR-016 link on the organiser page; accessibility and layout | `organiser.test.tsx` (Accounts card); `accounts.spec.ts` (axe, target size, 320 px, light and dark) | covered |
+| FR-017 CLI unchanged apart from the notice | `entrants.test.ts` (existing tests unchanged, 038 block) | covered |
+| SC-001 find and open an account without the CLI | `accounts.spec.ts` (search, open) | covered |
+| SC-002 delete in under 2 minutes | `accounts.spec.ts` (the whole flow is one dialog) | covered |
+| SC-003 site and CLI deletes leave identical data | `accounts.test.ts` (leaves the same data as deleteAccount does) | covered |
+| SC-004 next request signed out | `accounts.test.ts` US3; `accounts.spec.ts` (`/me` answers 401 after suspend) | covered |
+| SC-005 no organiser suspended or deleted from the page | `accounts.test.ts` US5 | covered |
+| SC-006 audit row and notice for every action | `accounts.test.ts`; `entrants.test.ts` 038; `recovery.test.ts` | covered |
+| SC-007 first page under 2 s with 5,000 accounts | measured in T041, recorded in `specs/038-organiser-members/plan.md` | covered |
