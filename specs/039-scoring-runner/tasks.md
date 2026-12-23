@@ -36,13 +36,13 @@ Durable Object class.
 
 ## Phase 1: Setup
 
-- [ ] T001 Check `git status` in Worked All is clean on `039-scoring-runner`. Then cut branch
+- [X] T001 Check `git status` in Worked All is clean on `039-scoring-runner`. Then cut branch
   `039-scoring-runner-a` from `main`, for release A. Keep the spec documents on
   `039-scoring-runner`, and rebase it onto `main` after A merges.
-- [ ] T002 [P] Check migration numbering: `ls migrations` and `git branch -a`. If
+- [X] T002 [P] Check migration numbering: `ls migrations` and `git branch -a`. If
   `038-organiser-members` has merged a `0024_*`, use the next free number everywhere this list
   says 0024, and in data-model.md. `npm run check:migrations` must pass.
-- [ ] T003 [P] Confirm the spike is still on 3f1e85c, then list its runner files with
+- [X] T003 [P] Confirm the spike is still on 3f1e85c, then list its runner files with
   `git diff main spike/adr-0041-scoring-runner --stat`. Take only these:
   - `apps/worker/src/scoring/runner.ts`
   - `apps/worker/src/env.ts`
@@ -65,7 +65,7 @@ Durable Object class.
 **Purpose**: create the Durable Object class on Cloudflare with nothing calling it, so that the
 feature's later deploys can be rolled back (research R8).
 
-- [ ] T004 Write a failing test, `apps/worker/test/migration-0024.test.ts`, in the style of
+- [X] T004 Write a failing test, `apps/worker/test/migration-0024.test.ts`, in the style of
   `migration-0023`.
   - The test applies the migration to a database holding 0023 data.
   - It asserts that `scoring_jobs` gains `leased_by TEXT CHECK (leased_by IN ('runner', 'cron',
@@ -73,28 +73,32 @@ feature's later deploys can be rolled back (research R8).
   - It asserts that `usage_daily` gains `scoring_rows_read INTEGER NOT NULL DEFAULT 0`,
     `runner_rounds INTEGER NOT NULL DEFAULT 0` and `runner_last_at INTEGER`.
   - It asserts that existing rows are unchanged and that `leased_by = 'other'` is rejected.
-- [ ] T005 Write `migrations/0024_scoring_runner.sql` exactly as in data-model.md, including the
+- [X] T005 Write `migrations/0024_scoring_runner.sql` exactly as in data-model.md, including the
   rollback note. Run `npm run check:migrations` and `npm run check:rollback-note`.
-- [ ] T006 [P] Port the binding from the spike.
+- [X] T006 [P] Port the binding from the spike.
   - Add the `durable_objects` and `migrations` blocks from contracts/runner.md to
     `wrangler.jsonc.example` and `apps/worker/wrangler.test.jsonc`. The tag
     `adr-0041-scoring-runner` is never renamed.
   - Add `SCORING_RUNNER?: DurableObjectNamespace<ScoringRunner>` to `apps/worker/src/env.ts`.
   - Add the test Env type to `apps/worker/test/setup.ts`.
-- [ ] T007 Port `apps/worker/src/scoring/runner.ts` from the spike with **no callers**: nothing in
+- [X] T007 Port `apps/worker/src/scoring/runner.ts` from the spike with **no callers**: nothing in
   `refdata/jobs.ts` or the routes kicks it yet. Export `ScoringRunner` from
   `apps/worker/src/index.ts`.
-- [ ] T008 Port the spike's 6 tests into `apps/worker/test/scoring-runner.test.ts`, with
+- [X] T008 Port the spike's 6 tests into `apps/worker/test/scoring-runner.test.ts`, with
   `settle()` and the `beforeEach` that clears storage and alarms. They call `kick` and `alarm`
   directly, so they pass without any caller.
-- [ ] T009 [P] Add a test to `scripts/ops/setup.node.test.ts` and `scripts/ops/deploy.node.test.ts`.
+- [X] T009 [P] Add a test to `scripts/ops/setup.node.test.ts` and `scripts/ops/deploy.node.test.ts`.
   The config that setup and deploy generate must carry the binding and the migration, with no
   account-specific value (constitution II), and setup must ask no new question.
   `npm run check:portability` must pass.
-- [ ] T010 Run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build`. Open the release A
+- [X] T010 Run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build`. Open the release A
   pull request ("Add the inert scoring runner class (039, release A)"). It must say that it changes
   no behaviour and that it is what lets release B roll back. Ask the owner before merging, because
   merging deploys.
+
+**Done 2026-12-23**: PR #54 (`039-scoring-runner-a`). `038-organiser-members` also has an unmerged
+`0024_account_actions.sql`; whichever merges second renumbers. T009's test went in
+`scripts/ops/product.node.test.ts`, where setup and deploy render the config (`renderConfig`).
 
 **Checkpoint**: release A is merged and deployed with the owner's approval, and production scores
 exactly as before. Rebase `039-scoring-runner` onto `main` and continue there.
