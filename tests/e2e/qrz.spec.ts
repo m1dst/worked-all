@@ -6,6 +6,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { axe } from './a11y-helpers.js';
 import { cli, registerViaUi, setRegistrationMode, sql, uniqueCallsign, useClock } from './helpers.js';
+import { FIRST_LOGID } from './qrz-stand-in.js';
 
 /** After WAE 2027 ends, before its uploads close. */
 const NOW = Date.UTC(2027, 11, 2, 12) / 1000;
@@ -40,9 +41,17 @@ async function link(page: Page, key: string) {
   await p.getByRole('button', { name: 'Add' }).click();
 }
 
+/** This device's pull position for the member's one link (0 before it has pulled). */
+const devicePosition = (page: Page, call: string) =>
+  page.evaluate((c) => {
+    const name = Object.keys(localStorage).find((k) => k.startsWith(`wa.qrz.${c}.`));
+    return name ? (JSON.parse(localStorage.getItem(name)!) as { lastLogid: number }).lastLogid : 0;
+  }, call);
+
 test('links a key kept on this device, pulls, previews and sends; a second pull finds nothing new', async ({ page }) => {
   const call = await member(page);
-  const key = `E2E-${call}-60`;
+  const COUNT = 60;
+  const key = `E2E-${call}-${COUNT}`;
   await link(page, key);
   const p = panel(page);
   await expect(p.getByRole('heading', { level: 3, name: new RegExp(`^${call}`) })).toContainText(`key …${key.slice(-4)}`);
@@ -62,10 +71,26 @@ test('links a key kept on this device, pulls, previews and sends; a second pull 
   const keyHere = await page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(`wa.qrz.${c}.`)), call);
   expect(keyHere).toHaveLength(1);
 
+  // The first pull asks by date (BETWEEN the schemes' start and now), so it can't see a record dated
+  // before every scheme. When the log's last records are such (the stand-in's log is seeded from the
+  // callsign, and 5% of its contacts fall in 2026), this device's position stops below them, and the
+  // next pull (AFTERLOGID, by id alone) finds exactly those. They add nothing, and that pull moves the
+  // position past them, so the pull after it finds none.
+  const lastLogid = FIRST_LOGID + COUNT - 1;
+  const firstPosition = await devicePosition(page, call);
+  expect(firstPosition).toBeGreaterThanOrEqual(FIRST_LOGID);
+  const unseen = lastLogid - firstPosition;
+
   await page.goto('/upload');
   await expect(panel(page).getByText(/^Last pulled .*: \d+ contacts? added\.$/)).toBeVisible();
   await panel(page).getByRole('button', { name: 'Pull', exact: true }).click();
-  await expect(panel(page).getByRole('status')).toHaveText('0 records found.', { timeout: 20_000 });
+  await expect(panel(page).getByRole('status')).toHaveText(`${unseen} record${unseen === 1 ? '' : 's'} found.`, { timeout: 20_000 });
+  if (unseen > 0) {
+    await expect.poll(() => devicePosition(page, call)).toBe(lastLogid);
+    await page.goto('/upload');
+    await panel(page).getByRole('button', { name: 'Pull', exact: true }).click();
+    await expect(panel(page).getByRole('status')).toHaveText('0 records found.', { timeout: 20_000 });
+  }
 });
 
 test('says plainly when QRZ refuses a key, and links nothing', async ({ page }) => {

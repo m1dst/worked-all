@@ -3,6 +3,8 @@
 **Status:** Accepted · **Date:** 2026-12-02 · **Spec:** 005 FR-018, FR-021, SC-005 · **Research:** 005 R8
 **Supersedes:** the cadence part of ADR-0007 (hourly, `23 * * * *`). The rest of ADR-0007 stands:
 one trigger, at most one heavy step per invocation, each job's own cadence in `job_state`.
+**Amended by:** ADR-0041 (2026-12-23): once its scoring runner ships, a Durable Object runs scoring
+steps and the cron only kicks it, stepping itself as the fallback. The rest of this ADR stands.
 
 ## Context
 Feature 005 re-scores contests in bounded steps when reference data or entries change. Each step

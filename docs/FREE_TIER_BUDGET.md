@@ -661,7 +661,54 @@ both deployed and deleted 2026-12-23) bound D1 as `DB` and used it from the obje
   `internal error` (1101) and one call 1042, then everything passed. Setup and deploy (check 4)
   should expect this, and the cron fallback (ADR-0041 decision 6) covers it in use.
 
-Not yet measured: re-score capacity through the object (check 3).
+### Re-score capacity through the runner (ADR-0041 check 3)
+
+A prototype `ScoringRunner` (branch `spike/adr-0041-scoring-runner`, not on `main`) was benched in
+workerd by `apps/worker/bench/runner-capacity.bench-test.ts`. Two entrants with 10,810 contacts
+each, and a country-file change touching every contact. The runner was cold at the start, with up
+to 15,000 contacts a step, 40 queries an alarm, and alarms 1 s apart.
+
+| Alarm | Steps | Maps | Queries | Rows read | Rows written | CPU (this machine) |
+|---|---|---|---|---|---|---|
+| 1 | scan, then the first job to the end | 10,810 | 8 + 25 | 21,926 | 14 | 154 ms |
+| 2 | the second job to the end | 10,810 | 29 | 21,891 | 8 | 90 ms |
+
+- **21,620 contacts re-scored in about 1.7 s**, two alarms. The cron, at 500–1,000 contacts every
+  5 minutes, takes 22–44 runs (about 2–3½ hours) for the same change.
+- **A step makes up to 29 queries** (the final step of a request: the job's last step and the
+  request's completion). The runner allows 30 a step and 40 an alarm, under the documented 50; a
+  second step runs in an alarm only after a light first one (a scan).
+- **CPU:** 11.3 µs a map here, 154 ms for the heaviest alarm. The Free-plan spike above ran the same
+  loop about 5 times slower on Cloudflare than on this machine, so a full alarm is expected to take
+  about 0.8 s there, inside the ADR's 1 s and far inside 30 s. That is an estimate, not a
+  measurement.
+- **Rows read are the new ceiling.** About 2,000 rows are read per 1,000 maps, against 1 written.
+  If scoring takes half of the account's 5 million rows read a day, that is **about 1.2 million maps
+  a day**, against 144,000–288,000 for the cron. The write guard (90,000 rows) and the alarm
+  ceiling (20,000 a day) allow far more for a change like this one.
+
+### Setup and deploy with the runner (ADR-0041 check 4)
+
+Run on 2026-12-23 with throwaway installations in this account (both deleted afterwards):
+
+- **An existing installation, upgraded.** `wa-adr41-upgrade` was set up from `main` (0.1.453), given
+  an entrant, then deployed from the branch (0.1.454). `npm run deploy` passed all 8 steps; Wrangler
+  created the class from the `new_sqlite_classes` migration. Every table's row count was unchanged
+  except `scheduler_heartbeat`, which the cron writes. `npm run doctor`: no problems.
+- **A fresh fork.** `npm run setup -- --yes …` from the branch: all 12 steps, then `npm run doctor`:
+  no problems.
+- **The runner on Cloudflare.** A re-score request queued in each installation's database was
+  completed at the next cron run. The cron logged `"runner":"kicked"` and did not step itself (8 ms
+  CPU); the `kick` call took 55–83 ms; the runner's alarm ran 1 s later (7 queries, 9 ms CPU). A
+  new installation's first cron ran about 8 minutes after its trigger was created (15:40 for a
+  trigger made at 15:32), so its first scoring waited that long.
+- **Wrangler warns, harmlessly.** Commands that open a local proxy to reach D1 (`setup`, `deploy`,
+  the admin CLI) print "You have defined bindings to the following internal Durable Objects… These
+  will not work in local development". Publishing is unaffected; locally the cron scores alone.
+- **The account's 5 cron triggers.** The fresh setup's first run stopped at step 11: production
+  Worked All, War Machines and the upgrade installation held 3 of the account's 5 Free-plan cron
+  triggers, and other Workers held the rest. Unrelated to the runner, but every extra installation
+  in one account needs a free trigger.
 
 ## What this means for the website (features 005, 009)
 
@@ -682,6 +729,9 @@ Not yet measured: re-score capacity through the object (check 3).
 
 ## History
 
+- 2026-12-23: ADR-0041 checks 3 and 4 (sections above): through a prototype runner, 21,620 contacts
+  re-scored in 2 alarms (about 1.7 s); up to 29 queries a step; rows read (about 2 per map) bound it
+  to about 1.2 million maps a day. Setup, deploy and doctor handle the class, fresh and upgraded.
 - 2026-12-23: ADR-0041 check 2 (section above): a Durable Object reads and writes D1 through
   `this.env.DB` from RPC calls and alarms. Queries were refused after 1,000 per invocation (Worker and
   object alike), not the documented Free 50; we keep designing to 50.

@@ -38,8 +38,8 @@ describe('the workflows in this repository', () => {
     ).toBe(0);
   });
 
-  it('CI has validate and e2e; Deploy has preflight and deploy', () => {
-    expect([...jobsOf(real.ci).keys()]).toEqual(['validate', 'e2e']);
+  it('CI has validate, e2e and rehearse; Deploy has preflight and deploy', () => {
+    expect([...jobsOf(real.ci).keys()]).toEqual(['validate', 'e2e', 'rehearse']);
     expect([...jobsOf(real.deploy).keys()]).toEqual(['preflight', 'deploy']);
     expect([...jobsOf(real.watch).keys()]).toEqual(['preflight', 'watch']);
   });
@@ -205,8 +205,19 @@ describe('seeded violations fail (SC-004)', () => {
     expect(workflowProblems(seeded('ci', 'contents: read', 'contents: read\n  issues: write')).join('\n')).toMatch(/ci\.yml: grants a write permission/);
   });
 
-  it('013: the e2e job runs the season rehearsal after the e2e suite', () => {
-    expect(workflowProblems(seeded('ci', '      - run: npm run rehearse\n', '')).join('\n')).toMatch(/doesn't run npm run rehearse/);
+  it('013: the rehearse job runs the season rehearsal', () => {
+    expect(workflowProblems(seeded('ci', '      - run: npm run rehearse\n', '')).join('\n')).toMatch(/ci\.yml rehearse: doesn't run npm run rehearse/);
+  });
+
+  it('the e2e shard matrix covers every shard', () => {
+    expect(workflowProblems(seeded('ci', 'shard: [1, 2, 3, 4]', 'shard: [1, 2, 3]')).join('\n')).toMatch(/the shard matrix must list 1 to N/);
+    expect(workflowProblems(seeded('ci', '--shard=${{ matrix.shard }}/4', '--shard=${{ matrix.shard }}/5')).join('\n')).toMatch(
+      /the shard matrix must list 1 to N/,
+    );
+  });
+
+  it('one failing e2e shard does not cancel the others', () => {
+    expect(workflowProblems(seeded('ci', 'fail-fast: false', 'fail-fast: true')).join('\n')).toMatch(/needs fail-fast: false/);
   });
 
   it('check:kit-link runs in validate', () => {

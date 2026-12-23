@@ -1,7 +1,9 @@
 # ADR-0041: A Durable Object runs the scoring queue
 
-**Status:** Proposed · **Date:** 2026-12-23 · **Amends:** ADR-0013 (scoring's cadence only) and
-constitution Principle I (1.2.0) · **Gate:** the checks under "Before acceptance" must pass
+**Status:** Accepted (owner, 2026-12-23), after all four checks below passed · **Date:**
+2026-12-23 · **Amends:** ADR-0013 (scoring's cadence only) and constitution Principle I (1.2.0) ·
+**Prototype:** branch `spike/adr-0041-scoring-runner` · **Implementation:** a Spec Kit feature
+built from the prototype; until it ships, ADR-0013's cron scores alone
 
 ## Context
 
@@ -45,19 +47,28 @@ checked 2026-12-23):
    work.
 3. **Woken when work is queued.** Any path that creates scoring jobs or a re-score request calls
    the object's `kick()` over RPC in `ctx.waitUntil`. `kick()` sets an alarm for now if none is
-   set. A kick that fails is logged and ignored; the cron (6) picks the work up.
-4. **The alarm drains the queue.** `alarm()` runs scoring steps until its CPU budget is used. If
+   set. A kick that fails is logged and ignored; the cron (6) picks the work up. (The prototype
+   is kicked by the cron only, so work starts within 5 minutes; kicks from request paths are for
+   the feature.)
+4. **The alarm drains the queue.** `alarm()` runs scoring steps while its query budget allows. If
    `scoringStep()` returns `again`, it sets the next alarm 1 s later; otherwise it sets none, and
-   the object sleeps (an idle object accrues no duration).
+   the object sleeps (an idle object accrues no duration). An alarm runs under
+   `blockConcurrencyWhile`: it waits on D1, and a kick arriving then would otherwise race its
+   state. A kick therefore waits for at most one alarm.
 5. **Step size follows the measured limit.**
    - If an alarm gets 30 s of CPU on Free, one alarm runs up to 1 s of CPU worth of steps (a fixed
      share, well inside the limit, so one bad job cannot stall the queue).
    - If it gets 10 ms, one alarm runs one step at today's sizes (`CONTACTS_PER_STEP`,
      `COLD_CONTACTS_PER_STEP`). The gain is then latency and frequency, not step size.
+   - Check 1 showed 30 s. Measured (check 3): a step is 15,000 contacts at most and makes up to 29
+     queries; an alarm stops before a step could take it past 40 queries (the documented limit is
+     50), so it runs one full step, or a scan and then a step.
 6. **The cron stays the fallback, and never races the object.** When `scoring` is due, the cron
-   kicks the object instead of running a step itself. It runs a step itself only if the kick
-   fails, or if the object has not completed a step for 15 minutes (a heartbeat row in D1, written
-   at most once a minute). At most one runner works on the queue at a time.
+   kicks the object instead of running a step itself, so another due job (QRZ, say) gets that run.
+   It runs a step itself only if the kick fails, if the object was woken over 15 minutes ago and
+   has not stepped since, or if the object has used the day's alarms (8). The kick's answer says
+   which; the object keeps when it was woken and last stepped in its own storage, so no heartbeat
+   row is needed in D1. At most one runner works on the queue at a time.
 7. **Every existing guard still applies.** `scoringMayRun()` pauses scoring at 90,000 rows
    written a day (`SCORING_ROWS_PER_DAY`), whichever runner calls it.
 8. **Its own daily ceiling.** The object stops setting alarms after 20,000 invocations in a UTC day
@@ -68,7 +79,8 @@ checked 2026-12-23):
 
 ## Before acceptance
 
-The ADR becomes Accepted, and the constitution amendment is merged, only after:
+The ADR was to become Accepted, and the constitution amendment take effect, only after these
+checks. All four passed on 2026-12-23:
 
 1. **CPU on Free, measured.** Done 2026-12-23 (`docs/FREE_TIER_BUDGET.md`, "Durable Object CPU on
    the Free plan"): alarms and RPC calls get the 30 s default. An alarm ran 11.4 s of CPU on its
@@ -79,12 +91,17 @@ The ADR becomes Accepted, and the constitution amendment is merged, only after:
    rows. The documented Free limit of 50 queries per invocation is assumed to apply to the object
    too, so a step keeps to batched reads and writes; at about 10 ms per round trip, query count, not
    CPU, bounds a step's wall time.
-3. **Capacity, measured.** A bench like `rescore-capacity.bench-test.ts`, driven through the object
-   in workerd, gives maps a day and invocations a day. SC-005 is restated from it.
-4. **Setup and deploy.** `npm run setup`, `npm run deploy` and `npm run doctor` handle the class
-   (the `exports` declaration, or the `migrations` form with `new_sqlite_classes` if the Wrangler
-   version in use needs it) on a fresh fork and on an existing installation, with no data touched.
-   If any of this is generic, it goes into radio-kit first (Principle VI).
+3. **Capacity, measured.** Done 2026-12-23 (`docs/FREE_TIER_BUDGET.md`, "Re-score capacity
+   through the runner"): 21,620 contacts re-scored in 2 alarms, about 1.7 s, where the cron takes
+   about 2 to 3½ hours. Rows read (about 2 per map) are the new daily ceiling: about 1.2 million
+   maps on half the account's reads. SC-005, restated when the runner ships: "a change re-mapping
+   20,000 contacts is applied within a minute; at least 1,000,000 contact-contest maps within 24
+   hours".
+4. **Setup and deploy.** Done 2026-12-23 (`docs/FREE_TIER_BUDGET.md`, "Setup and deploy with the
+   runner"): `npm run deploy` upgraded an installation set up from `main` with every table's data
+   unchanged, `npm run setup` built a fresh fork, and `npm run doctor` found no problems on
+   either. The `migrations` form with `new_sqlite_classes` works under Wrangler 4.170.0. Nothing
+   needed radio-kit: the class is declared in Worked All's own template.
 
 Check 1 showed 30 s, not 10 ms, so the object can run far larger steps than the cron, and the cron
 every minute (below) is no longer a close alternative.
@@ -93,9 +110,10 @@ every minute (below) is no longer a close alternative.
 
 - **Faster.** Queued work starts within seconds instead of up to 5 minutes. A re-score that fits
   the day's write budget finishes in one run, without the organiser's local `scoring -- step`.
-- **Capacity is then bounded by D1 writes, not cron runs.** The 90,000 rows-written guard becomes
-  the real daily ceiling on re-scoring. Re-scores larger than that still span days, or the local
-  rebuild.
+- **Capacity is then bounded by D1 rows read, not cron runs.** Check 3 measured about 2 rows read
+  per map and almost no rows written, so the account's 5 million rows read a day (shared with every
+  installation and War Machines) become the ceiling: about 1.2 million maps a day on half of them.
+  Re-scores larger than that still span days, or the local rebuild.
 - **Resources.** Within the 20,000 invocation ceiling, and at most a few hours of duration on a
   busy day, against 28 hours allowed. D1 rows read and written per contact are unchanged. The cron
   does less work, because it no longer runs scoring steps.
