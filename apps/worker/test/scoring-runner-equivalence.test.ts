@@ -7,7 +7,7 @@ import { env, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ctyNewer from '../../../packages/refdata/test/fixtures/cty-newer.dat?raw';
 import { resetDb } from './helpers.js';
-import { applyCountry, scriptedSeason, SEASON_END } from './season-005.js';
+import { applyCountry, scriptedSeasonWith, SEASON_END } from './season-005.js';
 import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { compareResults, rebuildContest, storedContest } from '../src/scoring/rebuild.js';
 import type { ScoringRunner } from '../src/scoring/runner.js';
@@ -58,14 +58,14 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('the runner scores as a rebuild does (SC-005)', () => {
   it('after the scripted season, scored through its alarms', async () => {
-    await scriptedSeason(kickAndSettle);
+    await scriptedSeasonWith(kickAndSettle);
     expect(await unfinished()).toBe(0);
     await expectEqualToRebuild(SEASON_END + 60);
   });
 
   it('with a country file applied partway through the queue', async () => {
     let rounds = 0;
-    await scriptedSeason(async (now) => {
+    await scriptedSeasonWith(async (now) => {
       // A few rounds, then Germany back in Europe under a later version, then the rest.
       for (let i = 0; i < 3; i++, rounds++) if (!(await round(now)).again) break;
       expect(await unfinished()).toBeGreaterThan(0);

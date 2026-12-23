@@ -42,11 +42,13 @@ export async function runScoringUntilIdle(now: number): Promise<number> {
 
 export const SEASON_END = NOW + 3600;
 
-/**
- * `drain` scores what the season queued; by default the cron's step until idle. 039 T026 passes the
- * scoring runner instead.
- */
-export async function scriptedSeason(drain: (now: number) => Promise<unknown> = runScoringUntilIdle): Promise<void> {
+/** The season, scored by the cron's step until idle. (No parameters: tests pass it to `beforeEach`.) */
+export function scriptedSeason(): Promise<void> {
+  return scriptedSeasonWith(runScoringUntilIdle);
+}
+
+/** The season, with `drain` scoring what it queued: 039 T026 passes the scoring runner. */
+export async function scriptedSeasonWith(drain: (now: number) => Promise<unknown>): Promise<void> {
   await setupWae(['G4OED', 'M1DST', 'G4DEL'], { invited: [{ value: 'M1DST', group: 'SWINDON' }] });
   const { c: g } = await registerAs('G4OED', { now: NOW });
   const { c: m } = await registerAs('M1DST', { now: NOW });
