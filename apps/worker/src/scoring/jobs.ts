@@ -13,13 +13,18 @@ import { scrub } from '../refdata/jobs.js';
 import { compiledFrom } from './contest-cache.js';
 import { CONTACT_COLUMNS, engineQsoOf, type ContactRow } from './contacts.js';
 import { reduceAll, writeScoresStmts } from './finish.js';
-import { COLD_CONTACTS_PER_STEP, CONTACTS_PER_STEP } from './limits.js';
+import { COLD_CONTACTS_PER_STEP, CONTACTS_PER_STEP, JOB_LEASE_SECONDS } from './limits.js';
 import { mapForContest } from './map-batch.js';
 import { mainBoard, mainBoardFor, scores } from './store.js';
 import { applyDiffStmts, decodeWinners, diffWinners, encodeWinners, mergeWinners, storedWinners } from './winners.js';
 
 export type JobCause = 'replace' | 'country' | 'list' | 'alias' | 'group' | 'declaration' | 'restore' | 'custom' | 'organiser';
 export const MAX_ATTEMPTS = 3;
+/**
+ * 039 (FR-008, research R3): who is stepping a job. `cron` is the scheduled run and the admin CLI;
+ * `page` is the uploader's page, whose lease outlives its step so the runner leaves the job to it.
+ */
+export type LeaseHolder = 'runner' | 'cron' | 'page';
 /** CPU guard between contacts (effective in Node; in workerd the clock only moves on I/O, so the count bounds the step). */
 export const STEP_CPU_MS = 6;
 
@@ -38,10 +43,12 @@ export interface JobRow {
   new_total: number | null;
   created_at: number;
   updated_at: number;
+  leased_by: LeaseHolder | null;
+  leased_until: number | null;
 }
 
 const JOB_COLUMNS =
-  'id, contest_id, player_id, cause, request_id, status, cursor, state_json, contacts_done, attempts, old_total, new_total, created_at, updated_at';
+  'id, contest_id, player_id, cause, request_id, status, cursor, state_json, contacts_done, attempts, old_total, new_total, created_at, updated_at, leased_by, leased_until';
 
 /**
  * Statements creating jobs for (contest, each player). A pair that already has an active job has
@@ -58,7 +65,7 @@ export function createJobsStmts(
     db
       .prepare(
         `UPDATE scoring_jobs SET status = 'pending', cursor = NULL, state_json = NULL, contacts_done = 0, attempts = 0, old_total = NULL, new_total = NULL,
-                cause = ?2, request_id = COALESCE(?3, request_id), updated_at = ?4, error = NULL
+                cause = ?2, request_id = COALESCE(?3, request_id), updated_at = ?4, error = NULL, leased_by = NULL, leased_until = NULL
           WHERE contest_id = ?1 AND status IN ('pending', 'running') AND player_id IN (SELECT value FROM json_each(?5))`,
       )
       .bind(input.contestId, input.cause, input.requestId, input.now, ids),
@@ -92,8 +99,29 @@ export async function getJob(db: D1Database, id: number): Promise<JobRow | null>
   return db.prepare(`SELECT ${JOB_COLUMNS} FROM scoring_jobs WHERE id = ?1`).bind(id).first<JobRow>();
 }
 
-export async function nextActiveJob(db: D1Database): Promise<JobRow | null> {
-  return db.prepare(`SELECT ${JOB_COLUMNS} FROM scoring_jobs WHERE status IN ('pending', 'running') ORDER BY id LIMIT 1`).first<JobRow>();
+/** The oldest active job no one holds a live lease on (039). */
+export async function nextActiveJob(db: D1Database, now: number): Promise<JobRow | null> {
+  return db
+    .prepare(
+      `SELECT ${JOB_COLUMNS} FROM scoring_jobs WHERE status IN ('pending', 'running') AND (leased_until IS NULL OR leased_until <= ?1) ORDER BY id LIMIT 1`,
+    )
+    .bind(now)
+    .first<JobRow>();
+}
+
+/**
+ * 039: takes the job's lease for `by` until `now + 60`, if it is active and no one else holds a live
+ * lease (the holder's own lease is renewed). Returns the job as it stands, or null when refused.
+ */
+export async function claimJob(db: D1Database, job: Pick<JobRow, 'id'>, by: LeaseHolder, now: number): Promise<JobRow | null> {
+  return db
+    .prepare(
+      `UPDATE scoring_jobs SET leased_by = ?2, leased_until = ?3
+        WHERE id = ?1 AND status IN ('pending', 'running') AND (leased_by IS NULL OR leased_until IS NULL OR leased_until <= ?4 OR leased_by = ?2)
+        RETURNING ${JOB_COLUMNS}`,
+    )
+    .bind(job.id, by, now + JOB_LEASE_SECONDS, now)
+    .first<JobRow>();
 }
 
 export interface StepResult {
@@ -106,6 +134,8 @@ export interface StepResult {
   oldTotal?: number;
   newTotal?: number;
   score?: Record<string, number>;
+  /** 039: someone else holds the job's lease, so nothing was done. */
+  skipped?: true;
 }
 
 /** Contacts of the entrant in the contest's period, not excluded from it. */
@@ -117,21 +147,32 @@ export async function contactsInContest(db: D1Database, playerId: number, contes
   return r?.n ?? 0;
 }
 
-/** Runs one step of a job. Errors are counted; the third marks the job failed. */
-/** `maxContacts` and `cpuMs` default to the cron's sizes; ADR-0041's runner passes larger ones. */
+/**
+ * `maxContacts` and `cpuMs` default to the cron's sizes; ADR-0041's runner passes larger ones. `by`
+ * (039) is who takes the job's lease for the step: `cron` unless given.
+ */
 export interface StepOptions {
   maxContacts?: number;
   cpuMs?: number;
+  by?: LeaseHolder;
 }
 
+/** Runs one step of a job, under its lease. Errors are counted; the third marks the job failed. */
 export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, now: number, opts: StepOptions = {}): Promise<StepResult> {
+  if (job.status === 'done' || job.status === 'failed')
+    return { job: job.id, status: job.status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 0 };
+  const by = opts.by ?? 'cron';
+  const claimed = await claimJob(db, job, by, now);
+  if (!claimed) return { job: job.id, status: job.status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 0, skipped: true };
+  // A page's lease outlives its step, so the runner leaves the job to the page while it polls.
+  const keep: Lease = by === 'page' ? ['page', now + JOB_LEASE_SECONDS] : [null, null];
   try {
-    return await step(db, refStore, job, now, opts.maxContacts, opts.cpuMs ?? STEP_CPU_MS);
+    return await step(db, refStore, claimed, now, opts.maxContacts, opts.cpuMs ?? STEP_CPU_MS, keep);
   } catch (e) {
-    const attempts = job.attempts + 1;
-    const status = attempts >= MAX_ATTEMPTS ? 'failed' : job.status;
+    const attempts = claimed.attempts + 1;
+    const status = attempts >= MAX_ATTEMPTS ? 'failed' : claimed.status;
     await db
-      .prepare('UPDATE scoring_jobs SET attempts = ?2, status = ?3, error = ?4, updated_at = ?5 WHERE id = ?1')
+      .prepare('UPDATE scoring_jobs SET attempts = ?2, status = ?3, error = ?4, updated_at = ?5, leased_by = NULL, leased_until = NULL WHERE id = ?1')
       .bind(job.id, attempts, status, scrub(e instanceof Error ? e.message : String(e)), now)
       .run();
     if (status === 'failed') return { job: job.id, status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 1 };
@@ -139,15 +180,24 @@ export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, n
   }
 }
 
-async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number, maxContacts: number | undefined, cpuMs: number): Promise<StepResult> {
-  if (job.status === 'done' || job.status === 'failed')
-    return { job: job.id, status: job.status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 0 };
+/** The lease a step leaves behind it: [leased_by, leased_until]. */
+type Lease = [LeaseHolder | null, number | null];
+
+async function step(
+  db: D1Database,
+  refStore: RefStore,
+  job: JobRow,
+  now: number,
+  maxContacts: number | undefined,
+  cpuMs: number,
+  keep: Lease,
+): Promise<StepResult> {
   const loaded = await getContest(db, job.contest_id);
   if (!loaded) throw new Error('contest missing');
   // 007 (research R8): a final contest's results are its published record; nothing re-scores it
   // here. Corrections re-score locally in the organiser's command.
   if (loaded.row.status === 'final') {
-    await db.prepare("UPDATE scoring_jobs SET status = 'done', updated_at = ?2 WHERE id = ?1").bind(job.id, now).run();
+    await db.prepare("UPDATE scoring_jobs SET status = 'done', updated_at = ?2, leased_by = NULL, leased_until = NULL WHERE id = ?1").bind(job.id, now).run();
     return { job: job.id, status: 'done', contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 1 };
   }
   const entry = await getEntry(db, job.contest_id, job.player_id);
@@ -190,9 +240,9 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
   if (!finished) {
     await db
       .prepare(
-        "UPDATE scoring_jobs SET status = 'running', cursor = ?2, state_json = ?3, contacts_done = contacts_done + ?4, old_total = ?5, attempts = 0, updated_at = ?6 WHERE id = ?1",
+        "UPDATE scoring_jobs SET status = 'running', cursor = ?2, state_json = ?3, contacts_done = contacts_done + ?4, old_total = ?5, attempts = 0, updated_at = ?6, leased_by = ?7, leased_until = ?8 WHERE id = ?1",
       )
-      .bind(job.id, cursor, encodeWinners(winners), mapped, oldTotal, now)
+      .bind(job.id, cursor, encodeWinners(winners), mapped, oldTotal, now, keep[0], keep[1])
       .run();
     return { job: job.id, status: 'running', contactsMapped: mapped, contactsDone: job.contacts_done + mapped, rowsWritten: 1 };
   }
@@ -223,7 +273,7 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
     ...writeScoresStmts(db, sc, job.player_id, reduced, now, entrant?.callsign ?? null),
     db
       .prepare(
-        "UPDATE scoring_jobs SET status = 'done', cursor = NULL, state_json = NULL, contacts_done = contacts_done + ?2, old_total = ?3, new_total = ?4, attempts = 0, error = NULL, updated_at = ?5, finished_at = ?5 WHERE id = ?1",
+        "UPDATE scoring_jobs SET status = 'done', cursor = NULL, state_json = NULL, contacts_done = contacts_done + ?2, old_total = ?3, new_total = ?4, attempts = 0, error = NULL, updated_at = ?5, finished_at = ?5, leased_by = NULL, leased_until = NULL WHERE id = ?1",
       )
       .bind(job.id, mapped, oldTotal, newTotal, now),
   ]);

@@ -17,7 +17,7 @@ export const JOBS: JobHandlers = {
   'members-sync': (c) => membersSyncJob(c),
   'invited-sync': (c) => invitedSyncJob(c),
   prune: (c) => pruneJob(c),
-  scoring: (c) => scoringStep(c.env.DB, c.store, c.now),
+  scoring: (c) => scoringStep(c.env.DB, c.now, { by: 'cron' }),
   snapshot: (c) => snapshotStep(c.env.DB, c.now, c.cursor),
   // 024: the daily organiser digest (light: one status batch and a few sends).
   'organiser-digest': (c) => organiserDigestJob(c),

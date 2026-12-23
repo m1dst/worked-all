@@ -1,14 +1,22 @@
 /**
- * ADR-0041, spec 039 release A: the scoring runner is deployed but nothing calls it yet, so the cron
- * scores exactly as before. These tests drive the runner directly: its alarm drains the queue on the
- * caller's clock, a kick reports a stuck runner, and the day's alarms are capped. Release B makes the
- * cron and requests kick it (039 tasks T019-T025).
+ * ADR-0041, spec 039: the scoring runner, driven directly. Its alarm drains the queue on the caller's
+ * clock, a kick reports a stuck runner, the day's alarms are capped, and one round keeps to the
+ * contract (contracts/runner.md "One round"). The cron's kicks are tested in cron-005.test.ts.
  */
 import { env, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOUR, runRefdataJobs } from '../src/refdata/jobs.js';
-import { JOBS } from '../src/refdata/registry.js';
-import { RUNNER_DAILY_INVOCATIONS, RUNNER_STUCK_SECONDS, countingD1, type RunnerState, type ScoringRunner } from '../src/scoring/runner.js';
+import { HOUR } from '../src/refdata/jobs.js';
+import {
+  RUNNER_DAILY_INVOCATIONS,
+  RUNNER_QUERY_BUDGET,
+  RUNNER_STUCK_SECONDS,
+  countingD1,
+  type DrainResult,
+  type RunnerState,
+  type ScoringRunner,
+} from '../src/scoring/runner.js';
+import { SCORING_READS_PER_DAY } from '../src/scoring/limits.js';
+import { dayOf, recordWritesStmt } from '../src/scoring/usage.js';
 import { resetDb } from './helpers.js';
 
 const T = Date.UTC(2027, 5, 1, 12) / 1000;
@@ -48,17 +56,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe('the scoring runner (ADR-0041), release A', () => {
-  it('is not kicked by the cron: the cron scores by itself and the runner stays idle', async () => {
-    await pending();
-    const r = await runRefdataJobs(env, T, { jobs: JOBS });
-    expect(r.job).toBe('scoring');
-    expect(r).not.toHaveProperty('runner');
-    expect(await doneAt()).toBe(T);
-    const s = await runInDurableObject(runner(), (o: ScoringRunner) => o.status());
-    expect(s).toMatchObject({ alarm: null, invocations: 0, kickedAt: null });
-  });
-
+describe('the scoring runner (ADR-0041)', () => {
   it("drains the queue at its alarm, on the caller's clock", async () => {
     await pending();
     const k = await runner().kick(T);
@@ -99,5 +97,113 @@ describe('the scoring runner (ADR-0041), release A', () => {
     await c.db.prepare('SELECT ?1').bind(2).all();
     await c.db.batch([c.db.prepare('SELECT 1'), c.db.prepare('SELECT 2')]);
     expect(c.queries()).toBe(3);
+  });
+
+  it('039 T017: sums the rows read, matching D1 own meta, first() included', async () => {
+    await env.DB.batch(
+      Array.from({ length: 30 }, (_, i) => env.DB.prepare("INSERT INTO settings (key, value_json, updated_at) VALUES (?1, '1', 0)").bind(`t017.${i}`)),
+    );
+    const sql = "SELECT key FROM settings WHERE key LIKE 't017.%' ORDER BY key";
+    const own = [
+      (await env.DB.prepare(sql).all()).meta.rows_read,
+      (await env.DB.prepare(sql).run()).meta.rows_read,
+      ...(await env.DB.batch([env.DB.prepare(sql), env.DB.prepare('SELECT COUNT(*) FROM settings')])).map((r) => r.meta.rows_read),
+    ];
+    expect(own[0]).toBeGreaterThanOrEqual(30);
+    const c = countingD1(env.DB);
+    await c.db.prepare(sql).all();
+    await c.db.prepare(sql).run();
+    await c.db.batch([c.db.prepare(sql), c.db.prepare('SELECT COUNT(*) FROM settings')]);
+    expect(c.rowsRead()).toBe(own.reduce((a, b) => a + b, 0));
+    // first(): the same rows as all(), and the row (or one column of it) it always gave.
+    const before = c.rowsRead();
+    expect(await c.db.prepare(sql).first()).toEqual({ key: 't017.0' });
+    expect(await c.db.prepare(sql).first('key')).toBe('t017.0');
+    expect(await c.db.prepare("SELECT key FROM settings WHERE key = 'none'").first()).toBeNull();
+    expect(c.rowsRead() - before).toBeGreaterThanOrEqual(2 * own[0]!);
+    expect(c.queries()).toBe(6);
+  });
+});
+
+/** Runs one round now, with no alarm left behind, on T's clock. */
+const round = async (): Promise<DrainResult> => {
+  await setState({ offset: T - Math.floor(Date.now() / 1000), kickedAt: T });
+  return runInDurableObject(runner(), async (o: ScoringRunner, state) => {
+    const r = await o.drain(env.DB);
+    await state.storage.deleteAlarm();
+    return r;
+  });
+};
+const status = () => runInDurableObject(runner(), (o: ScoringRunner) => o.status());
+const ledger = () =>
+  env.DB.prepare('SELECT runner_rounds, runner_last_at FROM usage_daily WHERE day = ?1')
+    .bind(dayOf(T))
+    .first<{ runner_rounds: number; runner_last_at: number }>();
+const setRunner = (value: string) =>
+  env.DB.prepare(
+    "INSERT INTO settings (key, value_json, updated_at) VALUES ('scoring.runner', ?1, ?2) ON CONFLICT (key) DO UPDATE SET value_json = excluded.value_json",
+  )
+    .bind(JSON.stringify(value), T)
+    .run();
+
+describe('one round (039 T023)', () => {
+  it('steps nothing and arms no alarm while the switch is off', async () => {
+    await pending();
+    await setRunner('off');
+    await setState({ offset: T - Math.floor(Date.now() / 1000), kickedAt: T });
+    const r = await runInDurableObject(runner(), (o: ScoringRunner) => o.drain(env.DB));
+    expect(r).toMatchObject({ outcome: 'off', steps: 0, again: false });
+    expect(await status()).toMatchObject({ alarm: null, kickedAt: null });
+    expect(await doneAt()).toBeNull();
+  });
+
+  it('pauses at the read guard: no step, no alarm, and kickedAt cleared', async () => {
+    await pending();
+    await recordWritesStmt(env.DB, 0, T, 0, { rowsRead: SCORING_READS_PER_DAY }).run();
+    await setState({ offset: T - Math.floor(Date.now() / 1000), kickedAt: T });
+    const r = await runInDurableObject(runner(), (o: ScoringRunner) => o.drain(env.DB));
+    expect(r).toMatchObject({ outcome: 'paused', steps: 0, again: false });
+    expect(await status()).toMatchObject({ alarm: null, kickedAt: null });
+    expect(await doneAt()).toBeNull();
+    expect((await ledger())!.runner_rounds).toBe(1);
+  });
+
+  it('mirrors each round in the ledger, with no extra query in a round that steps', async () => {
+    await pending();
+    const r = await round();
+    expect(r.steps).toBeGreaterThan(0);
+    expect(await ledger()).toEqual({ runner_rounds: 1, runner_last_at: T });
+    // The guard and the queue check, then the steps' own queries: nothing else.
+    expect(r.queries).toBe(2 + r.stepQueries.reduce((a, b) => a + b, 0));
+    await round();
+    expect((await ledger())!.runner_rounds).toBe(2);
+  });
+
+  it('never makes more than 40 queries, and comes back for the rest', async () => {
+    for (let i = 0; i < 40; i++) await pending();
+    const r = await round();
+    expect(r.queries).toBeLessThanOrEqual(RUNNER_QUERY_BUDGET);
+    expect(r.again).toBe(true);
+    expect(r.steps).toBeGreaterThanOrEqual(1);
+  });
+
+  it('logs one line of counts with exactly the contract fields', async () => {
+    await pending();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await round();
+    const [line, ...more] = log.mock.calls.map((c) => String(c[0])).filter((l) => l.includes('"event":"scoring_runner"'));
+    expect(more).toEqual([]);
+    const fields = JSON.parse(line!) as Record<string, unknown>;
+    expect(Object.keys(fields).sort()).toEqual(['again', 'cpuMs', 'event', 'invocations', 'mapped', 'outcome', 'queries', 'rowsRead', 'steps'].sort());
+    for (const k of ['steps', 'mapped', 'queries', 'rowsRead', 'cpuMs', 'invocations']) expect(typeof fields[k]).toBe('number');
+    expect(fields.rowsRead).toBeGreaterThan(0);
+    expect(line).not.toMatch(/\b[A-Z0-9]{1,4}\d[A-Z0-9]{0,7}[A-Z]\b/);
+  });
+
+  it('makes at most 3 queries with an empty queue', async () => {
+    const r = await round();
+    expect(r).toMatchObject({ outcome: 'idle', steps: 0, again: false });
+    expect(r.queries).toBeLessThanOrEqual(3);
+    expect(await status()).toMatchObject({ kickedAt: null });
   });
 });

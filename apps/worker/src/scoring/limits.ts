@@ -31,3 +31,7 @@ export const SCORING_ROWS_PER_DAY = 90_000;
 export const DOWNLOAD_PAGE_ROWS = 1000;
 /** 035 research R7: rows read by contact downloads in a day (20% of the 5 million allowed). */
 export const DOWNLOAD_ROWS_PER_DAY = 1_000_000;
+/** 039 (FR-008, research R3): how long a stepper holds a job's lease, in seconds. */
+export const JOB_LEASE_SECONDS = 60;
+/** 039 (FR-006; owner, 2026-12-23): rows scoring may read in a UTC day, half the Free plan's 5 million. */
+export const SCORING_READS_PER_DAY = 2_500_000;

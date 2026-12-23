@@ -7,7 +7,6 @@ import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import g4oed1200 from '../test/fixtures/logs/g4oed-1200.adi?raw';
 import { clearCountryTableCache, clearListSnapshotCache } from '../src/refdata/contest-policy.js';
-import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { clearContestCache } from '../src/scoring/contest-cache.js';
 import { COLD_CONTACTS_PER_STEP, CONTACTS_PER_STEP } from '../src/scoring/limits.js';
 import { scoringStep } from '../src/scoring/scheduled.js';
@@ -33,7 +32,6 @@ describe('re-score capacity (SC-005)', () => {
     )
       .bind(NOW)
       .run();
-    const store = createD1RefStore(env.DB);
     const steps: { mapped: number; cpu: number; cold: boolean }[] = [];
     for (let i = 0; i < 200; i++) {
       const cold = i % 2 === 0; // alternate, as a cron isolate may or may not be warm
@@ -44,12 +42,11 @@ describe('re-score capacity (SC-005)', () => {
       }
       const counted = countingDb(env.DB);
       const t0 = performance.now();
-      const r = await scoringStep(counted.db, createD1RefStore(counted.db), NOW);
+      const r = await scoringStep(counted.db, NOW);
       const cpu = Math.max(0, performance.now() - t0 - counted.ioMs());
       if (r.counts.contactsMapped !== undefined) steps.push({ mapped: r.counts.contactsMapped, cpu, cold });
       if (!r.again) break;
     }
-    void store;
     const full = (cold: boolean) => steps.filter((s) => s.cold === cold && s.mapped === (cold ? COLD_CONTACTS_PER_STEP : CONTACTS_PER_STEP));
     const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
     const warm = full(false);

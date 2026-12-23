@@ -175,10 +175,9 @@ async function jobs(c: CommandContext, a: Args): Promise<CommandResult> {
 async function step(c: CommandContext, a: Args): Promise<CommandResult> {
   const max = Number(flag(a, 'max') ?? 100);
   if (!Number.isInteger(max) || max < 1) throw new UsageError('--max must be a positive whole number');
-  const store = createD1RefStore(c.db);
   const outcomes: string[] = [];
   for (let i = 0; i < max; i++) {
-    const r = await scoringStep(c.db, store, c.now, { maxContacts: 5000 });
+    const r = await scoringStep(c.db, c.now, { maxContacts: 5000, by: 'cron' });
     outcomes.push(r.outcome);
     if (!r.again) break;
   }

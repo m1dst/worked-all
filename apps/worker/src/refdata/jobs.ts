@@ -94,6 +94,20 @@ export function scrub(message: string): string {
     .slice(0, 300);
 }
 
+/** 039: jobs that can queue re-scoring; after one, the cron wakes the runner at the end of its run. */
+const KICK_AFTER: ReadonlySet<HeavyJob> = new Set(['country-stage', 'members-sync', 'invited-sync', 'qrz']);
+
+/** Kicks the runner; a failure is logged with no detail (constitution VII) and leaves scoring to the cron. */
+async function kickRunner(stub: { kick(now: number): Promise<{ running: boolean; stuck: boolean }> }, now: number): Promise<NonNullable<JobSummary['runner']>> {
+  try {
+    const k = await stub.kick(now);
+    return k.running ? 'kicked' : k.stuck ? 'stuck' : 'daily-limit';
+  } catch {
+    console.log(JSON.stringify({ event: 'scoring_runner_kick_failed' }));
+    return 'failed';
+  }
+}
+
 /** The platform's fetch, safe to call as a method of any object. */
 const platformFetch: typeof fetch = (input, init) => fetch(input, init);
 
@@ -115,8 +129,19 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   // 2. At most one heavy job.
   const states = await store.jobStates();
   const staging = (await store.getStaging()) !== null;
-  const { scoringDue } = await import('../scoring/scheduled.js');
-  const scoring = await scoringDue(env.DB);
+  const { scoringDueAndSwitch, scoringDue } = await import('../scoring/scheduled.js');
+  const due = await scoringDueAndSwitch(env.DB);
+  let scoring = due.due;
+  // ADR-0041, 039: with a runner, scoring is its work. The cron kicks it and scores itself only when
+  // the kick fails, the runner is stuck or out of rounds, the switch is off or there is no binding,
+  // so a broken runner makes scoring slower, never lost; and other due jobs get this run.
+  const { scoringRunner } = await import('../scoring/runner.js');
+  const stub = due.runner === 'on' ? scoringRunner(env) : null;
+  let runner: JobSummary['runner'];
+  if (scoring) {
+    runner = stub ? await kickRunner(stub, now) : 'absent';
+    if (runner === 'kicked') scoring = false;
+  }
   const qrz = !scoring && (await (await import('../qrz/job.js')).qrzDue(env, now));
   const pick = SCHEDULE.find((s) => s.due({ env, now, nextRunAt: states.get(s.job)?.nextRunAt ?? 0, staging, scoring, qrz }));
 
@@ -157,6 +182,9 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
       summary = { event: 'refdata_jobs', job: pick.job, outcome: 'error', ms: 0, counts: { frozen: frozenCount } };
     }
   }
+  if (runner) summary.runner = runner;
+  // 039 T025: a job that queued re-scoring wakes the runner now, not at the next run.
+  if (stub && !runner && pick && KICK_AFTER.has(pick.job) && (await scoringDue(env.DB))) await kickRunner(stub, now);
   if (frozenCount > 0) await store.batch([store.jobStateStmt({ job: 'freeze', nextRunAt: now, lastRunAt: now, lastStatus: 'ok' })]);
   summary.ms = Math.round(performance.now() - started);
   // Counts only: never callsigns, URLs or sheet contents (constitution VII).

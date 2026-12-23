@@ -34,7 +34,7 @@ export async function applyCountry(text: string, now: number): Promise<void> {
 /** Runs the scheduled scoring step until there is nothing left; returns the number of steps. */
 export async function runScoringUntilIdle(now: number): Promise<number> {
   for (let i = 1; i <= 500; i++) {
-    const r = await scoringStep(env.DB, store(), now);
+    const r = await scoringStep(env.DB, now);
     if (!r.again) return i;
   }
   throw new Error('scoring did not finish in 500 steps');

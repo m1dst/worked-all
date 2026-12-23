@@ -61,7 +61,7 @@ export async function organiserWrite(
   const o = await requireOrganiser(c);
   const body = opts.body === false ? {} : requireObject(await readJson(c.request, opts.maxBytes ?? MAX_BODY_BYTES));
   await consumeLimit(c.env.DB, LIMITS.organiserWrite, String(o.playerId), c.now);
-  if (!(await scoringMayRun(c.env.DB, c.now)))
+  if (!(await scoringMayRun(c.env.DB, c.now)).ok)
     throw codes.fail('QUOTA_EXCEEDED', "The club's free Cloudflare allowance for today has been used up. Please try again after 00:00 UTC.");
   return { o, body };
 }

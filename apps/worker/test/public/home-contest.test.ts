@@ -105,7 +105,7 @@ describe('activity (US2, research R5)', () => {
     });
     expect(JSON.stringify((await pub().get('/contests/wae-2027/activity')).json)).not.toContain('M1DST');
     await deleteAccount(env.DB, { playerId: await playerId('G4OED'), callsign: 'G4OED', actor: 'organiser:t', reason: 'r', now: NOW });
-    for (let i = 0; i < 20; i++) if (!(await scoringStep(env.DB, createD1RefStore(env.DB), NOW)).again) break;
+    for (let i = 0; i < 20; i++) if (!(await scoringStep(env.DB, NOW)).again) break;
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM activity a JOIN players p ON p.id = a.player_id WHERE p.callsign = 'G4OED'").first()).toEqual({
       n: 0,
     });

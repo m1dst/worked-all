@@ -8,7 +8,6 @@ import { resetDb } from './helpers.js';
 import { expectRebuildEqual, finishAll, NOW, playerId, recordsOf, setupWae, upload, wae2027 } from './scoring-helpers.js';
 import { deleteAccount } from '../src/entrants/deletion.js';
 import { setDeclarations, withdraw, playerRescoreStmt } from '../src/entries/service.js';
-import { createD1RefStore } from '../src/refdata/d1-store.js';
 import { scoringStep } from '../src/scoring/scheduled.js';
 
 const db = () => env.DB;
@@ -20,7 +19,7 @@ let mid: number;
 async function runScoring(now = NOW) {
   const outcomes: string[] = [];
   for (let i = 0; i < 200; i++) {
-    const r = await scoringStep(db(), createD1RefStore(db()), now);
+    const r = await scoringStep(db(), now);
     outcomes.push(r.outcome);
     if (!r.again) break;
   }

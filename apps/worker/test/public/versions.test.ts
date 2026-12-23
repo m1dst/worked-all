@@ -46,7 +46,7 @@ describe('contest score versions', () => {
       [
         'deletion step',
         async () => {
-          for (let i = 0; i < 20; i++) if (!(await scoringStep(env.DB, createD1RefStore(env.DB), NOW)).again) break;
+          for (let i = 0; i < 20; i++) if (!(await scoringStep(env.DB, NOW)).again) break;
         },
       ],
     ];

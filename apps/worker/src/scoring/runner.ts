@@ -11,14 +11,21 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import type { WorkerEnv } from '../env.js';
-import { createD1RefStore } from '../refdata/d1-store.js';
-import { scoringStep } from './scheduled.js';
+import { countingD1 } from './counting-d1.js';
+import { JOB_LEASE_SECONDS } from './limits.js';
+import { scoringDue, scoringStep } from './scheduled.js';
+import { recordWritesStmt, scoringMayRun } from './usage.js';
+
+export { countingD1 };
 
 export const RUNNER_NAME = 'scoring';
 /** D1 queries one alarm may make: the documented Free limit is 50 per invocation (FREE_TIER_BUDGET.md). */
 export const RUNNER_QUERY_BUDGET = 40;
-/** The most queries one scoring step makes (the final step of a request, cold: 29, runner bench 2026-12-23). */
-export const RUNNER_STEP_QUERIES = 30;
+/**
+ * The most queries one scoring step makes (the final step of a request, cold: 29, runner bench
+ * 2026-12-23; 039 adds the lease claim, so 30, and one for headroom).
+ */
+export const RUNNER_STEP_QUERIES = 31;
 /** Contacts one runner step maps; the cron's steps map 500–1,000. Sized by the runner bench. */
 export const RUNNER_CONTACTS_PER_STEP = 15_000;
 /** Mapping budget per step where the clock moves during work (Node, local workerd); in production the count bounds it. */
@@ -54,6 +61,9 @@ export interface DrainResult {
   /** Each step's outcome and contacts mapped. */
   stepOutcomes: string[];
   stepMapped: number[];
+  /** 039: rows the round read (D1 `meta.rows_read`), and its wall time in ms (CPU, in workerd). */
+  rowsRead: number;
+  cpuMs: number;
   again: boolean;
 }
 
@@ -67,42 +77,6 @@ export interface KickResult {
 
 const STATE_KEY = 'state';
 const today = () => Math.floor(Date.now() / 86_400_000);
-
-/** Counts the D1 queries made through it (a batch is one, as for the per-invocation limit). */
-export function countingD1(db: D1Database): { db: D1Database; queries: () => number } {
-  let n = 0;
-  const wrapStmt = (s: D1PreparedStatement): D1PreparedStatement =>
-    new Proxy(s, {
-      get(target, prop) {
-        const v = Reflect.get(target, prop, target) as unknown;
-        if (prop === 'bind') return (...args: unknown[]) => wrapStmt((v as (...a: unknown[]) => D1PreparedStatement).apply(target, args));
-        if (prop === 'first' || prop === 'all' || prop === 'run' || prop === 'raw')
-          return (...args: unknown[]) => {
-            n++;
-            return (v as (...a: unknown[]) => unknown).apply(target, args);
-          };
-        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
-      },
-    });
-  const counted = new Proxy(db, {
-    get(target, prop) {
-      const v = Reflect.get(target, prop, target) as unknown;
-      if (prop === 'prepare') return (sql: string) => wrapStmt(target.prepare(sql));
-      if (prop === 'batch')
-        return (stmts: D1PreparedStatement[]) => {
-          n++;
-          return target.batch(stmts);
-        };
-      if (prop === 'exec')
-        return (sql: string) => {
-          n++;
-          return target.exec(sql);
-        };
-      return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
-    },
-  });
-  return { db: counted, queries: () => n };
-}
 
 export class ScoringRunner extends DurableObject<WorkerEnv> {
   private async load(): Promise<RunnerState> {
@@ -133,57 +107,103 @@ export class ScoringRunner extends DurableObject<WorkerEnv> {
     await this.ctx.blockConcurrencyWhile(() => this.drain(this.env.DB));
   }
 
-  /** One alarm's work against `db` (the bench passes a counting wrapper). */
+  /**
+   * One round against `db` (the bench passes a counting wrapper), to contracts/runner.md "One round":
+   * the day's count, the guard and the switch in one query, steps within the query budget, the
+   * ledger mirror, the next alarm, and one log line of counts.
+   */
   async drain(db: D1Database): Promise<DrainResult> {
+    const started = performance.now();
     const s = await this.load();
     if (s.day !== today()) {
       s.day = today();
       s.invocations = 0;
     }
     s.invocations++;
-    if (s.invocations > RUNNER_DAILY_INVOCATIONS) {
-      // Decision 8: the day's share is used; the cron carries on until 00:00 UTC.
-      await this.save(s);
-      console.log(JSON.stringify({ event: 'scoring_runner', outcome: 'daily-limit', invocations: s.invocations }));
-      return { outcome: 'daily-limit', steps: 0, mapped: 0, queries: 0, stepQueries: [], stepOutcomes: [], stepMapped: [], again: false };
-    }
     const now = Math.floor(Date.now() / 1000) + s.offset;
     const counted = countingD1(db);
-    const store = createD1RefStore(counted.db);
     let steps = 0;
     let mapped = 0;
-    let again: boolean;
+    let again = false;
     let outcome: string;
     let next = RUNNER_NEXT_MS;
+    let mirrored = false;
     const stepQueries: number[] = [];
     const stepOutcomes: string[] = [];
     const stepMapped: number[] = [];
-    try {
-      for (;;) {
-        const r = await scoringStep(counted.db, store, now, { maxContacts: RUNNER_CONTACTS_PER_STEP, cpuMs: RUNNER_STEP_CPU_MS });
-        steps++;
-        stepQueries.push(counted.queries() - stepQueries.reduce((a, b) => a + b, 0));
-        mapped += r.counts.contactsMapped ?? 0;
-        stepOutcomes.push(r.outcome);
-        stepMapped.push(r.counts.contactsMapped ?? 0);
-        outcome = r.outcome;
-        // Paused: the day's rows-written guard (005 research R9) stops scoring until 00:00 UTC.
-        again = !!r.again && r.outcome !== 'paused';
-        if (!again || counted.queries() + RUNNER_STEP_QUERIES > RUNNER_QUERY_BUDGET) break;
+    if (s.invocations > RUNNER_DAILY_INVOCATIONS) {
+      // Decision 8: the day's share is used; the cron carries on until 00:00 UTC.
+      outcome = 'daily-limit';
+    } else {
+      try {
+        const guard = await scoringMayRun(counted.db, now);
+        if (guard.runner === 'off') {
+          outcome = 'off';
+          s.kickedAt = null;
+        } else if (!guard.ok) {
+          // A guard holds until 00:00 UTC; a paused runner is not stuck, and the cron pauses too.
+          outcome = 'paused';
+          s.kickedAt = null;
+        } else if (!(await scoringDue(counted.db))) {
+          outcome = 'idle';
+          s.kickedAt = null;
+        } else {
+          outcome = 'idle';
+          for (;;) {
+            const before = counted.queries();
+            const r = await scoringStep(counted.db, now, {
+              maxContacts: RUNNER_CONTACTS_PER_STEP,
+              cpuMs: RUNNER_STEP_CPU_MS,
+              by: 'runner',
+              round: !mirrored,
+            });
+            if (r.mirrored) mirrored = true;
+            steps++;
+            stepQueries.push(counted.queries() - before);
+            stepOutcomes.push(r.outcome);
+            stepMapped.push(r.counts.contactsMapped ?? 0);
+            mapped += r.counts.contactsMapped ?? 0;
+            outcome = r.outcome;
+            again = !!r.again && r.outcome !== 'paused';
+            if (r.outcome === 'paused') s.kickedAt = null;
+            // Only jobs another stepper holds (the uploader's page): come back when its lease lapses.
+            if (again && (r.outcome === 'idle' || r.outcome === 'held')) {
+              next = JOB_LEASE_SECONDS * 1000;
+              break;
+            }
+            if (!again || counted.queries() + RUNNER_STEP_QUERIES > RUNNER_QUERY_BUDGET) break;
+          }
+          if (!again) s.kickedAt = null;
+        }
+        s.lastStepAt = now;
+        // The mirror for `doctor` (research R5): folded into a step's ledger write, or one upsert.
+        if (!mirrored) await recordWritesStmt(counted.db, 0, now, 0, { rowsRead: counted.rowsRead(), round: true }).run();
+      } catch (e) {
+        outcome = 'error';
+        again = true;
+        next = RUNNER_RETRY_MS;
+        // The error's class only: a message could carry a callsign (constitution VII).
+        console.log(JSON.stringify({ event: 'scoring_runner_error', kind: e instanceof Error ? e.name : 'unknown' }));
       }
-      s.lastStepAt = now;
-      if (!again) s.kickedAt = null;
-    } catch (e) {
-      outcome = 'error';
-      again = true;
-      next = RUNNER_RETRY_MS;
-      console.log(JSON.stringify({ event: 'scoring_runner_error', error: e instanceof Error ? e.message.slice(0, 200) : 'unknown' }));
     }
     await this.save(s);
     if (again) await this.ctx.storage.setAlarm(Date.now() + next);
+    const cpuMs = Math.round(performance.now() - started);
     // Counts only (constitution VII).
-    console.log(JSON.stringify({ event: 'scoring_runner', outcome, steps, mapped, queries: counted.queries(), again, invocations: s.invocations }));
-    return { outcome, steps, mapped, queries: counted.queries(), stepQueries, stepOutcomes, stepMapped, again };
+    console.log(
+      JSON.stringify({
+        event: 'scoring_runner',
+        outcome,
+        steps,
+        mapped,
+        queries: counted.queries(),
+        rowsRead: counted.rowsRead(),
+        cpuMs,
+        again,
+        invocations: s.invocations,
+      }),
+    );
+    return { outcome, steps, mapped, queries: counted.queries(), rowsRead: counted.rowsRead(), cpuMs, stepQueries, stepOutcomes, stepMapped, again };
   }
 
   /** For `npm run doctor` and tests. */
