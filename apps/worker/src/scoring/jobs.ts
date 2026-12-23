@@ -118,9 +118,15 @@ export async function contactsInContest(db: D1Database, playerId: number, contes
 }
 
 /** Runs one step of a job. Errors are counted; the third marks the job failed. */
-export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, now: number, opts: { maxContacts?: number } = {}): Promise<StepResult> {
+/** `maxContacts` and `cpuMs` default to the cron's sizes; ADR-0041's runner passes larger ones. */
+export interface StepOptions {
+  maxContacts?: number;
+  cpuMs?: number;
+}
+
+export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, now: number, opts: StepOptions = {}): Promise<StepResult> {
   try {
-    return await step(db, refStore, job, now, opts.maxContacts);
+    return await step(db, refStore, job, now, opts.maxContacts, opts.cpuMs ?? STEP_CPU_MS);
   } catch (e) {
     const attempts = job.attempts + 1;
     const status = attempts >= MAX_ATTEMPTS ? 'failed' : job.status;
@@ -133,7 +139,7 @@ export async function stepJob(db: D1Database, refStore: RefStore, job: JobRow, n
   }
 }
 
-async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number, maxContacts?: number): Promise<StepResult> {
+async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number, maxContacts: number | undefined, cpuMs: number): Promise<StepResult> {
   if (job.status === 'done' || job.status === 'failed')
     return { job: job.id, status: job.status, contactsMapped: 0, contactsDone: job.contacts_done, rowsWritten: 0 };
   const loaded = await getContest(db, job.contest_id);
@@ -176,7 +182,7 @@ async function step(db: D1Database, refStore: RefStore, job: JobRow, now: number
       mergeWinners(winners, mapForContest(sc.cc, [engineQsoOf(r, job.contest_id)], entrant));
       mapped++;
       cursor = r.fingerprint;
-      if (performance.now() - started > STEP_CPU_MS) break;
+      if (performance.now() - started > cpuMs) break;
     }
     finished = rows.length < max && mapped === rows.length;
   }

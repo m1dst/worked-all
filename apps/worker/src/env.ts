@@ -1,6 +1,10 @@
+import type { ScoringRunner } from './scoring/runner.js';
+
 /** The Worker's bindings and configuration (003 contracts/scheduled-jobs.md; 004 contracts/http-api.md). */
 export interface WorkerEnv {
   DB: D1Database;
+  /** ADR-0041: the scoring runner (one SQLite-backed Durable Object). Absent in an older config: the cron scores alone. */
+  SCORING_RUNNER?: DurableObjectNamespace<ScoringRunner>;
   /** `test` honours the `X-WA-Test-Now` clock header; `development` allows `DEV_ALLOWED_ORIGINS`. */
   ENVIRONMENT?: string;
   /** Names the installation; used for the client-address hash salt when `IP_HASH_SALT` is unset. */
