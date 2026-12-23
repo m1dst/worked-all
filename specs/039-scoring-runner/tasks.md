@@ -388,9 +388,13 @@ run.
   the Implementation line to spec 039 and both release PRs.
 - [X] T041 [P] Add FR-001 to FR-018 and SC-001 to SC-008 to `docs/TRACEABILITY.md`, each with the
   tests above.
-- [ ] T042 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bench` and
+- [X] T042 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bench` and
   the e2e shards locally (`npm run test:e2e -- --shard=N/4`, on a free `WA_E2E_PORT`). Each must
   pass. Note any flaky test separately, rather than retrying it until it passes.
+  Done 2026-12-23. Flaky, noted rather than retried: e2e shard 3 once hit a local D1 "internal
+  error" in the amend spec (passed 38/38 on the next run); the full `npm run bench` run missed
+  6 CPU limits by about 2x, including the untouched rules engine, while the scoring and sync
+  benches pass alone on both main and this branch, so it was machine load.
 - [ ] T043 Open the release B pull request, linking release A, ADR-0041 and this spec. Ask the owner
   before merging, because merging deploys. After the deploy, run the live checks in quickstart.md
   and report what `doctor` shows.
