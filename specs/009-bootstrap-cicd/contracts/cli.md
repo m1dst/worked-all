@@ -58,6 +58,11 @@ Sections Toolchain, Local, Cloudflare, Site and Free plan (research R7). Each li
 (advice) or `✗` (fails, with a fix). `--json` gives `{ checks: [{ section, name, status, detail,
 fix? }] }`.
 
+## `npm run test:e2e -- [--shard=N/4]`
+
+The Playwright suite against a fresh local site. CI runs it in four shards side by side
+(workflows.md), each with Playwright's own `--shard=N/4`; with no option it runs every test.
+
 ## Checks (used by CI, runnable locally)
 
 | Script | Does |
