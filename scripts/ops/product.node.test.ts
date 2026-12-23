@@ -93,4 +93,19 @@ describe('renderConfig', () => {
     expect(read(base).raw.send_email).toBeUndefined();
     expect(() => renderConfig({ ...base, organiserEmailFrom: 'not an address' })).toThrow(/isn't an email address/);
   });
+  it('039 release A, ADR-0041: every environment declares the scoring runner, with no account value', () => {
+    const base = { ...common, workerName: 'wa-x', installationId: 'wa-x', databaseId: 'd' };
+    for (const environment of ['production', 'development', 'test'] as const) {
+      const { text, raw } = read({ ...base, environment });
+      expect(raw.durable_objects).toEqual({ bindings: [{ name: 'SCORING_RUNNER', class_name: 'ScoringRunner' }] });
+      // The tag never changes, and the legacy migrations form is kept: Cloudflare can't go back from `exports`.
+      expect(raw.migrations).toEqual([{ tag: 'adr-0041-scoring-runner', new_sqlite_classes: ['ScoringRunner'] }]);
+      expect(raw.durable_objects.bindings[0]).not.toHaveProperty('script_name');
+      expect(text).not.toMatch(/__[A-Z_]+__/);
+    }
+    // With the email binding as well, both blocks survive.
+    const both = read({ ...base, environment: 'production', organiserEmailFrom: 'organisers@example.org', emailService: 'cloudflare' }).raw;
+    expect(both.send_email).toEqual([{ name: 'EMAIL' }]);
+    expect(both.durable_objects.bindings).toHaveLength(1);
+  });
 });

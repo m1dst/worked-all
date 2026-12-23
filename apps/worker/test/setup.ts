@@ -9,6 +9,8 @@ declare global {
   namespace Cloudflare {
     interface Env {
       DB: D1Database;
+      /** ADR-0041: the scoring runner, declared in wrangler.test.jsonc. */
+      SCORING_RUNNER?: DurableObjectNamespace<import('../src/scoring/runner.js').ScoringRunner>;
       TEST_MIGRATIONS: import('cloudflare:test').D1Migration[];
       MEMBERS_CSV_URL?: string;
       MEMBERS_CSV_COLUMN?: string;

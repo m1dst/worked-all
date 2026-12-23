@@ -5,7 +5,7 @@
  */
 import type { RefStore } from '../refdata/d1-store.js';
 import type { JobResult } from '../refdata/jobs.js';
-import { nextActiveJob, stepJob } from './jobs.js';
+import { nextActiveJob, stepJob, type StepOptions } from './jobs.js';
 import { completeRequests, nextScan, scanStep } from './rescore-scan.js';
 import { recordWrites, scoringMayRun } from './usage.js';
 
@@ -19,7 +19,7 @@ export async function scoringDue(db: D1Database): Promise<boolean> {
   return !!r?.due;
 }
 
-export async function scoringStep(db: D1Database, store: RefStore, now: number, opts: { maxContacts?: number } = {}): Promise<JobResult> {
+export async function scoringStep(db: D1Database, store: RefStore, now: number, opts: StepOptions = {}): Promise<JobResult> {
   if (!(await scoringMayRun(db, now))) return { outcome: 'paused', counts: {} };
   const counts: Record<string, number> = {};
   let outcome = 'idle';

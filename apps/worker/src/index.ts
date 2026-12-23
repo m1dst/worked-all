@@ -7,6 +7,8 @@ import { API_PREFIX, handleApi } from './http/app.js';
 import { runRefdataJobs } from './refdata/jobs.js';
 import { wrappedPage } from './wrapped/og.js';
 
+export { ScoringRunner } from './scoring/runner.js';
+
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);

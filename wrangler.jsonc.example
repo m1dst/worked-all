@@ -22,6 +22,9 @@
     "run_worker_first": ["/api/*", "/wrapped/*"]
   },
   "triggers": { "crons": ["*/5 * * * *"] },
+  // ADR-0041: the scoring runner, one SQLite-backed Durable Object (Free plan: SQLite only). No ids.
+  "durable_objects": { "bindings": [{ "name": "SCORING_RUNNER", "class_name": "ScoringRunner" }] },
+  "migrations": [{ "tag": "adr-0041-scoring-runner", "new_sqlite_classes": ["ScoringRunner"] }],
   "d1_databases": [
     {
       "binding": "DB",
