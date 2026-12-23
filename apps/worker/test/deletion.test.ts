@@ -88,6 +88,60 @@ describe('POST /me/delete', () => {
   });
 });
 
+describe('the last organiser deleting their own account (038 research R11)', () => {
+  const grant = (call: string) =>
+    env.DB.prepare("INSERT INTO organisers (player_id, granted_at, granted_by) SELECT id, 0, 'test' FROM players WHERE callsign = ?1").bind(call).run();
+  const statusOf = async (call: string) =>
+    (await env.DB.prepare('SELECT status FROM players WHERE callsign = ?1').bind(call).first<{ status: string }>())!.status;
+
+  it('is refused with what to do instead, and nothing is deleted', async () => {
+    const { m } = await setUp();
+    await grant('M1DST');
+    const r = await m.c.post('/me/delete', { confirmCallsign: 'M1DST' });
+    expect(r.status).toBe(409);
+    expect(r.json.error.code).toBe('ORGANISER_REFUSED');
+    expect(r.json.error.details.reason).toBe('last_organiser');
+    expect(r.json.error.message).toMatch(/only organiser.*Make another organiser first/);
+    expect(await statusOf('M1DST')).toBe('active');
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM organisers').first<{ n: number }>())!.n).toBe(1);
+    expect((await m.c.get('/auth/me')).json.authenticated).toBe(true);
+    expect(await env.DB.prepare("SELECT 1 FROM audit_log WHERE action = 'entrant.delete'").first()).toBeNull();
+  });
+
+  it('goes through once another organiser exists, and the other keeps the role', async () => {
+    const { m } = await setUp();
+    await grant('M1DST');
+    await grant('G4OED');
+    expect((await m.c.post('/me/delete', { confirmCallsign: 'M1DST' })).status).toBe(200);
+    expect(await statusOf('M1DST')).toBe('deleted');
+    expect((await env.DB.prepare('SELECT p.callsign FROM organisers o JOIN players p ON p.id = o.player_id').all()).results).toEqual([{ callsign: 'G4OED' }]);
+  });
+
+  it('two organisers deleting themselves at the same moment: one goes, the other is refused', async () => {
+    const { m, g } = await setUp();
+    await grant('M1DST');
+    await grant('G4OED');
+    const [a, b] = await Promise.all([m.c.post('/me/delete', { confirmCallsign: 'M1DST' }), g.c.post('/me/delete', { confirmCallsign: 'G4OED' })]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM organisers').first<{ n: number }>())!.n).toBe(1);
+    expect([await statusOf('M1DST'), await statusOf('G4OED')].sort()).toEqual(['active', 'deleted']);
+  });
+
+  it('an entrant who is not an organiser deletes as before, even with no organisers at all', async () => {
+    const { g } = await setUp();
+    expect((await g.c.post('/me/delete', { confirmCallsign: 'G4OED' })).status).toBe(200);
+    expect(await statusOf('G4OED')).toBe('deleted');
+  });
+
+  it('the command line can still delete the last organiser', async () => {
+    await setUp();
+    await grant('M1DST');
+    const r = await runCommand({ db: env.DB, now: T0, actor: 'org' }, ['entrants', 'delete', 'M1DST', '--confirm', 'M1DST', '--reason', 'asked by email']);
+    expect(r.code).toBe(0);
+    expect(await statusOf('M1DST')).toBe('deleted');
+  });
+});
+
 const avatarPhoto = (ext: 'webp' | 'png', type: string) => ({
   large: `data:${type};base64,${AVATAR_FIXTURES[`large.${ext}`]!}`,
   small: `data:${type};base64,${AVATAR_FIXTURES[`small.${ext}`]!}`,

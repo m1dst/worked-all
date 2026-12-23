@@ -245,7 +245,8 @@ npm run admin -- organisers list --env remote
 From then on, any organiser can make another registered entrant an organiser, or remove one, on the
 organiser page (`/organiser`). Each change asks for a reason and the callsign typed again, goes in
 the audit trail, and is shown to every organiser (and emailed, where email is set up). The site
-won't remove the last organiser. The command line always can, which is how you recover from a lost
+won't remove the last organiser, and the last organiser can't delete their own account from their
+account page either: make another organiser first. The command line always can, which is how you recover from a lost
 or compromised key:
 
 ```sh
