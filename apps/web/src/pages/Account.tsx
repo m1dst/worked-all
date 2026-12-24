@@ -16,7 +16,7 @@ import { api, formatUtc, keyStore, type PublicPrincipal } from '../lib/site.js';
 import { keyDownload } from './keys.js';
 import { YourPhoto, type AvatarStateView } from '../avatar/YourPhoto.js';
 import { YearOnTheAirChoice, type WrappedChoice } from '../wrapped/Choice.js';
-import { forgetQrzKeys } from '../upload/qrz/device-keys.js';
+import { adoptDeviceKeys, forgetQrzKeys } from '../upload/qrz/device-keys.js';
 
 // 032: its own chunk, so the main bundle stays under budget (the Account page is in it).
 const QrzLogbooks = lazy(() => import('../upload/qrz/QrzLogbooks.js').then((m) => ({ default: m.QrzLogbooks })));
@@ -47,6 +47,8 @@ interface Me {
   switchAllowedAt?: string | null;
   /** 040 (R8): an organiser changed the main callsign; shown until dismissed. */
   notice?: { kind: 'primary-switched'; from: string; to: string; reason: string; at: number } | null;
+  /** 040 (research R10): the callsign the account registered with; QRZ keys on the device use it. */
+  fingerprintCallsign?: string | null;
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
@@ -282,6 +284,8 @@ export function Account() {
     );
 
   const pending = me.aliasRequests.filter((r) => r.status !== 'approved');
+  const qrzOwner = me.fingerprintCallsign ?? me.principal.callsign;
+  adoptDeviceKeys(qrzOwner, [me.principal.callsign, ...me.principal.aliases]);
   const switchAllowedAt = tooSoonUntil ?? me.switchAllowedAt ?? null;
   const dismissNotice = async () => {
     try {
@@ -404,7 +408,7 @@ export function Account() {
       </section>
 
       <LazyRoute fallback={null}>
-        <QrzLogbooks owner={me.principal.callsign} />
+        <QrzLogbooks owner={qrzOwner} />
       </LazyRoute>
 
       <section aria-labelledby="acc-entries">

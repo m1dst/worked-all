@@ -4,6 +4,7 @@
  */
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { accountView } from './account.js';
+import { heldAuditMatch } from './callsigns.js';
 
 function dataUri(type: string, bytes: ArrayBuffer): string {
   const u = new Uint8Array(bytes);
@@ -21,8 +22,9 @@ export async function exportFor(db: D1Database, playerId: number, now: number) {
     .bind(playerId)
     .all<{ contest_id: string; declaration: string; old_value: string | null; new_value: string; at: number; actor: string }>();
   const activity = await db
-    .prepare('SELECT at, action FROM audit_log WHERE actor = ?1 OR target = ?2 OR target LIKE ?3 ORDER BY at, id')
-    .bind(`entrant:${playerId}`, p.callsign, `%:${p.callsign}`)
+    // 040: rows under any callsign the account has held, entry targets included (research R9).
+    .prepare(`SELECT a.at, a.action FROM audit_log a WHERE a.actor = ?2 OR ${heldAuditMatch('?1', { entryTargets: true })} ORDER BY a.at, a.id`)
+    .bind(playerId, `entrant:${playerId}`)
     .all<{ at: number; action: string }>();
   // 024: an organiser's role and the email address they gave (FR-018).
   const organiser = await db

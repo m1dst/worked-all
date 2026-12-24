@@ -61,3 +61,25 @@ export async function accountCallsigns(db: D1Database, playerId: number): Promis
   const held = [...new Set(rows.map((r) => r.callsign))].sort();
   return { primary, approved, held };
 }
+
+/**
+ * 040 (research R9): an SQL condition, for an `audit_log` row aliased `a`, that is true when the row
+ * concerns the account whose id is bound at `player` (such as `?1`): its target is a callsign the
+ * account has held (primary, alias rows of any status, alias requests), or with `entryTargets`
+ * `<contest>:<callsign>`. A callsign it held that another account holds now (as primary or approved
+ * alias) counts only for rows whose `detail_json` names this account, so another member's history
+ * never shows up here.
+ */
+export function heldAuditMatch(player: string, opts: { entryTargets: boolean }): string {
+  const target = opts.entryTargets ? `(a.target = h.c OR a.target LIKE '%:' || h.c)` : 'a.target = h.c';
+  return `EXISTS (
+    SELECT 1 FROM (
+      SELECT callsign AS c FROM players WHERE id = ${player}
+      UNION SELECT callsign FROM player_aliases WHERE player_id = ${player}
+      UNION SELECT callsign FROM alias_requests WHERE player_id = ${player}
+    ) h
+    WHERE ${target}
+      AND (json_extract(a.detail_json, '$.player') = ${player}
+           OR NOT (EXISTS (SELECT 1 FROM players o WHERE o.callsign = h.c AND o.id <> ${player})
+                   OR EXISTS (SELECT 1 FROM player_aliases o WHERE o.callsign = h.c AND o.status = 'approved' AND o.player_id <> ${player}))))`;
+}

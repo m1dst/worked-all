@@ -85,7 +85,13 @@ export function createScoringStore(
       snap = await loadUploadSnapshot(db, player, now);
       open = snap.open;
       const aliases = snap.aliases;
-      const checked = checkRecords(records, { now, callsign: player.callsign, aliases, windows: open.map((c) => ({ id: c.row.id, w: windowOf(c.contest) })) });
+      const checked = checkRecords(records, {
+        now,
+        callsign: player.callsign,
+        aliases,
+        fingerprintCallsign: snap.fingerprintCallsign,
+        windows: open.map((c) => ({ id: c.row.id, w: windowOf(c.contest) })),
+      });
       const rejections = checked.rejections;
       const candidates = checked.candidates;
       const withCustomValues = candidates.filter((c) => c.hasCustom).map((c) => c.index);

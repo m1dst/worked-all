@@ -98,7 +98,9 @@ async function publicPicture(c: RequestContext<WorkerEnv>): Promise<Response> {
   const v = c.url.searchParams.get('v');
   return picture(
     c,
-    "p.callsign = ?1 AND p.status = 'active' AND a.state = 'approved'",
+    // 040 (research R7): the primary or an approved alias, so a link under an old primary still shows the photo.
+    `p.id = (SELECT id FROM players WHERE callsign = ?1 UNION ALL SELECT player_id FROM player_aliases WHERE callsign = ?1 AND status = 'approved' LIMIT 1)
+     AND p.status = 'active' AND a.state = 'approved'`,
     [callsign],
     (id) => (v === String(id) ? 'versioned' : 'short'),
     'No such photo.',

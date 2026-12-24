@@ -22,6 +22,8 @@ export interface SnapshotContest {
 export interface UploadSnapshot {
   open: SnapshotContest[];
   aliases: string[];
+  /** 040 (research R4): the station part of fingerprints for records with no station callsign. */
+  fingerprintCallsign: string;
   /** The engine's entrant context for a contest, from the loaded rows (null without an entry). */
   contextFor(contestId: string, entry?: SnapshotContest['entry']): EntrantContext | null;
 }
@@ -29,7 +31,7 @@ export interface UploadSnapshot {
 const OPEN = `(c.status = 'open' OR c.status = 'closed') AND ?2 < c.uploads_close_at`;
 
 export async function loadUploadSnapshot(db: D1Database, player: { playerId: number; callsign: string }, now: number): Promise<UploadSnapshot> {
-  const [contests, policies, applied, lists, periods, aliases, seeds] = await db.batch<Record<string, unknown>>([
+  const [contests, policies, applied, lists, periods, aliases, seeds, identity] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
         `SELECT c.id, c.title, c.status, c.rules_json, c.rules_hash, c.starts_at, c.ends_at, c.uploads_close_at,
@@ -54,7 +56,10 @@ export async function loadUploadSnapshot(db: D1Database, player: { playerId: num
           WHERE ${OPEN}`,
       )
       .bind(player.playerId, now),
+    // 040: the registered callsign, fixed at registration (absent only for a row the migration missed).
+    db.prepare('SELECT fingerprint_callsign FROM player_identity WHERE player_id = ?1').bind(player.playerId),
   ]);
+  const fingerprintCallsign = (identity!.results[0] as { fingerprint_callsign: string } | undefined)?.fingerprint_callsign ?? player.callsign;
   const seedOf = new Map((seeds!.results as { contest_id: string; seed: string; members: string; targets: string | null }[]).map((s) => [s.contest_id, s]));
   const revisions = new Map((lists!.results as { name: string; revision: number }[]).map((l) => [l.name, l.revision]));
   const policyOf = new Map((policies!.results as Record<string, unknown>[]).map((r) => [String(r.contest_id), policyRow(r)]));
@@ -100,6 +105,7 @@ export async function loadUploadSnapshot(db: D1Database, player: { playerId: num
   return {
     open,
     aliases: aliasList,
+    fingerprintCallsign,
     contextFor(contestId, entry) {
       const c = open.find((o) => o.row.id === contestId);
       const e = entry ?? c?.entry;

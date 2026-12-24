@@ -5,7 +5,7 @@
  */
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { entrySummaries } from '../entries/store.js';
-import { resolveAccount } from './callsigns.js';
+import { heldAuditMatch, resolveAccount } from './callsigns.js';
 import type { PlayerStatus } from './moderation.js';
 
 export const PAGE_SIZE = 50;
@@ -181,11 +181,12 @@ export async function accountDetail(db: D1Database, callsign: string, viewer: { 
       }>(),
     db
       .prepare(
-        `SELECT at, actor, action, reason FROM audit_log
-          WHERE target = ?1 AND action IN (${HISTORY_ACTIONS.map((_, i) => `?${i + 2}`).join(', ')})
-          ORDER BY at DESC, id DESC LIMIT ${HISTORY_LIMIT}`,
+        // 040: rows under any callsign the account has held, not just the primary (research R9).
+        `SELECT a.at, a.actor, a.action, a.reason FROM audit_log a
+          WHERE a.action IN (${HISTORY_ACTIONS.map((_, i) => `?${i + 2}`).join(', ')}) AND ${heldAuditMatch('?1', { entryTargets: false })}
+          ORDER BY a.at DESC, a.id DESC LIMIT ${HISTORY_LIMIT}`,
       )
-      .bind(p.callsign, ...HISTORY_ACTIONS)
+      .bind(p.id, ...HISTORY_ACTIONS)
       .all<{ at: number; actor: string; action: string; reason: string | null }>(),
     deletionPreview(db, p.id),
   ]);

@@ -83,8 +83,15 @@ async function bootstrap(c: RequestContext<WorkerEnv>): Promise<Response> {
     });
   }
   const quota = await uploadsOpen(db, c.now);
+  // 040 (research R4): the browser's fingerprints for records with no station callsign use this,
+  // as the server's do, so a preview after a primary switch matches what is stored.
+  const identity = await db
+    .prepare('SELECT fingerprint_callsign FROM player_identity WHERE player_id = ?1')
+    .bind(p.playerId)
+    .first<{ fingerprint_callsign: string }>();
   return jsonResponse({
     contests,
+    fingerprintCallsign: identity?.fingerprint_callsign ?? p.callsign,
     limits: { recordsPerBatch: RECORDS_PER_BATCH, maxBatches: MAX_BATCHES },
     uploadsOpen: quota.open,
     ...(quota.open ? {} : { resumesAt: isoUtc(quota.resumesAt) }),

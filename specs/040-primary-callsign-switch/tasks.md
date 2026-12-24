@@ -212,77 +212,89 @@ working.
 
 ### Sign-in (FR-010, FR-011)
 
-- [ ] T026 [P] [US3] Write failing `apps/worker/test/alias-sign-in.test.ts`: after a switch, the
+- [X] T026 [P] [US3] Write failing `apps/worker/test/alias-sign-in.test.ts`: after a switch, the
   existing session still works and `/auth/me` shows M9WHQ; `POST /auth/login` with 2E0WHQ and with
   M9WHQ and the same key both succeed with principal callsign M9WHQ; a revoked alias, an unknown
   callsign and a wrong key give the identical response; organiser-approved recovery accepts an
   approved alias.
-- [ ] T027 [US3] Set `signInWithAliases: true` in the `createAuth` policy in
+- [X] T027 [US3] Set `signInWithAliases: true` in the `createAuth` policy in
   `apps/worker/src/identity.ts`. T026 passes.
-- [ ] T028 [P] [US3] Write a failing test in `apps/web/src/lib/app-state.test.tsx` (create it if
+- [X] T028 [P] [US3] Write a failing test in `apps/web/src/lib/app-state.test.tsx` (create it if
   missing): with a remembered key saved under 2E0WHQ and a principal M9WHQ, the store is relabelled
   to M9WHQ with the same key; nothing changes when they match.
-- [ ] T029 [US3] Relabel the remembered key in `apps/web/src/lib/app-state.tsx` once a principal is
+- [X] T029 [US3] Relabel the remembered key in `apps/web/src/lib/app-state.tsx` once a principal is
   known (research R2). T028 passes.
 
 ### Re-uploads (FR-018, research R4)
 
-- [ ] T030 [P] [US3] Write failing `apps/worker/test/fingerprint-switch.test.ts`: upload a log whose
+- [X] T030 [P] [US3] Write failing `apps/worker/test/fingerprint-switch.test.ts`: upload a log whose
   records have no station callsign or operator as 2E0WHQ; switch to M9WHQ; upload the same log
   again in merge mode: the contact count and every total are unchanged; the stored `station_call`
   of newly stored assumed records is M9WHQ; a record naming 2E0WHQ as `STATION_CALLSIGN` still
   matches its stored copy; an account that never switched gets the same fingerprints as before 040.
-- [ ] T031 [US3] In `apps/worker/src/scoring/checks.ts` (and `scoring/store.ts` where the player is
+- [X] T031 [US3] In `apps/worker/src/scoring/checks.ts` (and `scoring/store.ts` where the player is
   loaded), for station source `assumed`, compute the fingerprint from
   `baseCallsign(player_identity.fingerprint_callsign ?? players.callsign)` while keeping
   `station_call` = the current primary. Add `fingerprintCallsign` to the principal in
   `apps/worker/src/identity.ts` (`publicPrincipal`). T030 passes.
-- [ ] T032 [US3] Use `principal.fingerprintCallsign` for assumed records in
+- [X] T032 [US3] Use `principal.fingerprintCallsign` for assumed records in
   `apps/web/src/pages/Upload.tsx` (QRZ logid pairs), `apps/web/src/upload/preview.ts` and
   `apps/web/src/playground/score.ts`, with tests beside each that the browser's fingerprint equals
   the server's for a switched account.
 
 ### QRZ keys on the device (FR-012, research R10)
 
-- [ ] T033 [P] [US3] Write failing tests beside `apps/web/src/upload/qrz/device-keys.ts`: a key
+- [X] T033 [P] [US3] Write failing tests beside `apps/web/src/upload/qrz/device-keys.ts`: a key
   saved as `wa.qrz.2E0WHQ.<link>` is found for player id N after a switch to M9WHQ, copied to
   `wa.qrz.N.<link>` and the old entry removed; new keys are saved under the player id;
   `forgetQrzKeys` still clears them.
-- [ ] T034 [US3] Key device keys by player id with migration on read in
+- [X] T034 [US3] Key device keys by player id with migration on read in
   `apps/web/src/upload/qrz/device-keys.ts`, and pass the player id from
   `apps/web/src/pages/Account.tsx` and `apps/web/src/pages/Upload.tsx`. T033 passes.
 
 ### Links under the old callsign (FR-013, research R7)
 
-- [ ] T035 [P] [US3] Write failing tests in `apps/worker/test/` (beside the existing public entrant
+- [X] T035 [P] [US3] Write failing tests in `apps/worker/test/` (beside the existing public entrant
   and avatar tests): `GET /contests/:id/entrants/2E0WHQ` after a switch returns `200 {"redirect":
   "M9WHQ"}` with `Cache-Control: no-store`; under M9WHQ it returns the page; a revoked or unknown
   callsign is 404; `GET /avatars/2E0WHQ` serves M9WHQ's picture; wrapped's ETag changes after a
   switch.
-- [ ] T036 [US3] Resolve aliases in `apps/worker/src/public/entrant.ts` (return `{redirect}`, as
+- [X] T036 [US3] Resolve aliases in `apps/worker/src/public/entrant.ts` (return `{redirect}`, as
   `apps/worker/src/wrapped/view.ts:48-65` does), in `apps/worker/src/http/routes/avatars.ts`, and
   add the callsign to wrapped's ETag in `apps/worker/src/wrapped/view.ts`. T035 passes.
-- [ ] T037 [US3] In `apps/web/src/pages/Entrant.tsx`, follow `{redirect}` with
+- [X] T037 [US3] In `apps/web/src/pages/Entrant.tsx`, follow `{redirect}` with
   `navigate(…, {replace: true})` as `apps/web/src/wrapped/Story.tsx:42` does; test in
   `apps/web/src/pages/entrant.test.tsx`.
 
 ### History, export and published results (FR-007, FR-014, research R9, R11)
 
-- [ ] T038 [P] [US3] Write failing tests in `apps/worker/test/account.test.ts`: after a switch, the
+- [X] T038 [P] [US3] Write failing tests in `apps/worker/test/account.test.ts`: after a switch, the
   organiser account history and `GET /me/export` include rows targeted at 2E0WHQ from before the
   switch (including `${contest}:2E0WHQ` entry targets); for a callsign the account held but that
   another account now holds, only alias actions or rows whose `detail_json` names the player are
   included.
-- [ ] T039 [US3] Match audit targets under `accountCallsigns(...).held` with the rule above in
+- [X] T039 [US3] Match audit targets under `accountCallsigns(...).held` with the rule above in
   `apps/worker/src/entrants/accounts.ts:175-179` and `apps/worker/src/entrants/export.ts:24-25`.
   T038 passes.
-- [ ] T040 [P] [US3] Write a failing test beside the public results tests: for a contest finalised
+- [X] T040 [P] [US3] Write a failing test beside the public results tests: for a contest finalised
   before a switch, `GET /contests/:id/results` shows the old callsign in result rows, awards,
   certificates and adjustments alike; nothing in `result_rows`, `award_results`,
   `fun_award_results` or `certificates` changes.
-- [ ] T041 [US3] In `apps/worker/src/public/results.ts:86-90`, take an adjustment's callsign from
+- [X] T041 [US3] In `apps/worker/src/public/results.ts:86-90`, take an adjustment's callsign from
   the same revision's `result_rows` row for the player, falling back to `players.callsign`. T040
   passes.
+
+Done notes:
+- `fingerprintCallsign` is on `GET /scoring/bootstrap` and `GET /me`, not the principal (the kit's
+  `publicPrincipal` has no database read); contracts/api.md says so.
+- The re-run plan (`rerun/plan.ts`) also passes it, as it matches stored contacts by fingerprint.
+- The playground needs no change: it scores typed-in logs with no account to match.
+- The browser's rule is one helper, `apps/web/src/upload/fingerprint.ts`, tested against the
+  server's value.
+- QRZ device keys are kept under the registered callsign, not the player id (research R10 note).
+- The T038 tests are in `held-history.test.ts`, the T035 tests in `alias-links.test.ts`, and the
+  T040 test in `public/results-switch.test.ts`. The matching rule is `heldAuditMatch` in
+  `entrants/callsigns.ts`, inside the existing query, so the account page stays within 12 queries.
 
 **Checkpoint**: a switch breaks nothing the entrant relies on.
 

@@ -12,7 +12,7 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
   const [player, aliases, requests, sessions, entries, wrapped] = await Promise.all([
     db
       .prepare(
-        `SELECT p.created_at, i.primary_changed_at, n.kind AS notice_kind, n.detail_json AS notice_detail, n.reason AS notice_reason, n.at AS notice_at
+        `SELECT p.created_at, i.primary_changed_at, i.fingerprint_callsign, n.kind AS notice_kind, n.detail_json AS notice_detail, n.reason AS notice_reason, n.at AS notice_at
            FROM players p LEFT JOIN player_identity i ON i.player_id = p.id LEFT JOIN account_notices n ON n.player_id = p.id
           WHERE p.id = ?1`,
       )
@@ -20,6 +20,7 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
       .first<{
         created_at: number;
         primary_changed_at: number | null;
+        fingerprint_callsign: string | null;
         notice_kind: string | null;
         notice_detail: string | null;
         notice_reason: string | null;
@@ -53,6 +54,8 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
     registeredAt: iso(player?.created_at),
     switchAllowedAt,
     notice,
+    // 040 (research R4, R10): the registered callsign; QRZ keys on the device are kept under it.
+    fingerprintCallsign: player?.fingerprint_callsign ?? null,
     aliases: aliases.results,
     aliasRequests: requests.results.map((r) => ({
       id: r.id,

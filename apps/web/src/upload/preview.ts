@@ -10,7 +10,8 @@
 import { parseAdif, recordToQsoInput } from '@sdarc/radio-kit/adif';
 import { lookup, type CountryTable } from '@sdarc/radio-kit/dxcc';
 import { flagForEntity } from '@sdarc/radio-kit/flags';
-import { normalizeQso, qsoFingerprint, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
+import { normalizeQso, resolveStation, type QsoInput } from '@sdarc/radio-kit/ham';
+import { fingerprintOf } from './fingerprint.js';
 import {
   compareCredits,
   compileContest,
@@ -51,6 +52,8 @@ export interface Bootstrap {
   limits: { recordsPerBatch: number; maxBatches: number };
   uploadsOpen: boolean;
   resumesAt?: string;
+  /** 040: the station part of fingerprints for records with no station callsign (server's rule). */
+  fingerprintCallsign?: string;
 }
 
 export interface ReasonCount {
@@ -165,7 +168,13 @@ export function previewRecords(records: QsoInput[], input: PreviewInput): Previe
     valid.push({
       input: rec,
       // Arrival is now: a contact sent after its segment's uploads closed won't count (007 R3).
-      eq: { qso: n.qso, stationCall: st.stationCallsign, stationSource: st.source, fingerprint: qsoFingerprint(n.qso, st.stationBase), receivedAt: input.now },
+      eq: {
+        qso: n.qso,
+        stationCall: st.stationCallsign,
+        stationSource: st.source,
+        fingerprint: fingerprintOf(n.qso, st, input.bootstrap.fingerprintCallsign),
+        receivedAt: input.now,
+      },
     });
     if (i % 1000 === 0) input.onProgress?.(i, records.length * (1 + input.bootstrap.contests.length));
   });

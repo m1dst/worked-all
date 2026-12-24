@@ -186,6 +186,11 @@ references are to the code as of `main` at 6384398 (2026-12-24).
   removed.
 - **Rationale**: the owner part is `principal.callsign` today (`Account.tsx:292`, `Upload.tsx:248`),
   so a switch would orphan every saved key (FR-012). The player id never changes.
+- **Changed in implementation (US3)**: the owner is the registered callsign
+  (`player_identity.fingerprint_callsign`), not the player id. The browser never sees a player id
+  (the API leaves it out on purpose), the registered callsign never changes either, and every key
+  saved before 040 is already under it (the primary could not change), so nothing has to move.
+  `adoptDeviceKeys` still moves any key found under the account's current callsign or aliases.
 
 ## R11. Published results show one callsign per entrant
 

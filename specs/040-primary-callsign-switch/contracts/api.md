@@ -71,10 +71,14 @@ avatar notice's dismiss does. Dismissing when there is no notice is harmless.
 ## Principal
 
 `/auth/me`, `/auth/login` and `/auth/recover` return the principal as today (`callsign` is always
-the primary, `aliases` the approved aliases), plus:
+the primary, `aliases` the approved aliases). The principal carries no `fingerprintCallsign`: the
+kit builds it without a database read. Instead:
 
-- `fingerprintCallsign`: the callsign whose base forms the station part of fingerprints for records
-  with no station callsign (research R4). The browser uses it wherever it computes fingerprints.
+- `GET /scoring/bootstrap` gains `fingerprintCallsign`: the callsign that forms the station part
+  of fingerprints for records with no station callsign or operator (research R4). The upload
+  page's preview and QRZ pairing use it, so the browser's fingerprints equal the server's.
+- `GET /me` gains the same `fingerprintCallsign`. The account page keeps QRZ keys on the device
+  under it (research R10).
 
 ## Sign-in
 

@@ -1,6 +1,8 @@
 /**
  * 032: QRZ keys kept on this device only (data-model.md "Browser storage"; FR-003). One entry per
- * link, `wa.qrz.<registered callsign>.<link id>`, holding the key and how far this device has pulled. The
+ * link, `wa.qrz.<registered callsign>.<link id>`, holding the key and how far this device has pulled.
+ * 040: the owner is the callsign the account registered with (`fingerprintCallsign`), which a
+ * primary switch never changes; before 040 it was the primary, the same value. The
  * site never sees these except as the key sent through the relay for one read. Every access
  * tolerates storage being unavailable: then the key works for this visit and isn't remembered.
  */
@@ -51,6 +53,33 @@ export function savePosition(owner: string | number, linkId: number, lastLogid: 
 export function forgetDeviceKey(owner: string | number, linkId: number): void {
   try {
     localStorage.removeItem(deviceKeyName(owner, linkId));
+  } catch {
+    /* nothing kept */
+  }
+}
+
+/**
+ * 040 (research R10): moves any key this device keeps under another of the account's callsigns
+ * (its primary or aliases) to the registered callsign, without overwriting one already there.
+ * Idempotent, so pages call it before reading keys.
+ */
+export function adoptDeviceKeys(owner: string, others: readonly string[]): void {
+  try {
+    const moves: [string, string][] = [];
+    for (const other of others) {
+      if (other === owner) continue;
+      const from = `${PREFIX}${other}.`;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const id = k?.startsWith(from) ? k.slice(from.length) : null;
+        if (k && id && /^\d+$/.test(id)) moves.push([k, `${PREFIX}${owner}.${id}`]);
+      }
+    }
+    for (const [from, to] of moves) {
+      const v = localStorage.getItem(from);
+      if (v !== null && localStorage.getItem(to) === null) localStorage.setItem(to, v);
+      localStorage.removeItem(from);
+    }
   } catch {
     /* nothing kept */
   }

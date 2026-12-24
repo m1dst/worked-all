@@ -63,7 +63,8 @@ export async function memberView(db: D1Database, year: number, callsign: string)
   const none = { view: { status: 'none', year } as MemberView, etag: `"none:${year}"` };
   if (!r || r.status !== 'active' || r.choice === 'none' || r.figures_json === null || r.published_at === null) return none;
   if (r.via_alias) return { view: { status: 'redirect', callsign: r.callsign }, etag: `"redirect:${r.callsign}"` };
-  const etag = `"${r.published_at}:${r.choice}:${r.avatar ?? 0}"`;
+  // 040: the callsign is in the story, so a primary switch must change the ETag too.
+  const etag = `"${r.published_at}:${r.choice}:${r.avatar ?? 0}:${r.callsign}"`;
   if (r.choice === 'private') return { view: { status: 'private', year, callsign: r.callsign }, etag };
   return {
     view: {

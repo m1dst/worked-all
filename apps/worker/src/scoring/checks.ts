@@ -40,6 +40,12 @@ export interface RecordCheckContext {
   /** The entrant's callsign and approved aliases: who the station may be. */
   callsign: string;
   aliases: readonly string[];
+  /**
+   * 040 (research R4): the station part of the fingerprint for records with no station callsign or
+   * operator: the callsign the account registered with, so a re-upload after a primary switch matches
+   * what was stored. Defaults to `callsign` (accounts that never switched: the same value).
+   */
+  fingerprintCallsign?: string;
   /** Contests a contact may fall in: the open ones for an upload, the target for a re-run. */
   windows: readonly { id: string; w: ContestWindow }[];
   /**
@@ -84,7 +90,7 @@ export function checkRecords(records: readonly unknown[], ctx: RecordCheckContex
       qso: n.qso,
       stationCall: st.stationCallsign,
       stationSource: st.source,
-      fingerprint: qsoFingerprint(n.qso, st.stationBase),
+      fingerprint: qsoFingerprint(n.qso, st.source === 'assumed' ? (ctx.fingerprintCallsign ?? ctx.callsign) : st.stationBase),
       receivedAt: ctx.receivedAt === 'qso' ? n.qso.qsoAt : ctx.now,
     };
     candidates.push({
