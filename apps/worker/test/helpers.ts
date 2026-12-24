@@ -131,6 +131,9 @@ export async function resetDb(db: D1Database = env.DB): Promise<void> {
     db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('newsletter', 4102444800)"),
     // 032: nor are QRZ pulls.
     db.prepare("INSERT INTO job_state (job, next_run_at) VALUES ('qrz', 4102444800)"),
+    // 040: the one-off "lists count aliases" re-score is done, as in production after the deploy;
+    // otherwise every scheduled run in a test would queue a re-score of each open contest.
+    db.prepare("INSERT INTO settings (key, value_json, updated_at) VALUES ('scoring.alias-lists-040', '{}', 0)"),
   ]);
 }
 
