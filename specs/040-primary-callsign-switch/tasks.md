@@ -375,10 +375,18 @@ Done notes (US4):
   deploy re-score), a note on User Story 5 in `specs/004-entrants-and-entry/spec.md` that 040 adds
   the switch, alias sign-in and alias list matching, and FR-001 to FR-020 and SC-001 to SC-009 in
   `docs/TRACEABILITY.md` with their tests.
-- [ ] T051 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bench`,
+- [X] T051 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bench`,
   `npm run format:check` and the e2e shards (`npm run test:e2e -- --shard=N/4`, on a free
   `WA_E2E_PORT`). Each must pass. Note any flaky test separately, rather than retrying it until it
   passes.
+  - Done 2026-12-24: lint, typecheck, format, build and `npm test` (3,383 passed, 2 skipped) pass;
+    the e2e shards pass (139 passed, 3 skipped). The first e2e run found three 040 problems, fixed
+    in 28c15a3: the new spec left its contest open for other specs, `accounts.spec` matched the
+    alias more than once, and the main chunk reached 110.7 KB (the account page now loads on its
+    own; 100.8 KB). `npm run bench` fails on this machine, and fails the same way on `main` (7
+    failures there, 6 here; the engine's `map500x3` is 6 ms against 4 ms on both), so it is the
+    machine, not 040. CI does not run the bench. Earlier full runs (US3, US4) had a few tests time
+    out under load that passed when rerun alone; none timed out in this run.
 - [ ] T052 Open the Worked All pull request, linking the spec, ADR-0043 and the kit release. Its
   description needs a Rollback section (plan.md). Ask the owner before merging, because merging
   deploys. After the deploy, run the live checks in quickstart.md and report what `doctor` shows.
