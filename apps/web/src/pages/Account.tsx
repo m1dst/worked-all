@@ -45,6 +45,8 @@ interface Me {
   contactDownloads?: 'on' | 'off';
   /** 040: when the entrant may change their main callsign again, or null if they may now. */
   switchAllowedAt?: string | null;
+  /** 040 (R8): an organiser changed the main callsign; shown until dismissed. */
+  notice?: { kind: 'primary-switched'; from: string; to: string; reason: string; at: number } | null;
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
@@ -281,6 +283,14 @@ export function Account() {
 
   const pending = me.aliasRequests.filter((r) => r.status !== 'approved');
   const switchAllowedAt = tooSoonUntil ?? me.switchAllowedAt ?? null;
+  const dismissNotice = async () => {
+    try {
+      await api.post('/me/notices/dismiss', {});
+      await load();
+    } catch (e) {
+      setError(api.errorText(e));
+    }
+  };
   const switched = async (r: { callsign: string; aliases: string[] }) => {
     setError(null);
     setPrincipal({ ...me.principal, callsign: r.callsign, aliases: r.aliases });
@@ -292,6 +302,16 @@ export function Account() {
       <h1 tabIndex={-1}>Your account</h1>
       <ErrorSummary message={error} />
       {message && <Notice tone="ok">{message}</Notice>}
+      {me.notice && (
+        <Notice tone="warn">
+          <span>
+            An organiser changed your main callsign from {me.notice.from} to {me.notice.to}: {me.notice.reason}. Sign in with either.
+          </span>{' '}
+          <button type="button" className="btn btn--small" onClick={() => void dismissNotice()}>
+            Dismiss
+          </button>
+        </Notice>
+      )}
 
       <section aria-labelledby="acc-profile">
         <h2 id="acc-profile">{me.principal.callsign}</h2>

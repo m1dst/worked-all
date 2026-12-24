@@ -98,6 +98,11 @@ export function restoreAccount(callsign: string, reason: string): Promise<unknow
   return api.post(`${path(callsign)}/restore`, { reason });
 }
 
+/** 040: make an approved alias the account's main callsign (contracts/api.md). */
+export function switchPrimary(account: string, input: { callsign: string; reason: string }): Promise<{ callsign: string; aliases: string[] }> {
+  return api.post(`${path(account)}/primary`, input);
+}
+
 export function deleteAccount(callsign: string, input: { confirm: string; reason: string }): Promise<unknown> {
   return api.post(`${path(callsign)}/delete`, input);
 }

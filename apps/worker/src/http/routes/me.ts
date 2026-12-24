@@ -69,6 +69,14 @@ async function postPrimary(c: RequestContext<WorkerEnv>): Promise<Response> {
   return jsonResponse({ callsign: now!.primary, aliases: now!.approved });
 }
 
+/** 040 (R8): dismiss the account notice (an organiser's switch). Dismissing none is harmless. */
+async function dismissNotice(c: RequestContext<WorkerEnv>): Promise<Response> {
+  assertSameOrigin(c);
+  const p = await auth.requireSession(c, { allowSuspended: true });
+  await c.env.DB.prepare('DELETE FROM account_notices WHERE player_id = ?1').bind(p.playerId).run();
+  return jsonResponse({ ok: true });
+}
+
 async function withdrawAlias(c: RequestContext<WorkerEnv>): Promise<Response> {
   assertSameOrigin(c);
   const p = await auth.requireSession(c);
@@ -115,5 +123,6 @@ export function registerMeRoutes(router: Router<WorkerEnv>): void {
   router.post('/me/aliases', postAlias);
   router.post('/me/aliases/:id/withdraw', withdrawAlias);
   router.post('/me/primary', postPrimary);
+  router.post('/me/notices/dismiss', dismissNotice);
   router.post('/me/delete', del);
 }

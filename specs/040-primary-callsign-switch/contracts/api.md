@@ -44,7 +44,8 @@ Request:
 - Guarded by `organiserWrite` (origin, organiser, body, limit, allowance). No 24-hour rule.
 - Like suspend and restore, other organisers are notified (`notifyOrganisers`).
 
-Responses: as above, without `SWITCH_TOO_SOON`; `400 REASON_REQUIRED` with no reason; `404` for an
+Responses: as above, without `SWITCH_TOO_SOON`; `400 VALIDATION_FAILED` (`details.field` `reason`)
+with no reason or one over 300 characters, as suspend and restore answer; `404` for an
 unknown or deleted account. A suspended account can be switched.
 
 ## Entrant: when they may switch again
@@ -64,7 +65,8 @@ page uses it to disable the buttons and say when; `SWITCH_TOO_SOON` carries the 
 
 or `"notice": null`.
 
-`POST /me/notices/dismiss` (no body) deletes the caller's notice. `204`.
+`POST /me/notices/dismiss` (empty JSON body) deletes the caller's notice: `200 { "ok": true }`, as the
+avatar notice's dismiss does. Dismissing when there is no notice is harmless.
 
 ## Principal
 

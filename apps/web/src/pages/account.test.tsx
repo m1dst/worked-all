@@ -524,3 +524,35 @@ describe('040: making another callsign the main one', () => {
     expect(screen.getByText(/You can change your main callsign again at 11 Jan 2027, 09:30 UTC/)).toBeTruthy();
   });
 });
+
+describe('040: the notice after an organiser changes the main callsign (US2)', () => {
+  const notice = { kind: 'primary-switched', from: 'G4OED', to: 'M7OED', reason: 'Licence upgrade, asked by email', at: 1_799_000_000 };
+
+  it('says what changed and why, and dismisses', async () => {
+    let shown = true;
+    const { calls } = fakeApi(
+      routes({
+        'GET /me': () => ({ json: { ...ME, notice: shown ? notice : null } }),
+        'POST /me/notices/dismiss': () => {
+          shown = false;
+          return { json: { ok: true } };
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    expect(
+      await screen.findByText('An organiser changed your main callsign from G4OED to M7OED: Licence upgrade, asked by email. Sign in with either.'),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByText(/An organiser changed your main callsign/)).toBeNull());
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/me/notices/dismiss')).toBe(true);
+  });
+
+  it('shows nothing without a notice', async () => {
+    fakeApi(routes({ 'GET /me': () => ({ json: { ...ME, notice: null } }) }));
+    render(<App />);
+    await screen.findByRole('heading', { level: 2, name: 'G4OED' });
+    expect(screen.queryByText(/An organiser changed your main callsign/)).toBeNull();
+  });
+});

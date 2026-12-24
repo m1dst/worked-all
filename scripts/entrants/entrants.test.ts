@@ -133,3 +133,20 @@ describe('038: account actions on the command line notice every organiser', () =
     expect((await cli(['entrants', 'suspend', 'M0ANA', '--reason', 'r'])).code).toBe(0);
   });
 });
+
+describe('040: entrants show', () => {
+  it('finds the account under an approved alias, and shows when the primary last changed', async () => {
+    await registerAs('2E0WHQ');
+    expect((await run(['aliases', 'add', '2E0WHQ', 'M9WHQ', '--reason', 'second licence'])).code).toBe(0);
+    const before = await run(['entrants', 'show', 'M9WHQ', '--json']);
+    expect(before.code).toBe(0);
+    expect(before.json).toMatchObject({ callsign: '2E0WHQ', primaryChangedAt: null });
+    expect(before.text).toContain('Main callsign: never changed');
+    expect((await run(['aliases', 'primary', '2E0WHQ', 'M9WHQ', '--reason', 'upgrade'])).code).toBe(0);
+    const after = await run(['entrants', 'show', '2E0WHQ', '--json']);
+    expect(after.json).toMatchObject({ callsign: 'M9WHQ', primaryChangedAt: T0 });
+    expect(after.text).toContain('Main callsign: last changed');
+    // A revoked alias does not find it.
+    expect((await run(['entrants', 'show', 'G4NONE'])).code).toBe(1);
+  });
+});

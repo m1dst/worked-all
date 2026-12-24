@@ -6,7 +6,9 @@ import { env } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addAlias, revokeAlias } from '../src/entrants/aliases.js';
 import { switchPrimary } from '../src/entrants/primary.js';
-import { client, DAY, registerAs, setSetting, T0 } from './client.js';
+import type { OrganiserMailer } from '../src/env.js';
+import { addOrganiser } from '../src/organisers/role.js';
+import { client, DAY, registerAs, setSetting, T0, type Client } from './client.js';
 import { wae2027Entry } from './fixtures.js';
 import { resetDb } from './helpers.js';
 
@@ -232,5 +234,115 @@ describe('POST /me/primary', () => {
     const all = lines.join('\n');
     expect(all).not.toContain(key);
     expect(all).not.toMatch(/token|cookie|wa_session/i);
+  });
+});
+
+/** A fake mail binding (as organisers/accounts.test.ts): records every send. */
+function mailer() {
+  const sent: { to: string; subject: string; text: string }[] = [];
+  const m: OrganiserMailer = {
+    async send(msg) {
+      sent.push(msg);
+      return {};
+    },
+  };
+  return { sent, env: { EMAIL: m, ORGANISER_EMAIL_FROM: 'organisers@club.example' } };
+}
+
+describe('POST /organiser/accounts/:callsign/primary (US2)', () => {
+  async function organiser(callsign: string, opts: Parameters<typeof registerAs>[1] = {}): Promise<Client> {
+    const { c } = await registerAs(callsign, opts);
+    await addOrganiser(db(), { callsign, actor: 'organiser:cli', reason: 'test', now: T0 });
+    return c;
+  }
+  const act = (c: Client, account: string, body: object) => c.post(`/organiser/accounts/${account}/primary`, body);
+  const notice = async (playerId: number) =>
+    db().prepare('SELECT kind, detail_json, reason, at FROM account_notices WHERE player_id = ?1').bind(playerId).first();
+
+  it('switches with a reason, found by the primary or an approved alias: audited, emailed, the entrant noticed', async () => {
+    const mail = mailer();
+    const o = await organiser('M0AAA', { env: mail.env });
+    await o.post('/organiser/me/email', { email: 'a@club.example' });
+    await setSetting('registration.mode', 'open');
+    const { id } = await entrant();
+    const r = await act(o, 'm9whq', { callsign: 'M9WHQ', reason: 'Licence upgrade, asked by email' });
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({ callsign: 'M9WHQ', aliases: ['2E0WHQ'] });
+    expect(await db().prepare("SELECT actor, target, reason FROM audit_log WHERE action = 'entrant.primary'").first()).toEqual({
+      actor: 'organiser:M0AAA',
+      target: '2E0WHQ',
+      reason: 'Licence upgrade, asked by email',
+    });
+    expect(await notice(id)).toEqual({
+      kind: 'primary-switched',
+      detail_json: JSON.stringify({ from: '2E0WHQ', to: 'M9WHQ' }),
+      reason: 'Licence upgrade, asked by email',
+      at: T0,
+    });
+    expect(mail.sent.at(-1)).toMatchObject({
+      subject: 'Worked All: an account changed',
+      text: expect.stringContaining("2E0WHQ's main callsign was changed to M9WHQ by M0AAA: Licence upgrade, asked by email"),
+    });
+    // Back again under the new primary, at once (no 24-hour rule for organisers): the notice is replaced.
+    o.now = T0 + 60;
+    expect((await act(o, 'M9WHQ', { callsign: '2E0WHQ', reason: 'Asked to undo' })).status).toBe(200);
+    expect(await notice(id)).toMatchObject({ detail_json: JSON.stringify({ from: 'M9WHQ', to: '2E0WHQ' }), reason: 'Asked to undo', at: T0 + 60 });
+  });
+
+  it('needs a reason of up to 300 characters', async () => {
+    const o = await organiser('M0AAA');
+    await entrant();
+    for (const body of [{ callsign: 'M9WHQ' }, { callsign: 'M9WHQ', reason: '  ' }, { callsign: 'M9WHQ', reason: 'x'.repeat(301) }]) {
+      const r = await act(o, '2E0WHQ', body);
+      expect([r.status, r.json.error.code, r.json.error.details?.field]).toEqual([400, 'VALIDATION_FAILED', 'reason']);
+    }
+    expect((await act(o, '2E0WHQ', { callsign: 'M9WHQ', reason: 'x'.repeat(300) })).status).toBe(200);
+  });
+
+  it('works on a suspended account; 404 on a deleted or unknown one; refuses a callsign that is not an approved alias', async () => {
+    const o = await organiser('M0AAA');
+    const { id } = await entrant();
+    await db().prepare("UPDATE players SET status = 'suspended' WHERE id = ?1").bind(id).run();
+    expect((await act(o, '2E0WHQ', { callsign: 'G4NONE', reason: 'x' })).json.error.code).toBe('NOT_AN_APPROVED_ALIAS');
+    expect((await act(o, '2E0WHQ', { callsign: 'M9WHQ', reason: 'x' })).status).toBe(200);
+    await db().prepare("UPDATE players SET status = 'deleted' WHERE id = ?1").bind(id).run();
+    expect((await act(o, 'M9WHQ', { callsign: '2E0WHQ', reason: 'x' })).status).toBe(404);
+    expect((await act(o, 'G4NONE', { callsign: '2E0WHQ', reason: 'x' })).status).toBe(404);
+  });
+
+  it('is not there for anyone but an organiser', async () => {
+    const { c } = await entrant();
+    expect((await act(c, '2E0WHQ', { callsign: 'M9WHQ', reason: 'x' })).status).toBe(404);
+    expect((await act(client(), '2E0WHQ', { callsign: 'M9WHQ', reason: 'x' })).status).toBe(404);
+    expect(await db().prepare("SELECT 1 AS x FROM players WHERE callsign = '2E0WHQ'").first()).not.toBeNull();
+  });
+
+  it("an entrant's own switch writes no notice", async () => {
+    const { c, id } = await entrant();
+    expect((await c.post('/me/primary', { callsign: 'M9WHQ' })).status).toBe(200);
+    expect(await notice(id)).toBeNull();
+  });
+});
+
+describe('the account notice (US2)', () => {
+  it('GET /me carries the notice, or null; POST /me/notices/dismiss removes it', async () => {
+    const { c, id } = await entrant();
+    expect((await c.get('/me')).json.notice).toBeNull();
+    await switchPrimary(db(), { playerId: id, to: 'M9WHQ', actor: 'organiser:M0AAA', reason: 'Licence upgrade', now: T0, by: 'organiser' });
+    expect((await c.get('/me')).json.notice).toEqual({ kind: 'primary-switched', from: '2E0WHQ', to: 'M9WHQ', reason: 'Licence upgrade', at: T0 });
+    const cross = await c.req('POST', '/me/notices/dismiss', {}, { Origin: 'https://evil.example' });
+    expect(cross.status).toBe(403);
+    expect((await client().post('/me/notices/dismiss', {})).status).toBe(401);
+    const r = await c.post('/me/notices/dismiss', {});
+    expect(r.status).toBe(200);
+    expect((await c.get('/me')).json.notice).toBeNull();
+    // Dismissing again is harmless.
+    expect((await c.post('/me/notices/dismiss', {})).status).toBe(200);
+  });
+
+  it('an organiser switch needs a reason', async () => {
+    const { id } = await entrant();
+    const r = switchPrimary(db(), { playerId: id, to: 'M9WHQ', actor: 'organiser:M0AAA', reason: null, now: T0, by: 'organiser' });
+    expect(await code(r)).toBe('VALIDATION_FAILED');
   });
 });

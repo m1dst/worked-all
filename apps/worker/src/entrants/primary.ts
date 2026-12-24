@@ -12,8 +12,12 @@
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { playerRescoreStmt } from '../entries/service.js';
 import { codes } from '../http/errors.js';
+import { actorPhrase } from '../organisers/role.js';
 import { bumpPlayerContestsStmt } from '../public/versions.js';
 import { validateEntrantCallsign } from './registration.js';
+
+/** The longest organiser reason (as organisers/guard.ts and the account_notices CHECK). */
+const REASON_MAX = 300;
 
 /** An entrant may switch once in this many seconds (FR-016); organisers aren't limited. */
 export const SWITCH_INTERVAL = 86_400;
@@ -73,6 +77,9 @@ function refusal(now: Current | null, to: string, input: SwitchInput): ReturnTyp
 export async function switchPrimary(db: D1Database, input: SwitchInput): Promise<SwitchResult> {
   const v = validateEntrantCallsign(input.to);
   if (!v.ok) throw codes.fail('VALIDATION_FAILED', v.message, { field: 'callsign', ...v.details });
+  const reason = input.reason?.trim() || null;
+  if (input.by === 'organiser' && (!reason || reason.length > REASON_MAX))
+    throw codes.fail('VALIDATION_FAILED', `Give a reason (up to ${REASON_MAX} characters); it goes in the audit trail.`, { field: 'reason' });
   const to = v.callsign;
   const before = await current(db, input.playerId, to);
   const refused = refusal(before, to, input);
@@ -104,10 +111,20 @@ export async function switchPrimary(db: D1Database, input: SwitchInput): Promise
       .bind(playerId, from, now, actor, `Primary callsign switched to ${to}`),
     db
       .prepare("INSERT INTO audit_log (at, actor, action, target, reason, detail_json) VALUES (?1, ?2, 'entrant.primary', ?3, ?4, ?5)")
-      .bind(now, actor, from, input.reason, JSON.stringify({ player: playerId, from, to })),
+      .bind(now, actor, from, reason, JSON.stringify({ player: playerId, from, to })),
     playerRescoreStmt(db, playerId, 'alias', now),
     bumpPlayerContestsStmt(db, playerId, now),
   ];
+  // An organiser's switch tells the entrant (R8): one notice per account, the latest replacing any other.
+  if (input.by === 'organiser')
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO account_notices (player_id, kind, detail_json, reason, at) VALUES (?1, 'primary-switched', ?2, ?3, ?4)
+           ON CONFLICT (player_id) DO UPDATE SET kind = excluded.kind, detail_json = excluded.detail_json, reason = excluded.reason, at = excluded.at`,
+        )
+        .bind(playerId, JSON.stringify({ from, to }), reason, now),
+    );
 
   let results: D1Result[];
   try {
@@ -120,4 +137,9 @@ export async function switchPrimary(db: D1Database, input: SwitchInput): Promise
     throw codes.fail('PRIMARY_CHANGED', 'The callsigns on this account changed at the same moment. Reload and try again.');
   }
   return { from, to, contests: results[8]?.meta.changes ?? 0 };
+}
+
+/** "2E0WHQ's main callsign was changed to M9WHQ by M0AAA: <reason>", for the organisers' email. */
+export function switchNoticeText(r: { from: string; to: string }, actor: string, reason: string): string {
+  return `${r.from}'s main callsign was changed to ${r.to} ${actorPhrase(actor)}: ${reason}`;
 }

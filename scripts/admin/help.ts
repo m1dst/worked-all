@@ -145,6 +145,7 @@ export const GROUPS: readonly Group[] = [
       { name: 'reject', args: `<request-id> ${R}`, line: 'Reject a request', writes: true },
       { name: 'add', args: `<CALL> <ALIAS> ${R}`, line: 'Add an alias', writes: true },
       { name: 'revoke', args: `<ALIAS> ${R}`, line: 'Revoke an alias', writes: true },
+      { name: 'primary', args: `<ACCOUNT> <CALLSIGN> ${R}`, line: 'Make an approved alias the main callsign (040)', writes: true },
     ],
   },
   {

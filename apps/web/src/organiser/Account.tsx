@@ -10,7 +10,7 @@ import { ErrorSummary, Notice } from '../frame/forms.js';
 import { PageBanner } from '../frame/PageBanner.js';
 import { useRequireSignIn } from '../lib/require-sign-in.js';
 import { api } from '../lib/site.js';
-import { dayLabel, deleteAccount, fetchAccount, restoreAccount, STATUS_WORDS, suspendAccount, type AccountDetail } from './accounts-api.js';
+import { dayLabel, deleteAccount, fetchAccount, restoreAccount, STATUS_WORDS, suspendAccount, switchPrimary, type AccountDetail } from './accounts-api.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 
 const ACTION_WORDS: Record<string, string> = {
@@ -20,6 +20,7 @@ const ACTION_WORDS: Record<string, string> = {
   'recovery.issue': 'Recovery code issued',
   'organiser.grant': 'Made an organiser',
   'organiser.remove': 'Organiser role removed',
+  'entrant.primary': 'Main callsign changed',
 };
 
 const byPhrase = (by: string) => (by === 'member' ? 'by the member' : by === 'command line' ? 'from the command line' : `by ${by}`);
@@ -193,6 +194,29 @@ export default function Account({ callsign }: { callsign: string }) {
                   {view.aliases.map((x) => (
                     <li key={x.callsign}>
                       {x.callsign} ({x.status})
+                      {x.status === 'approved' && a.status !== 'deleted' && (
+                        <>
+                          {' '}
+                          <ConfirmDialog
+                            label="Make main callsign"
+                            hiddenLabel={x.callsign}
+                            small
+                            title={`Make ${x.callsign} the main callsign?`}
+                            confirmLabel={`Make ${x.callsign} the main callsign`}
+                            onConfirm={async ({ reason }) => {
+                              await switchPrimary(a.callsign, { callsign: x.callsign, reason });
+                              setAnnounce(`${x.callsign} is now the main callsign; ${a.callsign} is an alias.`);
+                              load();
+                            }}
+                          >
+                            <p>
+                              {x.callsign} will show instead of {a.callsign} on the boards, the entrant page and their account. {a.callsign} stays as an
+                              approved alias and still signs in, and its contacts still count. Published results keep the callsign they were published with.
+                            </p>
+                            <p>They will see a notice with your reason the next time they open their account page.</p>
+                          </ConfirmDialog>
+                        </>
+                      )}
                     </li>
                   ))}
                   {view.aliasRequests.map((r) => (

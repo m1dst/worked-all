@@ -11,9 +11,20 @@ const iso = (t: number | null | undefined) => (t === null || t === undefined ? n
 export async function accountView(db: D1Database, playerId: number, currentSessionId: number | null, now: number) {
   const [player, aliases, requests, sessions, entries, wrapped] = await Promise.all([
     db
-      .prepare('SELECT p.created_at, i.primary_changed_at FROM players p LEFT JOIN player_identity i ON i.player_id = p.id WHERE p.id = ?1')
+      .prepare(
+        `SELECT p.created_at, i.primary_changed_at, n.kind AS notice_kind, n.detail_json AS notice_detail, n.reason AS notice_reason, n.at AS notice_at
+           FROM players p LEFT JOIN player_identity i ON i.player_id = p.id LEFT JOIN account_notices n ON n.player_id = p.id
+          WHERE p.id = ?1`,
+      )
       .bind(playerId)
-      .first<{ created_at: number; primary_changed_at: number | null }>(),
+      .first<{
+        created_at: number;
+        primary_changed_at: number | null;
+        notice_kind: string | null;
+        notice_detail: string | null;
+        notice_reason: string | null;
+        notice_at: number | null;
+      }>(),
     db.prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign').bind(playerId).all<{ callsign: string; status: string }>(),
     db
       .prepare(
@@ -34,9 +45,14 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
   // 040 (FR-016): when the entrant may change their primary callsign again, or null if they may now.
   const changed = player?.primary_changed_at ?? null;
   const switchAllowedAt = changed !== null && now < changed + SWITCH_INTERVAL ? iso(changed + SWITCH_INTERVAL) : null;
+  // 040 (R8): what an organiser changed on the account, until the entrant dismisses it.
+  const detail = player?.notice_detail ? (JSON.parse(player.notice_detail) as { from: string; to: string }) : null;
+  const notice =
+    player?.notice_kind && detail ? { kind: player.notice_kind, from: detail.from, to: detail.to, reason: player.notice_reason, at: player.notice_at } : null;
   return {
     registeredAt: iso(player?.created_at),
     switchAllowedAt,
+    notice,
     aliases: aliases.results,
     aliasRequests: requests.results.map((r) => ({
       id: r.id,

@@ -162,38 +162,44 @@ with a reason; the entrant is told.
 **Independent test**: as an organiser, switch an entrant's primary with a reason; the entrant sees
 a notice; the audit trail records the organiser and the reason.
 
-- [ ] T018 [P] [US2] Extend `apps/worker/test/primary-switch.test.ts`: an organiser switch through
+- [X] T018 [P] [US2] Extend `apps/worker/test/primary-switch.test.ts`: an organiser switch through
   `POST /organiser/accounts/:callsign/primary` (`:callsign` may be the primary or an approved
   alias) with `{callsign, reason}` succeeds with actor `organiser:<CALL>` and the reason in the
   audit row; refused without a reason (`REASON_REQUIRED`) or with one over 300 characters; works on
   a suspended account; 404 on a deleted one; non-organisers refused; other organisers notified as
   for suspend; an `account_notices` row is upserted with `kind 'primary-switched'`, `detail_json
   {"from","to"}` and the reason; an entrant's own switch writes no notice.
-- [ ] T019 [US2] Add the route in `apps/worker/src/http/routes/organiser-accounts.ts` with
+- [X] T019 [US2] Add the route in `apps/worker/src/http/routes/organiser-accounts.ts` with
   `organiserWrite` and `reasonOf` (`apps/worker/src/organisers/guard.ts`), calling `switchPrimary`
   with `by: 'organiser'`, and `notifyOrganisers` as `change(...)` does. Extend `switchPrimary` to
   upsert the account notice for organiser switches. T018 passes.
-- [ ] T020 [P] [US2] Write failing tests in `apps/worker/test/account.test.ts`: `GET /me` returns
+- [X] T020 [P] [US2] Write failing tests in `apps/worker/test/account.test.ts`: `GET /me` returns
   `notice: {kind, from, to, reason, at}` or `null`; `POST /me/notices/dismiss` deletes it (204,
   origin and session checked).
-- [ ] T021 [US2] Implement the notice in `apps/worker/src/entrants/account.ts` (account view) and
+- [X] T021 [US2] Implement the notice in `apps/worker/src/entrants/account.ts` (account view) and
   `POST /me/notices/dismiss` in `apps/worker/src/http/routes/me.ts`. T020 passes.
-- [ ] T022 [P] [US2] Write failing tests in `apps/web/src/pages/account.test.tsx` (the notice shows
+- [X] T022 [P] [US2] Write failing tests in `apps/web/src/pages/account.test.tsx` (the notice shows
   "An organiser changed your main callsign from 2E0WHQ to M9WHQ: <reason>. Sign in with either."
   and dismisses) and `apps/web/src/organiser/account.test.tsx` ("Make main callsign" beside each
   approved alias, a required reason, success shows the new primary).
-- [ ] T023 [US2] Implement the notice in `apps/web/src/pages/Account.tsx` and the action in
+- [X] T023 [US2] Implement the notice in `apps/web/src/pages/Account.tsx` and the action in
   `apps/web/src/organiser/Account.tsx` (with `apps/web/src/organiser/accounts-api.ts`), using the
   confirm-with-reason pattern of suspend and restore (`apps/web/src/organiser/ConfirmDialog.tsx`).
   T022 passes.
-- [ ] T024 [P] [US2] Write failing tests in `scripts/entrants/aliases.test.ts` for `npm run admin --
+- [X] T024 [P] [US2] Write failing tests in `scripts/entrants/aliases.test.ts` for `npm run admin --
   aliases primary <ACCOUNT> <CALLSIGN> --reason "…"` per contracts/cli.md: the output lines, `--json`
   `{from, to, contests}`, exit 2 without a reason, for an unknown account or a non-approved alias,
   exit 1 when the account changed at the same moment; and that `entrants show` finds an account
   under an approved alias and shows when the primary last changed (`scripts/entrants/entrants.test.ts`).
-- [ ] T025 [US2] Implement the subcommand in `scripts/entrants/commands.ts` (the `aliases` switch,
+- [X] T025 [US2] Implement the subcommand in `scripts/entrants/commands.ts` (the `aliases` switch,
   calling `switchPrimary` with `by: 'organiser'`) and the `entrants show` change; list it in
   `scripts/admin/help.ts`. T024 passes.
+
+Done notes: a missing or long reason answers `VALIDATION_FAILED` (field `reason`), as suspend and
+restore do, not `REASON_REQUIRED`; `POST /me/notices/dismiss` answers `200 {ok: true}` like the
+avatar notice (the browser client expects a JSON body). contracts/api.md says both. Other
+organisers are told by email (`notifyOrganisers`); `organiser_notices` only admits its listed
+kinds, and widening it would rebuild the table. The T020 tests are in `primary-switch.test.ts`.
 
 **Checkpoint**: organisers can switch from the site and the CLI; entrants are told.
 

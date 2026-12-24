@@ -285,3 +285,53 @@ describe('suspend and restore (US3)', () => {
     expect(actions.textContent).toContain('Remove the organiser role first');
   });
 });
+
+describe('040: making an alias the main callsign (US2)', () => {
+  it('offers it beside each approved alias only, needs a reason, then shows the new main callsign', async () => {
+    let switched = false;
+    const api = openAccount(
+      () =>
+        switched
+          ? detail({
+              account: { callsign: 'G4ABD' },
+              aliases: [
+                { callsign: 'G4ABC', status: 'approved' },
+                { callsign: 'G4ABE', status: 'revoked' },
+              ],
+              history: [{ at: '2027-12-21T10:00:00Z', action: 'entrant.primary', by: 'G4OED', reason: 'licence upgrade' }],
+            })
+          : detail(),
+      {
+        'POST /organiser/accounts/G4ABC/primary': () => {
+          switched = true;
+          return { json: { callsign: 'G4ABD', aliases: ['G4ABC'] } };
+        },
+      },
+    );
+    const aliases = await screen.findByRole('region', { name: 'Aliases' });
+    const buttons = within(aliases).getAllByRole('button', { name: /^Make main callsign/ });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.textContent).toContain('G4ABD');
+    await userEvent.click(buttons[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Make G4ABD the main callsign?' });
+    expect(dialog.textContent).toContain('G4ABD will show instead of G4ABC');
+    expect(dialog.textContent).toContain('G4ABC stays as an approved alias and still signs in');
+    expect(dialog.textContent).toContain('They will see a notice with your reason');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Make G4ABD the main callsign' }));
+    expect(within(dialog).getByText('Give a reason; it goes in the audit trail.')).toBeTruthy();
+    await userEvent.type(within(dialog).getByLabelText('Reason (for the audit trail)'), 'licence upgrade');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Make G4ABD the main callsign' }));
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({ method: 'POST', path: '/organiser/accounts/G4ABC/primary', body: { callsign: 'G4ABD', reason: 'licence upgrade' } }),
+    );
+    expect(await screen.findByText('G4ABD is now the main callsign; G4ABC is an alias.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /G4ABD/ })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'History' }).textContent).toContain('Main callsign changed by G4OED');
+  });
+
+  it('offers nothing on a deleted account', async () => {
+    openAccount(() => detail({ account: { status: 'deleted' } }));
+    await screen.findByRole('region', { name: 'Aliases' });
+    expect(screen.queryByRole('button', { name: /^Make main callsign/ })).toBeNull();
+  });
+});
