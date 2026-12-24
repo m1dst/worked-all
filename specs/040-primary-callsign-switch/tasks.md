@@ -387,9 +387,15 @@ Done notes (US4):
     failures there, 6 here; the engine's `map500x3` is 6 ms against 4 ms on both), so it is the
     machine, not 040. CI does not run the bench. Earlier full runs (US3, US4) had a few tests time
     out under load that passed when rerun alone; none timed out in this run.
-- [ ] T052 Open the Worked All pull request, linking the spec, ADR-0043 and the kit release. Its
+- [X] T052 Open the Worked All pull request, linking the spec, ADR-0043 and the kit release. Its
   description needs a Rollback section (plan.md). Ask the owner before merging, because merging
   deploys. After the deploy, run the live checks in quickstart.md and report what `doctor` shows.
+  - Done 2026-12-24: PR #59 opened, CI green (validate, rehearse, e2e 1-4), merged with the owner's
+    authorisation as 1960ab4, deployed. `doctor`: migrations all applied, scoring runner idle, site
+    answering; its only cross is the version check, which compares against the last deploy made
+    from this machine (deploys now come from CI). The one-off re-score ran at 13:30 UTC and set
+    `scoring.alias-lists-040`; production had no open, closed or judging contests (one draft, one
+    final), so it queued nothing and wrote no changelog entries, and there was nothing to rebuild.
 
 ## Dependencies
 
