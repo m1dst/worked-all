@@ -142,7 +142,8 @@ export async function scanStep(db: D1Database, req: RescoreRequest, now: number)
 /**
  * Entrants of the contest with a contact in its period whose worked call matches one of `values`
  * (exactly, or with a /portable part), or starts with one of the prefixes. With `ownCall`, also
- * entrants whose own callsign is among the values (their eligibility or group may change).
+ * entrants whose own callsign, or (040) an approved alias, is among the values (their eligibility
+ * or group may change).
  */
 async function playersMatching(
   db: D1Database,
@@ -160,7 +161,13 @@ async function playersMatching(
     .prepare(
       `SELECT e.player_id FROM entries e WHERE e.contest_id = ?1 AND EXISTS (
          SELECT 1 FROM contacts c, json_each(?4) v WHERE c.player_id = e.player_id AND c.qso_at >= ?2 AND c.qso_at < ?3 AND (${match}))
-       ${ownCall ? 'UNION SELECT e.player_id FROM entries e JOIN players p ON p.id = e.player_id WHERE e.contest_id = ?1 AND p.callsign IN (SELECT value FROM json_each(?4))' : ''}
+       ${
+         ownCall
+           ? `UNION SELECT e.player_id FROM entries e JOIN players p ON p.id = e.player_id WHERE e.contest_id = ?1 AND p.callsign IN (SELECT value FROM json_each(?4))
+              UNION SELECT e.player_id FROM entries e JOIN player_aliases a ON a.player_id = e.player_id
+               WHERE e.contest_id = ?1 AND a.status = 'approved' AND a.callsign IN (SELECT value FROM json_each(?4))`
+           : ''
+       }
        ORDER BY 1`,
     )
     .bind(contestId, period.start, period.end, values)

@@ -46,3 +46,61 @@ describe('aliases commands', () => {
     expect((await actions()).map((a) => (a as { action: string }).action)).toEqual(['alias.reject', 'alias.approve', 'alias.revoke']);
   });
 });
+
+describe('040: aliases primary', () => {
+  async function entrant() {
+    await registerAs('2E0WHQ');
+    await wae2027Entry('2E0WHQ');
+    expect((await run(['aliases', 'add', '2E0WHQ', 'M9WHQ', '--reason', 'second licence'])).code).toBe(0);
+    return (await env.DB.prepare("SELECT id FROM players WHERE callsign = '2E0WHQ'").first<{ id: number }>())!.id;
+  }
+
+  it('switches, found by the primary or an approved alias: output, --json, audit and the entrant notice', async () => {
+    const id = await entrant();
+    const r = await run(['aliases', 'primary', '2E0WHQ', 'm9whq', '--reason', 'Licence upgrade']);
+    expect(r.code).toBe(0);
+    expect(r.text).toBe('2E0WHQ -> M9WHQ: main callsign switched. 2E0WHQ is now another callsign.\nRe-scoring queued in 1 contest.');
+    expect(await env.DB.prepare("SELECT actor, target, reason FROM audit_log WHERE action = 'entrant.primary'").first()).toEqual({
+      actor: 'organiser:organiser@club',
+      target: '2E0WHQ',
+      reason: 'Licence upgrade',
+    });
+    expect(await env.DB.prepare('SELECT kind, reason FROM account_notices WHERE player_id = ?1').bind(id).first()).toEqual({
+      kind: 'primary-switched',
+      reason: 'Licence upgrade',
+    });
+    // Back again at once, naming the account by its old callsign (now an alias): no 24-hour rule.
+    const back = await run(['aliases', 'primary', '2E0WHQ', '2E0WHQ', '--reason', 'Undo', '--json']);
+    expect(back.code).toBe(0);
+    expect(back.json).toEqual({ from: 'M9WHQ', to: '2E0WHQ', contests: 1 });
+  });
+
+  it('is a usage error without a reason, for an unknown account or a callsign that is not an approved alias', async () => {
+    await entrant();
+    expect((await run(['aliases', 'primary', '2E0WHQ', 'M9WHQ'])).code).toBe(2);
+    expect((await run(['aliases', 'primary', '2E0WHQ'])).code).toBe(2);
+    expect((await run(['aliases', 'primary', 'G4NONE', 'M9WHQ', '--reason', 'x'])).code).toBe(2);
+    const notAlias = await run(['aliases', 'primary', '2E0WHQ', 'G4NONE', '--reason', 'x']);
+    expect(notAlias.code).toBe(2);
+    expect(notAlias.text).toMatch(/G4NONE isn't one of 2E0WHQ's approved callsigns/);
+    expect(await env.DB.prepare("SELECT 1 AS x FROM players WHERE callsign = '2E0WHQ'").first()).not.toBeNull();
+  });
+
+  it('is refused (exit 1) when the account changed at the same moment', async () => {
+    const id = await entrant();
+    const racing = new Proxy(env.DB, {
+      get(target, prop, receiver) {
+        if (prop === 'batch')
+          return async (stmts: D1PreparedStatement[]) => {
+            await target.prepare("UPDATE players SET callsign = 'G0RACE' WHERE id = ?1").bind(id).run();
+            return target.batch(stmts);
+          };
+        const v = Reflect.get(target, prop, receiver);
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+    const r = await runCommand({ db: racing, now: T0, actor: 'organiser@club' }, ['aliases', 'primary', '2E0WHQ', 'M9WHQ', '--reason', 'x']);
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/changed at the same moment/);
+  });
+});

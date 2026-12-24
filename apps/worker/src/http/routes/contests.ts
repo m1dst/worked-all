@@ -7,7 +7,7 @@ import { isoUtc } from '@sdarc/radio-kit/ham';
 import { assertSameOrigin, jsonResponse, readJson, requireObject, type RequestContext, type Router } from '@sdarc/radio-kit/http';
 import { checkEntry, describeEntrantPredicate } from '@worked-all/rules-engine';
 import { entryOpen, getContest, listPublic } from '../../contests/store.js';
-import { listContext, listsFor } from '../../entries/context.js';
+import { heldInOrder, listContext, listsFor } from '../../entries/context.js';
 import { enter, ruleSentence, setDeclarations, withdraw } from '../../entries/service.js';
 import { aliasesOf, getEntry, summarise } from '../../entries/store.js';
 import type { WorkerEnv } from '../../env.js';
@@ -52,14 +52,15 @@ async function entryPage(c: RequestContext<WorkerEnv>): Promise<Response> {
   };
   const p = await auth.getPrincipal(c);
   if (p) {
-    const lists = await listsFor(c.env.DB, contest, p.callsign, c.now);
-    const lc = listContext(contest, lists, p.callsign, c.now);
+    const aliases = await aliasesOf(c.env.DB, p.playerId);
+    const lists = await listsFor(c.env.DB, contest, { playerId: p.playerId, callsign: p.callsign, aliases }, c.now);
+    const lc = listContext(contest, lists, heldInOrder(p.callsign, aliases), c.now);
     const verdict = checkEntry(
       contest,
       {
         entrantId: String(p.playerId),
         callsign: p.callsign,
-        aliases: await aliasesOf(c.env.DB, p.playerId),
+        aliases,
         group: lc.group,
         declarations: {},
         lists: lc.lists,

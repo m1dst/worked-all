@@ -21,6 +21,8 @@ export const AUDIT_ACTIONS = [
   'entrant.delete',
   'entrant.suspend',
   'entrant.restore',
+  // 040 (data-model.md): a primary callsign switch; detail has from/to and who asked, never a key
+  'entrant.primary',
   'recovery.issue',
   'alias.request',
   'alias.withdraw',

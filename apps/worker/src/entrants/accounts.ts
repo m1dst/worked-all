@@ -5,6 +5,7 @@
  */
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { entrySummaries } from '../entries/store.js';
+import { heldAuditMatch, resolveAccount } from './callsigns.js';
 import type { PlayerStatus } from './moderation.js';
 
 export const PAGE_SIZE = 50;
@@ -79,7 +80,16 @@ export async function listAccounts(db: D1Database, input: { q: string; status: P
 // ── one account (US2) ──────────────────────────────────────────────────────────────────────
 
 /** The audit actions an account's history shows (research R6). */
-export const HISTORY_ACTIONS = ['entrant.suspend', 'entrant.restore', 'entrant.delete', 'recovery.issue', 'organiser.grant', 'organiser.remove'] as const;
+export const HISTORY_ACTIONS = [
+  'entrant.suspend',
+  'entrant.restore',
+  'entrant.delete',
+  'recovery.issue',
+  'organiser.grant',
+  'organiser.remove',
+  // 040: a primary callsign switch
+  'entrant.primary',
+] as const;
 const HISTORY_LIMIT = 50;
 
 export type ActionRefusal = 'self' | 'target_organiser' | 'not_active' | 'not_suspended' | 'already_deleted';
@@ -129,11 +139,10 @@ export async function deletionPreview(db: D1Database, playerId: number) {
 }
 
 export async function accountDetail(db: D1Database, callsign: string, viewer: { playerId: number }, now: number) {
-  const p = await db
-    .prepare('SELECT id, callsign, status, created_at FROM players WHERE callsign = ?1')
-    .bind(callsign.trim().toUpperCase())
-    .first<{ id: number; callsign: string; status: PlayerStatus; created_at: number }>();
-  if (!p) return null;
+  // 040: the primary or an approved alias finds the account; the page shows the primary.
+  const found = await resolveAccount(db, callsign);
+  if (!found) return null;
+  const p = { id: found.id, callsign: found.callsign, status: found.status as PlayerStatus, created_at: found.createdAt };
   const [organiser, sessions, aliases, requests, entries, uploads, history, deletion] = await Promise.all([
     db.prepare('SELECT 1 AS x FROM organisers WHERE player_id = ?1').bind(p.id).first(),
     db
@@ -172,11 +181,12 @@ export async function accountDetail(db: D1Database, callsign: string, viewer: { 
       }>(),
     db
       .prepare(
-        `SELECT at, actor, action, reason FROM audit_log
-          WHERE target = ?1 AND action IN (${HISTORY_ACTIONS.map((_, i) => `?${i + 2}`).join(', ')})
-          ORDER BY at DESC, id DESC LIMIT ${HISTORY_LIMIT}`,
+        // 040: rows under any callsign the account has held, not just the primary (research R9).
+        `SELECT a.at, a.actor, a.action, a.reason FROM audit_log a
+          WHERE a.action IN (${HISTORY_ACTIONS.map((_, i) => `?${i + 2}`).join(', ')}) AND ${heldAuditMatch('?1', { entryTargets: false })}
+          ORDER BY a.at DESC, a.id DESC LIMIT ${HISTORY_LIMIT}`,
       )
-      .bind(p.callsign, ...HISTORY_ACTIONS)
+      .bind(p.id, ...HISTORY_ACTIONS)
       .all<{ at: number; actor: string; action: string; reason: string | null }>(),
     deletionPreview(db, p.id),
   ]);

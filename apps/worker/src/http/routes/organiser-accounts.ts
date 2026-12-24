@@ -4,9 +4,11 @@
  * guard); writes pass `organiserWrite`, a reason and, for delete, the typed callsign. The work is
  * in entrants/accounts.ts (reads) and entrants/moderation.ts (writes, shared with the command line).
  */
-import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import { jsonResponse, requireString, type RequestContext, type Router } from '@sdarc/radio-kit/http';
 import { accountDetail, listAccounts, Q_MAX, STATUSES } from '../../entrants/accounts.js';
-import { deleteAccountAsOrganiser, restoreAccount, suspendAccount, type PlayerStatus } from '../../entrants/moderation.js';
+import { accountCallsigns } from '../../entrants/callsigns.js';
+import { deleteAccountAsOrganiser, findAccount, restoreAccount, suspendAccount, type PlayerStatus } from '../../entrants/moderation.js';
+import { switchNoticeText, switchPrimary } from '../../entrants/primary.js';
 import type { WorkerEnv } from '../../env.js';
 import { notifyOrganisers } from '../../organisers/email.js';
 import { confirmOf, organiserWrite, reasonOf, requireOrganiser } from '../../organisers/guard.js';
@@ -61,10 +63,23 @@ const change = (action: typeof suspendAccount, status: PlayerStatus) => async (c
   return jsonResponse({ callsign: r.callsign, status });
 };
 
+/** 040: make one of the account's approved aliases its primary callsign, with a reason (contracts/api.md). */
+async function primary(c: RequestContext<WorkerEnv>): Promise<Response> {
+  const { o, body } = await organiserWrite(c);
+  const reason = reasonOf(body);
+  const to = requireString(body, 'callsign', 20);
+  const account = await findAccount(c.env.DB, callsignParam(c));
+  const r = await switchPrimary(c.env.DB, { playerId: account.id, to, actor: o.actor.prefixed, reason, now: c.now, by: 'organiser' });
+  await notifyOrganisers(c.env, c.env.DB, c.now, SUBJECT, switchNoticeText(r, o.actor.prefixed, reason));
+  const now = await accountCallsigns(c.env.DB, account.id);
+  return jsonResponse({ callsign: now!.primary, aliases: now!.approved });
+}
+
 export function registerOrganiserAccountRoutes(router: Router<WorkerEnv>): void {
   router.get('/organiser/accounts', list);
   router.get('/organiser/accounts/:callsign', one);
   router.post('/organiser/accounts/:callsign/suspend', change(suspendAccount, 'suspended'));
   router.post('/organiser/accounts/:callsign/restore', change(restoreAccount, 'active'));
   router.post('/organiser/accounts/:callsign/delete', del);
+  router.post('/organiser/accounts/:callsign/primary', primary);
 }

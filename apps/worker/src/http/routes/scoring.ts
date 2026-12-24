@@ -10,7 +10,7 @@ import { getContest } from '../../contests/store.js';
 import { contactsInContest, getJob, stepJob } from '../../scoring/jobs.js';
 import { codes } from '../errors.js';
 import { checkEntry, type EntrantContext } from '@worked-all/rules-engine';
-import { buildContext, listContext, listsFor } from '../../entries/context.js';
+import { buildContext, heldInOrder, listContext, listsFor } from '../../entries/context.js';
 import { aliasesOf, getEntry } from '../../entries/store.js';
 import type { WorkerEnv } from '../../env.js';
 import { auth, LIMITS } from '../../identity.js';
@@ -60,8 +60,8 @@ async function bootstrap(c: RequestContext<WorkerEnv>): Promise<Response> {
         c.now,
       );
     } else {
-      const lists = await listsFor(db, o.contest, p.callsign, c.now);
-      const lc = listContext(o.contest, lists, p.callsign, c.now);
+      const lists = await listsFor(db, o.contest, { playerId: p.playerId, callsign: p.callsign, aliases }, c.now);
+      const lc = listContext(o.contest, lists, heldInOrder(p.callsign, aliases), c.now);
       context = { entrantId: String(p.playerId), callsign: p.callsign, aliases, group: lc.group, declarations: {}, lists: lc.lists, firstUploadAt: null };
       eligible = checkEntry(o.contest, context, lists).eligible;
     }
@@ -83,8 +83,15 @@ async function bootstrap(c: RequestContext<WorkerEnv>): Promise<Response> {
     });
   }
   const quota = await uploadsOpen(db, c.now);
+  // 040 (research R4): the browser's fingerprints for records with no station callsign use this,
+  // as the server's do, so a preview after a primary switch matches what is stored.
+  const identity = await db
+    .prepare('SELECT fingerprint_callsign FROM player_identity WHERE player_id = ?1')
+    .bind(p.playerId)
+    .first<{ fingerprint_callsign: string }>();
   return jsonResponse({
     contests,
+    fingerprintCallsign: identity?.fingerprint_callsign ?? p.callsign,
     limits: { recordsPerBatch: RECORDS_PER_BATCH, maxBatches: MAX_BATCHES },
     uploadsOpen: quota.open,
     ...(quota.open ? {} : { resumesAt: isoUtc(quota.resumesAt) }),

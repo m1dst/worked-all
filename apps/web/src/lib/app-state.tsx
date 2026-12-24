@@ -111,6 +111,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [principal, refreshRoles]);
 
+  // 040 (research R2): a key remembered under a callsign that is now one of this account's aliases
+  // (the old primary after a switch) is relabelled to the primary. A key remembered for another
+  // account on this device is left alone.
+  useEffect(() => {
+    if (!principal) return;
+    const remembered = keyStore.load();
+    if (remembered && remembered.callsign !== principal.callsign && principal.aliases.includes(remembered.callsign))
+      keyStore.remember(principal.callsign, remembered.accessKey);
+  }, [principal]);
+
   const setPrincipal = useCallback((p: PublicPrincipal | null) => {
     principalChanges.current++;
     setPrincipalState(p);

@@ -88,7 +88,7 @@ async function scoreEntrant(db: D1Database, sc: ScoringContest, e: PlannedEntran
   const entrant = contextFrom(
     contest,
     { playerId: e.playerId ?? 0, callsign: e.callsign, aliases: e.aliases, grp: e.group, declarations: e.declarations, firstUploadAt: e.firstContactAt },
-    await listsFor(db, contest, e.callsign, now),
+    await listsFor(db, contest, { playerId: e.playerId, callsign: e.callsign, aliases: e.aliases }, now),
     now,
   );
   const winners: Winners = mergeWinners(new Map(), mapForContest(sc.cc, contacts, entrant));

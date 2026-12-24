@@ -130,6 +130,8 @@ export async function runRefdataJobs(env: WorkerEnv, now: number, deps: { fetch?
   const states = await store.jobStates();
   const staging = (await store.getStaging()) !== null;
   const { scoringDueAndSwitch, scoringDue } = await import('../scoring/scheduled.js');
+  // 040: the one-off re-score for lists counting aliases (one read once done), before scoring is checked.
+  await (await import('../scoring/alias-lists-040.js')).queueAliasListRescore(env.DB, now);
   const due = await scoringDueAndSwitch(env.DB);
   let scoring = due.due;
   // ADR-0041, 039: with a runner, scoring is its work. The cron kicks it and scores itself only when

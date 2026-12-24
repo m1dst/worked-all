@@ -75,6 +75,8 @@ interface PlayerRow {
   id: number;
   callsign: string;
   status: string;
+  /** 040: null only for a row the migration missed. */
+  fingerprint_callsign: string | null;
 }
 
 /** A stand-in row for rules not yet registered (dry run only). */
@@ -141,7 +143,10 @@ export async function planRerun(db: D1Database, _refStore: RefStore, input: Reru
   const players = new Map(
     (
       await db
-        .prepare('SELECT id, callsign, status FROM players WHERE callsign IN (SELECT value FROM json_each(?1))')
+        .prepare(
+          `SELECT p.id, p.callsign, p.status, i.fingerprint_callsign FROM players p LEFT JOIN player_identity i ON i.player_id = p.id
+            WHERE p.callsign IN (SELECT value FROM json_each(?1))`,
+        )
         .bind(JSON.stringify(calls))
         .all<PlayerRow>()
     ).results.map((p) => [p.callsign, p]),
@@ -212,7 +217,9 @@ export async function planRerun(db: D1Database, _refStore: RefStore, input: Reru
     );
     if (!eligibility.ok) problems.push({ code: eligibility.code, callsign: e.callsign, message: eligibility.message });
 
-    const checked = checkRecords(e.records, { now, callsign: e.callsign, aliases, windows: target, receivedAt: 'qso' });
+    // 040 (research R4): an existing account's assumed records match its stored contacts after a switch.
+    const fingerprintCallsign = p?.fingerprint_callsign ?? e.callsign;
+    const checked = checkRecords(e.records, { now, callsign: e.callsign, aliases, fingerprintCallsign, windows: target, receivedAt: 'qso' });
     const refusedCodes: Record<string, number> = {};
     for (const r of checked.rejections) refusedCodes[r.code] = (refusedCodes[r.code] ?? 0) + 1;
     const seen = new Set<string>();

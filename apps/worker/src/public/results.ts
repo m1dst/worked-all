@@ -85,7 +85,11 @@ export async function resultsView(
       .bind(contestId, n),
     db
       .prepare(
-        `SELECT p.callsign, a.kind, a.board, a.amount, a.public_reason, a.published_in FROM adjustments a JOIN players p ON p.id = a.player_id
+        // 040 (research R11): the callsign the revision published for the entrant, so a later primary
+        // switch doesn't put a second callsign in the table; the live one only if they have no row.
+        `SELECT COALESCE((SELECT r.callsign FROM result_rows r WHERE r.contest_id = a.contest_id AND r.revision = ?2 AND r.player_id = a.player_id LIMIT 1), p.callsign) AS callsign,
+                a.kind, a.board, a.amount, a.public_reason, a.published_in
+           FROM adjustments a JOIN players p ON p.id = a.player_id
           WHERE a.contest_id = ?1 AND a.published_in IS NOT NULL AND a.published_in <= ?2 AND a.undone_at IS NULL ORDER BY a.published_in, a.id`,
       )
       .bind(contestId, n),

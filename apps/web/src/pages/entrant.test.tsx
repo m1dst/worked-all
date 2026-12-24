@@ -185,3 +185,18 @@ describe('011: Bingo and per-period entrant pages', () => {
     expect(within(months).getByRole('link', { name: 'January: continents' }).getAttribute('href')).toBe('/contests/monthly-2027/leaderboards/jan');
   });
 });
+
+describe('040: a link under an old callsign', () => {
+  it('follows the redirect to the primary, replacing the address', async () => {
+    window.history.replaceState(null, '', '/contests/wae-2027/entrants/2E0OED');
+    fakeApi({
+      ...routes(false),
+      'GET /contests/wae-2027/entrants/2E0OED': () => ({ json: { redirect: 'G4OED' } }),
+    });
+    const before = window.history.length;
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 1, name: /G4OED/ })).toBeTruthy();
+    expect(window.location.pathname).toBe('/contests/wae-2027/entrants/G4OED');
+    expect(window.history.length).toBe(before);
+  });
+});

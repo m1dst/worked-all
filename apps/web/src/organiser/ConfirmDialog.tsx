@@ -11,6 +11,8 @@ import { api } from '../lib/site.js';
 export interface ConfirmDialogProps {
   /** The button that opens it. */
   label: string;
+  /** Read out after the label but not shown, to tell apart buttons with the same label (040). */
+  hiddenLabel?: string;
   title: string;
   children?: ReactNode;
   /** Ask for this to be typed (case-insensitive) before the action runs. */
@@ -25,7 +27,7 @@ export interface ConfirmDialogProps {
   onConfirm: (input: { reason: string; confirm: string }) => Promise<unknown>;
 }
 
-export function ConfirmDialog({ label, title, children, typed, confirmLabel, danger, small, disabled, fields, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({ label, hiddenLabel, title, children, typed, confirmLabel, danger, small, disabled, fields, onConfirm }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -65,6 +67,7 @@ export function ConfirmDialog({ label, title, children, typed, confirmLabel, dan
     <>
       <button ref={opener} type="button" className={btn} onClick={open} disabled={disabled}>
         {label}
+        {hiddenLabel && <span className="visually-hidden"> ({hiddenLabel})</span>}
       </button>
       <dialog ref={ref} className="dialog" aria-labelledby={`${id}-t`} onCancel={() => opener.current?.focus()}>
         <form onSubmit={submit} noValidate>

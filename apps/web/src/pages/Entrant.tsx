@@ -5,7 +5,7 @@
  */
 import { Avatar } from '../avatar/Avatar.js';
 import { useEffect, useState } from 'react';
-import { Link } from '@sdarc/radio-kit/web';
+import { Link, useRouter } from '@sdarc/radio-kit/web';
 import { ErrorSummary } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
 import { api } from '../lib/site.js';
@@ -38,6 +38,7 @@ interface EntrantView {
 
 export function Entrant({ contestId, callsign }: { contestId: string; callsign: string }) {
   const { principal } = useApp();
+  const { navigate } = useRouter();
   const [view, setView] = useState<EntrantView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [next, setNext] = useState<{ label: string; flag?: string; holders: number }[] | null>(null);
@@ -47,10 +48,20 @@ export function Entrant({ contestId, callsign }: { contestId: string; callsign: 
   useEffect(() => {
     setView(null);
     setError(null);
-    api
-      .get<EntrantView>(`/contests/${encodeURIComponent(contestId)}/entrants/${encodeURIComponent(callsign)}`)
-      .then(setView, (e) => setError(api.errorText(e)));
-  }, [contestId, callsign]);
+    let live = true;
+    api.get<EntrantView | { redirect: string }>(`/contests/${encodeURIComponent(contestId)}/entrants/${encodeURIComponent(callsign)}`).then(
+      (r) => {
+        if (!live) return;
+        // 040 (research R7): a link under an old callsign goes on to the primary's page, as wrapped does.
+        if ('redirect' in r) return navigate(`/contests/${encodeURIComponent(contestId)}/entrants/${encodeURIComponent(r.redirect)}`, { replace: true });
+        setView(r);
+      },
+      (e) => live && setError(api.errorText(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [contestId, callsign, navigate]);
   // 011: on their own page, the entrant's card shows each square's marking contact.
   const bingo = !!view?.card;
   useEffect(() => {

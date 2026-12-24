@@ -2,7 +2,8 @@
  * Public read endpoints (006; contracts/http-api.md). No session needed; only public data.
  * Responses come from the versioned cache (`public/cache.ts`).
  */
-import { jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import { HttpError, jsonResponse, type RequestContext, type Router } from '@sdarc/radio-kit/http';
+import { resolveAccount } from '../../entrants/callsigns.js';
 import { auth } from '../../identity.js';
 import { entrantView, nextFor } from '../../public/entrant.js';
 import { archivedSchemeView, hallOfFameView } from '../../public/hall-of-fame.js';
@@ -138,13 +139,22 @@ async function entrant(c: RequestContext<WorkerEnv>): Promise<Response> {
   const id = contestId(c);
   const call = (c.params.callsign ?? '').toUpperCase();
   if (!CALL.test(call)) throw codes.fail('NOT_FOUND', 'Not entered in this contest.');
-  return serve(
-    c,
-    `entrant:${id}:${call}`,
-    contestVersionStmt(c.env.DB, id),
-    () => entrantView(c.env.DB, createD1RefStore(c.env.DB), id, call, c.now),
-    'Not entered in this contest.',
-  );
+  try {
+    return await serve(
+      c,
+      `entrant:${id}:${call}`,
+      contestVersionStmt(c.env.DB, id),
+      () => entrantView(c.env.DB, createD1RefStore(c.env.DB), id, call, c.now),
+      'Not entered in this contest.',
+    );
+  } catch (e) {
+    // 040 (research R7): a link under an approved alias (an old primary, say) is sent on to the
+    // primary's page, as wrapped does. Looked up only on a miss, so pages that exist cost nothing more.
+    if (!(e instanceof HttpError) || e.code !== 'NOT_FOUND') throw e;
+    const account = await resolveAccount(c.env.DB, call);
+    if (!account?.viaAlias || account.status === 'deleted') throw e;
+    return jsonResponse({ redirect: account.callsign }, { headers: { 'Cache-Control': 'no-store' } });
+  }
 }
 
 /** The signed-in entrant's own suggestions (not cached publicly). */

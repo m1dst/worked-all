@@ -9,7 +9,9 @@ import { approveAvatar, rejectAvatar, removeAvatar } from '../../apps/worker/src
 import { applyHomeCountriesStmts, planHomeCountries, type HomeCountryPlan } from '../../apps/worker/src/entrants/home-countries.js';
 import { createD1RefStore } from '../../apps/worker/src/refdata/d1-store.js';
 import { RefdataError } from '@worked-all/refdata';
+import { resolveAccount } from '../../apps/worker/src/entrants/callsigns.js';
 import { deleteAccountAsOrganiser, restoreAccount, suspendAccount } from '../../apps/worker/src/entrants/moderation.js';
+import { switchPrimary } from '../../apps/worker/src/entrants/primary.js';
 import { issueRecovery } from '../../apps/worker/src/entrants/recovery.js';
 import { validateEntrantCallsign } from '../../apps/worker/src/entrants/registration.js';
 import { enter, setDeclarations, setGroup, withdraw, type EntryActor } from '../../apps/worker/src/entries/service.js';
@@ -264,8 +266,11 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
     }
     case 'show': {
       const call = callsignOf(a.positional[0], 'usage: entrants show <CALL>');
-      const p = await mustPlayer(c, call);
-      const [aliases, requests, entries, history, sessions] = await Promise.all([
+      // 040: the primary or any approved alias finds the account.
+      const found = await resolveAccount(c.db, call);
+      if (!found) throw new HttpError('NOT_FOUND', `No entrant ${call} is registered.`);
+      const p: PlayerRow = { id: found.id, callsign: found.callsign, status: found.status, created_at: found.createdAt };
+      const [aliases, requests, entries, history, sessions, identity] = await Promise.all([
         c.db
           .prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign')
           .bind(p.id)
@@ -285,11 +290,14 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
           .prepare('SELECT COUNT(*) AS live, MAX(last_seen_at) AS last_seen FROM sessions WHERE player_id = ?1 AND revoked_at IS NULL AND expires_at > ?2')
           .bind(p.id, c.now)
           .first<{ live: number; last_seen: number | null }>(),
+        c.db.prepare('SELECT primary_changed_at FROM player_identity WHERE player_id = ?1').bind(p.id).first<{ primary_changed_at: number | null }>(),
       ]);
+      const primaryChangedAt = identity?.primary_changed_at ?? null;
       const json = {
         callsign: p.callsign,
         status: p.status,
         registeredAt: p.created_at,
+        primaryChangedAt,
         aliases: aliases.results,
         aliasRequests: requests.results,
         entries: entries.results,
@@ -298,6 +306,7 @@ async function entrants(c: CommandContext, cmd: string | undefined, a: Args): Pr
       };
       const lines = [
         `${p.callsign} (${p.status}), registered ${fmt(p.created_at)}`,
+        `Main callsign: ${primaryChangedAt === null ? 'never changed' : `last changed ${fmt(primaryChangedAt)}`}`,
         `Aliases: ${aliases.results.map((x) => `${x.callsign} (${x.status})`).join(', ') || 'none'}`,
         `Signed in on ${json.sessions.live} device(s); last seen ${fmt(json.sessions.lastSeenAt) || 'never'}`,
         'Entries:',
@@ -415,8 +424,28 @@ async function aliases(c: CommandContext, cmd: string | undefined, a: Args): Pro
       const r = await revokeAlias(c.db, { alias: a.positional[0], organiser, reason, now: c.now });
       return ok(`${r.callsign} is no longer an alias of ${r.holder}; it can be registered again.`, r);
     }
+    case 'primary': {
+      // 040 (contracts/cli.md): the same switch as the organiser's account page; no 24-hour rule.
+      const usage = 'usage: aliases primary <ACCOUNT> <CALLSIGN> --reason "<why>"';
+      const account = callsignOf(a.positional[0], usage);
+      if (!a.positional[1]) throw new UsageError(usage);
+      const reason = reasonOf(a);
+      const found = await resolveAccount(c.db, account);
+      if (!found || found.status === 'deleted') throw new UsageError(`No entrant ${account} is registered.`);
+      try {
+        const r = await switchPrimary(c.db, { playerId: found.id, to: a.positional[1], actor: `organiser:${organiser}`, reason, now: c.now, by: 'organiser' });
+        return ok(
+          `${r.from} -> ${r.to}: main callsign switched. ${r.from} is now another callsign.\nRe-scoring queued in ${r.contests} contest${r.contests === 1 ? '' : 's'}.`,
+          r,
+        );
+      } catch (e) {
+        // Asking for the wrong thing is a usage error; the account changing under us is a refusal.
+        if (e instanceof HttpError && e.code !== 'PRIMARY_CHANGED') throw new UsageError(e.message);
+        throw e;
+      }
+    }
     default:
-      throw new UsageError('aliases commands: pending, approve <id>, reject <id>, add <CALL> <ALIAS>, revoke <ALIAS>');
+      throw new UsageError('aliases commands: pending, approve <id>, reject <id>, add <CALL> <ALIAS>, revoke <ALIAS>, primary <ACCOUNT> <CALLSIGN>');
   }
 }
 

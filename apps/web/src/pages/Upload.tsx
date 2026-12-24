@@ -3,7 +3,7 @@
  * every contest open to you (a preview: the server decides), make any choices a contest still
  * needs, then send it in resumable batches and see the confirmed result.
  */
-import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { ApiClientError, Link, newImportToken, sendImport } from '@sdarc/radio-kit/web';
 import { ErrorSummary, Notice } from '../frame/forms.js';
 import { useApp } from '../lib/app-state.js';
@@ -14,9 +14,10 @@ import type { Bootstrap, ContestPreview, CustomNeed, CustomValues, PreviewResult
 import { runPreview } from '../upload/run-preview.js';
 import { CountryName } from '../frame/Flag.js';
 import { LOGGERS } from '../lib/loggers.js';
-import { normalizeQso, qsoFingerprint, resolveStation } from '@sdarc/radio-kit/ham';
+import { normalizeQso, resolveStation } from '@sdarc/radio-kit/ham';
+import { fingerprintOf } from '../upload/fingerprint.js';
 import { QrzPanel, type QrzPull } from '../upload/qrz/QrzPanel.js';
-import { savePosition } from '../upload/qrz/device-keys.js';
+import { adoptDeviceKeys, savePosition } from '../upload/qrz/device-keys.js';
 
 /** What the preview reads: a file, or (032) what a QRZ pull found. */
 type Source = { kind: 'file'; file: File } | { kind: 'qrz'; pull: QrzPull };
@@ -155,6 +156,13 @@ export function Upload() {
   const { principal } = useApp();
   const [phase, setPhase] = useState<Phase>('choose');
   const [boot, setBoot] = useState<Bootstrap | null>(null);
+  // 040 (research R10): QRZ keys on this device are kept under the callsign the account registered
+  // with, which a primary switch never changes; any kept under its other callsigns move there. This
+  // runs during render (once per sign-in) so the panel below reads the moved keys on its first render.
+  const qrzOwner = boot?.fingerprintCallsign ?? principal?.callsign ?? '';
+  useMemo(() => {
+    if (boot && principal) adoptDeviceKeys(qrzOwner, [principal.callsign, ...principal.aliases]);
+  }, [boot, principal, qrzOwner]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
   const [status, setStatus] = useState('');
@@ -213,7 +221,7 @@ export function Upload() {
       const n = normalizeQso(r.qso);
       if (!n.ok) continue;
       const st = resolveStation(n.qso, me);
-      if (st.ok) out.push({ logid: r.logid, fingerprint: qsoFingerprint(n.qso, st.stationBase) });
+      if (st.ok) out.push({ logid: r.logid, fingerprint: fingerprintOf(n.qso, st, boot?.fingerprintCallsign) });
     }
     return out;
   };
@@ -245,7 +253,7 @@ export function Upload() {
       });
       excluded += r.excluded;
     }
-    if (pull.mode !== 'check' && pull.highestLogid > 0) savePosition(principal.callsign, pull.link.id, pull.highestLogid, Math.floor(Date.now() / 1000));
+    if (pull.mode !== 'check' && pull.highestLogid > 0) savePosition(qrzOwner, pull.link.id, pull.highestLogid, Math.floor(Date.now() / 1000));
     return excluded;
   };
 
@@ -528,12 +536,8 @@ export function Upload() {
         );
       })()}
 
-      {principal && (
-        <QrzPanel
-          owner={principal.callsign}
-          disabled={!boot || open.length === 0 || phase === 'previewing' || phase === 'sending'}
-          onPulled={(p) => void pulled(p)}
-        />
+      {principal && boot && (
+        <QrzPanel owner={qrzOwner} disabled={!boot || open.length === 0 || phase === 'previewing' || phase === 'sending'} onPulled={(p) => void pulled(p)} />
       )}
 
       <p role="status" aria-live="polite" className="upload-status">

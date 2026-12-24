@@ -74,6 +74,8 @@ export function authPolicy(fetchImpl?: typeof fetch): AuthPolicy<WorkerEnv> {
     validateCallsign: validateEntrantCallsign,
     mayRegister: (c, callsign) => mayRegister(c.env.DB, callsign),
     turnstileOn: ['register', 'recover'],
+    // 040 (FR-010): any approved callsign signs in with the account's one key; the principal is the primary.
+    signInWithAliases: true,
     audit,
     publicPrincipal,
     messages: { callsignTaken: (c) => `${c} is already registered. If it's yours and you've lost your key, ask the organiser for a recovery code.` },
