@@ -157,8 +157,9 @@ account is now a member without any switch.
 2. **Given** an account whose primary is not on a list but one of its approved aliases is, **When**
    the account is scored, **Then** it counts as on that list.
 3. **Given** an account with list entries under two of its callsigns in different groups, **When**
-   it is scored, **Then** the primary's entry decides the group; if the primary has none, the
-   approved alias that comes first in alphabetical order decides it.
+   it enters a contest, **Then** the primary's entry decides the group; if the primary has none, the
+   approved alias that comes first in alphabetical order decides it. (An entrant's group is set
+   when they enter, or by an organiser, and is not changed by a later switch.)
 4. **Given** an alias is revoked, **When** the account is re-scored, **Then** list entries under that
    callsign no longer count for it.
 5. **Given** this change is deployed, **When** contests that can still change are re-scored, **Then**
@@ -301,3 +302,6 @@ account is now a member without any switch.
 - Registration is unchanged: a new account registers under one callsign, which must not already be
   held as anyone's primary or approved alias, and the registration gate checks that callsign.
 - The once-a-day limit for entrants is a sensible default; the owner may change it.
+- Lists count an account's own callsigns for the account. Whether a station someone *worked* is a
+  member is still decided by that station's callsign on the list: the club lists the callsigns it
+  means, and other accounts' aliases are not consulted.
