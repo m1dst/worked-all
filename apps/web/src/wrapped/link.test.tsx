@@ -1,6 +1,6 @@
 /** 029 T030 (US4, contracts/ui.md): the last card's links and "Copy my link". */
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MemberYear } from '@worked-all/rules-engine';
 import { App } from '../App.js';
 import { CONFIG, fakeApi, PRINCIPAL } from '../test-api.js';
@@ -20,12 +20,29 @@ const me = (who: typeof PRINCIPAL | null) => ({
   'GET /auth/me': () => ({ json: { authenticated: !!who, principal: who } }),
 });
 
+// The story page loads on demand (App.tsx); load it once here so no test pays for compiling it,
+// which under a busy full run could take most of a test's 5 s.
+beforeAll(async () => {
+  await import('./Story.js');
+});
+
+/**
+ * Presses End until the last card shows. The player listens for keys on the document from an effect
+ * that runs just after it first renders, so a key pressed the moment the region appears can be lost.
+ */
+async function toLastCard(region: HTMLElement) {
+  await waitFor(() => {
+    fireEvent.keyDown(region, { key: 'End' });
+    expect(screen.getByText(/^Card (\d+) of \1$/)).toBeTruthy();
+  });
+}
+
 async function lastCard(routes: Parameters<typeof fakeApi>[0]) {
   fakeApi(routes);
   window.history.pushState(null, '', '/wrapped/2026/G4WRA');
   render(<App />);
   const region = await screen.findByRole('region', { name: "G4WRA's 2026 on the air" });
-  fireEvent.keyDown(region, { key: 'End' });
+  await toLastCard(region);
   return region;
 }
 
@@ -63,6 +80,20 @@ describe("the story's last card", () => {
     await lastCard({ ...me(PRINCIPAL), 'GET /wrapped/2026/G4WRA': () => OK });
     expect(screen.getByRole('link', { name: 'See your own' }).getAttribute('href')).toBe(`/wrapped/2026/${PRINCIPAL.callsign}`);
     expect(screen.getByRole('link', { name: "See the club's year" })).toBeTruthy();
+  });
+
+  it('waits for the sign-in, so a slow one neither shows the visitor version nor restarts the story', async () => {
+    const { calls, fetchMock } = fakeApi({ ...me(PRINCIPAL), 'GET /wrapped/2026/G4WRA': () => OK });
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input).includes('/auth/me')) await new Promise((r) => setTimeout(r, 200));
+      return answer(input, init);
+    });
+    window.history.pushState(null, '', '/wrapped/2026/G4WRA');
+    render(<App />);
+    await toLastCard(await screen.findByRole('region', { name: "G4WRA's 2026 on the air" }));
+    expect(screen.getByRole('link', { name: 'See your own' })).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/wrapped/2026/G4WRA')).toHaveLength(1);
   });
 
   it('the owner still watches their own private story', async () => {

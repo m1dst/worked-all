@@ -22,7 +22,14 @@ type MemberResponse =
 
 export function MemberStory({ year, callsign }: { year: string; callsign: string }) {
   const { navigate } = useRouter();
-  const { principal, config } = useApp();
+  const { principal, config, loading } = useApp();
+  // Wait for the first sign-in check before loading the story: otherwise a member's story could start
+  // as a visitor's, then reload from the first card when their sign-in arrives. Later refreshes don't
+  // restart it.
+  const [signInKnown, setSignInKnown] = useState(!loading);
+  useEffect(() => {
+    if (!loading) setSignInKnown(true);
+  }, [loading]);
   const [sharing, setSharing] = useState<string>('');
   const [data, setData] = useState<MemberResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +39,7 @@ export function MemberStory({ year, callsign }: { year: string; callsign: string
   const viewer = principal?.callsign ?? null;
 
   useEffect(() => {
+    if (!signInKnown) return;
     let live = true;
     setData(null);
     setError(null);
@@ -55,7 +63,7 @@ export function MemberStory({ year, callsign }: { year: string; callsign: string
     return () => {
       live = false;
     };
-  }, [year, call, viewer, navigate]);
+  }, [year, call, viewer, navigate, signInKnown]);
 
   if (error) return <ErrorSummary title="We couldn't load this year on the air" message={error} />;
   if (!data || data.status === 'redirect') return <p role="status">Loading…</p>;

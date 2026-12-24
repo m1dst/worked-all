@@ -1,6 +1,6 @@
 /** 029 T032 (US3): "Share my year" on the last card and "Share this card" on every card. */
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MemberYear } from '@worked-all/rules-engine';
 import { App } from '../App.js';
 import { CONFIG, fakeApi, PRINCIPAL } from '../test-api.js';
@@ -23,6 +23,21 @@ const MEMBER: MemberYear = {
 };
 const OK = { json: { status: 'ok', member: MEMBER, year: 2026, period: { from: 1, to: 2 }, club: { name: 'Test Club' }, avatar: { version: 3 } } };
 
+// The story page loads on demand (App.tsx); load it once here so no test pays for compiling it,
+// which under a busy full run could take most of a test's 5 s.
+beforeAll(async () => {
+  await import('./Story.js');
+});
+
+// The player listens for keys on the document from an effect that runs just after it first renders,
+// so a key pressed the moment the region appears can be lost: press until the card has changed.
+async function pressUntil(region: HTMLElement, key: string, card: RegExp, unless?: RegExp) {
+  await waitFor(() => {
+    if (!unless || screen.queryByText(unless)) fireEvent.keyDown(region, { key });
+    expect(screen.getByText(card)).toBeTruthy();
+  });
+}
+
 describe('sharing pictures', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }));
@@ -38,7 +53,7 @@ describe('sharing pictures', () => {
   it('the member shares their year as one picture', async () => {
     render(<App />);
     const region = await screen.findByRole('region', { name: "G4WRA's 2026 on the air" });
-    fireEvent.keyDown(region, { key: 'End' });
+    await pressUntil(region, 'End', /^Card (\d+) of \1$/);
     const shareYear = await screen.findByRole('button', { name: 'Share my year' });
     await act(async () => void fireEvent.click(shareYear));
     expect(share.drawSummaryPicture).toHaveBeenCalledWith({
@@ -55,9 +70,8 @@ describe('sharing pictures', () => {
   it('any card can be shared on its own', async () => {
     render(<App />);
     const region = await screen.findByRole('region', { name: "G4WRA's 2026 on the air" });
-    fireEvent.keyDown(region, { key: 'ArrowRight' });
-    // The cover has its own share button: wait for the second card before pressing it.
-    await screen.findByText(/^Card 2 of \d+$/);
+    // The cover has its own share button: reach the second card before pressing it.
+    await pressUntil(region, 'ArrowRight', /^Card 2 of \d+$/, /^Card 1 of \d+$/);
     const card = await screen.findByRole('button', { name: 'Share this card' });
     await act(async () => void fireEvent.click(card));
     expect(share.drawCardPicture).toHaveBeenCalledWith({
