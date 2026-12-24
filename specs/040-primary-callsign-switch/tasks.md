@@ -1,0 +1,371 @@
+# Tasks: Switching the primary callsign to an alias
+
+**Input**: Design documents from `specs/040-primary-callsign-switch/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/api.md,
+contracts/kit-auth.md, contracts/cli.md, quickstart.md
+
+**Tests**: test-first (constitution VIII). Each change's tests are written first and must fail
+before the code exists. Tests use synthetic callsigns (2E0WHQ and M9WHQ as in the spec, M0XYZ and
+G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/worker/test/`.
+
+**Two repositories**:
+
+- `radio-kit` (`L:\Projects\Radio\SDARC\radio-kit`), Phase 2a: release v0.12.0. Only the owner
+  pushes the tag.
+- Worked All, everything else, on branch `040-primary-callsign-switch`, after the tag exists.
+
+**Order**:
+
+1. Phase 2 blocks every story: the kit tag, `kit:switch`, migration 0026 and the shared helpers.
+2. US1 (entrant switch) is the MVP. US2 reuses its switch module.
+3. US3 needs the switch (US1) to test against, but its parts are independent of each other.
+4. US4 needs only Phase 2.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task).
+- **[Story]**: US1 to US4, from spec.md.
+
+## Phase 1: Setup
+
+- [ ] T001 Check `git status` is clean in Worked All on `040-primary-callsign-switch`, rebased onto
+  `main`, and clean in `radio-kit` on its default branch at v0.11.1 (`git describe --tags`).
+- [ ] T002 [P] Check numbering: `ls migrations`, `ls docs/decisions`, `git branch -a` and
+  `gh pr list`. If anything has taken `0026_*` or ADR-0043, use the next free numbers here, in
+  plan.md and in data-model.md. `npm run check:migrations` must pass later.
+
+## Phase 2: Foundational (blocks every story)
+
+### 2a. radio-kit v0.12.0 (contract kit-auth.md, research R1)
+
+- [ ] T003 In `radio-kit/test/auth/` (next to the existing auth tests), write failing tests:
+  - with `signInWithAliases: true`, login and recovery under an approved alias succeed, and the
+    session's principal has `callsign` = the primary and `aliases` = the approved aliases;
+  - a revoked alias, an unknown callsign and a wrong key give the identical `INVALID_CREDENTIALS`
+    (login) or `RECOVERY_INVALID` (recovery) response;
+  - with the flag off or missing, an approved alias fails as today;
+  - registration still refuses a callsign held as an approved alias;
+  - audit facts for an alias login carry the primary.
+- [ ] T004 In `radio-kit/src/auth/auth.ts`:
+  - add `signInWithAliases?: boolean` to `AuthPolicy` (default false);
+  - when on, `SELECT_LIVE_KEY` and the recovery query match `p.callsign = ?1 OR p.id = (SELECT
+    player_id FROM player_aliases WHERE callsign = ?1 AND status = 'approved')` and return `p.id`
+    and `p.callsign`;
+  - change `newSessionStatement` and `principalFor` to take the player id; registration resolves
+    the new player's id after its insert;
+  - audit facts use the primary.
+  T003 passes; the kit's other tests still pass.
+- [ ] T005 In `radio-kit`: bump `package.json` to 0.12.0, add a `CHANGELOG.md` entry for v0.12.0
+  (the flag, default off; sessions and principals by player id), and document the flag where
+  `AuthPolicy` is described in `README.md`.
+- [ ] T006 In `radio-kit`: run `npm run release:check`. Commit, push, and ask the owner to push
+  tag `v0.12.0` (ADR-0020). Wait for the tag before T007.
+
+### 2b. Worked All adopts the kit, and the migration
+
+- [ ] T007 In Worked All: `npm run kit:switch -- --tag v0.12.0`, then `npm run check:kit-pin`,
+  `npm run typecheck` and `npm test`. Everything passes with the flag still off.
+- [ ] T008 [P] Write failing `apps/worker/test/migration-0026.test.ts`:
+  - `player_identity` has one row per existing player, with `fingerprint_callsign` = that
+    player's `players.callsign` and `primary_changed_at` NULL;
+  - `account_notices` exists and rejects a `kind` other than `'primary-switched'`, a `reason` of 0
+    or 301 characters and a `detail_json` over 200 characters;
+  - for each contest with `status IN ('open', 'closed', 'judging')` there is one
+    `changelog_entries` row (kind `list`, `detail_json` `$.version` = `aliases@040`) and one
+    `rescore_requests` row (kind `list`, `detail_json` `{"list":"aliases","revision":"040"}`, no
+    `values`); none for `draft` or `final` contests.
+- [ ] T009 Write `migrations/0026_primary_callsign.sql` per data-model.md, with the header comment
+  and a rollback note ("forward-only; reverting the code leaves these tables unused"):
+  - `player_identity (player_id INTEGER PRIMARY KEY REFERENCES players (id) ON DELETE CASCADE,
+    fingerprint_callsign TEXT NOT NULL CHECK (length(fingerprint_callsign) BETWEEN 3 AND 20),
+    primary_changed_at INTEGER)`, backfilled `SELECT id, callsign FROM players`;
+  - `account_notices (player_id INTEGER PRIMARY KEY REFERENCES players (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('primary-switched')), detail_json TEXT NOT NULL CHECK
+    (length(detail_json) <= 200), reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 300),
+    at INTEGER NOT NULL)`;
+  - the changelog entry and re-score request per live contest, text "Club lists now also count an
+    entrant's approved other callsigns.".
+  Add it to `apps/worker/wrangler.test.jsonc` migrations if the test pool lists them. T008 passes;
+  `npm run check:migrations` passes.
+- [ ] T010 [P] Write failing tests, then add `accountCallsigns(db, playerId)` in
+  `apps/worker/src/entrants/callsigns.ts` [new]: returns `{primary, approved: string[] (sorted),
+  held: string[]}`, where `held` is every callsign the account has had (primary, `player_aliases`
+  of any status, `alias_requests`). Also `resolveAccount(db, callsign)`: the player for a primary
+  or an approved alias, or null. Tests in `apps/worker/test/account-callsigns.test.ts`.
+- [ ] T011 Use `resolveAccount` in `findAccount` (`apps/worker/src/entrants/moderation.ts:39-44`)
+  and `accountDetail` (`apps/worker/src/entrants/accounts.ts:133-136`), so organiser account
+  routes and the CLI find an account under an approved alias. Extend
+  `apps/worker/test/account.test.ts` first.
+- [ ] T012 [P] Add `'entrant.primary'` to the audit actions in `apps/worker/src/refdata/audit.ts`
+  and to `HISTORY_ACTIONS` in `apps/worker/src/entrants/accounts.ts`.
+
+**Checkpoint**: the kit is on v0.12.0, migration 0026 is in, accounts resolve by alias.
+
+## Phase 3: User Story 1 - An entrant shows their new callsign (P1) MVP
+
+**Goal**: an entrant makes an approved alias their primary from the account page.
+
+**Independent test**: register 2E0WHQ, approve M9WHQ, switch from the account page; boards, entrant
+page, account page and organiser account page show M9WHQ; 2E0WHQ is an approved alias.
+
+- [ ] T013 [P] [US1] Write failing `apps/worker/test/primary-switch.test.ts` for `switchPrimary`:
+  - success: `players.callsign` = M9WHQ, a `player_aliases` row 2E0WHQ `approved`, M9WHQ no longer
+    an alias; an `alias_requests` row for 2E0WHQ `approved` with reason "Primary callsign switched
+    to M9WHQ"; an audit row `entrant.primary` with actor `entrant:<id>`, target `2E0WHQ`,
+    `detail_json {"player", "from", "to"}`; one `entrant` re-score request per open, closed or
+    judging contest entered (cause `alias`); the player's contests' `scores_version` bumped;
+    `player_identity` row present with `fingerprint_callsign` 2E0WHQ and `primary_changed_at` = now;
+  - a revoked `player_aliases` row holding the old primary is removed first and the switch works;
+  - refused with nothing changed: a requested, rejected, withdrawn or revoked alias, another
+    account's alias, a deleted account (`NOT_AN_APPROVED_ALIAS` or 404);
+  - FR-017: when `players.callsign` is no longer the expected old primary at batch time, the batch
+    refuses (`PRIMARY_CHANGED`) and nothing is written;
+  - FR-016: an entrant switch within 86,400 s of `primary_changed_at` is refused
+    (`SWITCH_TOO_SOON`, with the time it is allowed again); at 86,400 s it is allowed; an organiser
+    switch is never refused for time;
+  - switching back restores the original state (apart from history rows);
+  - no log line contains a key, token or cookie.
+- [ ] T014 [US1] Implement `switchPrimary(db, {playerId, to, actor, reason, now, by: 'entrant' |
+  'organiser'})` in `apps/worker/src/entrants/primary.ts` [new]: one `db.batch` led by a
+  precondition statement in the `preconditionStmt` / `runGuarded` style of
+  `apps/worker/src/entrants/moderation.ts:47-90`, then the steps in research R3 in this order:
+  `INSERT OR IGNORE` into `player_identity` from the old primary; delete a revoked alias row for the
+  old primary; `UPDATE player_aliases SET callsign = old`; `UPDATE players SET callsign = new,
+  updated_at = now`; set `primary_changed_at`; the `alias_requests` row; the audit row;
+  `playerRescoreStmt(db, playerId, 'alias', now)`; `bumpPlayerContestsStmt`. At most 12
+  statements. Map refusals to the error codes in contracts/api.md. T013 passes.
+- [ ] T015 [US1] Add `POST /me/primary` in `apps/worker/src/http/routes/me.ts` (pattern of
+  `postAlias`: `assertSameOrigin`, `auth.requireSession`, `readJson`, `consumeLimit(LIMITS.entrantWrite)`),
+  body `{callsign}`, response `{callsign, aliases}`. Tests in `apps/worker/test/primary-switch.test.ts`
+  cover the route: origin refused, signed out 401, success, and each error code.
+- [ ] T016 [P] [US1] Write failing tests in `apps/web/src/pages/account.test.tsx`: each approved
+  alias has "Make this my main callsign"; requested and revoked aliases have none; the
+  confirmation names both callsigns and says the old one stays and still signs in, published
+  results keep their callsign, and when they can switch again; confirming posts `/me/primary` and
+  shows the new primary; `SWITCH_TOO_SOON` disables the buttons with the time.
+- [ ] T017 [US1] Implement the control and confirmation in `apps/web/src/pages/Account.tsx`
+  ("Your other callsigns"), reusing the existing confirm dialog pattern, at phone and desktop
+  widths. T016 passes.
+
+**Checkpoint**: an entrant can switch; the MVP works.
+
+## Phase 4: User Story 2 - An organiser switches it for an entrant (P1)
+
+**Goal**: an organiser switches an entrant's primary from the organiser account page or the CLI,
+with a reason; the entrant is told.
+
+**Independent test**: as an organiser, switch an entrant's primary with a reason; the entrant sees
+a notice; the audit trail records the organiser and the reason.
+
+- [ ] T018 [P] [US2] Extend `apps/worker/test/primary-switch.test.ts`: an organiser switch through
+  `POST /organiser/accounts/:callsign/primary` (`:callsign` may be the primary or an approved
+  alias) with `{callsign, reason}` succeeds with actor `organiser:<CALL>` and the reason in the
+  audit row; refused without a reason (`REASON_REQUIRED`) or with one over 300 characters; works on
+  a suspended account; 404 on a deleted one; non-organisers refused; other organisers notified as
+  for suspend; an `account_notices` row is upserted with `kind 'primary-switched'`, `detail_json
+  {"from","to"}` and the reason; an entrant's own switch writes no notice.
+- [ ] T019 [US2] Add the route in `apps/worker/src/http/routes/organiser-accounts.ts` with
+  `organiserWrite` and `reasonOf` (`apps/worker/src/organisers/guard.ts`), calling `switchPrimary`
+  with `by: 'organiser'`, and `notifyOrganisers` as `change(...)` does. Extend `switchPrimary` to
+  upsert the account notice for organiser switches. T018 passes.
+- [ ] T020 [P] [US2] Write failing tests in `apps/worker/test/account.test.ts`: `GET /me` returns
+  `notice: {kind, from, to, reason, at}` or `null`; `POST /me/notices/dismiss` deletes it (204,
+  origin and session checked).
+- [ ] T021 [US2] Implement the notice in `apps/worker/src/entrants/account.ts` (account view) and
+  `POST /me/notices/dismiss` in `apps/worker/src/http/routes/me.ts`. T020 passes.
+- [ ] T022 [P] [US2] Write failing tests in `apps/web/src/pages/account.test.tsx` (the notice shows
+  "An organiser changed your main callsign from 2E0WHQ to M9WHQ: <reason>. Sign in with either."
+  and dismisses) and `apps/web/src/organiser/account.test.tsx` ("Make main callsign" beside each
+  approved alias, a required reason, success shows the new primary).
+- [ ] T023 [US2] Implement the notice in `apps/web/src/pages/Account.tsx` and the action in
+  `apps/web/src/organiser/Account.tsx` (with `apps/web/src/organiser/accounts-api.ts`), using the
+  confirm-with-reason pattern of suspend and restore (`apps/web/src/organiser/ConfirmDialog.tsx`).
+  T022 passes.
+- [ ] T024 [P] [US2] Write failing tests in `scripts/entrants/aliases.test.ts` for `npm run admin --
+  aliases primary <ACCOUNT> <CALLSIGN> --reason "…"` per contracts/cli.md: the output lines, `--json`
+  `{from, to, contests}`, exit 2 without a reason, for an unknown account or a non-approved alias,
+  exit 1 when the account changed at the same moment; and that `entrants show` finds an account
+  under an approved alias and shows when the primary last changed (`scripts/entrants/entrants.test.ts`).
+- [ ] T025 [US2] Implement the subcommand in `scripts/entrants/commands.ts` (the `aliases` switch,
+  calling `switchPrimary` with `by: 'organiser'`) and the `entrants show` change; list it in
+  `scripts/admin/help.ts`. T024 passes.
+
+**Checkpoint**: organisers can switch from the site and the CLI; entrants are told.
+
+## Phase 5: User Story 3 - Nothing breaks for the entrant after a switch (P1)
+
+**Goal**: sessions, sign-in, remembered sign-in, QRZ, links, history and re-uploads all keep
+working.
+
+**Independent test**: quickstart.md Local step 5.
+
+### Sign-in (FR-010, FR-011)
+
+- [ ] T026 [P] [US3] Write failing `apps/worker/test/alias-sign-in.test.ts`: after a switch, the
+  existing session still works and `/auth/me` shows M9WHQ; `POST /auth/login` with 2E0WHQ and with
+  M9WHQ and the same key both succeed with principal callsign M9WHQ; a revoked alias, an unknown
+  callsign and a wrong key give the identical response; organiser-approved recovery accepts an
+  approved alias.
+- [ ] T027 [US3] Set `signInWithAliases: true` in the `createAuth` policy in
+  `apps/worker/src/identity.ts`. T026 passes.
+- [ ] T028 [P] [US3] Write a failing test in `apps/web/src/lib/app-state.test.tsx` (create it if
+  missing): with a remembered key saved under 2E0WHQ and a principal M9WHQ, the store is relabelled
+  to M9WHQ with the same key; nothing changes when they match.
+- [ ] T029 [US3] Relabel the remembered key in `apps/web/src/lib/app-state.tsx` once a principal is
+  known (research R2). T028 passes.
+
+### Re-uploads (FR-018, research R4)
+
+- [ ] T030 [P] [US3] Write failing `apps/worker/test/fingerprint-switch.test.ts`: upload a log whose
+  records have no station callsign or operator as 2E0WHQ; switch to M9WHQ; upload the same log
+  again in merge mode: the contact count and every total are unchanged; the stored `station_call`
+  of newly stored assumed records is M9WHQ; a record naming 2E0WHQ as `STATION_CALLSIGN` still
+  matches its stored copy; an account that never switched gets the same fingerprints as before 040.
+- [ ] T031 [US3] In `apps/worker/src/scoring/checks.ts` (and `scoring/store.ts` where the player is
+  loaded), for station source `assumed`, compute the fingerprint from
+  `baseCallsign(player_identity.fingerprint_callsign ?? players.callsign)` while keeping
+  `station_call` = the current primary. Add `fingerprintCallsign` to the principal in
+  `apps/worker/src/identity.ts` (`publicPrincipal`). T030 passes.
+- [ ] T032 [US3] Use `principal.fingerprintCallsign` for assumed records in
+  `apps/web/src/pages/Upload.tsx` (QRZ logid pairs), `apps/web/src/upload/preview.ts` and
+  `apps/web/src/playground/score.ts`, with tests beside each that the browser's fingerprint equals
+  the server's for a switched account.
+
+### QRZ keys on the device (FR-012, research R10)
+
+- [ ] T033 [P] [US3] Write failing tests beside `apps/web/src/upload/qrz/device-keys.ts`: a key
+  saved as `wa.qrz.2E0WHQ.<link>` is found for player id N after a switch to M9WHQ, copied to
+  `wa.qrz.N.<link>` and the old entry removed; new keys are saved under the player id;
+  `forgetQrzKeys` still clears them.
+- [ ] T034 [US3] Key device keys by player id with migration on read in
+  `apps/web/src/upload/qrz/device-keys.ts`, and pass the player id from
+  `apps/web/src/pages/Account.tsx` and `apps/web/src/pages/Upload.tsx`. T033 passes.
+
+### Links under the old callsign (FR-013, research R7)
+
+- [ ] T035 [P] [US3] Write failing tests in `apps/worker/test/` (beside the existing public entrant
+  and avatar tests): `GET /contests/:id/entrants/2E0WHQ` after a switch returns `200 {"redirect":
+  "M9WHQ"}` with `Cache-Control: no-store`; under M9WHQ it returns the page; a revoked or unknown
+  callsign is 404; `GET /avatars/2E0WHQ` serves M9WHQ's picture; wrapped's ETag changes after a
+  switch.
+- [ ] T036 [US3] Resolve aliases in `apps/worker/src/public/entrant.ts` (return `{redirect}`, as
+  `apps/worker/src/wrapped/view.ts:48-65` does), in `apps/worker/src/http/routes/avatars.ts`, and
+  add the callsign to wrapped's ETag in `apps/worker/src/wrapped/view.ts`. T035 passes.
+- [ ] T037 [US3] In `apps/web/src/pages/Entrant.tsx`, follow `{redirect}` with
+  `navigate(…, {replace: true})` as `apps/web/src/wrapped/Story.tsx:42` does; test in
+  `apps/web/src/pages/entrant.test.tsx`.
+
+### History, export and published results (FR-007, FR-014, research R9, R11)
+
+- [ ] T038 [P] [US3] Write failing tests in `apps/worker/test/account.test.ts`: after a switch, the
+  organiser account history and `GET /me/export` include rows targeted at 2E0WHQ from before the
+  switch (including `${contest}:2E0WHQ` entry targets); for a callsign the account held but that
+  another account now holds, only alias actions or rows whose `detail_json` names the player are
+  included.
+- [ ] T039 [US3] Match audit targets under `accountCallsigns(...).held` with the rule above in
+  `apps/worker/src/entrants/accounts.ts:175-179` and `apps/worker/src/entrants/export.ts:24-25`.
+  T038 passes.
+- [ ] T040 [P] [US3] Write a failing test beside the public results tests: for a contest finalised
+  before a switch, `GET /contests/:id/results` shows the old callsign in result rows, awards,
+  certificates and adjustments alike; nothing in `result_rows`, `award_results`,
+  `fun_award_results` or `certificates` changes.
+- [ ] T041 [US3] In `apps/worker/src/public/results.ts:86-90`, take an adjustment's callsign from
+  the same revision's `result_rows` row for the player, falling back to `players.callsign`. T040
+  passes.
+
+**Checkpoint**: a switch breaks nothing the entrant relies on.
+
+## Phase 6: User Story 4 - Eligibility follows the person (P2)
+
+**Goal**: a list entry under any approved callsign counts; group order as the spec says.
+
+**Independent test**: quickstart.md Local step 7.
+
+- [ ] T042 [P] [US4] Write failing `apps/worker/test/alias-lists.test.ts`:
+  - after switching 2E0WHQ (on `members`) to M9WHQ (not listed), a re-score keeps the entrant
+    eligible and in the same group (`entries.grp` unchanged);
+  - M0XYZ (not listed) with approved alias G4XYZ (on `members`) counts as a member for `inList`
+    and not for `notInList`, without any switch;
+  - entering a contest with entries under two callsigns in different groups: the primary's group
+    wins; with no primary entry, the alias first alphabetically; across lists, callsign order comes
+    before list order;
+  - shipped lists match aliases too;
+  - after revoking G4XYZ and the re-score, M0XYZ is no longer a member;
+  - a list change adding G4XYZ queues a re-score of M0XYZ's account (`rescore-scan`);
+  - a requested or rejected alias's list entry does not count.
+- [ ] T043 [P] [US4] Extend the scoring equivalence test (`apps/worker/test/scoring-runner-equivalence.test.ts`
+  or the rebuild tests beside `apps/worker/src/scoring/rebuild.ts`): with aliases on lists, a full
+  rebuild equals incremental scoring, byte for byte.
+- [ ] T044 [US4] In `apps/worker/src/entries/context.ts`: `memberPeriodsSql` takes the player id
+  and matches the primary or approved aliases; `listsFromRows` takes the primary and sorted
+  approved aliases, filters shipped lists on the set, builds `lists` as the union, and picks the
+  group by callsign order (primary, then aliases alphabetically), walking lists in the rule's order
+  within each callsign (research R5).
+- [ ] T045 [US4] Pass the player to list resolution in every caller:
+  `apps/worker/src/entries/service.ts` (entering, re-run eligibility), `apps/worker/src/http/routes/contests.ts`,
+  `apps/worker/src/http/routes/scoring.ts`, `apps/worker/src/rerun/run.ts`,
+  `apps/worker/src/scoring/snapshot.ts` (`:46`, `:118`), and `buildContext` in `context.ts`.
+- [ ] T046 [US4] In `apps/worker/src/scoring/rescore-scan.ts` (own-call branch near `:163`), also
+  match entrants whose approved aliases are among the changed values. T042 and T043 pass.
+- [ ] T047 [US4] Add a test in `apps/worker/test/alias-lists.test.ts` that draining the migration's
+  `aliases@040` request appends "N entrants' totals changed." to that contest's changelog entry,
+  and that a final contest has neither.
+
+**Checkpoint**: lists follow the person; the deploy re-score is shown publicly.
+
+## Phase 7: Polish and cross-cutting
+
+- [ ] T048 [P] Write `docs/decisions/0043-approved-callsigns-are-one-identity.md`: an account's
+  approved callsigns sign in and count on lists; the primary is the one shown; published results
+  keep their callsign; why (licence upgrades); alternatives (primary-only lists, new accounts).
+- [ ] T049 [P] Write `tests/e2e/primary-callsign.spec.ts`: register, approve an alias, switch from
+  the account page, check the board and entrant page within 60 s, sign out and in under the old
+  callsign, open the old entrant link and land on the new one; an organiser switches back with a
+  reason and the entrant sees the notice; axe on the account and organiser account pages; at phone
+  and desktop widths.
+- [ ] T050 [P] Docs: `docs/OPERATIONS.md` (switching a primary, the CLI, what the entrant sees, the
+  deploy re-score), a note on User Story 5 in `specs/004-entrants-and-entry/spec.md` that 040 adds
+  the switch, alias sign-in and alias list matching, and FR-001 to FR-020 and SC-001 to SC-009 in
+  `docs/TRACEABILITY.md` with their tests.
+- [ ] T051 Run `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run bench`,
+  `npm run format:check` and the e2e shards (`npm run test:e2e -- --shard=N/4`, on a free
+  `WA_E2E_PORT`). Each must pass. Note any flaky test separately, rather than retrying it until it
+  passes.
+- [ ] T052 Open the Worked All pull request, linking the spec, ADR-0043 and the kit release. Its
+  description needs a Rollback section (plan.md). Ask the owner before merging, because merging
+  deploys. After the deploy, run the live checks in quickstart.md and report what `doctor` shows.
+
+## Dependencies
+
+```text
+Setup (T001-T002)
+  └─ Phase 2a kit (T003-T006, owner pushes tag)
+       └─ Phase 2b (T007-T012)
+            ├─ US1 (T013-T017)  MVP
+            │    ├─ US2 (T018-T025)   uses switchPrimary
+            │    └─ US3 (T026-T041)   tests switch first; its sub-groups are independent
+            └─ US4 (T042-T047)        needs only Phase 2
+                 └─ Polish (T048-T052) after all stories
+```
+
+Within each story, tests come before the code that makes them pass.
+
+## Parallel examples
+
+- **Phase 2b**: T008 (migration test), T010 (callsign helpers) and T012 (audit action) together.
+- **US1**: T013 (Worker tests) and T016 (web tests) together.
+- **US2**: T018, T020, T022 and T024 together; then T019, T021, T023 and T025.
+- **US3**: T026, T028, T030, T033, T035, T038 and T040 together, one per sub-group.
+- **US4**: T042 and T043 together.
+- **US1 and US4** can run side by side after Phase 2: they touch different files.
+
+## Implementation strategy
+
+1. **Kit first**: T003-T006. Nothing in Worked All can sign in by alias until the owner pushes the
+   tag.
+2. **MVP**: Phase 2b and US1. An entrant can switch, and it shows. On its own this would still sign
+   the entrant in under the new callsign only, so do not ship US1 without US3's sign-in tasks.
+3. **Then** US2, US3 and US4, in any order; US3 and US4 can be split between two people.
+4. **One pull request** for Worked All at the end (T052): the migration and the list change go out
+   together, so the deploy re-score matches the code.
