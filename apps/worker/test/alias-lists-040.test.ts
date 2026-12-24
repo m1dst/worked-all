@@ -27,6 +27,8 @@ beforeEach(async () => {
   await db().prepare("UPDATE contests SET status = 'judging' WHERE id = ?1").bind(was2023.id).run();
   await db().prepare('DELETE FROM changelog_entries').run();
   await db().prepare('DELETE FROM rescore_requests').run();
+  // resetDb marks the one-off done, as production is after the deploy; these tests run it.
+  await db().prepare('DELETE FROM settings WHERE key = ?1').bind(ALIAS_LISTS_SETTING).run();
 });
 
 describe('queueAliasListRescore', () => {
