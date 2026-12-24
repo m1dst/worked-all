@@ -395,7 +395,7 @@ run.
   error" in the amend spec (passed 38/38 on the next run); the full `npm run bench` run missed
   6 CPU limits by about 2x, including the untouched rules engine, while the scoring and sync
   benches pass alone on both main and this branch, so it was machine load.
-- [ ] T043 Open the release B pull request, linking release A, ADR-0041 and this spec. Ask the owner
+- [X] T043 Open the release B pull request, linking release A, ADR-0041 and this spec. Ask the owner
   before merging, because merging deploys. After the deploy, run the live checks in quickstart.md
   and report what `doctor` shows.
 
