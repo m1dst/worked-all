@@ -72,7 +72,12 @@ test('Accounts: list, search, one account, suspend and restore, safeguards and d
   // §2 One account.
   await table.getByRole('link', { name: member }).click();
   await expect(page.getByRole('heading', { level: 1, name: member })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Aliases' }).getByText(alias)).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Aliases' })
+      .getByRole('listitem')
+      .filter({ hasText: `${alias} (approved)` }),
+  ).toBeVisible();
 
   // §3 Suspend: the member, signed in elsewhere, is signed out and can't sign in; then restore.
   expect(await meStatus(memberPage)).toBe(200);

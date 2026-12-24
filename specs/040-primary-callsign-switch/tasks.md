@@ -350,23 +350,28 @@ Done notes (US4):
   the entrant (`playerId`, `callsign`, `aliases`), and `listContext` takes that order.
 - `scripts/admin/preview.ts` also calls the list functions and was updated; a log file's station
   has no account, so only its own callsign counts.
-- Found, not fixed (predates 040): the Worker loads only the lists a rule names with `inList` or
-  `list`, so a `notInList` rule never sees its list and always passes. No preset uses `notInList`.
-  The `notInList` case in T042 is checked at the engine level.
+- Found during US4 and fixed in the polish phase (it predates 040): the Worker loaded only the lists
+  a rule names with `inList` or `list`, so a `notInList` rule never saw its list and always passed.
+  `listsUsed` (`packages/refdata/src/contest.ts`) and the entrant's list walk
+  (`packages/refdata/src/entrant.ts`) now include `notInList`; a list named only by `notInList`
+  never gives a group. Tested in `packages/refdata/test/unit/not-in-list.test.ts` and
+  `apps/worker/test/not-in-list.test.ts`, and the T042 case now runs the full path. No preset uses
+  `notInList`, so no stored score changes. A contest already registered with a QSO-level `notInList`
+  picks up the list's version when it is next registered or amended.
 
 **Checkpoint**: lists follow the person; the deploy re-score is shown publicly.
 
 ## Phase 7: Polish and cross-cutting
 
-- [ ] T048 [P] Write `docs/decisions/0043-approved-callsigns-are-one-identity.md`: an account's
+- [X] T048 [P] Write `docs/decisions/0043-approved-callsigns-are-one-identity.md`: an account's
   approved callsigns sign in and count on lists; the primary is the one shown; published results
   keep their callsign; why (licence upgrades); alternatives (primary-only lists, new accounts).
-- [ ] T049 [P] Write `tests/e2e/primary-callsign.spec.ts`: register, approve an alias, switch from
+- [X] T049 [P] Write `tests/e2e/primary-callsign.spec.ts`: register, approve an alias, switch from
   the account page, check the board and entrant page within 60 s, sign out and in under the old
   callsign, open the old entrant link and land on the new one; an organiser switches back with a
   reason and the entrant sees the notice; axe on the account and organiser account pages; at phone
   and desktop widths.
-- [ ] T050 [P] Docs: `docs/OPERATIONS.md` (switching a primary, the CLI, what the entrant sees, the
+- [X] T050 [P] Docs: `docs/OPERATIONS.md` (switching a primary, the CLI, what the entrant sees, the
   deploy re-score), a note on User Story 5 in `specs/004-entrants-and-entry/spec.md` that 040 adds
   the switch, alias sign-in and alias list matching, and FR-001 to FR-020 and SC-001 to SC-009 in
   `docs/TRACEABILITY.md` with their tests.

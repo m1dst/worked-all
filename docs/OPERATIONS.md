@@ -486,6 +486,37 @@ any organiser's, so remove the role first on the organiser page. Every suspend, 
 leaves a notice on the organiser page; one made in the site also emails the organisers, and one
 made on the command line reads "… from the command line" and sends no email (ADR-0042).
 
+### A member wants another of their callsigns shown (040)
+
+Usually after a licence upgrade: they registered as 2E0WHQ, M9WHQ is an approved alias, and they
+want M9WHQ on the boards. They can do it themselves on their account page ("Make this my main
+callsign"), once a day. To do it for them, in the site: Organisers, then Accounts. Open the account
+(either callsign finds it) and choose "Make main callsign" beside the alias, with a reason. Or on
+the command line:
+
+```text
+npm run admin -- aliases primary 2E0WHQ M9WHQ --reason "Licence upgrade, asked by email" --env remote
+```
+
+The callsign must already be an approved alias; approve it first if not. What happens:
+
+- The boards, their entrant page and Year on the Air show the new callsign within a minute. The
+  old entrant link redirects. Published results keep the callsign they were published with.
+- The old callsign becomes an approved alias. Both sign in with the same key, and list entries
+  under either count, so they stay eligible and in the same group.
+- Their open contests are re-scored. Re-uploading the same log doesn't count contacts twice.
+- When an organiser makes the change, the member sees a notice on their account page until they
+  dismiss it, and the organisers get an email (from the site) and a notice. Organisers have no
+  daily limit.
+
+To undo it, switch back the same way. `entrants show` finds an account by any of its callsigns
+and shows its main callsign.
+
+**After the 040 deploy, once:** the first scheduled run re-scores every open, closed or judging
+contest, because club lists now count approved aliases. Each contest's changelog says so and,
+once the re-score finishes, how many entrants' totals changed. Draft and final contests aren't
+touched. It doesn't repeat (setting `scoring.alias-lists-040`).
+
 ### A member asks to be removed from past results
 
 For a table in the archive (results from before this site):

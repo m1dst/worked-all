@@ -1150,3 +1150,46 @@ measured by `apps/worker/bench/runner-capacity.bench-test.ts`, and the journey e
 | SC-006 other jobs are not held up | `qrz/job.test.ts` (T037) | covered |
 | SC-007 no new step for a fresh fork or an update | `product.node.test.ts` | covered; Cloudflare check pending (T036) |
 | SC-008 at most 20% of the day's requests | `RUNNER_DAILY_INVOCATIONS` (20,000 of 100,000); `scoring-runner.test.ts` (the cap) | covered |
+
+## 040 switching the primary callsign to an alias
+
+ADR-0043 records the decision. The switch is tested in `apps/worker/test/primary-switch.test.ts`
+(the service, `POST /me/primary`, the organiser route and the notice), the site in
+`apps/web/src/pages/account.test.tsx` and `apps/web/src/organiser/account.test.tsx`, and the
+command line in `scripts/entrants/aliases.test.ts`. Sign-in is tested in
+`apps/worker/test/alias-sign-in.test.ts` (kit v0.12.0's own tests cover `signInWithAliases`), list
+matching in `apps/worker/test/alias-lists.test.ts` and the deploy re-score in
+`apps/worker/test/alias-lists-040.test.ts`. The journey end to end is `tests/e2e/primary-callsign.spec.ts`.
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 the entrant switches from the account page, after confirming | `account.test.tsx` (040: making another callsign the main one); `primary-callsign.spec.ts` | covered |
+| FR-002 an organiser switches, site and CLI, with a reason | `primary-switch.test.ts` (organiser route, reason required); `organiser/account.test.tsx`; `aliases.test.ts` (`aliases primary`) | covered |
+| FR-003 alias and old primary swap together | `primary-switch.test.ts` (in one go; a revoked row holding the old primary) | covered |
+| FR-004 only approved aliases | `primary-switch.test.ts` (refuses anything else, changes nothing) | covered |
+| FR-005 audited with who, when, old, new and reason | `primary-switch.test.ts` (audit row; alias request row from the switch) | covered |
+| FR-006 the new primary shows everywhere live within a minute | `primary-switch.test.ts` (scores version bumped); `alias-links.test.ts` (Year on the Air ETag); `primary-callsign.spec.ts` (board within 60 s) | covered |
+| FR-007 published results keep their callsign | `public/results-switch.test.ts` (rows and adjustments) | covered |
+| FR-008 open contests re-scored; contacts under either callsign count | `primary-switch.test.ts` (entrant re-score queued); `fingerprint-switch.test.ts` | covered |
+| FR-009 lists count any approved callsign; group order; revoke and approve re-score | `alias-lists.test.ts`; `rescore-scan.test.ts` (alias approval queues a job) | covered |
+| FR-009a the deploy re-score, with a public changelog count | `alias-lists-040.test.ts` | covered |
+| FR-010 sessions survive; the remembered sign-in follows | `primary-switch.test.ts` (session stays valid); `alias-sign-in.test.ts`; `app-state.test.tsx` (remembered key relabelled) | covered |
+| FR-011 any approved callsign signs in; others get the wrong-key message; recovery | `alias-sign-in.test.ts` | covered |
+| FR-012 QRZ links keep working, no key re-entered | `fingerprint.test.ts`; `qrz/device-keys.test.ts` (keys kept under the registered callsign) | covered |
+| FR-013 entrant page and avatar links under any callsign | `alias-links.test.ts`; `entrant.test.tsx` (follows the redirect); `primary-callsign.spec.ts` | covered |
+| FR-014 history and export include earlier callsigns | `held-history.test.ts` | covered |
+| FR-015 the entrant is told after an organiser's switch | `primary-switch.test.ts` (the account notice); `account.test.tsx`; `primary-callsign.spec.ts` | covered |
+| FR-016 once a day for the entrant, no limit for organisers | `primary-switch.test.ts` (FR-016); `account.test.tsx` (SWITCH_TOO_SOON) | covered |
+| FR-017 fails whole when something changed at the same moment | `primary-switch.test.ts` (FR-017) | covered |
+| FR-018 re-uploads don't count twice | `fingerprint-switch.test.ts`; `fingerprint.test.ts` (the browser's preview) | covered |
+| FR-019 nothing logged includes keys, tokens or cookies | `primary-switch.test.ts` (logs no key, token or cookie) | covered |
+| FR-020 accessible and responsive | `primary-callsign.spec.ts` (axe on the account and organiser account pages, desktop and phone) | covered |
+| SC-001 switch in at most 3 steps | `primary-callsign.spec.ts` (button, confirm, done) | covered |
+| SC-002 shows within a minute | `primary-callsign.spec.ts` | covered |
+| SC-003 counted contacts still count | `fingerprint-switch.test.ts`; `alias-lists.test.ts` (rebuild equals stored results after a switch) | covered |
+| SC-004 no published result changes | `public/results-switch.test.ts` | covered |
+| SC-005 stays signed in; remembered devices sign in | `primary-switch.test.ts`; `app-state.test.tsx` | covered |
+| SC-006 old links reach the entrant | `alias-links.test.ts`; `primary-callsign.spec.ts` | covered |
+| SC-007 every switch audited | `primary-switch.test.ts`; `aliases.test.ts` | covered |
+| SC-008 no eligibility or group change from a switch | `alias-lists.test.ts` (a switch keeps the entrant eligible and in the same group) | covered |
+| SC-009 any approved callsign signs in first time; never a revoked one | `alias-sign-in.test.ts` | covered |

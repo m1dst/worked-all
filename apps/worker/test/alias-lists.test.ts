@@ -75,11 +75,8 @@ describe('lists count any approved callsign', () => {
     const id = await account('M0XYZ', ['G4XYZ']);
     expect(await membership(id)).toMatchObject({ lists: ['members'], eligible: true });
 
-    // notInList: the engine reads the same `lists`, so an alias on members fails "not a member". (The
-    // Worker loads only lists named by inList/list, a gap that predates 040; this checks the engine side.)
     const notMembers = { ...WAE, entry: { ...WAE.entry, entrants: { callsign: { notInList: 'members' } } } } as Contest;
-    const ctx = { entrantId: String(id), callsign: 'M0XYZ', aliases: ['G4XYZ'], group: null, declarations: {}, lists: ['members'], firstUploadAt: null };
-    expect(checkEntry(notMembers, ctx, {}).eligible).toBe(false);
+    expect(await membership(id, notMembers)).toMatchObject({ lists: ['members'], eligible: false });
 
     // Entering as the entrant checks the rule.
     const r = await enter(db(), { contestId: 'wae-2027', entrant: { playerId: id, callsign: 'M0XYZ' }, actor: { kind: 'entrant', playerId: id }, now: NOW });

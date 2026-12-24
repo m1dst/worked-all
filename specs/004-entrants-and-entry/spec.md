@@ -206,6 +206,11 @@ context for scoring; revoke it and check the reverse.
    under it stop counting for the entrant from the next re-score, and the callsign can be
    registered again.
 
+**Later change (040, 2026-12-24)**: the entrant or an organiser can make an approved alias the
+primary callsign; the old primary becomes an approved alias. Every approved callsign signs in with
+the account's one key, and a list entry under any approved callsign counts for eligibility and
+group. See [040](../040-primary-callsign-switch/spec.md) and ADR-0043.
+
 ---
 
 ### User Story 6 - The organiser manages entrants (Priority: P3)

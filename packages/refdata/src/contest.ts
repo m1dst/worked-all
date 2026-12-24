@@ -6,7 +6,7 @@ export function listsUsed(contest: Contest): string[] {
   const found = new Set<string>();
   const walk = (v: unknown, key: string | null) => {
     if (typeof v === 'string') {
-      if (key === 'inList' || key === 'list') found.add(v);
+      if (key === 'inList' || key === 'notInList' || key === 'list') found.add(v);
     } else if (Array.isArray(v)) {
       for (const x of v) walk(x, null);
     } else if (v && typeof v === 'object') {

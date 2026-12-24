@@ -4,7 +4,6 @@ import { matchPath, RouterProvider, useRouter } from '@sdarc/radio-kit/web';
 import { LazyRoute } from './frame/LazyBoundary.js';
 import { Layout } from './frame/Layout.js';
 import { AppStateProvider, useApp } from './lib/app-state.js';
-import { Account } from './pages/Account.js';
 import { Enter } from './pages/Enter.js';
 import { Home } from './pages/Home.js';
 import { Verify } from './pages/Certificate.js';
@@ -41,6 +40,8 @@ const Accounts = lazy(() => import('./organiser/Accounts.js'));
 const OrganiserAccount = lazy(() => import('./organiser/Account.js'));
 // The certificates (artwork, world map, QR encoder) load as their own chunk.
 const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => ({ default: m.Certificate })));
+// 040: the account page (signed-in entrants only) loads as its own chunk, keeping the main chunk in budget.
+const Account = lazy(() => import('./pages/Account.js').then((m) => ({ default: m.Account })));
 // The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
 const Upload = lazy(() => import('./pages/Upload.js').then((m) => ({ default: m.Upload })));
 // 029: Year on the Air (the story player and its cards) loads as its own chunk.
@@ -197,7 +198,11 @@ function Routes() {
     case '/recover':
       return <Recover />;
     case '/account':
-      return <Account />;
+      return (
+        <LazyRoute fallback={<p role="status">Loading your account…</p>}>
+          <Account />
+        </LazyRoute>
+      );
     case '/upload':
       return (
         <LazyRoute fallback={<p role="status">Loading the upload page…</p>}>
