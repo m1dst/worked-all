@@ -5,6 +5,7 @@
  */
 import { isoUtc } from '@sdarc/radio-kit/ham';
 import { entrySummaries } from '../entries/store.js';
+import { resolveAccount } from './callsigns.js';
 import type { PlayerStatus } from './moderation.js';
 
 export const PAGE_SIZE = 50;
@@ -79,7 +80,16 @@ export async function listAccounts(db: D1Database, input: { q: string; status: P
 // ── one account (US2) ──────────────────────────────────────────────────────────────────────
 
 /** The audit actions an account's history shows (research R6). */
-export const HISTORY_ACTIONS = ['entrant.suspend', 'entrant.restore', 'entrant.delete', 'recovery.issue', 'organiser.grant', 'organiser.remove'] as const;
+export const HISTORY_ACTIONS = [
+  'entrant.suspend',
+  'entrant.restore',
+  'entrant.delete',
+  'recovery.issue',
+  'organiser.grant',
+  'organiser.remove',
+  // 040: a primary callsign switch
+  'entrant.primary',
+] as const;
 const HISTORY_LIMIT = 50;
 
 export type ActionRefusal = 'self' | 'target_organiser' | 'not_active' | 'not_suspended' | 'already_deleted';
@@ -129,11 +139,10 @@ export async function deletionPreview(db: D1Database, playerId: number) {
 }
 
 export async function accountDetail(db: D1Database, callsign: string, viewer: { playerId: number }, now: number) {
-  const p = await db
-    .prepare('SELECT id, callsign, status, created_at FROM players WHERE callsign = ?1')
-    .bind(callsign.trim().toUpperCase())
-    .first<{ id: number; callsign: string; status: PlayerStatus; created_at: number }>();
-  if (!p) return null;
+  // 040: the primary or an approved alias finds the account; the page shows the primary.
+  const found = await resolveAccount(db, callsign);
+  if (!found) return null;
+  const p = { id: found.id, callsign: found.callsign, status: found.status as PlayerStatus, created_at: found.createdAt };
   const [organiser, sessions, aliases, requests, entries, uploads, history, deletion] = await Promise.all([
     db.prepare('SELECT 1 AS x FROM organisers WHERE player_id = ?1').bind(p.id).first(),
     db

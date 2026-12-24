@@ -121,19 +121,30 @@ references are to the code as of `main` at 6384398 (2026-12-24).
 
 ## R6. The first deploy re-scores live contests, with a changelog count
 
-- **Decision**: migration 0026 inserts, for each contest in status `open`, `closed` or `judging`:
+- **Decision**: a one-off step in the scheduled run, `queueAliasListRescore` in
+  `apps/worker/src/scoring/alias-lists-040.ts`, called from `runRefdataJobs` before scoring is
+  checked. Unless the setting `scoring.alias-lists-040` exists, it writes, in one batch, for each
+  contest in status `open`, `closed` or `judging`:
   - a `changelog_entries` row, kind `list`, text "Club lists now also count an entrant's approved
     other callsigns.", `detail_json` `{"version": "aliases@040"}`;
   - a `rescore_requests` row, kind `list`, `detail_json` `{"list": "aliases", "revision": "040"}`,
-    with no `values`, so the scan queues every entry of the contest (`rescore-scan.ts:98-107`).
+    with no `values`, so the scan queues every entry of the contest (`rescore-scan.ts:98-107`);
+  - the setting, so it never runs again.
 
-  When the request completes, `completeRequests` (`rescore-scan.ts:236-250`) finds the changelog
+  When a request completes, `completeRequests` (`rescore-scan.ts:236-250`) finds the changelog
   entry by `list@revision` and appends "N entrants' totals changed."
 - **Rationale**: FR-009a and Principle V want the change shown publicly. This reuses the existing
   list path with no new kind. The runner (039) drains it within minutes. Final contests are not
-  touched. Migration 0002 already queued requests this way.
-- **Alternatives**: an admin command run after deploy (easy to forget); per-player requests for
-  players with aliases only (narrower, but no changelog entry).
+  touched. Once done it costs one settings read per run (it can share `scoringDueAndSwitch`'s query).
+- **Not in the migration**: restore (radio-kit `ops/restore.ts`) applies migrations newer than the
+  backup and then checks every table's row count against the backup. A migration that adds rows to
+  existing tables would make restoring any pre-040 backup report differences (found in T007's run:
+  `backup.node.test.ts`). With the setting, restoring a backup taken after the step keeps the
+  setting and does not repeat it; restoring an older one repeats it once, which is right for that
+  data.
+- **Alternatives**: rows inserted by migration 0026 (breaks restore verification, above); an admin
+  command run after deploy (easy to forget); per-player requests for players with aliases only
+  (narrower, but no changelog entry).
 
 ## R7. Links under an old callsign reach the entrant
 

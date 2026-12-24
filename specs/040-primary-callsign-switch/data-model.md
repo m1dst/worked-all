@@ -1,7 +1,7 @@
 # Data model: Switching the primary callsign to an alias
 
-Migration **`0026_primary_callsign.sql`**. It is additive: two new tables, a backfill, and queued
-re-scores. The kit's tables (`players`, `player_aliases`, …) are not altered: they are adopted
+Migration **`0026_primary_callsign.sql`**. It is additive: two new tables and a backfill. It adds no
+rows to existing tables, so restoring an older backup still verifies (research R6). The kit's tables (`players`, `player_aliases`, …) are not altered: they are adopted
 exactly (spec 004, research R5), so the new per-player state has its own table.
 
 ## New: `player_identity`
@@ -37,14 +37,17 @@ What an organiser did to the entrant's account that the entrant should see. Mode
 - Written only when an organiser switches the primary (FR-015). A later switch replaces the row.
 - Deleted when the entrant dismisses it.
 
-## Queued at migration time (research R6)
+## Queued once by the scheduled run (research R6)
 
-For each contest with `status IN ('open', 'closed', 'judging')`:
+Not in the migration. `queueAliasListRescore`, unless the setting `scoring.alias-lists-040` exists,
+writes for each contest with `status IN ('open', 'closed', 'judging')`:
 
 - `changelog_entries`: `kind 'list'`, text "Club lists now also count an entrant's approved other
-  callsigns.", `detail_json {"version": "aliases@040"}`, `at` = migration time.
+  callsigns.", `detail_json {"version": "aliases@040"}`, `at` = now.
 - `rescore_requests`: `kind 'list'`, `detail_json {"list": "aliases", "revision": "040"}`, no
   `values`.
+
+and then `settings ('scoring.alias-lists-040', '{"at": <now>, "contests": <n>}')`, all in one batch.
 
 ## Changed rows in a switch (research R3)
 

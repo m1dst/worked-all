@@ -13,6 +13,7 @@ import { auth } from '../identity.js';
 import { actorPhrase, addNoticeStmt, isOrganiser, refuse, type NoticeKind } from '../organisers/role.js';
 import { deletionPreview } from './accounts.js';
 import { deleteAccountStmts } from './deletion.js';
+import { resolveAccount } from './callsigns.js';
 import { bumpPlayerContestsStmt } from '../public/versions.js';
 
 export type PlayerStatus = 'active' | 'suspended' | 'deleted';
@@ -35,12 +36,12 @@ const PRECONDITION_FAILED = /malformed JSON/i;
 
 export const NOTICE_MAX = 300;
 
-/** The account with this callsign, or 404. */
+/** The account whose primary or approved alias is this callsign (040), or 404. */
 export async function findAccount(db: D1Database, callsign: string): Promise<AccountRow> {
   const call = callsign.trim().toUpperCase();
-  const p = await db.prepare('SELECT id, callsign, status FROM players WHERE callsign = ?1').bind(call).first<AccountRow>();
+  const p = await resolveAccount(db, call);
   if (!p) throw codes.fail('NOT_FOUND', `No account has the callsign ${call}.`);
-  return p;
+  return { id: p.id, callsign: p.callsign, status: p.status };
 }
 
 /** Aborts the batch it heads unless the account meets `pre` when the batch runs (research R3). */

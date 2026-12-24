@@ -29,9 +29,9 @@ G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/wor
 
 ## Phase 1: Setup
 
-- [ ] T001 Check `git status` is clean in Worked All on `040-primary-callsign-switch`, rebased onto
+- [X] T001 Check `git status` is clean in Worked All on `040-primary-callsign-switch`, rebased onto
   `main`, and clean in `radio-kit` on its default branch at v0.11.1 (`git describe --tags`).
-- [ ] T002 [P] Check numbering: `ls migrations`, `ls docs/decisions`, `git branch -a` and
+- [X] T002 [P] Check numbering: `ls migrations`, `ls docs/decisions`, `git branch -a` and
   `gh pr list`. If anything has taken `0026_*` or ADR-0043, use the next free numbers here, in
   plan.md and in data-model.md. `npm run check:migrations` must pass later.
 
@@ -39,7 +39,7 @@ G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/wor
 
 ### 2a. radio-kit v0.12.0 (contract kit-auth.md, research R1)
 
-- [ ] T003 In `radio-kit/test/auth/` (next to the existing auth tests), write failing tests:
+- [X] T003 In `radio-kit/src/auth/auth.test.ts` (the existing auth tests), write failing tests:
   - with `signInWithAliases: true`, login and recovery under an approved alias succeed, and the
     session's principal has `callsign` = the primary and `aliases` = the approved aliases;
   - a revoked alias, an unknown callsign and a wrong key give the identical `INVALID_CREDENTIALS`
@@ -47,7 +47,7 @@ G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/wor
   - with the flag off or missing, an approved alias fails as today;
   - registration still refuses a callsign held as an approved alias;
   - audit facts for an alias login carry the primary.
-- [ ] T004 In `radio-kit/src/auth/auth.ts`:
+- [X] T004 In `radio-kit/src/auth/auth.ts`:
   - add `signInWithAliases?: boolean` to `AuthPolicy` (default false);
   - when on, `SELECT_LIVE_KEY` and the recovery query match `p.callsign = ?1 OR p.id = (SELECT
     player_id FROM player_aliases WHERE callsign = ?1 AND status = 'approved')` and return `p.id`
@@ -56,26 +56,27 @@ G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/wor
     the new player's id after its insert;
   - audit facts use the primary.
   T003 passes; the kit's other tests still pass.
-- [ ] T005 In `radio-kit`: bump `package.json` to 0.12.0, add a `CHANGELOG.md` entry for v0.12.0
+- [X] T005 In `radio-kit`: bump `package.json` to 0.12.0, add a `CHANGELOG.md` entry for v0.12.0
   (the flag, default off; sessions and principals by player id), and document the flag where
   `AuthPolicy` is described in `README.md`.
-- [ ] T006 In `radio-kit`: run `npm run release:check`. Commit, push, and ask the owner to push
+- [X] T006 In `radio-kit`: run `npm run release:check`. Commit, push, and ask the owner to push
   tag `v0.12.0` (ADR-0020). Wait for the tag before T007.
+  Done 2026-12-24: `release:check` passed (626 tests); m1dst/radio-kit#14 merged (9f52429) and
+  tag `v0.12.0` pushed with the owner's approval.
 
 ### 2b. Worked All adopts the kit, and the migration
 
-- [ ] T007 In Worked All: `npm run kit:switch -- --tag v0.12.0`, then `npm run check:kit-pin`,
+- [X] T007 In Worked All: `npm run kit:switch -- --tag v0.12.0`, then `npm run check:kit-pin`,
   `npm run typecheck` and `npm test`. Everything passes with the flag still off.
-- [ ] T008 [P] Write failing `apps/worker/test/migration-0026.test.ts`:
+- [X] T008 [P] Write failing `apps/worker/test/migration-0026.test.ts`:
   - `player_identity` has one row per existing player, with `fingerprint_callsign` = that
-    player's `players.callsign` and `primary_changed_at` NULL;
+    player's `players.callsign` and `primary_changed_at` NULL; it checks the callsign's length and
+    goes with the player;
   - `account_notices` exists and rejects a `kind` other than `'primary-switched'`, a `reason` of 0
     or 301 characters and a `detail_json` over 200 characters;
-  - for each contest with `status IN ('open', 'closed', 'judging')` there is one
-    `changelog_entries` row (kind `list`, `detail_json` `$.version` = `aliases@040`) and one
-    `rescore_requests` row (kind `list`, `detail_json` `{"list":"aliases","revision":"040"}`, no
-    `values`); none for `draft` or `final` contests.
-- [ ] T009 Write `migrations/0026_primary_callsign.sql` per data-model.md, with the header comment
+  - it adds no rows to existing tables (no `rescore_requests`, no `changelog_entries`), so a
+    restore of an older backup still verifies (research R6).
+- [X] T009 Write `migrations/0026_primary_callsign.sql` per data-model.md, with the header comment
   and a rollback note ("forward-only; reverting the code leaves these tables unused"):
   - `player_identity (player_id INTEGER PRIMARY KEY REFERENCES players (id) ON DELETE CASCADE,
     fingerprint_callsign TEXT NOT NULL CHECK (length(fingerprint_callsign) BETWEEN 3 AND 20),
@@ -83,21 +84,21 @@ G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/wor
   - `account_notices (player_id INTEGER PRIMARY KEY REFERENCES players (id) ON DELETE CASCADE,
     kind TEXT NOT NULL CHECK (kind IN ('primary-switched')), detail_json TEXT NOT NULL CHECK
     (length(detail_json) <= 200), reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 300),
-    at INTEGER NOT NULL)`;
-  - the changelog entry and re-score request per live contest, text "Club lists now also count an
-    entrant's approved other callsigns.".
-  Add it to `apps/worker/wrangler.test.jsonc` migrations if the test pool lists them. T008 passes;
-  `npm run check:migrations` passes.
-- [ ] T010 [P] Write failing tests, then add `accountCallsigns(db, playerId)` in
+    at INTEGER NOT NULL)`.
+  Add both tables to `TABLES` in `apps/worker/test/helpers.ts`. T008 passes;
+  `npm run check:migrations` passes; the backup and restore node tests pass.
+- [X] T010 [P] Write failing tests, then add `accountCallsigns(db, playerId)` in
   `apps/worker/src/entrants/callsigns.ts` [new]: returns `{primary, approved: string[] (sorted),
   held: string[]}`, where `held` is every callsign the account has had (primary, `player_aliases`
   of any status, `alias_requests`). Also `resolveAccount(db, callsign)`: the player for a primary
   or an approved alias, or null. Tests in `apps/worker/test/account-callsigns.test.ts`.
-- [ ] T011 Use `resolveAccount` in `findAccount` (`apps/worker/src/entrants/moderation.ts:39-44`)
+- [X] T011 Use `resolveAccount` in `findAccount` (`apps/worker/src/entrants/moderation.ts:39-44`)
   and `accountDetail` (`apps/worker/src/entrants/accounts.ts:133-136`), so organiser account
   routes and the CLI find an account under an approved alias. Extend
-  `apps/worker/test/account.test.ts` first.
-- [ ] T012 [P] Add `'entrant.primary'` to the audit actions in `apps/worker/src/refdata/audit.ts`
+  `apps/worker/test/organisers/accounts.test.ts` first (where the organiser account routes are
+  tested). Done: `resolveAccount` also returns `createdAt`, so the account page stays within its
+  12-query budget.
+- [X] T012 [P] Add `'entrant.primary'` to the audit actions in `apps/worker/src/refdata/audit.ts`
   and to `HISTORY_ACTIONS` in `apps/worker/src/entrants/accounts.ts`.
 
 **Checkpoint**: the kit is on v0.12.0, migration 0026 is in, accounts resolve by alias.
@@ -308,9 +309,16 @@ working.
   `apps/worker/src/scoring/snapshot.ts` (`:46`, `:118`), and `buildContext` in `context.ts`.
 - [ ] T046 [US4] In `apps/worker/src/scoring/rescore-scan.ts` (own-call branch near `:163`), also
   match entrants whose approved aliases are among the changed values. T042 and T043 pass.
-- [ ] T047 [US4] Add a test in `apps/worker/test/alias-lists.test.ts` that draining the migration's
-  `aliases@040` request appends "N entrants' totals changed." to that contest's changelog entry,
-  and that a final contest has neither.
+- [ ] T047 [US4] Write failing tests in `apps/worker/test/alias-lists-040.test.ts`, then add
+  `queueAliasListRescore(db, now)` in `apps/worker/src/scoring/alias-lists-040.ts` [new] and call it
+  in `runRefdataJobs` (`apps/worker/src/refdata/jobs.ts`) before `scoringDueAndSwitch` (research R6):
+  - with no setting `scoring.alias-lists-040`, one batch writes, per contest with `status IN
+    ('open', 'closed', 'judging')`, a `changelog_entries` row (kind `list`, text "Club lists now
+    also count an entrant's approved other callsigns.", `detail_json {"version":"aliases@040"}`)
+    and a `rescore_requests` row (kind `list`, `detail_json {"list":"aliases","revision":"040"}`,
+    no `values`), and the setting; none for `draft` or `final` contests;
+  - with the setting present it writes nothing, and costs one read;
+  - draining the request appends "N entrants' totals changed." to that contest's changelog entry.
 
 **Checkpoint**: lists follow the person; the deploy re-score is shown publicly.
 

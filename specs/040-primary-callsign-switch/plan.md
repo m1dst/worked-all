@@ -38,10 +38,12 @@ counts.
 **Storage**: D1 migration `0026_primary_callsign.sql` ([data-model.md](data-model.md)). It:
 
 - adds `player_identity` (the fingerprint callsign and the last switch time) and backfills it;
-- adds `account_notices`;
-- queues one `list` re-score and one changelog entry per contest that can still change.
+- adds `account_notices`.
 
-The kit's tables are not altered.
+It adds no rows to existing tables, so restoring an older backup still verifies. The deploy re-score
+(one `list` request and changelog entry per contest that can still change) is queued once by the
+scheduled run, guarded by the setting `scoring.alias-lists-040` (R6). The kit's tables are not
+altered.
 
 **Testing**:
 
@@ -121,7 +123,9 @@ radio-kit (separate repo, v0.12.0):
   src/auth/auth.ts (+ tests)                  # signInWithAliases; session/principal by player id
   CHANGELOG.md, package.json
 
-migrations/0026_primary_callsign.sql         # player_identity, account_notices, deploy re-score
+migrations/0026_primary_callsign.sql         # player_identity (backfilled), account_notices
+apps/worker/src/scoring/alias-lists-040.ts   # queueAliasListRescore: the one-off deploy re-score  [new]
+apps/worker/src/refdata/jobs.ts              # calls it before scoring is checked
 
 apps/worker/src/entrants/primary.ts          # switchPrimary(): guarded batch shared by site and CLI  [new]
 apps/worker/src/entrants/moderation.ts       # findAccount by primary or alias; precondition helper reused
@@ -184,8 +188,8 @@ the entrant route, the organiser route and the CLI, as moderation is. List resol
 
 **Numbering**: migration 0026 and ADR-0043. No open PR claims either (2026-12-24).
 
-**Rollback**: revert the Worked All PR and redeploy. Migration 0026 only adds two tables and queues
-re-scores. Switched primaries stay switched and the old code reads them as normal primaries. Sign-in
+**Rollback**: revert the Worked All PR and redeploy. Migration 0026 only adds two tables; the queued
+re-scores run under whichever code is live. Switched primaries stay switched and the old code reads them as normal primaries. Sign-in
 goes back to primary only. One gap: after a revert, re-uploading a log with no station callsign for
 an account that has switched would fingerprint under the new primary and could count those
 contacts twice. An organiser can switch such an account back with the CLI first. The kit tag needs
@@ -198,4 +202,4 @@ no rollback: the flag defaults off.
 | `player_identity` table | FR-018: fingerprints must not follow the primary; FR-016: the daily limit atomic with the switch | A column on `players` breaks the kit's table contract; re-deriving from history costs reads and the browser cannot do it (R4, R12) |
 | A radio-kit release | FR-011: sign-in by alias | A Worked All wrapper patches kit behaviour locally (Principle VI) |
 | `account_notices` table | FR-015: tell the entrant what an organiser did | No entrant notice exists; `organiser_notices` is for organisers (R8) |
-| Deploy-time re-score in the migration | FR-009a: contests that can still change follow the new list rule, publicly | An admin command after deploy is easy to forget (R6) |
+| A one-off deploy re-score in the scheduled run | FR-009a: contests that can still change follow the new list rule, publicly | Rows inserted by the migration break restore verification of older backups; an admin command after deploy is easy to forget (R6) |

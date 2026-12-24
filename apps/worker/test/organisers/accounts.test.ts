@@ -191,6 +191,19 @@ describe('GET /organiser/accounts/:callsign (US2)', () => {
     expect(r.json.account.callsign).toBe('G4ABC');
   });
 
+  it('040: finds an account under an approved alias, not a revoked one', async () => {
+    const a = await organiser('M0AAA');
+    const id = await seed('G4ABC');
+    await alias(id, 'M9ABC');
+    await alias(id, 'M7ABC', 'revoked');
+    const r = await a.get('/organiser/accounts/m9abc');
+    expect(r.status).toBe(200);
+    expect(r.json.account.callsign).toBe('G4ABC');
+    expect((await a.get('/organiser/accounts/M7ABC')).status).toBe(404);
+    expect(await findAccount(db(), 'm9abc')).toEqual({ id, callsign: 'G4ABC', status: 'active' });
+    await expect(findAccount(db(), 'M7ABC')).rejects.toThrow(/No account/);
+  });
+
   it('shows sign-in, aliases, entries, uploads, history and what deleting would do', async () => {
     const a = await organiser('M0AAA');
     const { id } = await member();
