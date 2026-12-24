@@ -173,7 +173,12 @@ describe('the member page', () => {
   });
 
   it('says so when it is private, or there is nothing to see', async () => {
-    fakeApi({ ...base, 'GET /wrapped/2026/G4OED': () => ({ json: { status: 'private', year: 2026, callsign: 'G4OED' } }) });
+    // A visitor: the owner signed in would watch their own private story (link.test.tsx).
+    fakeApi({
+      ...base,
+      'GET /auth/me': () => ({ json: { authenticated: false, principal: null } }),
+      'GET /wrapped/2026/G4OED': () => ({ json: { status: 'private', year: 2026, callsign: 'G4OED' } }),
+    });
     window.history.pushState(null, '', '/wrapped/2026/G4OED');
     render(<App />);
     expect(await screen.findByRole('heading', { name: "This one's private" })).toBeTruthy();
