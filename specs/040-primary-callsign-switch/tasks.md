@@ -304,7 +304,7 @@ Done notes:
 
 **Independent test**: quickstart.md Local step 7.
 
-- [ ] T042 [P] [US4] Write failing `apps/worker/test/alias-lists.test.ts`:
+- [X] T042 [P] [US4] Write failing `apps/worker/test/alias-lists.test.ts`:
   - after switching 2E0WHQ (on `members`) to M9WHQ (not listed), a re-score keeps the entrant
     eligible and in the same group (`entries.grp` unchanged);
   - M0XYZ (not listed) with approved alias G4XYZ (on `members`) counts as a member for `inList`
@@ -316,21 +316,21 @@ Done notes:
   - after revoking G4XYZ and the re-score, M0XYZ is no longer a member;
   - a list change adding G4XYZ queues a re-score of M0XYZ's account (`rescore-scan`);
   - a requested or rejected alias's list entry does not count.
-- [ ] T043 [P] [US4] Extend the scoring equivalence test (`apps/worker/test/scoring-runner-equivalence.test.ts`
+- [X] T043 [P] [US4] Extend the scoring equivalence test (`apps/worker/test/scoring-runner-equivalence.test.ts`
   or the rebuild tests beside `apps/worker/src/scoring/rebuild.ts`): with aliases on lists, a full
   rebuild equals incremental scoring, byte for byte.
-- [ ] T044 [US4] In `apps/worker/src/entries/context.ts`: `memberPeriodsSql` takes the player id
+- [X] T044 [US4] In `apps/worker/src/entries/context.ts`: `memberPeriodsSql` takes the player id
   and matches the primary or approved aliases; `listsFromRows` takes the primary and sorted
   approved aliases, filters shipped lists on the set, builds `lists` as the union, and picks the
   group by callsign order (primary, then aliases alphabetically), walking lists in the rule's order
   within each callsign (research R5).
-- [ ] T045 [US4] Pass the player to list resolution in every caller:
+- [X] T045 [US4] Pass the player to list resolution in every caller:
   `apps/worker/src/entries/service.ts` (entering, re-run eligibility), `apps/worker/src/http/routes/contests.ts`,
   `apps/worker/src/http/routes/scoring.ts`, `apps/worker/src/rerun/run.ts`,
   `apps/worker/src/scoring/snapshot.ts` (`:46`, `:118`), and `buildContext` in `context.ts`.
-- [ ] T046 [US4] In `apps/worker/src/scoring/rescore-scan.ts` (own-call branch near `:163`), also
+- [X] T046 [US4] In `apps/worker/src/scoring/rescore-scan.ts` (own-call branch near `:163`), also
   match entrants whose approved aliases are among the changed values. T042 and T043 pass.
-- [ ] T047 [US4] Write failing tests in `apps/worker/test/alias-lists-040.test.ts`, then add
+- [X] T047 [US4] Write failing tests in `apps/worker/test/alias-lists-040.test.ts`, then add
   `queueAliasListRescore(db, now)` in `apps/worker/src/scoring/alias-lists-040.ts` [new] and call it
   in `runRefdataJobs` (`apps/worker/src/refdata/jobs.ts`) before `scoringDueAndSwitch` (research R6):
   - with no setting `scoring.alias-lists-040`, one batch writes, per contest with `status IN
@@ -340,6 +340,19 @@ Done notes:
     no `values`), and the setting; none for `draft` or `final` contests;
   - with the setting present it writes nothing, and costs one read;
   - draining the request appends "N entrants' totals changed." to that contest's changelog entry.
+
+Done notes (US4):
+
+- T042 and T043 are both in `alias-lists.test.ts`; T043's check is the last test there (upload,
+  then a switch, a full rebuild equal to the stored results each time). The T047 tests are in
+  `alias-lists-040.test.ts`.
+- `heldInOrder(primary, aliases)` in `entries/context.ts` gives the callsign order; `listsFor` takes
+  the entrant (`playerId`, `callsign`, `aliases`), and `listContext` takes that order.
+- `scripts/admin/preview.ts` also calls the list functions and was updated; a log file's station
+  has no account, so only its own callsign counts.
+- Found, not fixed (predates 040): the Worker loads only the lists a rule names with `inList` or
+  `list`, so a `notInList` rule never sees its list and always passes. No preset uses `notInList`.
+  The `notInList` case in T042 is checked at the engine level.
 
 **Checkpoint**: lists follow the person; the deploy re-score is shown publicly.
 

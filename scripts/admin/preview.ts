@@ -24,7 +24,7 @@ import {
 } from '@worked-all/rules-engine';
 import { getContest, type ContestRow } from '../../apps/worker/src/contests/store.js';
 import { getSeed, type SeedFacts } from '../../apps/worker/src/contests/seed.js';
-import { buildContext, listContext, listsFor } from '../../apps/worker/src/entries/context.js';
+import { buildContext, heldInOrder, listContext, listsFor } from '../../apps/worker/src/entries/context.js';
 import { aliasesOf } from '../../apps/worker/src/entries/store.js';
 import { rankScores, type RankedRow } from '../../apps/worker/src/public/boards.js';
 import { currentListVersion, currentVersionsFor, versionsInForce, type VersionsInForce } from '../../apps/worker/src/refdata/contest-policy.js';
@@ -226,9 +226,10 @@ async function storedEntrants(
       .all<{ player_id: number; callsign: string }>()
   ).results;
   for (const p of people) {
-    const lists = await listsFor(db, contest, p.callsign, now);
-    const group = listContext(contest, lists, p.callsign, now).group;
-    const facts = { playerId: p.player_id, callsign: p.callsign, aliases: await aliasesOf(db, p.player_id), grp: group, declarations: {}, firstUploadAt: null };
+    const aliases = await aliasesOf(db, p.player_id);
+    const lists = await listsFor(db, contest, { playerId: p.player_id, callsign: p.callsign, aliases }, now);
+    const group = listContext(contest, lists, heldInOrder(p.callsign, aliases), now).group;
+    const facts = { playerId: p.player_id, callsign: p.callsign, aliases, grp: group, declarations: {}, firstUploadAt: null };
     const ctx = await buildContext(db, contest, facts, now, cardOpts);
     if (!checkEntry(contest, ctx, lists).eligible) continue;
     out.push({ person: { player_id: p.player_id, callsign: p.callsign, grp: group, declarations_json: '{}', first_upload_at: null }, ctx });
@@ -320,8 +321,8 @@ export async function preview(db: D1Database, contest: Contest, now: number, opt
   }
   for (const [i, file] of (opts.logs ?? []).entries()) {
     const { callsign, contacts: qsos } = logContacts(file, reasons);
-    const lists = await listsFor(db, contest, callsign, now);
-    const group = listContext(contest, lists, callsign, now).group;
+    const lists = await listsFor(db, contest, { playerId: null, callsign, aliases: [] }, now);
+    const group = listContext(contest, lists, [callsign], now).group;
     const ctx = await buildContext(
       db,
       contest,

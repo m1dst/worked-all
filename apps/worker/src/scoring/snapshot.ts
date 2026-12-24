@@ -7,7 +7,7 @@
 import type { Contest, EntrantContext } from '@worked-all/rules-engine';
 import type { ContestRow } from '../contests/store.js';
 import { BingoSeedMissing, drawCard } from '../entries/card.js';
-import { contextFrom, listsFromRows, memberPeriodsSql, type ListPeriodRow } from '../entries/context.js';
+import { contextFrom, heldInOrder, listsFromRows, memberPeriodsSql, type ListPeriodRow } from '../entries/context.js';
 import { listVersionFrom, versionsFrom, type VersionsInForce } from '../refdata/contest-policy.js';
 import { appliedRow, policyRow } from '../refdata/d1-store.js';
 
@@ -45,7 +45,7 @@ export async function loadUploadSnapshot(db: D1Database, player: { playerId: num
       .prepare(`SELECT a.* FROM contest_refdata_applied a JOIN contests c ON c.id = a.contest_id WHERE ${OPEN.replace('?2', '?1')} ORDER BY a.applied_at, a.id`)
       .bind(now),
     db.prepare('SELECT name, revision FROM lists'),
-    db.prepare(memberPeriodsSql).bind(player.callsign, now),
+    db.prepare(memberPeriodsSql).bind(player.callsign, now, player.playerId),
     db.prepare("SELECT callsign FROM player_aliases WHERE player_id = ?1 AND status = 'approved' ORDER BY callsign").bind(player.playerId),
     // 011: Bingo seeds of the open contests and this player's stored cards (cards are deterministic,
     // so a card not yet stored is drawn in memory; the entry path stores it).
@@ -121,7 +121,7 @@ export async function loadUploadSnapshot(db: D1Database, player: { playerId: num
       return contextFrom(
         c.contest,
         { playerId: player.playerId, callsign: player.callsign, aliases: aliasList, grp: e.grp, declarations: e.declarations, firstUploadAt: e.firstUploadAt },
-        listsFromRows(c.contest, memberRows, player.callsign),
+        listsFromRows(c.contest, memberRows, heldInOrder(player.callsign, aliasList)),
         now,
         card,
       );

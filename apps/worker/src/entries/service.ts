@@ -8,7 +8,7 @@ import { checkDeclarationChange, checkEntry, type Contest } from '@worked-all/ru
 import { bumpScoresStmt } from '../public/versions.js';
 import { codes } from '../http/errors.js';
 import { entryOpen, getContest, type LoadedContest } from '../contests/store.js';
-import { buildContext, listContext, listsFor } from './context.js';
+import { buildContext, heldInOrder, listContext, listsFor } from './context.js';
 import { aliasesOf, getEntry, summarise, type EntryRow, type EntrySummary } from './store.js';
 
 export type EntryActor = { kind: 'entrant'; playerId: number } | { kind: 'auto'; playerId: number } | { kind: 'organiser'; name: string };
@@ -158,10 +158,10 @@ export async function enter(
     return { ok: true, created: false, entry: summarise(existing, c.row.title, c.contest, c.row.uploads_close_at, now) };
   }
 
-  const lists = await listsFor(db, c.contest, entrant.callsign, now);
-  const lc = listContext(c.contest, lists, entrant.callsign, now);
+  const aliases = await aliasesOf(db, entrant.playerId);
+  const lists = await listsFor(db, c.contest, { playerId: entrant.playerId, callsign: entrant.callsign, aliases }, now);
+  const lc = listContext(c.contest, lists, heldInOrder(entrant.callsign, aliases), now);
   if (actor.kind !== 'organiser') {
-    const aliases = await aliasesOf(db, entrant.playerId);
     const ctx = {
       entrantId: String(entrant.playerId),
       callsign: entrant.callsign,
@@ -353,8 +353,8 @@ export async function rerunEligibility(
   input: { group?: string | null; declarations?: Record<string, string> },
   now: number,
 ): Promise<{ ok: true; group: string | null; status: 'active' | 'incomplete'; declarations: Record<string, string> } | RerunRefusal> {
-  const lists = await listsFor(db, c.contest, entrant.callsign, now);
-  const lc = listContext(c.contest, lists, entrant.callsign, now);
+  const lists = await listsFor(db, c.contest, entrant, now);
+  const lc = listContext(c.contest, lists, heldInOrder(entrant.callsign, entrant.aliases), now);
   const ctx = {
     entrantId: String(entrant.playerId ?? 0),
     callsign: entrant.callsign,
