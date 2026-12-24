@@ -14,7 +14,9 @@ import {
 } from '@sdarc/radio-kit/http';
 import { consumeLimit } from '@sdarc/radio-kit/auth';
 import { requestAlias, withdrawAliasRequest } from '../../entrants/aliases.js';
+import { accountCallsigns } from '../../entrants/callsigns.js';
 import { deleteOwnAccount } from '../../entrants/deletion.js';
+import { switchPrimary } from '../../entrants/primary.js';
 import { contactDownloadsState } from '../../downloads/contacts.js';
 import { exportFor } from '../../entrants/export.js';
 import { accountView } from '../../entrants/account.js';
@@ -53,6 +55,18 @@ async function postAlias(c: RequestContext<WorkerEnv>): Promise<Response> {
   await consumeLimit(c.env.DB, LIMITS.entrantWrite, String(p.playerId), c.now);
   const request = await requestAlias(c.env.DB, { playerId: p.playerId, callsign: requireString(body, 'callsign', 20), now: c.now });
   return jsonResponse({ request }, { status: 201 });
+}
+
+/** 040: make one of my approved aliases my primary callsign (contracts/api.md). */
+async function postPrimary(c: RequestContext<WorkerEnv>): Promise<Response> {
+  assertSameOrigin(c);
+  const p = await auth.requireSession(c);
+  const body = requireObject(await readJson(c.request, MAX_BODY_BYTES));
+  const callsign = requireString(body, 'callsign', 20);
+  await consumeLimit(c.env.DB, LIMITS.entrantWrite, String(p.playerId), c.now);
+  await switchPrimary(c.env.DB, { playerId: p.playerId, to: callsign, actor: `entrant:${p.playerId}`, reason: null, now: c.now, by: 'entrant' });
+  const now = await accountCallsigns(c.env.DB, p.playerId);
+  return jsonResponse({ callsign: now!.primary, aliases: now!.approved });
 }
 
 async function withdrawAlias(c: RequestContext<WorkerEnv>): Promise<Response> {
@@ -100,5 +114,6 @@ export function registerMeRoutes(router: Router<WorkerEnv>): void {
   router.get('/me/export', exportData);
   router.post('/me/aliases', postAlias);
   router.post('/me/aliases/:id/withdraw', withdrawAlias);
+  router.post('/me/primary', postPrimary);
   router.post('/me/delete', del);
 }

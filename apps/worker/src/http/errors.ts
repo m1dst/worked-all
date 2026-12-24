@@ -34,4 +34,8 @@ export const codes = defineErrorCodes({
   QRZ_SITE_KEYS_OFF: 409,
   // 035: an organiser switched contact downloads off (contracts/http.md)
   DOWNLOADS_OFF: 403,
+  // 040: switching the primary callsign (contracts/api.md)
+  NOT_AN_APPROVED_ALIAS: 409,
+  PRIMARY_CHANGED: 409,
+  SWITCH_TOO_SOON: 429,
 });

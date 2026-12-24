@@ -4,12 +4,16 @@ import { myWrapped } from '../wrapped/choice.js';
 import { entrySummaries } from '../entries/store.js';
 import { avatarState } from '../avatars/store.js';
 import { stateJson } from '../http/routes/avatars.js';
+import { SWITCH_INTERVAL } from './primary.js';
 
 const iso = (t: number | null | undefined) => (t === null || t === undefined ? null : isoUtc(t));
 
 export async function accountView(db: D1Database, playerId: number, currentSessionId: number | null, now: number) {
   const [player, aliases, requests, sessions, entries, wrapped] = await Promise.all([
-    db.prepare('SELECT created_at FROM players WHERE id = ?1').bind(playerId).first<{ created_at: number }>(),
+    db
+      .prepare('SELECT p.created_at, i.primary_changed_at FROM players p LEFT JOIN player_identity i ON i.player_id = p.id WHERE p.id = ?1')
+      .bind(playerId)
+      .first<{ created_at: number; primary_changed_at: number | null }>(),
     db.prepare('SELECT callsign, status FROM player_aliases WHERE player_id = ?1 ORDER BY callsign').bind(playerId).all<{ callsign: string; status: string }>(),
     db
       .prepare(
@@ -27,8 +31,12 @@ export async function accountView(db: D1Database, playerId: number, currentSessi
     myWrapped(db, playerId),
   ]);
   const avatar = stateJson(await avatarState(db, playerId));
+  // 040 (FR-016): when the entrant may change their primary callsign again, or null if they may now.
+  const changed = player?.primary_changed_at ?? null;
+  const switchAllowedAt = changed !== null && now < changed + SWITCH_INTERVAL ? iso(changed + SWITCH_INTERVAL) : null;
   return {
     registeredAt: iso(player?.created_at),
+    switchAllowedAt,
     aliases: aliases.results,
     aliasRequests: requests.results.map((r) => ({
       id: r.id,

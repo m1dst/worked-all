@@ -110,7 +110,7 @@ G4XYZ for lists, M0TST for other entrants) and the existing helpers in `apps/wor
 **Independent test**: register 2E0WHQ, approve M9WHQ, switch from the account page; boards, entrant
 page, account page and organiser account page show M9WHQ; 2E0WHQ is an approved alias.
 
-- [ ] T013 [P] [US1] Write failing `apps/worker/test/primary-switch.test.ts` for `switchPrimary`:
+- [X] T013 [P] [US1] Write failing `apps/worker/test/primary-switch.test.ts` for `switchPrimary`:
   - success: `players.callsign` = M9WHQ, a `player_aliases` row 2E0WHQ `approved`, M9WHQ no longer
     an alias; an `alias_requests` row for 2E0WHQ `approved` with reason "Primary callsign switched
     to M9WHQ"; an audit row `entrant.primary` with actor `entrant:<id>`, target `2E0WHQ`,
@@ -127,7 +127,7 @@ page, account page and organiser account page show M9WHQ; 2E0WHQ is an approved 
     switch is never refused for time;
   - switching back restores the original state (apart from history rows);
   - no log line contains a key, token or cookie.
-- [ ] T014 [US1] Implement `switchPrimary(db, {playerId, to, actor, reason, now, by: 'entrant' |
+- [X] T014 [US1] Implement `switchPrimary(db, {playerId, to, actor, reason, now, by: 'entrant' |
   'organiser'})` in `apps/worker/src/entrants/primary.ts` [new]: one `db.batch` led by a
   precondition statement in the `preconditionStmt` / `runGuarded` style of
   `apps/worker/src/entrants/moderation.ts:47-90`, then the steps in research R3 in this order:
@@ -136,18 +136,21 @@ page, account page and organiser account page show M9WHQ; 2E0WHQ is an approved 
   updated_at = now`; set `primary_changed_at`; the `alias_requests` row; the audit row;
   `playerRescoreStmt(db, playerId, 'alias', now)`; `bumpPlayerContestsStmt`. At most 12
   statements. Map refusals to the error codes in contracts/api.md. T013 passes.
-- [ ] T015 [US1] Add `POST /me/primary` in `apps/worker/src/http/routes/me.ts` (pattern of
+- [X] T015 [US1] Add `POST /me/primary` in `apps/worker/src/http/routes/me.ts` (pattern of
   `postAlias`: `assertSameOrigin`, `auth.requireSession`, `readJson`, `consumeLimit(LIMITS.entrantWrite)`),
   body `{callsign}`, response `{callsign, aliases}`. Tests in `apps/worker/test/primary-switch.test.ts`
   cover the route: origin refused, signed out 401, success, and each error code.
-- [ ] T016 [P] [US1] Write failing tests in `apps/web/src/pages/account.test.tsx`: each approved
+- [X] T016 [P] [US1] Write failing tests in `apps/web/src/pages/account.test.tsx`: each approved
   alias has "Make this my main callsign"; requested and revoked aliases have none; the
   confirmation names both callsigns and says the old one stays and still signs in, published
   results keep their callsign, and when they can switch again; confirming posts `/me/primary` and
   shows the new primary; `SWITCH_TOO_SOON` disables the buttons with the time.
-- [ ] T017 [US1] Implement the control and confirmation in `apps/web/src/pages/Account.tsx`
+- [X] T017 [US1] Implement the control and confirmation in `apps/web/src/pages/Account.tsx`
   ("Your other callsigns"), reusing the existing confirm dialog pattern, at phone and desktop
   widths. T016 passes.
+
+Done notes: `switchPrimary` is 10 statements and returns `{from, to, contests}`. `GET /me` gained
+`switchAllowedAt` (contracts/api.md) so the page can disable the buttons before a refusal.
 
 **Checkpoint**: an entrant can switch; the MVP works.
 

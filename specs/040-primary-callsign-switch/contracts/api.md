@@ -47,6 +47,13 @@ Request:
 Responses: as above, without `SWITCH_TOO_SOON`; `400 REASON_REQUIRED` with no reason; `404` for an
 unknown or deleted account. A suspended account can be switched.
 
+## Entrant: when they may switch again
+
+`GET /me` gains `"switchAllowedAt": "2027-01-11T12:00:00Z"` (ISO 8601 UTC) while the 24-hour rule
+applies after the entrant's last switch, or `null` when they may switch now (FR-016). The account
+page uses it to disable the buttons and say when; `SWITCH_TOO_SOON` carries the same time in
+`details.allowedAt`.
+
 ## Entrant: account notices
 
 `GET /me` gains:

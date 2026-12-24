@@ -100,7 +100,7 @@ describe('Account', () => {
     fakeApi(routes());
     render(<App />);
     expect(await screen.findByRole('heading', { level: 2, name: 'G4OED' })).toBeTruthy();
-    expect(screen.getByText((_, el) => el?.tagName === 'LI' && /^M7OED\s*linked$/.test(el.textContent ?? ''))).toBeTruthy();
+    expect(screen.getByText((_, el) => el?.tagName === 'LI' && /^M7OED\s*linked(Make this my main callsign|$)/.test(el.textContent ?? ''))).toBeTruthy();
     expect(screen.getByText(/GB2OED: Waiting for the organiser/)).toBeTruthy();
     expect(screen.getByText('Worked All Europe 2027')).toBeTruthy();
     const club = screen.getByText('Club');
@@ -440,5 +440,87 @@ describe('032: QRZ logbooks', () => {
     render(<App />);
     const s = await section();
     expect((await s.findByRole('link', { name: 'Link one on the upload page' })).getAttribute('href')).toBe('/upload');
+  });
+});
+
+describe('040: making another callsign the main one', () => {
+  const ME2 = {
+    ...ME,
+    principal: { ...PRINCIPAL, aliases: ['M7OED'] },
+    aliases: [
+      { callsign: 'M7OED', status: 'approved' },
+      { callsign: 'M3OED', status: 'revoked' },
+    ],
+    switchAllowedAt: null as string | null,
+  };
+  const switchRoutes = (extra = {}) => routes({ 'GET /me': () => ({ json: ME2 }), ...extra });
+
+  it('offers it on each approved callsign only, and the confirmation says what happens', async () => {
+    fakeApi(switchRoutes());
+    const user = userEvent.setup();
+    render(<App />);
+    const buttons = await screen.findAllByRole('button', { name: /^Make this my main callsign/ });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.textContent).toContain('M7OED');
+    // GB2OED is only requested; M3OED is revoked: neither has the button.
+    expect(screen.queryByRole('button', { name: /main callsign.*(GB2OED|M3OED)/ })).toBeNull();
+    await user.click(buttons[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Make M7OED your main callsign?' });
+    const text = dialog.textContent!;
+    expect(text).toContain('M7OED will show instead of G4OED');
+    expect(text).toContain('G4OED stays as one of your other callsigns and still signs you in');
+    expect(text).toContain('Published results keep the callsign they were published with');
+    expect(text).toContain('change your main callsign again after 24 hours');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  });
+
+  it('confirming switches and shows the new main callsign', async () => {
+    let switched = false;
+    const { calls } = fakeApi(
+      switchRoutes({
+        'POST /me/primary': () => {
+          switched = true;
+          return { json: { callsign: 'M7OED', aliases: ['G4OED'] } };
+        },
+        'GET /me': () => ({
+          json: switched
+            ? {
+                ...ME2,
+                principal: { ...PRINCIPAL, callsign: 'M7OED', aliases: ['G4OED'] },
+                aliases: [{ callsign: 'G4OED', status: 'approved' }],
+                switchAllowedAt: '2027-01-11T12:00:00Z',
+              }
+            : ME2,
+        }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click((await screen.findAllByRole('button', { name: /^Make this my main callsign/ }))[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Make M7OED your main callsign?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Make M7OED my main callsign' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'M7OED' })).toBeTruthy();
+    expect(screen.getByText('Your main callsign is now M7OED.')).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/me/primary')!.body).toEqual({ callsign: 'M7OED' });
+    // Inside the 24 hours the button is there but disabled, with the time.
+    const again = screen.getByRole('button', { name: /^Make this my main callsign/ });
+    expect((again as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/You can change your main callsign again at 11 Jan 2027, 12:00 UTC/)).toBeTruthy();
+  });
+
+  it('a SWITCH_TOO_SOON refusal disables the buttons with the time', async () => {
+    fakeApi(
+      switchRoutes({
+        'POST /me/primary': () =>
+          apiError(429, 'SWITCH_TOO_SOON', 'You changed your main callsign less than a day ago.', { allowedAt: '2027-01-11T09:30:00Z' }),
+      }),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click((await screen.findAllByRole('button', { name: /^Make this my main callsign/ }))[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Make M7OED your main callsign?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Make M7OED my main callsign' }));
+    await waitFor(() => expect((screen.getByRole('button', { name: /^Make this my main callsign/ }) as HTMLButtonElement).disabled).toBe(true));
+    expect(screen.getByText(/You can change your main callsign again at 11 Jan 2027, 09:30 UTC/)).toBeTruthy();
   });
 });

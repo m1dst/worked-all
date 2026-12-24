@@ -4,7 +4,7 @@
  * any conditional return (research R13).
  */
 import { Fragment, lazy, useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
+import { ApiClientError, KeyDialog, Link, useRouter } from '@sdarc/radio-kit/web';
 import { YourCertificates } from './Certificate.js';
 import { LazyRoute } from '../frame/LazyBoundary.js';
 import { ErrorSummary, Field, Notice } from '../frame/forms.js';
@@ -43,6 +43,8 @@ interface Me {
   wrapped?: { choice: WrappedChoice; years: number[] };
   /** 035: whether organisers have contact downloads switched on. */
   contactDownloads?: 'on' | 'off';
+  /** 040: when the entrant may change their main callsign again, or null if they may now. */
+  switchAllowedAt?: string | null;
 }
 
 const ENTRY_STATUS: Record<string, string> = { active: 'Entered ✓', incomplete: 'Not complete', withdrawn: 'Withdrawn' };
@@ -128,6 +130,80 @@ function DeleteAccount({ callsign, onDeleted }: { callsign: string; onDeleted: (
   );
 }
 
+/**
+ * 040: make an approved callsign the main one (contracts/api.md). The confirmation says what
+ * changes and what doesn't; the server enforces the once-a-day limit and answers SWITCH_TOO_SOON.
+ */
+function MakeMain({
+  from,
+  to,
+  disabled,
+  onSwitched,
+  onTooSoon,
+  onError,
+}: {
+  from: string;
+  to: string;
+  disabled: boolean;
+  onSwitched: (r: { callsign: string; aliases: string[] }) => void;
+  onTooSoon: (allowedAt: string) => void;
+  onError: (message: string) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const open = () => {
+    const d = ref.current;
+    if (d && typeof d.showModal === 'function') d.showModal();
+    else d?.setAttribute('open', '');
+  };
+  const close = () => {
+    ref.current?.close?.();
+    ref.current?.removeAttribute('open');
+    opener.current?.focus();
+  };
+  const confirm = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post<{ callsign: string; aliases: string[] }>('/me/primary', { callsign: to });
+      close();
+      onSwitched(r);
+    } catch (e) {
+      close();
+      if (e instanceof ApiClientError && e.code === 'SWITCH_TOO_SOON' && typeof e.details?.allowedAt === 'string') onTooSoon(e.details.allowedAt);
+      else onError(api.errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button ref={opener} type="button" className="btn btn--small" onClick={open} disabled={disabled}>
+        Make this my main callsign<span className="visually-hidden"> ({to})</span>
+      </button>
+      <dialog ref={ref} className="dialog" aria-labelledby={`${id}-t`}>
+        <h2 id={`${id}-t`} className="h3">
+          Make {to} your main callsign?
+        </h2>
+        <p>
+          {to} will show instead of {from} on the boards, your entrant page and your account. {from} stays as one of your other callsigns and still signs you
+          in, and its contacts still count.
+        </p>
+        <p>Published results keep the callsign they were published with. You can change your main callsign again after 24 hours.</p>
+        <div className="row">
+          <button type="button" className="btn btn--primary" onClick={() => void confirm()} disabled={busy}>
+            Make {to} my main callsign
+          </button>
+          <button type="button" className="btn" onClick={close}>
+            Cancel
+          </button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
 export function Account() {
   const redirecting = useRequireSignIn();
   const { setPrincipal, refreshRoles } = useApp();
@@ -138,6 +214,7 @@ export function Account() {
   const [alias, setAlias] = useState('');
   const [aliasError, setAliasError] = useState<string | null>(null);
   const [newKey, setNewKey] = useState<{ principal: PublicPrincipal; accessKey: string } | null>(null);
+  const [tooSoonUntil, setTooSoonUntil] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -203,6 +280,13 @@ export function Account() {
     );
 
   const pending = me.aliasRequests.filter((r) => r.status !== 'approved');
+  const switchAllowedAt = tooSoonUntil ?? me.switchAllowedAt ?? null;
+  const switched = async (r: { callsign: string; aliases: string[] }) => {
+    setError(null);
+    setPrincipal({ ...me.principal, callsign: r.callsign, aliases: r.aliases });
+    setMessage(`Your main callsign is now ${r.callsign}.`);
+    await load();
+  };
   return (
     <>
       <h1 tabIndex={-1}>Your account</h1>
@@ -242,11 +326,22 @@ export function Account() {
                     <Tick />
                     linked
                   </span>
+                  <MakeMain
+                    from={me.principal.callsign}
+                    to={a.callsign}
+                    disabled={switchAllowedAt !== null}
+                    onSwitched={(r) => void switched(r)}
+                    onTooSoon={setTooSoonUntil}
+                    onError={setError}
+                  />
                 </li>
               ))}
           </ul>
         ) : (
           <p>No other callsigns are linked.</p>
+        )}
+        {switchAllowedAt !== null && me.aliases.some((a) => a.status === 'approved') && (
+          <p className="muted">You can change your main callsign again at {formatUtc(switchAllowedAt)}.</p>
         )}
         {pending.length > 0 && (
           <ul className="callsign-list">
