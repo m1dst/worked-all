@@ -1,11 +1,17 @@
 /**
  * Account deletion (004 US7, FR-030, research R6). Credentials, sessions and waiting alias requests
  * go; approved aliases are revoked; entries in contests that aren't final are withdrawn, and 005 is
- * asked to remove the entrant's contacts and rebuild. Final standings stay (constitution V). The
+ * asked to remove the entrant's contacts, whatever they entered, and rebuild. Final standings stay (constitution V). The
  * callsign stays reserved (status `deleted`); only the organiser's `recovery issue` restores it.
  */
 import { refuse } from '../organisers/role.js';
 import { bumpPlayerContestsStmt } from '../public/versions.js';
+
+/**
+ * The contest id of a deletion's own request, which belongs to no contest: the contacts go even when
+ * every contest entered is final or none was entered, and no contest's rebuild can close it unrun.
+ */
+export const NO_CONTEST = '*';
 
 export interface DeletionInput {
   playerId: number;
@@ -64,6 +70,12 @@ export function deleteAccountStmts(db: D1Database, input: DeletionInput): D1Prep
       .bind(playerId, now),
     db
       .prepare(
+        `INSERT INTO rescore_requests (contest_id, kind, detail_json, created_at)
+         VALUES (?3, 'entrant', json_object('player', CAST(?1 AS INTEGER), 'cause', 'deletion'), ?2)`,
+      )
+      .bind(playerId, now, NO_CONTEST),
+    db
+      .prepare(
         `UPDATE entries SET status = 'withdrawn', withdrawn_at = ?2, withdrawn_by = 'deletion', updated_at = ?2
           WHERE player_id = ?1 AND status <> 'withdrawn' AND contest_id IN (SELECT id FROM contests WHERE status <> 'final')`,
       )
@@ -77,6 +89,9 @@ export function deleteAccountStmts(db: D1Database, input: DeletionInput): D1Prep
     db.prepare('DELETE FROM avatar_notices WHERE player_id = ?1').bind(playerId),
     // 030: the member's activity summary (the players row stays, so no cascade fires).
     db.prepare('DELETE FROM member_activity WHERE player_id = ?1').bind(playerId),
+    // 029, 040: their Year on the Air figures (which name stations worked) and any account notice.
+    db.prepare('DELETE FROM wrapped_members WHERE player_id = ?1').bind(playerId),
+    db.prepare('DELETE FROM account_notices WHERE player_id = ?1').bind(playerId),
     // 032: linked QRZ logbooks, kept keys included, and the records they brought (US2-6).
     db.prepare('DELETE FROM qrz_records WHERE player_id = ?1').bind(playerId),
     db.prepare('DELETE FROM qrz_links WHERE player_id = ?1').bind(playerId),

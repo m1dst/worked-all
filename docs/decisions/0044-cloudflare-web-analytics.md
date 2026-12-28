@@ -1,6 +1,6 @@
 # ADR-0044: Visits are counted with Cloudflare Web Analytics, off by default
 
-**Status:** Proposed; accepted when its pull request is merged · **Date:** 2026-12-28 · **Spec:** 041
+**Status:** Accepted · **Date:** 2026-12-28 · **Spec:** 041
 
 ## Context
 

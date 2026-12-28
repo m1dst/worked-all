@@ -63,7 +63,10 @@ describe('POST /me/delete', () => {
     });
     expect(JSON.stringify((await env.DB.prepare("SELECT * FROM entries WHERE contest_id = 'wae-2026' ORDER BY player_id").all()).results)).toBe(finalBefore);
     expect(await env.DB.prepare("SELECT contest_id, detail_json FROM rescore_requests WHERE kind = 'entrant'").all()).toMatchObject({
-      results: [{ contest_id: 'wae-2027', detail_json: JSON.stringify({ player: id.id, cause: 'deletion' }) }],
+      results: [
+        { contest_id: 'wae-2027', detail_json: JSON.stringify({ player: id.id, cause: 'deletion' }) },
+        { contest_id: '*', detail_json: JSON.stringify({ player: id.id, cause: 'deletion' }) },
+      ],
     });
     expect(await snapshot('G4OED')).toBe(others);
     expect((await g.c.get('/auth/me')).json.authenticated).toBe(true);

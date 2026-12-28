@@ -1,6 +1,6 @@
 # Feature Specification: Visit counting and a privacy page
 
-**Feature Branch**: `041-web-analytics-privacy` · **Created**: 2026-12-28 · **Status**: Implemented, not released
+**Feature Branch**: `041-web-analytics-privacy` · **Created**: 2026-12-28 · **Status**: Released 2026-12-28 (#62)
 
 **Input**: "turn on Cloudflare Web Analytics and publish a privacy page" (owner, 2026-12-28)
 
@@ -21,6 +21,7 @@
 
 ## Release steps
 
-- [ ] Merge the pull request (this deploys, and accepts constitution 1.3.0)
-- [ ] Add the site in the Cloudflare dashboard and copy its token (docs/OPERATIONS.md)
-- [ ] Set the token on the live site, then check a visit appears in the dashboard
+- [X] Merge the pull request (this deploys, and accepts constitution 1.3.0)
+- [X] Add the site in the Cloudflare dashboard and copy its token (docs/OPERATIONS.md)
+- [X] Set the token on the live site; Cloudflare accepts the reports (204)
+- [ ] Check a visit appears in the dashboard

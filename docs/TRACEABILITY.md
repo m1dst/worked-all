@@ -138,7 +138,7 @@ in Node (`packages/refdata/test/`); budgets with `npm run bench` (`apps/worker/b
 | FR-026–FR-027 organiser operations, audit | `scripts/entrants/{entrants,entries-admin,registration,aliases,recovery}.test.ts` | covered |
 | FR-028 suspension | `scripts/entrants/entrants.test.ts`; `sessions.test.ts` | covered (`imports-005.test.ts` refusals) |
 | FR-029 own data | `apps/worker/test/account.test.ts`; `apps/web/src/pages/account.test.tsx`; `tests/e2e/account.spec.ts` | covered |
-| FR-030 deletion | `apps/worker/test/deletion.test.ts`; `tests/e2e/account.spec.ts` | covered (`rescore-scan.test.ts` deletes contacts and results) |
+| FR-030 deletion | `apps/worker/test/deletion.test.ts`; `tests/e2e/account.spec.ts` | covered (`rescore-scan.test.ts` deletes contacts and results, also with only final contests or no entry) |
 | FR-013 re-score on alias change | `aliases.test.ts` (request written) | covered (`rescore-scan.test.ts`) |
 | FR-031–FR-033 privacy, secrets, origin checks, sizes, headers | `apps/worker/test/privacy-004.test.ts`, `http-skeleton.test.ts`; `radio-kit/src/http/http.test.ts`; `tests/e2e/a11y.spec.ts` (page CSP) | covered |
 | FR-034 budget and clean-up | `apps/worker/bench/endpoints.bench-test.ts`; `apps/worker/test/prune.test.ts` | covered |

@@ -427,7 +427,10 @@ describe('POST /organiser/accounts/:callsign/delete (US4)', () => {
     };
     const one = await snap('G4ONE');
     expect(one.players).toEqual([{ status: 'deleted' }]);
-    expect(one.rescores).toEqual([{ contest_id: 'wae-2027', cause: 'deletion' }]);
+    expect(one.rescores).toEqual([
+      { contest_id: 'wae-2027', cause: 'deletion' },
+      { contest_id: '*', cause: 'deletion' },
+    ]);
     expect(await snap('G4TWO')).toEqual(one);
   });
 });
