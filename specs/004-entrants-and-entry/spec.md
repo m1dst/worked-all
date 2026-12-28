@@ -451,7 +451,8 @@ can't be registered by someone else.
 - **FR-039**: The access-key display MUST let the entrant copy the key, offer it to the browser's
   password manager, and require them to confirm they have kept it before continuing.
 - **FR-040**: Pages MUST NOT load fonts, scripts, analytics or images from third-party services
-  (constitution IX); the human check (FR-007) is the only exception, and only when configured.
+  (constitution IX); the human check (FR-007) and Cloudflare Web Analytics (spec 041,
+  ADR-0044) are the only exceptions, and only when configured.
 
 ### Key Entities
 

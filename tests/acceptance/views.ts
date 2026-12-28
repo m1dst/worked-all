@@ -37,6 +37,7 @@ export const VIEWS: readonly View[] = [
   { route: '/signin', name: 'Sign in', needs: 'none', path: () => '/signin' },
   { route: '/recover', name: 'Recover your key', needs: 'none', path: () => '/recover' },
   { route: '/help', name: 'Help', needs: 'none', path: () => '/help' },
+  { route: '/privacy', name: 'Privacy', needs: 'none', path: () => '/privacy' },
   { route: '/playground', name: 'Rules playground', needs: 'none', path: () => '/playground' },
   { route: '/rules-reference', name: 'Rules reference', needs: 'none', path: () => '/rules-reference' },
   { route: '/verify', name: 'Verify a certificate', needs: 'none', path: () => '/verify' },

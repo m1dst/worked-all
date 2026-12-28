@@ -18,6 +18,7 @@ import { enter, setDeclarations, setGroup, withdraw, type EntryActor } from '../
 import { HttpError } from '../../apps/worker/src/entrants/registration.js';
 import { checkLogoBytes, isValidClubUrl, logoDataUri, parseLogoDataUri } from '@sdarc/radio-kit/branding';
 import {
+  isAnalyticsToken,
   clearSettingStmt,
   LOGO_KEY,
   loadSettings,
@@ -598,13 +599,13 @@ async function allowlist(c: CommandContext, cmd: string | undefined, a: Args): P
 }
 
 const SETTINGS_USAGE =
-  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear, quiet-days [<7–365>], notice set|show|clear';
+  'settings commands: club-name "<name>", club-url <url>|--clear, logo set <file>|clear|show, invite <email|url>|--clear, source-url <url>|--clear, analytics <site token>|--clear, quiet-days [<7–365>], notice set|show|clear';
 
 /** An address setting (021): set after its check, or cleared with --clear; both audited. */
 async function addressSetting(
   c: CommandContext,
   a: Args,
-  o: { command: string; key: 'clubUrl' | 'clubInvite' | 'sourceUrl'; stored: string; what: string; check: (v: string) => string | null },
+  o: { command: string; key: 'clubUrl' | 'clubInvite' | 'sourceUrl' | 'analyticsToken'; stored: string; what: string; check: (v: string) => string | null },
 ): Promise<CommandResult> {
   const reason = reasonOf(a);
   if (flag(a, 'clear')) {
@@ -739,6 +740,15 @@ async function settings(c: CommandContext, cmd: string | undefined, a: Args): Pr
       stored: 'club.invite',
       what: 'invitation contact',
       check: (v) => (parseInvite(v) ? null : `${v} isn't an email address or an http(s) address.`),
+    });
+  // 041: visit counting with Cloudflare Web Analytics; off until a site token is set.
+  if (cmd === 'analytics')
+    return addressSetting(c, a, {
+      command: 'analytics',
+      key: 'analyticsToken',
+      stored: 'analytics.token',
+      what: 'Web Analytics site token',
+      check: (v) => (isAnalyticsToken(v) ? null : `${v} isn't a Web Analytics site token: it is 32 letters (a to f) and digits.`),
     });
   // 030 research R6: when a member counts as gone quiet on the Activity page.
   if (cmd === 'quiet-days') {

@@ -30,6 +30,8 @@ export interface Settings {
   music: MusicDetails | null;
   /** 037: the home notice, or null when none is set (or it fails its rules); its last day is checked by the caller. */
   notice: HomeNotice | null;
+  /** 041: the Cloudflare Web Analytics site token (public, like the Turnstile site key), or null: no visit counting. */
+  analyticsToken: string | null;
 }
 
 /** 033 (data-model.md): what the `wrapped.music` setting holds; the bytes are in `soundtrack_chunks`. */
@@ -83,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   clubLogoVersion: null,
   music: null,
   notice: null,
+  analyticsToken: null,
 };
 
 const KEYS = {
@@ -92,7 +95,12 @@ const KEYS = {
   clubUrl: 'club.url',
   clubInvite: 'club.invite',
   sourceUrl: 'site.sourceUrl',
+  analyticsToken: 'analytics.token',
 } as const;
+
+/** 041: a Web Analytics site token: 32 hexadecimal characters. */
+export const isAnalyticsToken = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{32}$/i.test(v);
+
 export const LOGO_KEY = 'club.logo';
 
 /** 037 (data-model.md): one card on the home page pointing to a contest run on another site. */
@@ -197,6 +205,7 @@ export async function loadSettings(db: D1Database): Promise<Settings> {
     if (r.key === KEYS.turnstileSiteKey && typeof parsed === 'string' && parsed) v.turnstileSiteKey = parsed;
     if (r.key === KEYS.clubUrl && isValidClubUrl(parsed)) v.clubUrl = parsed;
     if (r.key === KEYS.sourceUrl && isValidClubUrl(parsed)) v.sourceUrl = parsed;
+    if (r.key === KEYS.analyticsToken && isAnalyticsToken(parsed)) v.analyticsToken = parsed;
     if (r.key === KEYS.clubInvite) v.clubInvite = parseInvite(parsed);
     if (r.key === NOTICE_KEY) {
       v.notice = parseNotice(parsed);

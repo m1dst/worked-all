@@ -2,6 +2,7 @@
 import { lazy, useEffect } from 'react';
 import { matchPath, RouterProvider, useRouter } from '@sdarc/radio-kit/web';
 import { LazyRoute } from './frame/LazyBoundary.js';
+import { Analytics } from './frame/Analytics.js';
 import { Layout } from './frame/Layout.js';
 import { AppStateProvider, useApp } from './lib/app-state.js';
 import { Enter } from './pages/Enter.js';
@@ -44,6 +45,8 @@ const Certificate = lazy(() => import('./pages/CertificateView.js').then((m) => 
 const Account = lazy(() => import('./pages/Account.js').then((m) => ({ default: m.Account })));
 // The upload page (log parsing and the preview) loads as its own chunk, keeping the main chunk in budget.
 const Upload = lazy(() => import('./pages/Upload.js').then((m) => ({ default: m.Upload })));
+// 041: the privacy page.
+const Privacy = lazy(() => import('./pages/Privacy.js'));
 // 029: Year on the Air (the story player and its cards) loads as its own chunk.
 const MemberStory = lazy(() => import('./wrapped/Story.js'));
 const ClubStory = lazy(() => import('./wrapped/Club.js'));
@@ -59,6 +62,7 @@ const TITLES: Record<string, string> = {
   '/contacts/new': 'Add a contact',
   '/hall-of-fame': 'Hall of Fame',
   '/help': 'Help',
+  '/privacy': 'Privacy',
   '/playground': 'Rules playground',
   '/rules-reference': 'Rules reference',
   '/organiser': 'Organisers',
@@ -215,6 +219,12 @@ function Routes() {
       return <HallOfFame />;
     case '/help':
       return <Help />;
+    case '/privacy':
+      return (
+        <LazyRoute fallback={<p role="status">Loading the privacy page…</p>}>
+          <Privacy />
+        </LazyRoute>
+      );
     case '/playground':
       return (
         <LazyRoute fallback={<p role="status">Loading the rules playground…</p>}>
@@ -268,6 +278,7 @@ export function App() {
   return (
     <RouterProvider>
       <AppStateProvider>
+        <Analytics />
         <Layout>
           <Routes />
         </Layout>

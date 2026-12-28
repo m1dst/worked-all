@@ -1193,3 +1193,12 @@ matching in `apps/worker/test/alias-lists.test.ts` and the deploy re-score in
 | SC-007 every switch audited | `primary-switch.test.ts`; `aliases.test.ts` | covered |
 | SC-008 no eligibility or group change from a switch | `alias-lists.test.ts` (a switch keeps the entrant eligible and in the same group) | covered |
 | SC-009 any approved callsign signs in first time; never a revoked one | `alias-sign-in.test.ts` | covered |
+
+## 041 Visit counting and a privacy page
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| FR-001 token set and cleared, checked, audited | `scripts/entrants/settings-branding.test.ts` (analytics) | covered |
+| FR-002 script only with a token, once | `apps/web/src/pages/privacy.test.tsx`; `tests/e2e/a11y.spec.ts` (page CSP; no foreign requests without a token) | covered |
+| FR-003, FR-004 the page's content follows the setting | `apps/web/src/pages/privacy.test.tsx` (the visits section) | covered in part: the other sections were checked against the code by hand |
+| FR-005 footer link, accessibility | `apps/web/src/frame/frame-021.test.tsx`; `tests/e2e/a11y.spec.ts` (`/privacy`) | covered |
