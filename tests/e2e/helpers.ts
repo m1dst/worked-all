@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { retryWhileLocked } from '../../scripts/lib/db-busy.js';
 
 const port = Number(process.env.WA_E2E_PORT ?? 8788);
 export const CONFIG = resolve('wrangler.e2e.generated.jsonc');
@@ -24,28 +25,17 @@ export function uniqueCallsign(prefix = 'M'): string {
   return `${prefix}${(n % 9) + 1}${l(2)}${l(1)}${l(0)}`;
 }
 
-/** Runs SQL against the e2e database (set-up only; the site itself is exercised through the UI). */
-const SQL_ATTEMPTS = 4;
-
 /**
- * Runs one statement against the e2e database. Local D1 sometimes answers "internal error" while
- * the e2e server holds the database file (seen in CI on the members-list insert), so that error,
- * and only that one, is retried a few times after a short pause.
+ * Runs one statement against the e2e database (set-up only; the site itself is exercised through the
+ * UI), again if the e2e server had the database file locked.
  */
 export function sql(statement: string): void {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      execFileSync(process.execPath, [wranglerJs, 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', STATE, '--command', statement], {
-        stdio: 'pipe',
-        env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
-      });
-      return;
-    } catch (e) {
-      const said = `${(e as { stdout?: Buffer }).stdout ?? ''}${(e as { stderr?: Buffer }).stderr ?? ''}`;
-      if (attempt >= SQL_ATTEMPTS || !/internal error/i.test(said)) throw e;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500 * attempt);
-    }
-  }
+  retryWhileLocked(() =>
+    execFileSync(process.execPath, [wranglerJs, 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', STATE, '--command', statement], {
+      stdio: 'pipe',
+      env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
+    }),
+  );
 }
 
 export function setRegistrationMode(mode: 'open' | 'lists' | 'allowlist' | 'closed'): void {

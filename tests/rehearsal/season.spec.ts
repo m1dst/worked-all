@@ -9,6 +9,7 @@ import { mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { retryWhileLocked } from '../../scripts/lib/db-busy.js';
 import { wranglerBin } from '../../scripts/lib/tool-bins.js';
 import { cliAt, CONFIG, registerViaUi, signInViaUi, STATE, useClock } from '../e2e/helpers.js';
 import { expected, step, writeReport } from './report.js';
@@ -27,25 +28,25 @@ const OLDER = { G4RHA: 10, M6RSW: 5, G4RHB: 4, M7RAN: 3, M5RHC: 2, G4RHD: 1 };
 const NEWER = { ...OLDER, G4RHA: 9 };
 const TABLES = ['players', 'entries', 'contacts', 'scores', 'adjustments', 'result_revisions', 'result_rows', 'award_results', 'certificates'];
 
-/** SQL rows (JSON) from a local D1 state folder. */
+/** SQL rows (JSON) from a local D1 state folder; read again if the server had the file locked. */
 function rows(statement: string, state = STATE): Record<string, unknown>[] {
-  const out = execFileSync(
-    process.execPath,
-    [wranglerBin(), 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', state, '--json', '--command', statement],
-    {
+  const out = retryWhileLocked(() =>
+    execFileSync(process.execPath, [wranglerBin(), 'd1', 'execute', 'DB', '-c', CONFIG, '--local', '--persist-to', state, '--json', '--command', statement], {
       encoding: 'utf8',
       env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
-    },
+    }),
   );
   return (JSON.parse(out) as { results: Record<string, unknown>[] }[])[0]!.results;
 }
 
 /** 015: the season watch's codes for the rehearsal's database, print only (nothing is sent). */
 function watchCodes(at: string): string[] {
-  const out = execFileSync(
-    process.execPath,
-    [resolve('node_modules/tsx/dist/cli.mjs'), resolve('scripts/watch.ts'), '--local', '--config', CONFIG, '--persist-to', STATE, '--json'],
-    { encoding: 'utf8', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WA_TEST_NOW: at } },
+  const out = retryWhileLocked(() =>
+    execFileSync(
+      process.execPath,
+      [resolve('node_modules/tsx/dist/cli.mjs'), resolve('scripts/watch.ts'), '--local', '--config', CONFIG, '--persist-to', STATE, '--json'],
+      { encoding: 'utf8', env: { ...process.env, WRANGLER_SEND_METRICS: 'false', WA_TEST_NOW: at } },
+    ),
   );
   const json = JSON.parse(out.slice(out.lastIndexOf('\n{') + 1)) as { mode: string; plan: { kind: string }; actions: { code: string }[] };
   expect(json.plan.kind).toBe('print');
