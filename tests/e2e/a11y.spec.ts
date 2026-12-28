@@ -109,6 +109,9 @@ test('pages carry the CSP and security headers; every request stays on this site
   const csp = res!.headers()['content-security-policy'] ?? '';
   expect(csp).toContain("default-src 'self'");
   expect(csp).toContain("frame-ancestors 'none'");
+  // 041: the analytics script and its report address are allowed, though nothing loads until a token is set.
+  expect(csp).toMatch(/script-src[^;]* https:\/\/static\.cloudflareinsights\.com/);
+  expect(csp).toMatch(/connect-src 'self' https:\/\/cloudflareinsights\.com;/);
   expect(csp).not.toContain("'unsafe-eval'");
   expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   expect(res!.headers()['x-content-type-options']).toBe('nosniff');
@@ -135,6 +138,7 @@ const PUBLIC_ROUTES = (call: string) => [
   '/hall-of-fame',
   '/hall-of-fame/wac-2015',
   '/help',
+  '/privacy',
 ];
 
 async function entrantWithLog006(page: Page, seed: number): Promise<string> {

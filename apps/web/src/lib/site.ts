@@ -34,6 +34,8 @@ export interface SiteConfig {
   clubName: string;
   registrationMode: 'open' | 'lists' | 'allowlist' | 'closed';
   turnstileSiteKey?: string;
+  /** 041: the Cloudflare Web Analytics site token; left out when visits aren't counted. */
+  analyticsToken?: string;
   /** 021: the club's branding, each optional (older Workers may leave them out). */
   clubUrl?: string | null;
   clubLogoUrl?: string | null;

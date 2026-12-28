@@ -200,6 +200,7 @@ export const GROUPS: readonly Group[] = [
       { name: 'logo show', args: '', line: 'Whether a logo is set, its type and size' },
       { name: 'invite', args: `<email|url>|--clear ${R}`, line: 'The footer’s “Would your club like to run Worked All?” contact', writes: true },
       { name: 'source-url', args: `<url>|--clear ${R}`, line: 'Where the source code is (the footer links to it)', writes: true },
+      { name: 'analytics', args: `<site token>|--clear ${R}`, line: 'Count visits with Cloudflare Web Analytics (off unless set)', writes: true },
       { name: 'quiet-days', args: `[<7–365> ${R}]`, line: 'Days without an upload before a member counts as gone quiet (Activity)' },
     ],
   },

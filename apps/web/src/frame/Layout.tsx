@@ -180,7 +180,10 @@ function Footer() {
           </h2>
           <ul className="site-footer__links">
             <li>
-              <Link to="/help">Help, rules and privacy</Link>
+              <Link to="/help">Help and rules</Link>
+            </li>
+            <li>
+              <Link to="/privacy">Privacy</Link>
             </li>
             <li>
               <Link to="/hall-of-fame">Hall of Fame</Link>

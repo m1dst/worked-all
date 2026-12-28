@@ -885,6 +885,28 @@ npm run entrants -- settings notice clear --reason "Contest over" --env remote
 clearing are recorded in the audit trail with the reason. A wrong value is refused with a message
 naming it, and nothing is stored.
 
+## Counting visits (Cloudflare Web Analytics)
+
+Feature 041. Off unless you set a site token. When it's on, each page loads Cloudflare's analytics
+script, and the privacy page (`/privacy`) says so by itself.
+
+1. In the Cloudflare dashboard, open **Web Analytics** and choose **Add a site**. Enter the site's
+   full host name (for example `contests.example.org`).
+2. If Cloudflare offers automatic setup (the domain is proxied through Cloudflare), open **Manage
+   site** and choose **Enable with JS Snippet installation**. Automatic setup would also add the
+   script to the domain's other sites, and could count this one twice.
+3. Copy the `token` value from the snippet: 32 letters and digits. It is public, not a secret.
+4. Set it:
+
+```sh
+npm run entrants -- settings analytics <site token> --reason "Count visits" --env remote
+npm run entrants -- settings analytics --clear --reason "Stop counting visits" --env remote
+```
+
+A change applies the next time someone loads the site. Figures appear under Web Analytics in the
+dashboard. They include page addresses, and some of those contain callsigns (an entrant's page, for
+example), so treat the dashboard as organiser-only.
+
 ## Test clock (tests only)
 
 The organiser tools take "now" from `WA_TEST_NOW` (an ISO time) when it's set, so tests and the

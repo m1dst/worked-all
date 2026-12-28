@@ -137,7 +137,10 @@ needing new code or a manual process. The engine's value is that the next scheme
   alone (worked/needed states carry text or symbols).
 - The visual identity is a clean **blue and white** theme defined once as design tokens
   (`apps/web/src/theme.css`). Components use tokens, never literal colours. Fonts and map data are
-  bundled with compatible licences; no third-party tile, font, or analytics service.
+  bundled with compatible licences; no third-party tile, font, or analytics service. The one
+  exception is Cloudflare Web Analytics, which already hosts the installation: it MUST be off
+  unless the installation sets its site token, MUST use no cookies or browser storage, and MUST be
+  described on the site's privacy page (ADR-0044).
 
 ## Engineering Constraints
 
@@ -172,9 +175,12 @@ MINOR: new principle or material expansion; PATCH: clarification), and updates a
 artifacts and ADRs. Every review and every `/speckit-analyze` run checks compliance; constitution
 conflicts are treated as critical findings.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-23
+**Version**: 1.3.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-28
 
-Amendment log: 1.2.0 (MINOR): Principle I allows one SQLite-backed Durable Object class for
+Amendment log: 1.3.0 (MINOR): Principle IX allows Cloudflare Web Analytics, off unless an
+installation sets its token and described on the privacy page (ADR-0044; owner request 2026-12-28,
+in force when its pull request is merged).
+1.2.0 (MINOR): Principle I allows one SQLite-backed Durable Object class for
 background work, holding no data D1 does not, within recorded Free-plan limits and with the cron
 as fallback (ADR-0041; in force from 2026-12-23, when the owner accepted ADR-0041 after its four
 checks passed).

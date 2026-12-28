@@ -132,7 +132,8 @@ describe('the footer (US4)', () => {
     const footer = await screen.findByRole('contentinfo');
     const f = within(footer);
     expect(f.getByText('Times in UTC.')).toBeTruthy();
-    expect(f.getByRole('link', { name: 'Help, rules and privacy' })).toBeTruthy();
+    expect(f.getByRole('link', { name: 'Help and rules' })).toBeTruthy();
+    expect(f.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy');
     expect(f.getByRole('link', { name: 'Rules playground' })).toBeTruthy();
     expect(f.getByRole('link', { name: 'Anytown ARC' }).getAttribute('href')).toBe('https://club.example.org');
     expect(f.getByRole('link', { name: 'organiser@example.org' }).getAttribute('href')).toBe(

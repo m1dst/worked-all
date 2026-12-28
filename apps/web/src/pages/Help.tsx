@@ -190,7 +190,7 @@ export function Help() {
         <h3>What does the site keep about me?</h3>
         <p>
           Your callsign, linked callsigns, entries and the few fields of each contact that scoring needs. Never names, addresses, comments or your log file. You
-          can download everything, or delete your account, from your account page.
+          can download your data, or delete your account, from your account page. The <Link to="/privacy">privacy page</Link> has the details.
         </p>
         <h3>Can I try a rules idea for a scheme?</h3>
         <p>

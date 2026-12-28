@@ -70,6 +70,19 @@ describe('settings club-url, invite and source-url', () => {
     ]);
   });
 
+  it('analytics: off until a valid site token is set, and off again when cleared (041)', async () => {
+    const token = '0123456789abcdef0123456789abcdef';
+    expect((await client().get('/config')).json).not.toHaveProperty('analyticsToken');
+    expect((await run(['settings', 'analytics', 'not-a-token', '--reason', 'x'])).code).toBe(1);
+    expect((await run(['settings', 'analytics', token])).code).toBe(2); // no reason
+    expect((await client().get('/config')).json).not.toHaveProperty('analyticsToken');
+    expect((await run(['settings', 'analytics', token, '--reason', 'count visits'])).code).toBe(0);
+    expect((await client().get('/config')).json.analyticsToken).toBe(token);
+    expect((await run(['settings', 'analytics', '--clear', '--reason', 'stop'])).code).toBe(0);
+    expect((await client().get('/config')).json).not.toHaveProperty('analyticsToken');
+    expect((await audits()).map((r) => r.action)).toEqual(['settings.analytics', 'settings.analytics-clear']);
+  });
+
   it('refuses unusable addresses with the reason', async () => {
     expect(await run(['settings', 'club-url', 'javascript:alert(1)', '--reason', 'x'])).toMatchObject({
       code: 1,
