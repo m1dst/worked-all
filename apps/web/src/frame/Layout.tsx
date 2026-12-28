@@ -158,7 +158,7 @@ function Footer() {
               (config?.clubName ?? 'Club')
             )}
           </h2>
-          <p>Club contests and awards, scored from the published rules.</p>
+          <p>Work stations, upload your log, climb the leaderboard.</p>
           {invite ? (
             <p>
               Would your club like to run Worked All?{' '}
