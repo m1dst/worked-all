@@ -89,6 +89,57 @@ describe('entrant requests', () => {
     expect(await count('SELECT COUNT(*) AS n FROM contacts WHERE player_id = ?1', gid)).toBeGreaterThan(0);
   });
 
+  const left = async (id: number) => ({
+    contacts: await count('SELECT COUNT(*) AS n FROM contacts WHERE player_id = ?1', id),
+    imports: await count('SELECT COUNT(*) AS n FROM imports WHERE player_id = ?1', id),
+    waiting: await count('SELECT COUNT(*) AS n FROM rescore_requests WHERE done_at IS NULL'),
+  });
+  const remove = () => deleteAccount(db(), { playerId: mid, callsign: 'M1DST', actor: 'organiser:test', reason: 'asked', now: NOW });
+
+  it('deletion removes the contacts when every contest entered is final, and leaves the final results alone', async () => {
+    await db().prepare("UPDATE contests SET status = 'final'").run();
+    const results = async () =>
+      JSON.stringify([
+        (await db().prepare('SELECT * FROM credits WHERE player_id = ?1 ORDER BY contest_id, board, key, fingerprint').bind(mid).all()).results,
+        (await db().prepare('SELECT * FROM scores WHERE player_id = ?1 ORDER BY contest_id, board').bind(mid).all()).results,
+        (await db().prepare('SELECT * FROM entries WHERE player_id = ?1 ORDER BY contest_id').bind(mid).all()).results,
+      ]);
+    const [before, others] = [await results(), (await left(gid)).contacts];
+    expect((await left(mid)).contacts).toBeGreaterThan(0);
+    await remove();
+    await runScoring();
+    expect(await left(mid)).toEqual({ contacts: 0, imports: 0, waiting: 0 });
+    expect(await results()).toBe(before);
+    expect((await left(gid)).contacts).toBe(others);
+  });
+
+  it('deletion removes Year on the Air figures and account notices', async () => {
+    await db().batch([
+      db().prepare('INSERT INTO wrapped_years (year, period_from, period_to, country_version, published_at, members) VALUES (2026, 0, 1, ?1, 0, 2)').bind('v'),
+      ...[mid, gid].map((id) => db().prepare("INSERT INTO wrapped_members (year, player_id, figures_json) VALUES (2026, ?1, '{}')").bind(id)),
+      db().prepare("INSERT INTO account_notices (player_id, kind, detail_json, reason, at) VALUES (?1, 'primary-switched', '{}', 'r', 0)").bind(mid),
+    ]);
+    await remove();
+    expect((await db().prepare('SELECT player_id FROM wrapped_members').all()).results).toEqual([{ player_id: gid }]);
+    expect(await count('SELECT COUNT(*) AS n FROM account_notices')).toBe(0);
+  });
+
+  it('deletion removes the contacts of a member with no entries left', async () => {
+    await db().prepare("UPDATE entries SET status = 'withdrawn' WHERE player_id = ?1").bind(mid).run();
+    await db().prepare("UPDATE contests SET status = 'draft'").run();
+    await remove();
+    await runScoring();
+    expect(await left(mid)).toEqual({ contacts: 0, imports: 0, waiting: 0 });
+  });
+
+  it("deletion still removes the contacts when a contest's rebuild closes its own requests first", async () => {
+    await remove();
+    // As rebuild.ts and rerun/run.ts do once a contest is rebuilt.
+    await db().prepare("UPDATE rescore_requests SET done_at = ?1 WHERE contest_id = 'wae-2027' AND done_at IS NULL").bind(NOW).run();
+    await runScoring();
+    expect(await left(mid)).toEqual({ contacts: 0, imports: 0, waiting: 0 });
+  });
+
   it('an incomplete entry completed later gets its credits from the declaration request', async () => {
     const withPower = {
       ...wae2027,

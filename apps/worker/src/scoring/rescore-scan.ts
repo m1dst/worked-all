@@ -175,7 +175,7 @@ async function playersMatching(
   return r.results.map((x) => x.player_id);
 }
 
-/** Deletion (004 FR-030): the player's contacts, exclusions and imports go, in bounded chunks; then their results in this contest unless final. */
+/** Deletion (004 FR-030): the player's contacts, exclusions and imports go, in bounded chunks; then their results in this contest unless final. A request for no contest (`NO_CONTEST`) stops after the first part. */
 async function deletionStep(db: D1Database, req: RescoreRequest, player: number, status: string, now: number): Promise<ScanResult> {
   const del = await db
     .prepare('DELETE FROM contacts WHERE player_id = ?1 AND fingerprint IN (SELECT fingerprint FROM contacts WHERE player_id = ?1 LIMIT ?2)')

@@ -115,6 +115,9 @@ All decisions below were made on 2026-12-02. War Machines facts come from a surv
   - Entries in contests whose status isn't `final` are withdrawn (`withdrawn_by='deletion'`), and
     an `entrant` rescore request is written so 005 deletes their contacts and rebuilds.
   - Final contests are untouched.
+  - (2026-12-28) One more `entrant` request, with contest id `*`, always deletes the contacts and
+    imports. Before, a member with no entry in an open, closed or judging contest kept them, and a
+    contest's rebuild could close its request before it ran.
   - Restoring means the organiser runs `recovery issue` on a deleted player. This sets the status
     back to active and issues a code, and is audited.
 - **Rationale**: FR-009, FR-030 and constitution VII. War Machines renames deleted players to

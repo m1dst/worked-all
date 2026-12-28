@@ -95,14 +95,10 @@ export default function Privacy() {
           Your data is kept until you delete your account. On <Link to="/account">your account page</Link> you can download the data held about your account and
           delete the account.
         </p>
-        <p>Deleting it removes your sign-in, photo, linked QRZ.com logbooks and linked callsigns. Some things stay:</p>
+        <p>Deleting it removes your sign-in, stored contacts, photo, Year on the Air, linked QRZ.com logbooks and linked callsigns. Some things stay:</p>
         <ul>
-          <li>Final results, which remain published with your callsign.</li>
+          <li>Final results, which remain published with your callsign, and the record of which contacts they counted.</li>
           <li>Your callsign, reserved so that nobody else can register it, and the record of account changes.</li>
-          <li>
-            Your stored contacts, unless you're entered in a contest that is running or being judged when you delete; then they're removed too. Contacts that
-            stay are no longer shown on the site.
-          </li>
           <li>Copies in the club's backups.</li>
         </ul>
         <p>

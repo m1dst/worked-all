@@ -70,7 +70,7 @@ Button "Restore".
 
 Title "Delete G4ABC's account?". Text, from `deletion`:
 
-- "This removes their sign-in, photos, Bingo cards, QRZ links and records, activity summary,
+- "This removes their sign-in, uploaded contacts, photos, Bingo cards, Year on the Air, QRZ links and records, activity summary,
   aliases and alias requests, and any organiser role." (Keep in step with `deletion.ts`; research
   R7.)
 - "Their entries in these contests are withdrawn and the contests rescored without them:

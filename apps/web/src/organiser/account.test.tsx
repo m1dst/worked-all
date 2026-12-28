@@ -166,7 +166,7 @@ describe('deleting an account (US4)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
     const dialog = screen.getByRole('dialog', { name: "Delete G4ABC's account?" });
     expect(dialog.textContent).toContain(
-      'This removes their sign-in, photos, Bingo cards, QRZ links and records, activity summary, aliases and alias requests, and any organiser role.',
+      'This removes their sign-in, uploaded contacts, photos, Bingo cards, Year on the Air, QRZ links and records, activity summary, aliases and alias requests, and any organiser role.',
     );
     expect(dialog.textContent).toContain('Their entries in these contests are withdrawn and the contests rescored without them: Worked All Counties 2027.');
     expect(dialog.textContent).toContain('Their entries in these contests that have not opened are withdrawn: Draft 2028.');

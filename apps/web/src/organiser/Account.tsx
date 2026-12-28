@@ -32,7 +32,7 @@ const declarationsText = (d: Record<string, unknown>) =>
 
 /** What a delete removes. Keep in step with apps/worker/src/entrants/deletion.ts (research R7). */
 export const DELETION_REMOVES =
-  'This removes their sign-in, photos, Bingo cards, QRZ links and records, activity summary, aliases and alias requests, and any organiser role.';
+  'This removes their sign-in, uploaded contacts, photos, Bingo cards, Year on the Air, QRZ links and records, activity summary, aliases and alias requests, and any organiser role.';
 
 const titles = (list: { title: string }[]) => list.map((c) => c.title).join(', ');
 
