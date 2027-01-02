@@ -91,7 +91,7 @@ Everything in War Machines that is not about battleships:
 
 ### Distribution
 
-- New repository `m1dst/radio-kit` (MIT), a single package of TypeScript-source modules
+- New repository `m1dst/radio-kit` (PolyForm Noncommercial), a single package of TypeScript-source modules
   (no build step, matching War Machines' convention), tagged releases (`v0.x`).
 - One package with subpath exports (`@sdarc/radio-kit/ham`, `/dxcc`, …), since npm cannot install a sub-folder of a git repo. Consumers depend on a tag: `"@sdarc/radio-kit": "github:m1dst/radio-kit#v0.1.0"`
   (decided: D5, GitHub tags; recorded in ADR-0001 and the kit's own decision records).

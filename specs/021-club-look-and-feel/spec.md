@@ -22,7 +22,7 @@ Two reviews on 2026-12-05 set the direction:
   tables with a blue header row, Roboto headings over Inter text, and a dark footer. It has no dark
   theme.
 - **War Machines**: the organiser can give the club's logo, which appears in the header and links
-  to the club's website. Its footer carries an open-source credit, "Times in UTC", the rules and
+  to the club's website. Its footer carries a software credit, "Times in UTC", the rules and
   privacy links, an invitation for other clubs, and a version line.
 
 Worked All already follows the constitution's "clean blue and white" identity (principle IX),
@@ -174,7 +174,7 @@ follows.
 **Acceptance Scenarios**:
 
 1. **Given** any page, **When** the footer is shown, **Then** it says that times are in UTC,
-   credits the software as open source, and links to help (rules and privacy) and the rules
+   credits the software, and links to help (rules and privacy) and the rules
    playground.
 2. **Given** the club's website is set, **When** the footer is shown, **Then** the club's name
    links to it; without it, the name shows as text.
@@ -283,13 +283,13 @@ follows.
 
 **Footer**
 
-- **FR-027**: Every page's footer MUST show: an open-source credit, "Times in UTC", links to help
+- **FR-027**: Every page's footer MUST show: a software credit, "Times in UTC", links to help
   (rules and privacy) and the rules playground, the club's name (linking to its website when set),
   and a version line (version, build, build time).
 - **FR-028**: The organiser MUST be able to set and clear an invitation contact (an email or web
   address); when set, the footer MUST show "Would your club like to run Worked All?" with it.
 - **FR-029**: The organiser MUST be able to set and clear a public source address (http or
-  https); when set, the open-source credit and the build in the version line MUST link to it (the
+  https); when set, the software credit and the build in the version line MUST link to it (the
   build to its exact change); when not set, neither shows a link.
 - **FR-030**: If the version can't be fetched, the footer MUST still show everything else without
   an error.
@@ -335,7 +335,7 @@ follows.
 - new.sdarc.net has no dark theme, so the dark palette is designed here in the same spirit and
   shown to the owner with the light one.
 - Roboto (Apache 2.0) and Inter (SIL OFL 1.1) can be bundled under licences compatible with the
-  MIT licence (constitution IX).
+  project's licence (constitution IX).
 - The logo rules match War Machines' (PNG, JPEG or WebP, at most 60,000 bytes, judged by content,
   no SVG) so one logo file works for both sites. War Machines' own code stays as it is; whether
   the logo checks move into radio-kit (constitution VI, one copy) is decided in planning.

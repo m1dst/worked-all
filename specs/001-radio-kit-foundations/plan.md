@@ -6,7 +6,7 @@
 
 ## Summary
 
-Create `@sdarc/radio-kit`, a single public MIT repository (`m1dst/radio-kit`) holding one npm
+Create `@sdarc/radio-kit`, a single public repository (`m1dst/radio-kit`) holding one npm
 package with subpath-exported modules (`adif`, `ham`, `dxcc`, `auth`, `http`, `imports`, `ops`,
 `web`, `testing`). Products consume TypeScript source through GitHub tag dependencies (D5).
 The generic code is extracted from War Machines without behaviour change. War Machines' names
@@ -44,7 +44,7 @@ the start.
 | Principle | How this plan complies | Status |
 |---|---|---|
 | I. Free-Tier First | Compiled country table avoids parsing per request (R7); no new Cloudflare products; `ops` keeps the Free-plan provisioning | Pass |
-| II. Portable, Club-Owned | Public MIT kit; a fork repoints one dependency line (SC-006); no IDs or secrets in the kit; `ProductIdentity` keeps products isolated in one account (FR-042) | Pass |
+| II. Portable, Club-Owned | Public kit; a fork repoints one dependency line (SC-006); no IDs or secrets in the kit; `ProductIdentity` keeps products isolated in one account (FR-042) | Pass |
 | III. Contests Are Data | Not applicable (no contest logic in the kit) | N/A |
 | IV. Deterministic Scoring | Lookup and normalisation are pure and deterministic; versions exposed (FR-024) | Pass |
 | V. Frozen Rules / Reproducible | Country-file version marker plus diff support enable recorded updates (constitution 1.1.0) | Pass |

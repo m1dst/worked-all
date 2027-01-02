@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Pure reference-data logic for Worked All (spec 003): CSV, callsign lists, membership history, country-file filters, shipped lists.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",

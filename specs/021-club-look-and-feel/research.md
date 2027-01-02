@@ -38,7 +38,7 @@ Sources: the War Machines review (2026-12-05) and the review of the new.sdarc.ne
   - Variable fonts cover every weight new.sdarc.net uses (Roboto 400–800, Inter 300–600) in one
     file each.
   - The licences (both SIL OFL-1.1, as shipped in the packages, checked 2026-12-05) are compatible
-    with MIT.
+    with the project's licence.
 - **Alternatives:** Google Fonts (forbidden; it also leaks visitors' IP addresses); copying files
   into `public/fonts` by hand (no version tracking).
 
@@ -128,7 +128,7 @@ Sources: the War Machines review (2026-12-05) and the review of the new.sdarc.ne
     - the club: the name (linked to `club.url` when set), plus the invitation line when
       `club.invite` is set;
     - the site: Help (rules and privacy), Hall of Fame, Rules playground, and the theme choice;
-    - about: "Worked All is open-source software (MIT licence)", linked when `site.sourceUrl` is
+    - about: "Worked All is free for non-commercial use", linked when `site.sourceUrl` is
       set; "Times in UTC"; the version line.
   - `/version` adds `builtAt`, parsed from the existing `BUILD_ID` (`<sha>-<YYYYMMDDHHmm>`), or
     null when it doesn't match.

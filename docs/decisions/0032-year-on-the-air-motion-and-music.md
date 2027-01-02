@@ -19,7 +19,7 @@ These constraints shape the choice:
 - **Reduced motion:** it must mean no motion at all.
 - **iOS:** an audio element's own volume is read-only there, so fades need another route.
 - **Safari:** it won't play media from a server that ignores byte ranges.
-- **Licence and portability:** the repository is public under MIT. Pixabay's licence forbids
+- **Licence and portability:** the repository is public. Pixabay's licence forbids
   handing out a track "on a standalone basis", so the file can't be committed. Other clubs forking
   the site will want their own music or none (Principle II).
 - **Cost and size:** the Free plan's per-request limits, and a main web chunk at 146 KB of its

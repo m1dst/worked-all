@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Worked All: configure, score and celebrate amateur radio club \"Worked All\" award schemes. Runs on Cloudflare's Free plan.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

@@ -326,7 +326,7 @@ phone width and in both themes.
 - **FR-010**: Each period's secret rules and salt MUST be revealed automatically when that period's
   uploads close. That is the period's own close if it has one, otherwise the contest's, so a
   contest with one upload close reveals every period together at the end (Q2). Once revealed, the rules page, explanations and results MUST show them and which
-  contacts they applied to. A verifier (a public page and an open-source command) MUST recompute the
+  contacts they applied to. A verifier (a public page and a published command) MUST recompute the
   fingerprint from the revealed rules and salt and say whether it matches.
 - **FR-011**: Secret rules MAY be amended before their reveal only through the existing audited
   amendment. The changelog MUST record that the secret bonuses changed and the old and new

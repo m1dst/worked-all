@@ -12,7 +12,7 @@
   - the club name from `GET /config` and "Worked All";
   - navigation: Contests, Account or Sign in;
   - a theme switch (System / Light / Dark, stored as `wa:theme`).
-- Footer: a note that the site is open-source software (MIT licence). (The engine version is left
+- Footer: a note that the site is free for non-commercial use. (The engine version is left
   out so the browser bundle doesn't include the rules engine.)
 - The session-lost banner (`role="alert"`) offers sign-in and returns the entrant to the same page.
 
