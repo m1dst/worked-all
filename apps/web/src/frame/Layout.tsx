@@ -205,7 +205,7 @@ function Footer() {
             ) : (
               'Worked All'
             )}{' '}
-            is open-source software (MIT licence).
+            is free for non-commercial use.
           </p>
           <p>Times in UTC.</p>
           {v ? (

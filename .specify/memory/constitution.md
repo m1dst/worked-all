@@ -1,6 +1,6 @@
 # Worked All Constitution
 
-Worked All is an open-source website for running amateur radio club "Worked All …" award
+Worked All is a website, free for non-commercial use, for running amateur radio club "Worked All …" award
 schemes: year-long (or shorter) activity contests in which members collect countries, squares,
 prefixes, members, parks or anything else a rules document can describe. Every club runs its own
 independent installation on Cloudflare's Free plan. These principles govern every specification,
@@ -152,7 +152,7 @@ needing new code or a manual process. The engine's value is that the next scheme
   committed or organiser-managed with provenance.
 - **API**: versioned under `/api/v1/` with typed contracts and stable error codes.
 - **Observability**: structured JSON logs with request IDs; no secrets or personal tokens.
-- **Licence**: open source (MIT); bundled third-party data and fonts must carry compatible licences.
+- **Licence**: PolyForm Noncommercial 1.0.0, source public, no commercial use (ADR-0045); bundled third-party data and fonts must carry compatible licences.
 
 ## Development Workflow and Quality Gates
 
@@ -175,9 +175,10 @@ MINOR: new principle or material expansion; PATCH: clarification), and updates a
 artifacts and ADRs. Every review and every `/speckit-analyze` run checks compliance; constitution
 conflicts are treated as critical findings.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-28
+**Version**: 1.4.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2027-01-02
 
-Amendment log: 1.3.0 (MINOR): Principle IX allows Cloudflare Web Analytics, off unless an
+Amendment log: 1.4.0 (MINOR): the licence is PolyForm Noncommercial 1.0.0 (ADR-0045).
+1.3.0 (MINOR): Principle IX allows Cloudflare Web Analytics, off unless an
 installation sets its token and described on the privacy page (ADR-0044; owner request 2026-12-28,
 in force when its pull request is merged).
 1.2.0 (MINOR): Principle I allows one SQLite-backed Durable Object class for

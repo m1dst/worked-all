@@ -170,7 +170,7 @@ beside it, its full text alternative, carries the flags (Story 1).
   in the mapping, and MUST report which.
 - **FR-004**: The neutral placeholder MUST be visibly a placeholder (not a real flag), the same size
   as a flag.
-- **FR-005**: Flag pictures MUST carry licences compatible with the site's open-source licence, and
+- **FR-005**: Flag pictures MUST carry licences compatible with the site's licence, and
   the site's licence notices MUST list them.
 
 **Display**

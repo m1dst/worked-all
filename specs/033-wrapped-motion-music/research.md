@@ -187,7 +187,7 @@ Decisions for [plan.md](plan.md). Each gives the decision, why, and what else wa
 
 - **Decision**: installation data in D1, uploaded by the organiser, never committed.
 - **Rationale**:
-  - The repo is public under MIT. Pixabay's Content Licence forbids distributing content "on a
+  - The repo is public. Pixabay's Content Licence forbids distributing content "on a
     standalone basis", and a raw MP3 in a public repo is exactly that.
   - Other clubs that fork will want their own music, or none (Constitution II).
   - The deploy runs from GitHub, so a gitignored file in `public/` wouldn't reach it.

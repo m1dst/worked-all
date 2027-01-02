@@ -854,7 +854,7 @@ npm run entrants -- settings source-url https://github.com/example/worked-all --
 | **Logo** | Shown in the header on a light plate. It must be PNG, JPEG or WebP and at most 60,000 bytes; the type is judged from the file's content, and SVG is refused (it can carry scripts). Without a logo, or if it fails to load, the header shows the club's name. The same file works for War Machines. |
 | **Club website** (`club-url`) | The logo and the footer's club name link to it. http or https only, at most 200 characters, no user name or password. |
 | **Invitation** (`invite`) | Adds "Would your club like to run Worked All?" to the footer, with an email address or a web page. |
-| **Source address** (`source-url`) | The footer's open-source credit and the build number link to it. Leave it unset if visitors can't open it. |
+| **Source address** (`source-url`) | The footer's credit and the build number link to it. Leave it unset if visitors can't open it. |
 
 Clear any of them with `--clear` instead of a value (for the logo, `logo clear`).
 

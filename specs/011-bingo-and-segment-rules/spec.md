@@ -115,7 +115,7 @@ platform.
 
 Before the contest is published, the organiser can't know (or choose) who gets which card.
 When it's published, the site shows a fingerprint of the secret seed. After uploads close, the
-seed is revealed. Anyone can then check, with the site's page or the open-source command, that
+seed is revealed. Anyone can then check, with the site's page or the published command, that
 every card came from that seed and that the seed matches the fingerprint published at the start.
 
 **Why this priority**: Fairness has to be visible to the club, as War Machines does it. But a

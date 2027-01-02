@@ -166,5 +166,5 @@ and 0032. Rebase onto main after 030 merges.
 
 | Addition | Why needed | Simpler option rejected because |
 |---|---|---|
-| A table and an endpoint for one audio file | The track can't be committed to a public MIT repo (licence), and each club picks its own | A static file in `public/` would publish the track in the repository; a gitignored file wouldn't reach the GitHub deploy |
+| A table and an endpoint for one audio file | The track can't be committed to a public repo (licence), and each club picks its own | A static file in `public/` would publish the track in the repository; a gitignored file wouldn't reach the GitHub deploy |
 | Byte ranges in the endpoint | Safari won't play media from a server that ignores `Range` | Fetching into a `blob:` URL needs `media-src blob:` in the CSP, and decoding the whole track in Web Audio holds ~45 MB in memory on phones |

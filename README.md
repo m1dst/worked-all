@@ -152,7 +152,9 @@ Designed and written by **M1DST** for the
 
 ## Licence
 
-[MIT](LICENSE).
+**Worked All must not be used commercially.** It is free for clubs, hobbyists and other
+non-commercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may copy it, change
+it and share it for any non-commercial purpose. Commercial use needs written permission from M1DST.
 
 Bundled third-party material keeps its own licence, served with the site under `/licences/`: the
 Inter and Roboto fonts (SIL Open Font License) and the flag designs of

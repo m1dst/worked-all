@@ -253,7 +253,7 @@ Cloudsystem and the Pixabay licence.
   the start.
 - **FR-012**: The track MUST be served by the site itself, at most 2 MB, and MUST be fetched only
   when a story is opened, never with other pages.
-- **FR-012a**: The soundtrack MUST be installation data, not part of the open-source code. The
+- **FR-012a**: The soundtrack MUST be installation data, not part of the published code. The
   organiser sets it, replaces it or removes it with an audited command, giving the file, the title,
   the artist and the licence. The track's licence doesn't allow handing out the file on its own,
   and other clubs may choose other music.
@@ -308,7 +308,7 @@ Cloudsystem and the Pixabay licence.
   card, the members, gets the same finale as the member's summary.
 - **The track's licence** is Pixabay's Content Licence, which allows free use on a website without
   attribution. The owner confirmed the track is royalty free.
-- **The track's licence and the open-source repository.** The repository is public under MIT, but
+- **The track's licence and the public repository.** The repository is public, but
   Pixabay's licence doesn't allow handing out a track on its own. So the file is never committed:
   the organiser uploads it to their own installation (FR-012a), as they do the club's logo.
 - **Little changes on the server.** Published editions, the stored figures and the share picture

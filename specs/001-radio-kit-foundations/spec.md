@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "radio-kit shared foundations: create a new @sdarc/radio-kit repository (m1dst/radio-kit, MIT, npm-workspaces monorepo of TypeScript-source packages, tagged releases consumed as GitHub tag dependencies per decision D5) by extracting everything generic from War Machines (ADIF parser, callsign/band/mode/time/locator/QSO normalisation and station resolution, access-key auth/sessions/recovery/rate limits with parameterised product prefixes, HTTP router/errors/headers, import batch protocol, Cloudflare setup/deploy/doctor/backup/restore tooling, unstyled web plumbing), adding a new DXCC country-file module ported from SdarcFunctions PrefixProcessorService (cty.dat/wl_cty.dat format, exact-call and override handling, continent, CQ/ITU zones, WPX prefix), then migrating War Machines onto the kit with no behaviour change (its full CI is the regression suite) and making Worked All consume the same tag. See WORKED_ALL_SPEC.md §3."
+**Input**: User description: "radio-kit shared foundations: create a new @sdarc/radio-kit repository (m1dst/radio-kit, npm-workspaces monorepo of TypeScript-source packages, tagged releases consumed as GitHub tag dependencies per decision D5) by extracting everything generic from War Machines (ADIF parser, callsign/band/mode/time/locator/QSO normalisation and station resolution, access-key auth/sessions/recovery/rate limits with parameterised product prefixes, HTTP router/errors/headers, import batch protocol, Cloudflare setup/deploy/doctor/backup/restore tooling, unstyled web plumbing), adding a new DXCC country-file module ported from SdarcFunctions PrefixProcessorService (cty.dat/wl_cty.dat format, exact-call and override handling, continent, CQ/ITU zones, WPX prefix), then migrating War Machines onto the kit with no behaviour change (its full CI is the regression suite) and making Worked All consume the same tag. See WORKED_ALL_SPEC.md §3."
 
 ## Context
 
@@ -164,7 +164,7 @@ confirm that CI fails with a clear message.
 
 **Repository and releases**
 
-- **FR-001**: radio-kit MUST be a standalone, MIT-licensed source repository (`m1dst/radio-kit`), separate from War Machines and Worked All, containing only product-neutral code.
+- **FR-001**: radio-kit MUST be a standalone source repository (`m1dst/radio-kit`), separate from War Machines and Worked All, containing only product-neutral code.
 - **FR-002**: radio-kit MUST be split into independently consumable modules (log parsing; amateur-radio normalisation; country lookup; sign-in and sessions; request handling; import protocol; organiser tooling; web plumbing), so a product can depend on only what it uses.
 - **FR-003**: Releases MUST be immutable version tags with a changelog entry per behaviour change. Products MUST depend on an explicit tag (decision D5).
 - **FR-004**: Each product's CI MUST fail if a committed dependency points at a local path or a moving branch instead of a release tag.
@@ -236,7 +236,7 @@ confirm that CI fails with a clear message.
 
 ## Assumptions
 
-- radio-kit will be a **public** GitHub repository under `m1dst`, matching War Machines' public, MIT-licensed model. The repository is created only with the owner's explicit authorisation (constitution, development workflow).
+- radio-kit will be a **public** GitHub repository under `m1dst`, matching War Machines' public model. The repository is created only with the owner's explicit authorisation (constitution, development workflow).
 - Products consume source-form modules directly, with no package build step, matching War Machines' existing convention. The tooling detail is settled in this feature's plan.
 - War Machines' existing tests are a sufficient regression suite for the extracted behaviour. Where coverage is thin (e.g. organiser tooling paths), characterisation tests are added in War Machines **before** extraction.
 - The country file comes from the public AD1C country files. Its licence permits redistribution with attribution, which will be verified in the plan. Updating it is an organiser/maintainer action, never automatic at runtime.
